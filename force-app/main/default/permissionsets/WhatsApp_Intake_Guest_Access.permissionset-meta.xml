@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
-    <description>Allows publishing WhatsApp_Intake_Event__e from the WhatsApp Site Guest User webhook.</description>
+    <classAccesses>
+        <apexClass>MetaOAuthCallbackRest</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <description>Allows publishing WhatsApp_Intake_Event__e and handling Meta OAuth callbacks from the WhatsApp Site Guest User.</description>
     <hasActivationRequired>false</hasActivationRequired>
     <label>WhatsApp Intake Guest Access</label>
     <objectPermissions>

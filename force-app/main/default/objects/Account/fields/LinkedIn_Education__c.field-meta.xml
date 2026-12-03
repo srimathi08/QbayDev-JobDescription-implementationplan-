@@ -4,6 +4,7 @@
     <description>Education from LinkedIn - degree, school, years.</description>
     <label>LinkedIn Education</label>
     <length>8000</length>
+    <trackFeedHistory>false</trackFeedHistory>
     <type>LongTextArea</type>
     <visibleLines>4</visibleLines>
 </CustomField>

@@ -7,5 +7,6 @@
     <referenceTo>User</referenceTo>
     <relationshipName>LinkedIn_Captured_Accounts</relationshipName>
     <required>false</required>
+    <trackFeedHistory>false</trackFeedHistory>
     <type>Lookup</type>
 </CustomField>

@@ -1,0 +1,803 @@
+<template>
+    <div class="page">
+        <!-- Header -->
+        <div class="header slds-card">
+            <div class="header-main">
+                <div>
+                    <h1 class="header-title">WhatsApp Intake Settings</h1>
+                    <p class="header-sub">Everything that controls how resumes and job descriptions sent on WhatsApp are handled.</p>
+                </div>
+                <div class="header-actions">
+                    <template lwc:if={config}>
+                        <span class={overallClass}>{overallText}</span>
+                    </template>
+                    <lightning-button-icon icon-name="utility:refresh" alternative-text="Refresh" title="Refresh" onclick={refresh}></lightning-button-icon>
+                </div>
+            </div>
+
+            <div class="header-meta">
+                <template lwc:if={config}>
+                    <div class="header-address">
+                        <span class="muted">Meta account:</span>
+                        <span class="address">{connectionAccountLabel}</span>
+                    </div>
+                </template>
+                <template lwc:if={displayNumber}>
+                    <div class="header-address">
+                        <span class="muted">WhatsApp number:</span>
+                        <span class="address">{displayNumber}</span>
+                        <lightning-button variant="base" label="Copy" icon-name="utility:copy" onclick={copyNumber}></lightning-button>
+                    </div>
+                </template>
+                <template lwc:if={webhookUrl}>
+                    <div class="header-address">
+                        <span class="muted">Webhook URL:</span>
+                        <span class="address">{webhookUrl}</span>
+                        <lightning-button variant="base" label="Copy" icon-name="utility:copy" onclick={copyWebhookUrl}></lightning-button>
+                    </div>
+                </template>
+            </div>
+
+            <template lwc:if={readOnly}>
+                <div class="notice notice_info">
+                    <lightning-icon icon-name="utility:lock" size="x-small"></lightning-icon>
+                    <span>You can look at these settings but not change them. Ask an administrator for the "Manage WhatsApp Configuration" permission.</span>
+                </div>
+            </template>
+            <template lwc:if={applying}>
+                <div class="notice notice_applying">
+                    <lightning-spinner alternative-text="Applying" size="x-small" class="inline-spinner"></lightning-spinner>
+                    <span>Salesforce is applying your last change. This usually takes a few seconds; the page updates by itself.</span>
+                </div>
+            </template>
+        </div>
+
+        <template lwc:if={loading}>
+            <div class="loading"><lightning-spinner alternative-text="Loading settings"></lightning-spinner></div>
+        </template>
+        <template lwc:elseif={error}>
+            <div class="notice notice_error">{error}</div>
+        </template>
+        <template lwc:else>
+            <div class="layout">
+                <!-- Navigation -->
+                <nav class="nav slds-card" aria-label="Settings sections">
+                    <template for:each={navItems} for:item="item">
+                        <button key={item.name} class={item.cls} data-name={item.name} onclick={handleNav} title={item.help}>
+                            <lightning-icon icon-name={item.icon} size="x-small" class="nav-icon"></lightning-icon>
+                            <span>{item.label}</span>
+                        </button>
+                    </template>
+                </nav>
+
+                <!-- Content -->
+                <main class="content">
+                    <div class="section-head">
+                        <h2 class="section-title">{currentSection.label}</h2>
+                        <p class="muted">{currentSection.help}</p>
+                    </div>
+
+                    <!-- ========== Overview ========== -->
+                    <template lwc:if={isOverview}>
+                        <div class="slds-card card">
+                            <h3 class="card-title">Health checks</h3>
+                            <template for:each={checks} for:item="c">
+                                <div key={c.key} class={c.cls}>
+                                    <lightning-icon icon-name={c.icon} variant={c.variant} size="small"></lightning-icon>
+                                    <div class="check-text">
+                                        <div class="check-title">{c.title}</div>
+                                        <div class="muted">{c.detail}</div>
+                                    </div>
+                                    <template lwc:if={c.setupUrl}>
+                                        <lightning-button label="Open in Setup" icon-name="utility:new_window" data-url={c.setupUrl} onclick={openSetup}></lightning-button>
+                                    </template>
+                                </div>
+                            </template>
+                        </div>
+                        <div class="slds-card card">
+                            <h3 class="card-title">Last 7 days</h3>
+                            <template lwc:if={hasActivity}>
+                                <div class="tiles">
+                                    <template for:each={activityTiles} for:item="t">
+                                        <div key={t.key} class={t.cls}><div class="tile-count">{t.count}</div><div class="tile-label">{t.label}</div></div>
+                                    </template>
+                                </div>
+                            </template>
+                            <template lwc:else><p class="muted">No WhatsApp messages were received in the last 7 days.</p></template>
+                            <lightning-button variant="base" label="See WhatsApp activity and errors" data-name="activity" onclick={goTo}></lightning-button>
+                        </div>
+                    </template>
+
+                    <!-- ========== Settings sections ========== -->
+                    <template lwc:if={isSettingsSection}>
+                        <!-- Active Facebook / Meta Account Summary & Switcher (under Facebook / Meta account) -->
+                        <template lwc:if={isConnection}>
+                            <div class="slds-card card">
+                                <div class="card-head">
+                                    <div>
+                                        <h3 class="card-title">
+                                            Active Facebook / Meta Business account
+                                            <template lwc:if={activeProfileLabel}>
+                                                <span class="badge badge_ready">{activeProfileLabel}</span>
+                                            </template>
+                                        </h3>
+                                        <p class="muted">Inspect token health, sign in with Facebook OAuth, switch saved profiles in 1 click, or push webhook setup directly to Meta.</p>
+                                    </div>
+                                    <div class="button-row meta-action-row">
+                                        <lightning-button label="Verify current account" icon-name="utility:connected_apps"
+                                            onclick={handleTestConnection} disabled={connectionBusy}></lightning-button>
+                                        <lightning-button label="Inspect token" icon-name="utility:shield"
+                                            onclick={handleInspectCurrentToken} disabled={connectionBusy}></lightning-button>
+                                        <lightning-button label="Login with Facebook" variant="neutral" icon-name="utility:user"
+                                            onclick={handleFacebookOAuthLogin} disabled={jobButtonsDisabled}></lightning-button>
+                                        <lightning-button label="Switch / Add account" variant="brand" icon-name="utility:replace"
+                                            onclick={openAccountModal} disabled={jobButtonsDisabled}></lightning-button>
+                                        <template lwc:if={hasCustomAccountOverrides}>
+                                            <lightning-button label="Reset to default" variant="neutral"
+                                                onclick={handleResetToCustomLabels} disabled={jobButtonsDisabled}></lightning-button>
+                                        </template>
+                                    </div>
+                                </div>
+
+                                <template lwc:if={connectionTestResult}>
+                                    <div class={connectionResultClass}>
+                                        <lightning-icon icon-name={connectionResultIcon} size="x-small"></lightning-icon>
+                                        <span>{connectionTestMessage}</span>
+                                    </div>
+                                </template>
+                                <template lwc:if={tokenInspectResult}>
+                                    <div class={tokenInspectClass}>
+                                        <lightning-icon icon-name={tokenInspectIcon} size="x-small"></lightning-icon>
+                                        <span>{tokenInspectSummary}</span>
+                                    </div>
+                                </template>
+
+                                <div class="fact"><span class="fact-label">Account Name</span><span class="fact-value">{connectionAccountLabel}</span></div>
+                                <div class="fact"><span class="fact-label">Display Phone Number</span><span class="fact-value">{displayNumber}</span></div>
+                                <div class="fact"><span class="fact-label">Meta App ID</span><span class="fact-value">{connectionAppId}</span></div>
+                                <div class="fact"><span class="fact-label">WhatsApp Business Account (WABA) ID</span><span class="fact-value">{connectionWabaId}</span></div>
+                                <div class="fact"><span class="fact-label">Meta Phone Number ID</span><span class="fact-value">{connectionPhoneId}</span></div>
+                                <div class="fact"><span class="fact-label">Permanent Access Token</span><span class="fact-value">{connectionTokenPreview}</span></div>
+                                <div class="fact"><span class="fact-label">App Secret &amp; Graph API</span><span class="fact-value">{connectionSecretSource} · Graph {connectionApiVersion}</span></div>
+                                <template lwc:if={oauthRedirectUri}>
+                                    <div class="fact">
+                                        <span class="fact-label">Facebook OAuth Redirect URI</span>
+                                        <span class="fact-value copy-fact">
+                                            <span class="address">{oauthRedirectUri}</span>
+                                            <lightning-button variant="base" label="Copy" icon-name="utility:copy" onclick={copyOAuthRedirectUri}></lightning-button>
+                                        </span>
+                                    </div>
+                                </template>
+
+                                <div class="portal-box">
+                                    <div class="portal-title">Meta Developer Portal &amp; Business Settings quick launch</div>
+                                    <p class="muted">For System User setup or adding the OAuth Redirect URI once in Facebook Login Settings, open Meta in a dedicated tab beside Salesforce.</p>
+                                    <div class="button-row">
+                                        <lightning-button label="Open Meta Developer Portal" icon-name="utility:new_window" data-portal="devPortal" onclick={openMetaPortal}></lightning-button>
+                                        <lightning-button label="Open Business Settings (Tokens)" icon-name="utility:new_window" data-portal="bizUsers" onclick={openMetaPortal}></lightning-button>
+                                        <lightning-button label="Open WhatsApp Accounts (WABA)" icon-name="utility:new_window" data-portal="bizWaba" onclick={openMetaPortal}></lightning-button>
+                                        <lightning-button label="App Secret (Basic Settings)" icon-name="utility:new_window" data-portal="appBasic" onclick={openMetaPortal}></lightning-button>
+                                        <lightning-button label="App Webhook Config" icon-name="utility:new_window" data-portal="appWebhook" onclick={openMetaPortal}></lightning-button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Saved Multi-Account Profiles (1-Click Switching) -->
+                            <div class="slds-card card">
+                                <div class="card-head">
+                                    <div>
+                                        <h3 class="card-title">Saved Facebook / Meta account profiles ({savedProfiles.length})</h3>
+                                        <p class="muted">Store multiple Meta Business / Sandbox / Production accounts securely and switch between them in 1 click.</p>
+                                    </div>
+                                    <div class="button-row meta-action-row">
+                                        <lightning-button label="Save current as profile" icon-name="utility:save"
+                                            onclick={toggleSaveSnapshot} disabled={jobButtonsDisabled}></lightning-button>
+                                        <lightning-button label="Add new profile" variant="brand" icon-name="utility:add"
+                                            onclick={openAccountModal} disabled={jobButtonsDisabled}></lightning-button>
+                                    </div>
+                                </div>
+
+                                <template lwc:if={saveSnapshotOpen}>
+                                    <div class="snapshot-box">
+                                        <div class="modal-grid">
+                                            <lightning-input type="text" label="Profile name" value={snapshotLabel}
+                                                placeholder="e.g. Sandbox Test or Quadrobay Production" onchange={handleSnapshotLabelChange}></lightning-input>
+                                            <lightning-input type="text" label="Notes (optional)" value={snapshotNotes}
+                                                placeholder="e.g. Meta sandbox test number" onchange={handleSnapshotNotesChange}></lightning-input>
+                                        </div>
+                                        <div class="button-row">
+                                            <lightning-button label="Cancel" onclick={toggleSaveSnapshot} disabled={saving}></lightning-button>
+                                            <lightning-button label="Save active account as profile" variant="brand"
+                                                onclick={handleSaveCurrentSnapshot} disabled={saving}></lightning-button>
+                                        </div>
+                                    </div>
+                                </template>
+
+                                <template lwc:if={hasSavedProfiles}>
+                                    <table class="table">
+                                        <thead>
+                                            <tr>
+                                                <th>Profile</th>
+                                                <th>Display Number</th>
+                                                <th>Phone / WABA ID</th>
+                                                <th>App / API</th>
+                                                <th>Token</th>
+                                                <th></th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <template for:each={savedProfiles} for:item="p">
+                                                <tr key={p.developerName}>
+                                                    <td>
+                                                        <div><b>{p.accountName}</b>
+                                                            <template lwc:if={p.isActive}><span class="badge badge_applied slds-m-left_xx-small">Active</span></template>
+                                                        </div>
+                                                        <template lwc:if={p.notes}><div class="muted">{p.notes}</div></template>
+                                                    </td>
+                                                    <td>{p.displayPhoneNumber}</td>
+                                                    <td>
+                                                        <div>{p.phoneId}</div>
+                                                        <template lwc:if={p.wabaId}><div class="muted">WABA: {p.wabaId}</div></template>
+                                                    </td>
+                                                    <td>
+                                                        <div>{p.appId}</div>
+                                                        <div class="muted">{p.apiVersion}</div>
+                                                    </td>
+                                                    <td>{p.tokenPreview}</td>
+                                                    <td class="nowrap">
+                                                        <template lwc:if={p.isActive}>
+                                                            <lightning-button label="Edit" variant="neutral" data-dev={p.developerName}
+                                                                onclick={openEditProfileModal} disabled={jobButtonsDisabled}></lightning-button>
+                                                        </template>
+                                                        <template lwc:else>
+                                                            <lightning-button label="Switch in 1 click" variant="brand" data-dev={p.developerName}
+                                                                onclick={handleActivateProfile} disabled={jobButtonsDisabled} class="slds-m-right_xx-small"></lightning-button>
+                                                            <lightning-button label="Edit" variant="neutral" data-dev={p.developerName}
+                                                                onclick={openEditProfileModal} disabled={jobButtonsDisabled}></lightning-button>
+                                                        </template>
+                                                    </td>
+                                                </tr>
+                                            </template>
+                                        </tbody>
+                                    </table>
+                                </template>
+                                <template lwc:else>
+                                    <p class="muted">No saved profiles yet. Click <b>Save current as profile</b> to bookmark this active Meta account before adding another.</p>
+                                </template>
+                            </div>
+                        </template>
+
+                        <div class="slds-card card">
+                            <template for:each={sectionFields} for:item="f">
+                                <div key={f.key} class={f.cardClass}>
+                                    <div class="field-text">
+                                        <label class="field-label">{f.label}
+                                            <template lwc:if={f.changed}><span class="badge badge_unsaved">Not saved</span></template>
+                                        </label>
+                                        <div class="muted field-help">{f.help}</div>
+                                        <template lwc:if={f.defaultHint}><div class="field-default">{f.defaultHint}</div></template>
+                                    </div>
+                                    <div class="field-control">
+                                        <template lwc:if={f.isToggle}>
+                                            <lightning-input type="toggle" label={f.label} variant="label-hidden" checked={f.toggleValue}
+                                                message-toggle-active="On" message-toggle-inactive="Off" data-key={f.key}
+                                                disabled={readOnly} onchange={handleToggle}></lightning-input>
+                                        </template>
+                                        <template lwc:if={f.isNumber}>
+                                            <div class="number-row">
+                                                <lightning-input type="number" label={f.label} variant="label-hidden" value={f.draft}
+                                                    min={f.minValue} max={f.maxValue} step="1" data-key={f.key} disabled={readOnly}
+                                                    onchange={handleInput} class="number-input"></lightning-input>
+                                                <span class="unit">{f.unitLabel}</span>
+                                            </div>
+                                        </template>
+                                        <template lwc:if={f.isText}>
+                                            <lightning-input type="text" label={f.label} variant="label-hidden" value={f.draft}
+                                                max-length={f.maxLength} data-key={f.key} disabled={readOnly} onchange={handleInput}></lightning-input>
+                                        </template>
+                                        <template lwc:if={f.isSecret}>
+                                            <lightning-input type="password" label={f.label} variant="label-hidden" value={f.draft}
+                                                placeholder={f.secretPlaceholder} max-length={f.maxLength} data-key={f.key}
+                                                disabled={readOnly} onchange={handleInput}></lightning-input>
+                                            <template lwc:if={f.canClearSecret}>
+                                                <lightning-button variant="base" label="Clear saved value" data-key={f.key}
+                                                    onclick={handleClearSecret} class="reset"></lightning-button>
+                                            </template>
+                                        </template>
+                                        <template lwc:if={f.isLongText}>
+                                            <lightning-textarea label={f.label} variant="label-hidden" value={f.draft}
+                                                max-length={f.maxLength} placeholder={f.defaultText} data-key={f.key}
+                                                disabled={readOnly} onchange={handleInput}></lightning-textarea>
+                                            <template lwc:if={f.requiredText}>
+                                                <div class="chip-row">
+                                                    <span class="muted">Must keep:</span>
+                                                    <button class="chip" data-key={f.key} data-token={f.requiredText}
+                                                        onclick={insertPlaceholder} disabled={readOnly}>{f.requiredText}</button>
+                                                </div>
+                                            </template>
+                                        </template>
+                                        <template lwc:if={f.isList}>
+                                            <lightning-textarea label={f.label} variant="label-hidden" value={f.draft}
+                                                placeholder="One domain per line, e.g. quadrobay.com" data-key={f.key}
+                                                disabled={readOnly} onchange={handleInput}></lightning-textarea>
+                                        </template>
+                                        <template lwc:if={f.isChoices}>
+                                            <lightning-checkbox-group label={f.label} variant="label-hidden" options={f.optionList}
+                                                value={f.choiceValue} data-key={f.key} disabled={readOnly} onchange={handleChoices}></lightning-checkbox-group>
+                                        </template>
+                                        <template lwc:if={f.canReset}>
+                                            <lightning-button variant="base" label="Use built-in value" data-key={f.key} onclick={handleReset} class="reset"></lightning-button>
+                                        </template>
+                                    </div>
+                                </div>
+                            </template>
+
+                            <template lwc:if={hasAdvanced}>
+                                <lightning-button variant="base" label={advancedLabel} onclick={toggleAdvanced} class="advanced-toggle"></lightning-button>
+                            </template>
+
+                            <div class="save-bar">
+                                <template lwc:if={isConnection}>
+                                    <lightning-button label="Verify draft credentials with Meta" icon-name="utility:check"
+                                        onclick={verifyInlineDrafts} disabled={connectionBusy}></lightning-button>
+                                </template>
+                                <lightning-button label="Cancel changes" onclick={cancelSection} disabled={saveDisabled}></lightning-button>
+                                <lightning-button variant="brand" label="Review and save" onclick={openReview} disabled={saveDisabled}></lightning-button>
+                            </div>
+                        </div>
+
+                        <!-- Internal Users Phone Directory (under Authorized senders) -->
+                        <template lwc:if={isSenders}>
+                            <div class="slds-card card">
+                                <div class="card-head">
+                                    <div>
+                                        <h3 class="card-title">Internal users &amp; registered WhatsApp numbers ({filteredUsers.length})</h3>
+                                        <p class="muted">Active Salesforce users in allowed domains. Edit a user's MobilePhone inline to authorize them on WhatsApp.</p>
+                                    </div>
+                                    <lightning-input type="search" label="Search users" variant="label-hidden"
+                                        placeholder="Filter by name, email or phone..." value={userSearch}
+                                        onchange={handleUserSearch} class="search-box"></lightning-input>
+                                </div>
+                                <table class="table">
+                                    <thead>
+                                        <tr><th>User</th><th>Profile</th><th>WhatsApp Mobile Number</th><th>Status</th><th></th></tr>
+                                    </thead>
+                                    <tbody>
+                                        <template for:each={filteredUsers} for:item="u">
+                                            <tr key={u.id}>
+                                                <td>
+                                                    <div><b>{u.name}</b></div>
+                                                    <div class="muted">{u.email}</div>
+                                                </td>
+                                                <td>{u.profileName}</td>
+                                                <td>
+                                                    <div class="phone-edit">
+                                                        <lightning-input type="tel" label="Mobile" variant="label-hidden"
+                                                            value={u.draftMobile} placeholder="+91 9876543210"
+                                                            data-id={u.id} disabled={readOnly} onchange={handleUserPhoneInput}></lightning-input>
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    <span class={u.badgeClass}>{u.status}</span>
+                                                    <div class="muted">{u.statusDetail}</div>
+                                                </td>
+                                                <td>
+                                                    <template lwc:if={u.dirty}>
+                                                        <lightning-button label="Save" variant="brand" data-id={u.id}
+                                                            onclick={saveUserPhone} disabled={saving}></lightning-button>
+                                                    </template>
+                                                </td>
+                                            </tr>
+                                        </template>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </template>
+
+                        <!-- Retry Job Card (under Automatic retries) -->
+                        <template lwc:if={isRetry}>
+                            <div class="slds-card card">
+                                <h3 class="card-title">Hourly retry job <span class={jobStatusClass}>{jobStatusText}</span></h3>
+                                <p class="muted">Retries failed files and restarts stuck records for the checked channels above.</p>
+                                <template lwc:if={jobScheduled}>
+                                    <p>Next run: <lightning-formatted-date-time value={job.nextRun} year="numeric" month="short" day="numeric" hour="2-digit" minute="2-digit"></lightning-formatted-date-time>
+                                        <template lwc:if={job.lastRun}> · Last run: <lightning-formatted-date-time value={job.lastRun} year="numeric" month="short" day="numeric" hour="2-digit" minute="2-digit"></lightning-formatted-date-time></template>
+                                    </p>
+                                </template>
+                                <template lwc:if={jobNeedsNewTime}>
+                                    <div class="notice notice_warning">The job still runs at its old time. Click "Apply new time" to use the minute saved above.</div>
+                                </template>
+                                <div class="button-row">
+                                    <template lwc:if={jobScheduled}>
+                                        <lightning-button label="Apply new time" data-action="reschedule" onclick={jobAction} disabled={jobButtonsDisabled}></lightning-button>
+                                        <lightning-button label="Stop job" variant="destructive-text" data-action="stop" onclick={jobAction} disabled={jobButtonsDisabled}></lightning-button>
+                                    </template>
+                                    <template lwc:else>
+                                        <lightning-button label="Start job" variant="brand" data-action="start" onclick={jobAction} disabled={jobButtonsDisabled}></lightning-button>
+                                    </template>
+                                    <lightning-button label="Run retry now" icon-name="utility:refresh" data-action="runNow" onclick={jobAction} disabled={jobButtonsDisabled}></lightning-button>
+                                </div>
+                            </div>
+                        </template>
+
+                        <!-- Webhook Setup Details, Meta API Registration & Live Test Ping (under Facebook / Meta account) -->
+                        <template lwc:if={isConnection}>
+                            <div class="slds-card card">
+                                <div class="card-head">
+                                    <div>
+                                        <h3 class="card-title">In-Salesforce Meta Webhook setup &amp; test message</h3>
+                                        <p class="muted">Push the Callback URL and "messages" subscription directly to Meta via Graph API, or copy values manually.</p>
+                                    </div>
+                                    <div class="button-row meta-action-row">
+                                        <lightning-button label="Register Webhook in Meta" variant="brand" icon-name="utility:upload"
+                                            onclick={handleRegisterWebhookInMeta} disabled={connectionBusy}></lightning-button>
+                                        <lightning-button label="Subscribe App to WABA" icon-name="utility:link"
+                                            onclick={handleSubscribeWabaInMeta} disabled={connectionBusy}></lightning-button>
+                                    </div>
+                                </div>
+                                <template lwc:if={webhookActionResult}>
+                                    <div class={webhookActionClass}>
+                                        <lightning-icon icon-name={webhookActionIcon} size="x-small"></lightning-icon>
+                                        <span>{webhookActionResult.text}</span>
+                                    </div>
+                                </template>
+                                <div class="fact">
+                                    <span class="fact-label">Callback URL</span>
+                                    <span class="fact-value copy-fact">
+                                        <span class="address">{webhookUrl}</span>
+                                        <lightning-button variant="base" label="Copy" icon-name="utility:copy" onclick={copyWebhookUrl}></lightning-button>
+                                    </span>
+                                </div>
+                                <div class="fact">
+                                    <span class="fact-label">Webhook Verify Token</span>
+                                    <span class="fact-value copy-fact">
+                                        <span class="address">{connectionVerifyToken}</span>
+                                        <lightning-button variant="base" label="Copy" icon-name="utility:copy" onclick={copyVerifyToken}></lightning-button>
+                                    </span>
+                                </div>
+                                <div class="fact"><span class="fact-label">Public Site &amp; Guest User</span><span class="fact-value">{connectionSiteSummary}</span></div>
+                                <div class="fact"><span class="fact-label">Platform Event Runner</span><span class="fact-value">{connectionRunnerSummary}</span></div>
+
+                                <div class="test-ping-row">
+                                    <lightning-input type="tel" label="Send test WhatsApp message to" value={testPhone}
+                                        placeholder="e.g. 919876543210" onchange={handleTestPhoneChange} class="ping-input"></lightning-input>
+                                    <lightning-button label="Send test WhatsApp" variant="brand" icon-name="utility:send"
+                                        onclick={handleSendTest} disabled={connectionBusy}></lightning-button>
+                                </div>
+                                <template lwc:if={pingResult}>
+                                    <div class={pingResultClass}>
+                                        <lightning-icon icon-name={pingResultIcon} size="x-small"></lightning-icon>
+                                        <span>{pingResultMessage}</span>
+                                    </div>
+                                </template>
+                            </div>
+                        </template>
+                    </template>
+
+                    <!-- ========== Preview Panel (under Replies & Wording) ========== -->
+                    <template lwc:if={showPreviewPanel}>
+                        <div class="slds-card card">
+                            <div class="card-head">
+                                <h3 class="card-title">What the WhatsApp sender receives (saved settings preview)</h3>
+                                <div class="button-row">
+                                    <lightning-button label="Refresh preview" icon-name="utility:refresh" onclick={loadPreview}></lightning-button>
+                                    <lightning-button label="Send test to my WhatsApp" icon-name="utility:send" onclick={handleSendTestToMe} disabled={connectionBusy}></lightning-button>
+                                </div>
+                            </div>
+                            <p class="muted tip">Changes appear here after they are saved and applied by Salesforce.</p>
+                            <template lwc:if={previewLoading}><lightning-spinner alternative-text="Loading preview" size="small"></lightning-spinner></template>
+                            <template lwc:if={preview}>
+                                <div class="wa-chat">
+                                    <template lwc:if={preview.welcomeGreetingUrl}>
+                                        <div class="wa-bubble wa-sticker-wrap">
+                                            <div class="wa-bubble-tag">0a. Welcoming Illustration</div>
+                                            <img src={preview.welcomeGreetingUrl} alt="Welcoming illustration" class="wa-greet-img" />
+                                        </div>
+                                    </template>
+                                    <div class="wa-bubble">
+                                        <div class="wa-bubble-tag">0b. Interactive Welcome Menu Card</div>
+                                        <template lwc:if={preview.welcomeLogoUrl}>
+                                            <img src={preview.welcomeLogoUrl} alt="Company logo" class="wa-logo-banner" />
+                                        </template>
+                                        <div class="wa-welcome-title">{preview.welcomeTitle}</div>
+                                        <div>{preview.welcomeBody}</div>
+                                        <div class="wa-welcome-footer">{preview.welcomeFooter}</div>
+                                        <div class="wa-btn-row">
+                                            <span class="wa-btn-pill">Resume</span>
+                                            <span class="wa-btn-pill">Job Description</span>
+                                            <span class="wa-btn-pill">Content Text</span>
+                                        </div>
+                                    </div>
+                                    <div class="wa-bubble">
+                                        <div class="wa-bubble-tag">1. Immediate Receipt</div>
+                                        {preview.receipt}
+                                    </div>
+                                    <div class="wa-bubble">
+                                        <div class="wa-bubble-tag">2a. Created / Updated (OK)</div>
+                                        {preview.ok}
+                                    </div>
+                                    <div class="wa-bubble">
+                                        <div class="wa-bubble-tag">2b. Exact Duplicate (ALREADY EXISTS)</div>
+                                        {preview.duplicate}
+                                    </div>
+                                    <div class="wa-bubble">
+                                        <div class="wa-bubble-tag">2c. Rejected (NOT CREATED)</div>
+                                        {preview.rejected}
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </template>
+
+                    <!-- ========== Activity ========== -->
+                    <template lwc:if={isActivity}>
+                        <div class="slds-card card">
+                            <h3 class="card-title">WhatsApp submissions in the last 7 days ({activityTotal})</h3>
+                            <template lwc:if={hasActivity}>
+                                <div class="tiles">
+                                    <template for:each={activityTiles} for:item="t">
+                                        <div key={t.key} class={t.cls}><div class="tile-count">{t.count}</div><div class="tile-label">{t.label}</div></div>
+                                    </template>
+                                </div>
+                            </template>
+                            <template lwc:else><p class="muted">No WhatsApp messages were received in the last 7 days.</p></template>
+                        </div>
+
+                        <div class="slds-card card">
+                            <div class="card-head">
+                                <div>
+                                    <h3 class="card-title">All WhatsApp submissions ({submissionTotalCount})</h3>
+                                    <p class="muted">Filter by status or browse page by page. Issues for Rejected, Duplicate, Completed, and Failed items appear in Issue / Outcome.</p>
+                                </div>
+                                <div class="sub-controls">
+                                    <lightning-combobox label="Rows per page" variant="label-hidden"
+                                        value={subPageSizeStr} options={pageSizeOptions}
+                                        onchange={handlePageSizeChange} class="page-size-select"></lightning-combobox>
+                                </div>
+                            </div>
+
+                            <div class="filter-bar">
+                                <template for:each={statusFilterChips} for:item="f">
+                                    <button key={f.value} class={f.cls} data-status={f.value} onclick={handleStatusFilterClick}>
+                                        {f.label} ({f.count})
+                                    </button>
+                                </template>
+                            </div>
+
+                            <template lwc:if={submissionsLoading}>
+                                <div class="sub-loading"><lightning-spinner alternative-text="Loading submissions" size="small"></lightning-spinner></div>
+                            </template>
+                            <template lwc:elseif={hasRecentSubmissions}>
+                                <table class="table">
+                                    <thead>
+                                        <tr>
+                                            <th>When</th>
+                                            <th>Submission</th>
+                                            <th>Sender</th>
+                                            <th>Status</th>
+                                            <th>Issue / Outcome</th>
+                                            <th>Created Record</th>
+                                            <th></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <template for:each={submissionRows} for:item="s">
+                                            <tr key={s.id}>
+                                                <td class="nowrap"><lightning-formatted-date-time value={s.createdDate} month="short" day="numeric" hour="2-digit" minute="2-digit"></lightning-formatted-date-time></td>
+                                                <td>
+                                                    <a href={s.serviceUrl} target="_blank">{s.name}</a>
+                                                    <template lwc:if={s.detectedType}>
+                                                        <div class="muted">{s.detectedType}</div>
+                                                    </template>
+                                                </td>
+                                                <td>
+                                                    <div>{s.ownerName}</div>
+                                                    <div class="muted">{s.senderPhone}</div>
+                                                </td>
+                                                <td><span class={s.statusClass}>{s.status}</span></td>
+                                                <td class="issue-cell">
+                                                    <div class={s.issueClass}>{s.issueTitle}</div>
+                                                    <template lwc:if={s.issueDetail}>
+                                                        <div class="muted issue-detail">{s.issueDetail}</div>
+                                                    </template>
+                                                </td>
+                                                <td>
+                                                    <template lwc:if={s.recordUrl}>
+                                                        <a href={s.recordUrl} target="_blank">{s.recordLabel}</a>
+                                                    </template>
+                                                    <template lwc:else><span class="muted">-</span></template>
+                                                </td>
+                                                <td>
+                                                    <template lwc:if={s.canStop}>
+                                                        <lightning-button variant="destructive-text" label="Stop" data-id={s.id} onclick={handleStopSubmission} disabled={submissionsLoading}></lightning-button>
+                                                    </template>
+                                                </td>
+                                            </tr>
+                                        </template>
+                                    </tbody>
+                                </table>
+
+                                <div class="pagination-bar">
+                                    <span class="muted">{submissionRangeText}</span>
+                                    <div class="button-row pagination-buttons">
+                                        <lightning-button label="Previous" icon-name="utility:chevronleft" onclick={handlePrevPage} disabled={isFirstPage}></lightning-button>
+                                        <span class="page-indicator">Page {subPageNumber} of {subTotalPages}</span>
+                                        <lightning-button label="Next" icon-name="utility:chevronright" icon-position="right" onclick={handleNextPage} disabled={isLastPage}></lightning-button>
+                                    </div>
+                                </div>
+                            </template>
+                            <template lwc:else><p class="muted">No WhatsApp submissions match this filter.</p></template>
+                        </div>
+
+                        <div class="slds-card card">
+                            <h3 class="card-title">Recent WhatsApp &amp; intake errors</h3>
+                            <template lwc:if={hasErrors}>
+                                <table class="table">
+                                    <thead><tr><th>When</th><th>Where</th><th>Message</th></tr></thead>
+                                    <tbody>
+                                        <template for:each={errorRows} for:item="e">
+                                            <tr key={e.key}>
+                                                <td><a href={e.url} target="_blank"><lightning-formatted-date-time value={e.when} month="short" day="numeric" hour="2-digit" minute="2-digit"></lightning-formatted-date-time></a></td>
+                                                <td>{e.where}</td>
+                                                <td class="value-cell">{e.message}</td>
+                                            </tr>
+                                        </template>
+                                    </tbody>
+                                </table>
+                            </template>
+                            <template lwc:else><p class="muted">No errors recorded.</p></template>
+                        </div>
+                    </template>
+
+                    <!-- ========== History ========== -->
+                    <template lwc:if={isHistory}>
+                        <div class="slds-card card">
+                            <template lwc:if={hasHistory}>
+                                <table class="table">
+                                    <thead><tr><th>When</th><th>Who</th><th>Setting</th><th>Before</th><th>After</th><th>Status</th><th></th></tr></thead>
+                                    <tbody>
+                                        <template for:each={historyRows} for:item="h">
+                                            <tr key={h.id}>
+                                                <td><lightning-formatted-date-time value={h.when} month="short" day="numeric" hour="2-digit" minute="2-digit"></lightning-formatted-date-time></td>
+                                                <td>{h.who}</td>
+                                                <td><div>{h.setting}</div><div class="muted">{h.section}</div></td>
+                                                <td class="value-cell">{h.before}</td>
+                                                <td class="value-cell">{h.after}</td>
+                                                <td><span class={h.statusCls}>{h.status}</span><template lwc:if={h.message}><div class="muted">{h.message}</div></template></td>
+                                                <td><template lwc:if={h.canRestore}><lightning-button variant="base" label="Restore" data-id={h.id} onclick={restore} disabled={saving}></lightning-button></template></td>
+                                            </tr>
+                                        </template>
+                                    </tbody>
+                                </table>
+                            </template>
+                            <template lwc:else><p class="muted">No configuration changes recorded yet.</p></template>
+                        </div>
+                    </template>
+                </main>
+            </div>
+        </template>
+
+        <!-- Switch / Add Facebook / Meta Account modal -->
+        <template lwc:if={accountModalOpen}>
+            <section role="dialog" tabindex="-1" aria-modal="true" class="slds-modal slds-fade-in-open slds-modal_medium">
+                <div class="slds-modal__container">
+                    <div class="slds-modal__header">
+                        <h2 class="slds-text-heading_medium">{modalTitle}</h2>
+                    </div>
+                    <div class="slds-modal__content slds-p-around_medium">
+                        <div class="portal-box portal-box_modal">
+                            <div class="portal-title">Step 1: Connect with Facebook OAuth or open Meta Developer Portal</div>
+                            <p class="muted">Enter your <b>Meta App ID</b> &amp; <b>App Secret</b> below and click <b>Login with Facebook</b> to pull your token &amp; WABAs inside Salesforce, or copy your System User token from Meta.</p>
+                            <div class="button-row">
+                                <lightning-button label="Login with Facebook (OAuth)" variant="brand" icon-name="utility:user"
+                                    onclick={handleFacebookOAuthLogin} disabled={modalVerifyBusy}></lightning-button>
+                                <lightning-button label="Discover WABAs &amp; Numbers" icon-name="utility:search"
+                                    onclick={handleDiscoverAssetsInModal} disabled={modalVerifyBusy}></lightning-button>
+                                <lightning-button label="Open Meta Developer Portal" icon-name="utility:new_window" data-portal="devPortal" onclick={openMetaPortal}></lightning-button>
+                                <lightning-button label="Business Settings" icon-name="utility:new_window" data-portal="bizUsers" onclick={openMetaPortal}></lightning-button>
+                            </div>
+                        </div>
+
+                        <p class="muted tip"><b>Step 2:</b> Pick a discovered Phone Number chip below, use <b>Load numbers from WABA</b>, or enter credentials manually and click <b>Verify with Meta</b>.</p>
+
+                        <template lwc:if={modalVerifyResult}>
+                            <div class={modalVerifyResultClass}>
+                                <lightning-icon icon-name={modalVerifyResultIcon} size="x-small"></lightning-icon>
+                                <span>{modalVerifyMessage}</span>
+                            </div>
+                        </template>
+
+                        <template lwc:if={hasWabaPhones}>
+                            <div class="waba-phones-box">
+                                <div class="portal-title">Select a WhatsApp Phone Number:</div>
+                                <div class="chip-row">
+                                    <template for:each={wabaPhones} for:item="p">
+                                        <button key={p.id} class="chip" data-id={p.id} onclick={handleSelectWabaPhone}>{p.label}</button>
+                                    </template>
+                                </div>
+                            </div>
+                        </template>
+
+                        <div class="modal-grid">
+                            <lightning-input type="text" label="Facebook / Meta Account / Profile Name" value={accountForm.Account_Label__c}
+                                placeholder="e.g. Quadrobay Production or Sandbox Test" data-field="Account_Label__c"
+                                onchange={handleAccountFieldChange}></lightning-input>
+                            <lightning-input type="text" label="Meta App ID" value={accountForm.Meta_App_Id__c}
+                                placeholder="e.g. 1367258445362752" data-field="Meta_App_Id__c"
+                                onchange={handleAccountFieldChange}></lightning-input>
+                            <lightning-input type="password" label="Meta App Secret" value={accountForm.App_Secret__c}
+                                placeholder="Paste App Secret (leave blank to keep existing)" data-field="App_Secret__c"
+                                onchange={handleAccountFieldChange}></lightning-input>
+                            <lightning-input type="password" label="Meta Access Token" value={accountForm.Access_Token__c}
+                                placeholder="Auto-filled on Facebook login, or paste System User token" data-field="Access_Token__c"
+                                onchange={handleAccountFieldChange}></lightning-input>
+                            <lightning-input type="text" label="WhatsApp Business Account (WABA) ID" value={accountForm.WABA_Id__c}
+                                placeholder="e.g. 1363367269107003" data-field="WABA_Id__c"
+                                onchange={handleAccountFieldChange}></lightning-input>
+                            <lightning-input type="text" label="Meta Phone Number ID" value={accountForm.Phone_Number_Id__c}
+                                placeholder="Auto-filled when picking number" data-field="Phone_Number_Id__c"
+                                onchange={handleAccountFieldChange}></lightning-input>
+                            <lightning-input type="text" label="WhatsApp Business Display Number" value={accountForm.Display_Phone_Number__c}
+                                placeholder="Auto-filled on verify, e.g. +1 555-160-2331" data-field="Display_Phone_Number__c"
+                                onchange={handleAccountFieldChange}></lightning-input>
+                            <lightning-input type="text" label="Webhook Verify Token" value={accountForm.Verify_Token__c}
+                                placeholder="Leave blank to keep existing Verify Token" data-field="Verify_Token__c"
+                                onchange={handleAccountFieldChange}></lightning-input>
+                            <lightning-input type="text" label="Meta Graph API Version" value={accountForm.Graph_API_Version__c}
+                                placeholder="v20.0" data-field="Graph_API_Version__c"
+                                onchange={handleAccountFieldChange}></lightning-input>
+                            <lightning-input type="text" label="Profile Notes (optional)" value={accountForm.Notes__c}
+                                placeholder="e.g. Client production WABA" data-field="Notes__c"
+                                onchange={handleAccountFieldChange}></lightning-input>
+                        </div>
+
+                        <div class="save-profile-toggle">
+                            <lightning-input type="checkbox" label="Save as reusable 1-click Profile for switching back anytime"
+                                checked={saveAsProfileFlag} onchange={handleSaveAsProfileToggle}></lightning-input>
+                        </div>
+                        <p class="muted tip">All changes are saved atomically and logged under <b>Change history</b> (secrets are masked).</p>
+                    </div>
+                    <div class="slds-modal__footer modal-footer-between">
+                        <div class="button-row modal-verify-row">
+                            <lightning-button label="Load numbers from WABA" icon-name="utility:download"
+                                onclick={handleFetchFromWaba} disabled={modalVerifyBusy}></lightning-button>
+                            <lightning-button label="Verify with Meta &amp; auto-fill" icon-name="utility:connected_apps"
+                                onclick={verifyAccountModalWithMeta} disabled={modalVerifyBusy}></lightning-button>
+                        </div>
+                        <div>
+                            <lightning-button label="Cancel" onclick={closeAccountModal} disabled={saving}></lightning-button>
+                            <lightning-button variant="brand" label={modalSaveLabel} onclick={saveAccountModal}
+                                disabled={saving} class="slds-m-left_x-small"></lightning-button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            <div class="slds-backdrop slds-backdrop_open"></div>
+        </template>
+
+        <!-- Review dialog -->
+        <template lwc:if={reviewOpen}>
+            <section role="dialog" tabindex="-1" aria-modal="true" class="slds-modal slds-fade-in-open">
+                <div class="slds-modal__container">
+                    <div class="slds-modal__header"><h2 class="slds-text-heading_medium">Review changes before saving</h2></div>
+                    <div class="slds-modal__content slds-p-around_medium">
+                        <table class="table">
+                            <thead><tr><th>Setting</th><th>Now</th><th>After saving</th></tr></thead>
+                            <tbody>
+                                <template for:each={reviewRows} for:item="r">
+                                    <tr key={r.key}><td>{r.label}</td><td class="value-cell">{r.before}</td><td class="value-cell value-new">{r.after}</td></tr>
+                                </template>
+                            </tbody>
+                        </table>
+                        <p class="muted tip">The change is recorded in Change history and can be restored there.</p>
+                    </div>
+                    <div class="slds-modal__footer">
+                        <lightning-button label="Go back" onclick={closeReview} disabled={saving}></lightning-button>
+                        <lightning-button variant="brand" label="Save" onclick={confirmReview} disabled={saving} class="slds-m-left_x-small"></lightning-button>
+                    </div>
+                </div>
+            </section>
+            <div class="slds-backdrop slds-backdrop_open"></div>
+        </template>
+    </div>
+</template>

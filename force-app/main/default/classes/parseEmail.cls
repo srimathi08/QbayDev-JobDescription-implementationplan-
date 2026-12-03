@@ -71,10 +71,16 @@ global without sharing class parseEmail implements Messaging.InboundEmailHandler
         'pdf', 'docx', 'doc', 'rtf', 'odt', 'pages', 'xlsx', 'xls', 'csv', 'pptx', 'ppt', 'zip', 'rar', '7z', 'msg', 'eml'
     };
     private static final Integer MAX_EMAIL_FIELD = 80;
-    /** Images at least this big that are not inline are treated as a scanned document (rejected with a message), not as a logo. */
-    @TestVisible private static Integer scannedImageMinBytes = 150 * 1024;
-    /** Forwarded emails (.eml) larger than this are not opened (heap safety); the sender is asked to attach the files directly. */
-    @TestVisible private static Integer forwardedEmailMaxBytes = 6 * 1024 * 1024;
+    /**
+     * Images at least this big that are not inline are treated as a scanned document (rejected with a message), not as a logo.
+     * Intake Setting "Scanned Image Min KB" (default 150); tests may set this override (null = use the setting).
+     */
+    @TestVisible private static Integer scannedImageMinBytes;
+    /**
+     * Forwarded emails (.eml) larger than this are not opened (heap safety); the sender is asked to attach the files directly.
+     * Intake Setting "Forwarded Email Max MB" (default 6); tests may set this override (null = use the setting).
+     */
+    @TestVisible private static Integer forwardedEmailMaxBytes;
     private static final Integer MAX_FORWARD_DEPTH = 3;
     private static final Integer MAX_MIME_DEPTH = 12;
 
@@ -333,7 +339,8 @@ global without sharing class parseEmail implements Messaging.InboundEmailHandler
 
             if (IMAGE_EXTENSIONS.contains(ext)) {
                 // small images are logos / signatures; a big one is usually a photographed or scanned document
-                if (data.size() < scannedImageMinBytes) {
+                Integer minImageBytes = scannedImageMinBytes != null ? scannedImageMinBytes : cfg.scannedImageMinKb * 1024;
+                if (data.size() < minImageBytes) {
                     out.ignored.add(name);
                 } else {
                     items.add(new Item(name, data, '"' + name + '" is an image. Images (for example a photo or scan of a resume) '
@@ -387,7 +394,8 @@ global without sharing class parseEmail implements Messaging.InboundEmailHandler
                 out.ignored.add(name + ' (forwarded too many times)');
                 return;
             }
-            if (data.size() > forwardedEmailMaxBytes) {
+            Integer maxForwardBytes = forwardedEmailMaxBytes != null ? forwardedEmailMaxBytes : cfg.forwardedEmailMaxMb * 1024 * 1024;
+            if (data.size() > maxForwardBytes) {
                 items.add(new Item(name, null, 'The forwarded email "' + name + '" is too large to open here. '
                     + 'Please attach the resume or job description files directly. Nothing was created.'));
                 return;
@@ -756,7 +764,7 @@ global without sharing class parseEmail implements Messaging.InboundEmailHandler
         if (s.Status__c != 'Failed') return true;
         Boolean retried = cfg.retryChannels.contains(s.Source_Channel__c);
         Decimal tries = s.Retry_Count__c == null ? 0 : s.Retry_Count__c;
-        Boolean tooOld = s.CreatedDate != null && s.CreatedDate < Datetime.now().addDays(-IntakeRouter.LOOKBACK_DAYS);
+        Boolean tooOld = s.CreatedDate != null && s.CreatedDate < Datetime.now().addDays(-cfg.retryLookbackDays);
         return !retried || tries >= cfg.maxRetries || tooOld;
     }
 
@@ -967,8 +975,8 @@ global without sharing class parseEmail implements Messaging.InboundEmailHandler
         if (cfg.failureAlertEmails == null || cfg.failureAlertEmails.isEmpty()) return;
         String base = System.Url.getOrgDomainUrl().toExternalForm();
         List<String> lines = new List<String>{
-            'These email intake records could not be processed, even after the automatic retries.',
-            'Please open each record, check the message, and re-send or process the file manually.',
+            IntakeText.get('ALERT_INTRO', 'These email intake records could not be processed, even after the automatic retries.'),
+            IntakeText.get('ALERT_ACTION', 'Please open each record, check the message, and re-send or process the file manually.'),
             ''
         };
         for (Service__c s : failed) {
@@ -977,10 +985,10 @@ global without sharing class parseEmail implements Messaging.InboundEmailHandler
             lines.add('    ' + base + '/' + s.Id);
         }
         lines.add('');
-        lines.add('This is an automated message from Salesforce.');
+        lines.add(IntakeText.get('ALERT_FOOTER', 'This is an automated message from Salesforce.'));
         Messaging.SingleEmailMessage m = new Messaging.SingleEmailMessage();
         m.setToAddresses(cfg.failureAlertEmails);
-        m.setSubject('Email intake: ' + failed.size() + ' file(s) could not be processed');
+        m.setSubject(IntakeText.fill('ALERT_SUBJECT', 'Email intake: {0} file(s) could not be processed', new List<Object>{ failed.size() }));
         m.setPlainTextBody(String.join(lines, '\n'));
         m.setSaveAsActivity(false);
         m.setUseSignature(false);
@@ -1020,6 +1028,32 @@ global without sharing class parseEmail implements Messaging.InboundEmailHandler
             .replace('upload again', 'send it again')
             .replace('upload the file again', 'send the file again')
             .replace('Please try again.', 'It will be checked by the team.');
+    }
+
+    /**
+     * Sample acknowledgement for the Intake Configuration tab, built with the current settings, branding and wording.
+     * Uses in-memory sample records only: nothing is saved and nothing is sent. Keys: subject, html, text.
+     */
+    public static Map<String, String> previewAcknowledgement() {
+        Service__c resume = new Service__c(Name = 'Priya_Sharma_Resume.pdf', Status__c = 'Completed', Detected_Type__c = 'Resume',
+            Status_Message__c = 'Created candidate Priya Sharma.', Email_Subject__c = 'Profiles for the Salesforce Developer role',
+            Email_Message_Key__c = 'PREVIEW01', Source_Channel__c = CHANNEL, Account__c = Id.valueOf('001000000000000AAA'));
+        resume.putSObject('Account__r', new Account(Name = 'Priya Sharma', Phone = '+91 98450 12345'));
+        Service__c jd = new Service__c(Name = 'Salesforce_Developer_JD.docx', Status__c = 'Completed',
+            Detected_Type__c = 'Job Description', Status_Message__c = 'Created opportunity Salesforce Developer.',
+            Email_Message_Key__c = 'PREVIEW01', Source_Channel__c = CHANNEL, Opportunity__c = Id.valueOf('006000000000000AAA'));
+        Opportunity opp = new Opportunity(Name = 'Salesforce Developer');
+        opp.putSObject('Account', new Account(Name = 'Acme Corp'));
+        jd.putSObject('Opportunity__r', opp);
+        Service__c dup = new Service__c(Name = 'Arun_Kumar_CV.pdf', Status__c = 'Duplicate',
+            Status_Message__c = 'This file was already uploaded on 26 Nov 2026 18:14.', Email_Message_Key__c = 'PREVIEW01',
+            Source_Channel__c = CHANNEL, Account__c = Id.valueOf('001000000000001AAA'));
+        Service__c img = new Service__c(Name = 'scanned_resume.jpg', Status__c = 'Rejected',
+            Status_Message__c = '"scanned_resume.jpg" is an image. Images cannot be read. Nothing was created.',
+            Email_Message_Key__c = 'PREVIEW01', Source_Channel__c = CHANNEL);
+        Ack a = buildAcknowledgement(new List<Service__c>{ resume, jd, dup, img }, System.Url.getOrgDomainUrl().toExternalForm(),
+            IntakeRouter.getSettings(), getBranding(), UserInfo.getFirstName());
+        return new Map<String, String>{ 'subject' => a.subject, 'html' => a.html, 'text' => a.text };
     }
 
     /** Plain-text version of the acknowledgement (kept for tests and support checks). */
@@ -1111,20 +1145,27 @@ global without sharing class parseEmail implements Messaging.InboundEmailHandler
 
         // Subject: RE: <original> - 2 added, 1 already in Salesforce, 1 needs action
         List<String> counts = new List<String>();
-        if (okCount > 0) counts.add(String.format(System.Label.Intake_Ack_Count_Added, new List<Object>{ okCount }));
-        if (infoCount > 0) counts.add(String.format(System.Label.Intake_Ack_Count_Existing, new List<Object>{ infoCount }));
-        if (errorCount > 0) counts.add(String.format(errorCount == 1 ? System.Label.Intake_Ack_Count_Action_One
-            : System.Label.Intake_Ack_Count_Action_Many, new List<Object>{ errorCount }));
+        // Texts: custom labels, or Intake Message records when "Use Custom Wording" is on (IntakeText)
+        if (okCount > 0) counts.add(IntakeText.formatLabel('ACK_COUNT_ADDED', System.Label.Intake_Ack_Count_Added, new List<Object>{ okCount }));
+        if (infoCount > 0) counts.add(IntakeText.formatLabel('ACK_COUNT_EXISTING', System.Label.Intake_Ack_Count_Existing, new List<Object>{ infoCount }));
+        if (errorCount > 0) counts.add(errorCount == 1
+            ? IntakeText.formatLabel('ACK_COUNT_ACTION_ONE', System.Label.Intake_Ack_Count_Action_One, new List<Object>{ errorCount })
+            : IntakeText.formatLabel('ACK_COUNT_ACTION_MANY', System.Label.Intake_Ack_Count_Action_Many, new List<Object>{ errorCount }));
         String prefix = subject.toLowerCase().startsWith('re:') ? '' : 'RE: ';
         a.subject = (prefix + subject + (counts.isEmpty() ? '' : ' - ' + String.join(counts, ', '))).left(250);
 
-        String greeting = String.isBlank(firstName) ? System.Label.Intake_Ack_Greeting_NoName
-            : String.format(System.Label.Intake_Ack_Greeting, new List<Object>{ firstName.trim() });
-        String fileWord = lines.size() == 1 ? System.Label.Intake_Ack_One_File
-            : String.format(System.Label.Intake_Ack_Files, new List<Object>{ lines.size() });
-        String intro = String.format(System.Label.Intake_Ack_Intro, new List<Object>{ subject, fileWord });
-        String footer = System.Label.Intake_Ack_Reference.replace('{0}', reference)
+        String greeting = String.isBlank(firstName) ? IntakeText.get('ACK_GREETING_NO_NAME', System.Label.Intake_Ack_Greeting_NoName)
+            : IntakeText.formatLabel('ACK_GREETING', System.Label.Intake_Ack_Greeting, new List<Object>{ firstName.trim() });
+        String fileWord = lines.size() == 1 ? IntakeText.get('ACK_ONE_FILE', System.Label.Intake_Ack_One_File)
+            : IntakeText.formatLabel('ACK_FILES', System.Label.Intake_Ack_Files, new List<Object>{ lines.size() });
+        String intro = IntakeText.formatLabel('ACK_INTRO', System.Label.Intake_Ack_Intro, new List<Object>{ subject, fileWord });
+        // the reference must stay "Reference: EM-..." so a reply to this email is recognised (isAcknowledgementReply)
+        String referenceText = IntakeText.get('ACK_REFERENCE', System.Label.Intake_Ack_Reference);
+        if (!referenceText.contains('Reference: {0}')) referenceText = System.Label.Intake_Ack_Reference;
+        String footer = referenceText.replace('{0}', reference)
             + (brand.footerText == null ? '' : ' ' + brand.footerText);
+        String openText = IntakeText.get('ACK_OPEN', System.Label.Intake_Ack_Open);
+        String thanksText = IntakeText.get('ACK_THANKS', System.Label.Intake_Ack_Thanks);
 
         // ---------- plain text ----------
         List<String> t = new List<String>{ greeting, '', intro, '' };
@@ -1132,11 +1173,11 @@ global without sharing class parseEmail implements Messaging.InboundEmailHandler
             t.add(icon(l.kind) + ' ' + l.title + ' - ' + l.text + '.');
             if (l.note != null) t.add('   ' + l.note);
             if (l.action != null) t.add('   ' + l.action);
-            if (l.url != null) t.add('   ' + System.Label.Intake_Ack_Open + ': ' + l.url);
+            if (l.url != null) t.add('   ' + openText + ': ' + l.url);
             t.add('');
         }
         if (brand.helpText != null) { t.add(brand.helpText); t.add(''); }
-        t.add(System.Label.Intake_Ack_Thanks);
+        t.add(thanksText);
         t.add(brand.signOff);
         t.add('');
         t.add(footer);
@@ -1161,7 +1202,7 @@ global without sharing class parseEmail implements Messaging.InboundEmailHandler
                 + '<b>' + esc(l.title) + '</b> &mdash; ' + esc(l.text) + '.';
             if (l.url != null) {
                 h += ' <a href="' + l.url.escapeHtml4() + '" style="color:#6B2F48;font-weight:600;text-decoration:none;">'
-                    + esc(System.Label.Intake_Ack_Open) + '</a>';
+                    + esc(openText) + '</a>';
             }
             if (l.note != null) h += '<br><span style="color:#5F6368;">' + esc(l.note) + '</span>';
             if (l.action != null) h += '<br><span style="color:#B03A2E;font-weight:600;">' + esc(l.action) + '</span>';
@@ -1169,7 +1210,7 @@ global without sharing class parseEmail implements Messaging.InboundEmailHandler
         }
         h += '</table>';
         if (brand.helpText != null) h += '<p style="margin:0 0 12px;">' + esc(brand.helpText) + '</p>';
-        h += '<p style="margin:0 0 16px;">' + esc(System.Label.Intake_Ack_Thanks) + '<br>' + esc(brand.signOff) + '</p>';
+        h += '<p style="margin:0 0 16px;">' + esc(thanksText) + '<br>' + esc(brand.signOff) + '</p>';
         h += '<p style="margin:0;font-size:12px;color:#5F6368;">' + esc(footer) + '</p>';
         h += '</div>';
         a.html = h;
@@ -1202,30 +1243,37 @@ global without sharing class parseEmail implements Messaging.InboundEmailHandler
             if (isJd) {
                 if (s.Opportunity__c != null && s.Opportunity__r != null && s.Opportunity__r.Name != null) l.title = s.Opportunity__r.Name;
                 String client = s.Opportunity__r != null && s.Opportunity__r.Account != null ? s.Opportunity__r.Account.Name : null;
-                l.text = (lower.startsWith('updated open opportunity') ? 'existing requirement updated' : 'new requirement created')
-                    + (String.isBlank(client) ? '' : ' for ' + client);
+                l.text = (lower.startsWith('updated open opportunity')
+                        ? IntakeText.get('ACK_JD_UPDATED', 'existing requirement updated')
+                        : IntakeText.get('ACK_JD_CREATED', 'new requirement created'))
+                    + (String.isBlank(client) ? '' : ' ' + IntakeText.fill('ACK_JD_FOR_CLIENT', 'for {0}', new List<Object>{ client }));
                 String marker = 'possible duplicate of the open opportunity "';
                 Integer at = lower.indexOf(marker);
                 if (at >= 0) {
                     String rest = m.substring(at + marker.length());
                     String other = rest.contains('"') ? rest.substringBefore('"') : null;
-                    l.note = 'This may be the same as the open requirement' + (other == null ? '' : ' "' + other + '"')
-                        + '. Please check.';
+                    l.note = other == null
+                        ? IntakeText.get('ACK_NOTE_POSSIBLE_DUP', 'This may be the same as the open requirement. Please check.')
+                        : IntakeText.fill('ACK_NOTE_POSSIBLE_DUP_NAMED',
+                            'This may be the same as the open requirement "{0}". Please check.', new List<Object>{ other });
                 }
                 l.url = recordUrl(base, 'Opportunity', s.Opportunity__c);
             } else {
                 if (s.Account__c != null && s.Account__r != null && s.Account__r.Name != null) l.title = s.Account__r.Name;
                 Boolean created = lower.contains('created candidate');
-                l.text = created || !lower.contains('updated existing candidate') ? 'new candidate created' : 'existing candidate updated';
+                l.text = created || !lower.contains('updated existing candidate')
+                    ? IntakeText.get('ACK_CANDIDATE_CREATED', 'new candidate created')
+                    : IntakeText.get('ACK_CANDIDATE_UPDATED', 'existing candidate updated');
                 List<String> notes = new List<String>();
                 if (lower.contains('please check: a candidate named')) {
-                    notes.add('A candidate with the same name already exists. Please check if it is the same person.');
+                    notes.add(IntakeText.get('ACK_NOTE_SAME_NAME',
+                        'A candidate with the same name already exists. Please check if it is the same person.'));
                 }
                 if (lower.contains('is also on the existing candidate')) {
-                    notes.add('This phone number is also on another candidate. Please check.');
+                    notes.add(IntakeText.get('ACK_NOTE_SAME_PHONE', 'This phone number is also on another candidate. Please check.'));
                 }
                 if (created && s.Account__r != null && looksLikePlaceholderPhone(s.Account__r.Phone)) {
-                    notes.add(System.Label.Intake_Ack_Check_Phone);
+                    notes.add(IntakeText.get('ACK_NOTE_CHECK_PHONE', System.Label.Intake_Ack_Check_Phone));
                 }
                 if (!notes.isEmpty()) l.note = String.join(notes, ' ');
                 l.url = recordUrl(base, 'Account', s.Account__c);
@@ -1242,11 +1290,12 @@ global without sharing class parseEmail implements Messaging.InboundEmailHandler
                 // "26 Nov 2026 18:14" -> "26 Nov 2026"
                 List<String> parts = sentOn.split(' ');
                 if (parts.size() >= 3) sentOn = parts[0] + ' ' + parts[1] + ' ' + parts[2];
-                l.text = 'already in Salesforce (sent on ' + sentOn + '). Nothing new was created';
+                l.text = IntakeText.fill('ACK_DUP_SENT_ON', 'already in Salesforce (sent on {0}). Nothing new was created',
+                    new List<Object>{ sentOn });
             } else if (lower.contains('a candidate named') || lower.contains('candidates named')) {
-                l.text = 'a candidate with this name is already in Salesforce. Nothing new was created';
+                l.text = IntakeText.get('ACK_DUP_SAME_NAME', 'a candidate with this name is already in Salesforce. Nothing new was created');
             } else {
-                l.text = 'already in Salesforce. Nothing new was created';
+                l.text = IntakeText.get('ACK_DUP_GENERIC', 'already in Salesforce. Nothing new was created');
             }
             l.url = s.Account__c != null ? recordUrl(base, 'Account', s.Account__c) : recordUrl(base, 'Opportunity', s.Opportunity__c);
             return l;
@@ -1255,14 +1304,16 @@ global without sharing class parseEmail implements Messaging.InboundEmailHandler
         // Rejected / Failed
         l.kind = 'error';
         if (s.Status__c == 'Failed') {
-            l.text = 'could not be processed';
+            l.text = IntakeText.get('ACK_FAILED', 'could not be processed');
             l.action = cfg.failureAlertEmails != null && !cfg.failureAlertEmails.isEmpty()
-                ? 'Our team has been told and will look into it.' : 'Please send it again later.';
+                ? IntakeText.get('ACK_FAILED_TEAM_TOLD', 'Our team has been told and will look into it.')
+                : IntakeText.get('ACK_FAILED_SEND_LATER', 'Please send it again later.');
             return l;
         }
         if (lower.contains('already exists as')) {
             l.kind = 'info';
-            l.text = 'this person is already in Salesforce as another type of record (for example an employee). Nothing was changed';
+            l.text = IntakeText.get('ACK_OTHER_RECORD_TYPE',
+                'this person is already in Salesforce as another type of record (for example an employee). Nothing was changed');
             return l;
         }
         for (List<String> rule : REJECT_RULES) {
@@ -1271,49 +1322,57 @@ global without sharing class parseEmail implements Messaging.InboundEmailHandler
                 if (lower.contains(key)) { hit = true; break; }
             }
             if (hit) {
-                l.text = rule[1];
-                l.action = rule[2];
+                l.text = IntakeText.get('REJECT_' + rule[3], rule[1]);
+                l.action = IntakeText.get('REJECT_' + rule[3] + '_ACTION', rule[2]);
                 return l;
             }
         }
         // anything else: the original message, worded for an email sender
         l.text = forEmailSender(m).removeEnd('.').trim();
-        if (String.isBlank(l.text)) l.text = 'could not be processed';
+        if (String.isBlank(l.text)) l.text = IntakeText.get('ACK_FAILED', 'could not be processed');
         return l;
     }
 
-    /** contains (any of, |-separated, lower case) -> short reason, what to do. First match wins. */
+    /**
+     * contains (any of, |-separated, lower case) -> short reason, what to do, wording key. First match wins.
+     * The wording key links to Intake_Message__mdt REJECT_<key> and REJECT_<key>_ACTION (custom wording).
+     */
     private static final List<List<String>> REJECT_RULES = new List<List<String>>{
+        // first: the locked-PDF message also contains words that later rules look for (IntakeFileCheck, 30-11-2026).
+        // Also IntakeRouter.PASSWORD_PDF_MESSAGE (WhatsApp, and email intakes of 30-11 to 02-12-2026). Not the bare word
+        // "password-protected": the "not a resume" message mentions it as a hint (02-12-2026).
+        new List<String>{ IntakeFileCheck.LOCKED_MARKER + '|is password-protected and cannot be read', 'could not be read (it is password-protected)',
+            'Please send it again without a password, for example as a new PDF or as a Word file.', 'PASSWORD' },
         new List<String>{ 'is an image', 'could not be read (it is an image)',
-            'Please send it as a PDF or DOCX file.' },
+            'Please send it as a PDF or DOCX file.', 'IMAGE' },
         new List<String>{ 'is larger than', 'is too large to process',
-            'Please send a smaller file (for example a PDF without scanned pages).' },
+            'Please send a smaller file (for example a PDF without scanned pages).', 'TOO_LARGE' },
         new List<String>{ 'can carry at most', 'was not processed (too many files in one email)',
-            'Please send it in another email.' },
+            'Please send it in another email.', 'TOO_MANY_FILES' },
         new List<String>{ 'old word format', 'could not be read (old Word format)',
-            'Please save it as PDF or DOCX and send it again.' },
+            'Please save it as PDF or DOCX and send it again.', 'OLD_WORD' },
         new List<String>{ 'outlook item (.msg)', 'could not be read (Outlook item)',
-            'Please attach the resume or job description file directly.' },
+            'Please attach the resume or job description file directly.', 'OUTLOOK_MSG' },
         new List<String>{ 'not a supported file type', 'is not a supported file type',
-            'Please send it as a PDF or DOCX file.' },
+            'Please send it as a PDF or DOCX file.', 'UNSUPPORTED' },
         new List<String>{ 'the forwarded email', 'could not be opened (forwarded email)',
-            'Please attach the resume or job description files directly.' },
+            'Please attach the resume or job description files directly.', 'FORWARDED' },
         new List<String>{ 'no resume or job description was found', 'no resume or job description was found',
-            'Please attach the resume or job description as a PDF or DOCX file.' },
+            'Please attach the resume or job description as a PDF or DOCX file.', 'NOTHING_FOUND' },
         new List<String>{ 'no email, phone number or linkedin', 'no email or phone number was found in the file',
-            'Please add the contact details as text in the file and send it again.' },
+            'Please add the contact details as text in the file and send it again.', 'NO_CONTACT' },
         new List<String>{ 'could not find the candidate', 'no candidate name or contact details were found',
-            'Please add the contact details as text in the file and send it again.' },
+            'Please add the contact details as text in the file and send it again.', 'NO_CANDIDATE' },
         new List<String>{ 'no company name', 'no client name was found',
-            'Please add the client name to the job description and send it again.' },
+            'Please add the client name to the job description and send it again.', 'NO_CLIENT' },
         new List<String>{ 'ai response could not be read', 'could not be read',
-            'Please check it is a readable PDF or DOCX file.' },
+            'Please check it is a readable PDF or DOCX file.', 'AI_UNREADABLE' },
         new List<String>{ 'unreadable or empty', 'could not be read',
-            'Please check the file opens normally, or send it as a PDF.' },
+            'Please check the file opens normally, or send it as a PDF.', 'EMPTY_FILE' },
         new List<String>{ 'not a resume or a job description|does not look like|looks like a resume, not|'
             + 'looks like a job description, not|no job description could be read',
             'does not look like a resume or a job description',
-            'If it is one, please send it as a text-based PDF or DOCX file.' }
+            'If it is one, please send it as a text-based PDF or DOCX file.', 'NOT_RESUME_JD' }
     };
 
     /** True for numbers that look made up or cut off: too short, one digit repeated, long runs of zeros, 1234567890. */

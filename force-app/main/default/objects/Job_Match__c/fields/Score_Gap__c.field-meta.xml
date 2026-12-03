@@ -4,11 +4,12 @@
     <description>Resume match score minus LinkedIn match score. Positive means the resume claims more than LinkedIn shows.</description>
     <externalId>false</externalId>
     <formula>IF(OR(ISBLANK(Match_Score__c), ISBLANK(LinkedIn_Match_Score__c)), null, Match_Score__c - LinkedIn_Match_Score__c)</formula>
-    <formulaTreatBlanksAs>BlankAsBlank</formulaTreatBlanksAs>
     <label>Score Gap</label>
-    <precision>4</precision>
+    <precision>18</precision>
     <required>false</required>
     <scale>0</scale>
+    <trackHistory>false</trackHistory>
+    <trackTrending>false</trackTrending>
     <type>Number</type>
     <unique>false</unique>
 </CustomField>

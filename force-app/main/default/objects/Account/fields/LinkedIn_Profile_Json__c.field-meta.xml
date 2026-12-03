@@ -4,6 +4,7 @@
     <description>Full JSON captured from LinkedIn, used for re-scoring and audit.</description>
     <label>LinkedIn Profile JSON</label>
     <length>131072</length>
+    <trackFeedHistory>false</trackFeedHistory>
     <type>LongTextArea</type>
     <visibleLines>4</visibleLines>
 </CustomField>

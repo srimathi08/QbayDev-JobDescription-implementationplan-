@@ -151,6 +151,7 @@ public class WhatsAppWebhook_Test {
 
     @IsTest
     static void test_doPost_shortTextMessageIsRejected() {
+        WhatsAppUtils.cachedSetting = new WhatsApp_Setting__mdt(Send_Welcome_Menu__c = false);
         String body = '{"entry":[{"changes":[{"value":{"messages":[{"id":"wamid.TEXT1","from":"' + AUTH_PHONE
             + '","type":"text","text":{"body":"Hello"}}],"contacts":[{"wa_id":"' + AUTH_PHONE + '"}]}}]}]}';
 
@@ -416,25 +417,37 @@ public class WhatsAppWebhook_Test {
         ];
         queried.Status_Message__c = 'Created candidate Priya Kumar.';
         String resumeMsg = WhatsAppWebhook.buildFinalSummary(queried, 'https://example.my.salesforce.com');
-        System.assert(resumeMsg.contains('[OK] priya.pdf'), resumeMsg);
-        System.assert(resumeMsg.contains('Candidate: Priya Kumar - https://example.my.salesforce.com/' + cand.Id), resumeMsg);
+        System.assert(!resumeMsg.contains('OK:'), resumeMsg);
+        System.assert(!resumeMsg.contains('Created candidate '), resumeMsg);
+        System.assert(resumeMsg.contains('\nCreated Candidate: Priya Kumar - https://example.my.salesforce.com/' + cand.Id), resumeMsg);
         System.assert(resumeMsg.endsWith('This is an automated message from Salesforce. Please do not reply.'), resumeMsg);
         System.assert(!resumeMsg.contains('Intake record:'), resumeMsg);
 
         queried.Status__c = 'Duplicate';
         queried.Status_Message__c = 'This exact file was already uploaded.';
         String dupMsg = WhatsAppWebhook.buildFinalSummary(queried, 'https://example.my.salesforce.com');
-        System.assert(dupMsg.contains('[ALREADY EXISTS] priya.pdf'), dupMsg);
+        System.assert(!dupMsg.contains('ALREADY EXISTS:'), dupMsg);
+        System.assert(dupMsg.contains('This exact file was already uploaded.\n\nCandidate: Priya Kumar - https://example.my.salesforce.com/' + cand.Id), dupMsg);
         System.assert(!dupMsg.contains('Intake record:'), dupMsg);
 
         queried.Status__c = 'Rejected';
         queried.Account__c = null;
         queried.Status_Message__c = 'No company name found. Please upload again. Please try again.';
         String rejMsg = WhatsAppWebhook.buildFinalSummary(queried, 'https://example.my.salesforce.com');
-        System.assert(rejMsg.contains('[NOT CREATED] priya.pdf'), rejMsg);
-        System.assert(rejMsg.contains('Please send it again.'), rejMsg);
-        System.assert(rejMsg.contains('It will be checked by the team.'), rejMsg);
+        System.assert(!rejMsg.contains('NOT CREATED:'), rejMsg);
+        System.assert(rejMsg.contains('\nNo company name found. Please send it again. It will be checked by the team.'), rejMsg);
         System.assert(!rejMsg.contains('Intake record:'), rejMsg);
+
+        Opportunity opp = new Opportunity(Id = '006000000000001AAA', Name = 'Apex Developer JD');
+        Service__c jdSvc = new Service__c(
+            Name = 'apex_jd.pdf',
+            Status__c = 'Completed',
+            Detected_Type__c = 'Job Description',
+            Opportunity__c = opp.Id,
+            Opportunity__r = opp
+        );
+        String jdMsg = WhatsAppWebhook.buildFinalSummary(jdSvc, 'https://example.my.salesforce.com');
+        System.assert(jdMsg.contains('\nCreated Job Description: Apex Developer JD - https://example.my.salesforce.com/' + opp.Id), jdMsg);
     }
 
     @IsTest
@@ -577,6 +590,10 @@ public class WhatsAppWebhook_Test {
         System.assertEquals(firstDone.Account__c, dupDone.Account__c);
         System.assertEquals(true, dupDone.Acknowledged__c);
         System.assertEquals(1, [SELECT COUNT() FROM Account WHERE Name = 'Arjun Kumar']);
+        Account createdAcc = [SELECT OwnerId FROM Account WHERE Id = :firstDone.Account__c];
+        System.assertEquals(authUser.Id, createdAcc.OwnerId, 'Candidate Account should be owned by submitting WhatsApp user');
+        Contact createdCon = [SELECT OwnerId FROM Contact WHERE AccountId = :firstDone.Account__c AND Candidate_Contact__c = true LIMIT 1];
+        System.assertEquals(authUser.Id, createdCon.OwnerId, 'Candidate Contact should be owned by submitting WhatsApp user');
     }
 
     @IsTest
@@ -617,6 +634,10 @@ public class WhatsAppWebhook_Test {
         System.assertNotEquals(null, jdDone.Opportunity__c);
         System.assertNotEquals(null, jdDone.Job_Description__c);
         System.assertEquals(true, jdDone.Acknowledged__c);
+        Account clientAcc = [SELECT OwnerId FROM Account WHERE Id = :jdDone.Account__c];
+        Opportunity createdOpp = [SELECT OwnerId FROM Opportunity WHERE Id = :jdDone.Opportunity__c];
+        System.assertEquals(authUser.Id, clientAcc.OwnerId, 'Client Account should be owned by submitting WhatsApp user');
+        System.assertEquals(authUser.Id, createdOpp.OwnerId, 'Opportunity should be owned by submitting WhatsApp user');
 
         // Verify missing-company JD is rejected cleanly
         JobDescriptionCreationPrompt.mockResponse = IntakeTestData.jdJson('Temp Holding Account', 'Developer', 'Job Description');
@@ -714,6 +735,201 @@ public class WhatsAppWebhook_Test {
         System.assertEquals(10, cfg.maxUploadFileMb);
     }
 
+    @IsTest
+    static void test_candidateOwnerResolution_prefersServiceSender() {
+        User phoneUser = [SELECT Id, Email FROM User WHERE Alias = 'waphn' LIMIT 1];
+        User authUser = getAuthorizedUser();
+
+        // Case 1: Service owned by running user (like Email/Platform Event context), EmailFrom__c identifies sender
+        Service__c emailSvc = new Service__c(
+            Name = 'email_cand.pdf',
+            Source_Channel__c = 'Email',
+            emailfrom__c = phoneUser.Email,
+            Status__c = 'Queued'
+        );
+        // Case 2: Service explicitly owned by authUser without EmailFrom__c / WhatsappFrom__c
+        Service__c ownerSvc = new Service__c(
+            Name = 'owner_cand.pdf',
+            OwnerId = authUser.Id,
+            Status__c = 'Queued'
+        );
+        insert new List<Service__c>{ emailSvc, ownerSvc };
+
+        String json1 = IntakeTestData.resumeJson('Meera Nair', 'meera.owner@example.com', '+91 98111 22233');
+        String json2 = IntakeTestData.resumeJson('Vikram Rao', 'vikram.owner@example.com', '+91 98111 22244');
+
+        Test.startTest();
+        CandidateCreationController.Result r1 = CandidateCreationController.process(json1, null, emailSvc.Id, true);
+        CandidateCreationController.Result r2 = CandidateCreationController.process(json2, null, ownerSvc.Id, true);
+        Id nullSvcOwner = JobDescriptionCreationController.resolveOwner((Id) null);
+        Test.stopTest();
+
+        Account acc1 = [SELECT OwnerId FROM Account WHERE Id = :r1.primaryAccountId];
+        Contact con1 = [SELECT OwnerId FROM Contact WHERE AccountId = :r1.primaryAccountId AND Candidate_Contact__c = true LIMIT 1];
+        System.assertEquals(phoneUser.Id, acc1.OwnerId, 'Account owner should match active EmailFrom__c user');
+        System.assertEquals(phoneUser.Id, con1.OwnerId, 'Contact owner should match active EmailFrom__c user');
+
+        Account acc2 = [SELECT OwnerId FROM Account WHERE Id = :r2.primaryAccountId];
+        System.assertEquals(authUser.Id, acc2.OwnerId, 'Account owner should match active standard Service__c OwnerId');
+        System.assertEquals(UserInfo.getUserId(), nullSvcOwner);
+    }
+
+    @IsTest
+    static void test_whatsappDocxUnreadableGetsTextCopyAndRoutes() {
+        User authUser = getAuthorizedUser();
+        Service__c waDocx = new Service__c(
+            Name = 'Riya_Resume.docx',
+            OwnerId = authUser.Id,
+            Source_Channel__c = 'WhatsApp',
+            Status__c = 'New',
+            emailfrom__c = authUser.Email,
+            whatsappfrom__c = AUTH_PHONE
+        );
+        insert waDocx;
+
+        Compression.ZipWriter w = new Compression.ZipWriter();
+        w.addEntry('word/document.xml', Blob.valueOf(
+            '<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'
+            + '<w:p><w:r><w:t>Riya Menon Business Analyst Chennai riya.menon@example.com +91 98765 44321 5 years experience</w:t></w:r></w:p>'
+            + '</w:body></w:document>'
+        ));
+        insert new ContentVersion(
+            Title = 'Riya_Resume',
+            PathOnClient = 'Riya_Resume.docx',
+            VersionData = w.getArchive(),
+            FirstPublishLocationId = waDocx.Id
+        );
+
+        IntakeRouter.mockResponse = '{"documentType":"Other","confidence":0.1,"reason":"File content is not readable or empty."}';
+        Test.startTest();
+        System.enqueueJob(new IntakeRouter(waDocx.Id));
+        Test.stopTest();
+
+        System.assertEquals(waDocx.Id, IntakeRouter.lastTextCopyFor, 'WhatsApp DOCX should generate PDF text copy');
+        Service__c mid = [SELECT Status__c, Status_Message__c, Acknowledged__c FROM Service__c WHERE Id = :waDocx.Id];
+        System.assertEquals('New', mid.Status__c, 'Should remain New while text copy is queued');
+        System.assertEquals(false, mid.Acknowledged__c, 'Should not send premature rejection reply');
+        System.assertEquals(1, [
+            SELECT COUNT() FROM ContentDocumentLink WHERE LinkedEntityId = :waDocx.Id AND ContentDocument.Title LIKE '%(text copy)'
+        ]);
+    }
+
+    @IsTest
+    static void test_whatsappDocxWithTextCopyRoutesToResume() {
+        User authUser = getAuthorizedUser();
+        Service__c waDocx = new Service__c(
+            Name = 'Riya_Resume2.docx',
+            OwnerId = authUser.Id,
+            Source_Channel__c = 'WhatsApp',
+            Status__c = 'New',
+            emailfrom__c = authUser.Email,
+            whatsappfrom__c = AUTH_PHONE
+        );
+        insert waDocx;
+        insert new ContentVersion(
+            Title = 'Riya_Resume2' + IntakeProcessor.TEXT_COPY_SUFFIX,
+            PathOnClient = 'Riya_Resume2 (text copy).pdf',
+            VersionData = Blob.valueOf('Riya Menon Business Analyst Chennai'),
+            FirstPublishLocationId = waDocx.Id
+        );
+
+        IntakeRouter.mockResponse = '{"documentType":"Resume","confidence":0.95,"reason":"Candidate CV"}';
+        Test.startTest();
+        System.enqueueJob(new IntakeRouter(waDocx.Id));
+        Test.stopTest();
+
+        Service__c routed = [SELECT Status__c, Detected_Type__c, Requested_Type__c FROM Service__c WHERE Id = :waDocx.Id];
+        System.assertEquals('Queued', routed.Status__c);
+        System.assertEquals('Resume', routed.Detected_Type__c);
+    }
+
+    @IsTest
+    static void test_passwordProtectedPdfRejectedAcrossAllChannels() {
+        Blob lockedPdf = Blob.valueOf('%PDF-1.4\n1 0 obj<< /Filter /Standard /V 2 /R 3 /O <abc> /U <def> >>endobj\ntrailer<< /Encrypt 1 0 R >>\n%%EOF');
+        Blob normalPdf = Blob.valueOf('%PDF-1.4\n1 0 obj<<>>endobj\n(Candidate with encryption experience)\ntrailer<<>>\n%%EOF');
+
+        System.assertEquals(true, IntakeRouter.isPasswordProtectedPdf(lockedPdf));
+        System.assertEquals(false, IntakeRouter.isPasswordProtectedPdf(normalPdf));
+
+        User authUser = getAuthorizedUser();
+
+        // 1. WhatsApp media download path rejects locked PDF immediately with clear reply wording
+        Service__c waLocked = new Service__c(
+            Name = 'Resume_Locked.pdf',
+            OwnerId = authUser.Id,
+            Source_Channel__c = 'WhatsApp',
+            Status__c = 'New',
+            emailfrom__c = authUser.Email,
+            whatsappfrom__c = AUTH_PHONE
+        );
+        // 2. IntakeRouter (Email / WhatsApp) rejects locked PDF before AI call
+        Service__c routerLocked = new Service__c(
+            Name = 'JD_Locked.pdf',
+            OwnerId = authUser.Id,
+            Source_Channel__c = 'Email',
+            Status__c = 'New',
+            emailfrom__c = authUser.Email
+        );
+        // 3. IntakeProcessor (UI Upload) rejects locked PDF before AI call
+        Service__c procLocked = new Service__c(
+            Name = 'UI_Locked.pdf',
+            OwnerId = authUser.Id,
+            Source_Channel__c = 'UI Upload',
+            Requested_Type__c = 'Resume',
+            Status__c = 'Queued',
+            emailfrom__c = authUser.Email
+        );
+        insert new List<Service__c>{ waLocked, routerLocked, procLocked };
+
+        insert new List<ContentVersion>{
+            new ContentVersion(Title = 'JD_Locked', PathOnClient = 'JD_Locked.pdf', VersionData = lockedPdf, FirstPublishLocationId = routerLocked.Id),
+            new ContentVersion(Title = 'UI_Locked', PathOnClient = 'UI_Locked.pdf', VersionData = lockedPdf, FirstPublishLocationId = procLocked.Id)
+        };
+
+        Test.setMock(HttpCalloutMock.class, new LockedPdfMediaMock(lockedPdf));
+        Test.startTest();
+        System.enqueueJob(new WhatsAppMediaDownloadQueueable(waLocked.Id, 'm_locked', 'Resume_Locked.pdf'));
+        System.enqueueJob(new IntakeRouter(routerLocked.Id));
+        System.enqueueJob(new IntakeProcessor(procLocked.Id));
+        Test.stopTest();
+
+        for (Service__c res : [
+            SELECT Name, Status__c, Detected_Type__c, Status_Message__c
+            FROM Service__c WHERE Id IN :new List<Id>{ waLocked.Id, routerLocked.Id, procLocked.Id }
+        ]) {
+            System.assertEquals('Rejected', res.Status__c, res.Name + ' should be Rejected');
+            System.assertEquals('Other', res.Detected_Type__c);
+            System.assertEquals(IntakeRouter.PASSWORD_PDF_MESSAGE, res.Status_Message__c);
+        }
+
+        String summary = WhatsAppWebhook.buildFinalSummary(
+            [SELECT Id, Name, Status__c, Status_Message__c, Detected_Type__c, Account__c, Opportunity__c FROM Service__c WHERE Id = :waLocked.Id],
+            'https://example.com'
+        );
+        System.assert(!summary.contains('NOT CREATED:'), summary);
+        System.assert(summary.contains('password-protected'), summary);
+    }
+
+    private class LockedPdfMediaMock implements HttpCalloutMock {
+        private Blob body;
+        LockedPdfMediaMock(Blob body) { this.body = body; }
+        public HttpResponse respond(HttpRequest req) {
+            HttpResponse res = new HttpResponse();
+            String url = req.getEndpoint();
+            if (url.contains('lookaside.fbsbx.com')) {
+                res.setStatusCode(200);
+                res.setBodyAsBlob(body);
+            } else if (url.contains('m_locked')) {
+                res.setStatusCode(200);
+                res.setBody('{"url":"https://lookaside.fbsbx.com/locked","file_size":' + body.size() + '}');
+            } else {
+                res.setStatusCode(200);
+                res.setBody('{"messages":[{"id":"mock"}]}');
+            }
+            return res;
+        }
+    }
+
     private class WhatsAppErrorMockCallout implements HttpCalloutMock {
         public HttpResponse respond(HttpRequest req) {
             HttpResponse res = new HttpResponse();
@@ -743,6 +959,7 @@ public class WhatsAppWebhook_Test {
 
     private class WhatsAppMockCallout implements HttpCalloutMock {
         private Long mockFileSize;
+        public List<String> capturedPostBodies = new List<String>();
         WhatsAppMockCallout() { this.mockFileSize = 1024L; }
         WhatsAppMockCallout(Long mockFileSize) { this.mockFileSize = mockFileSize; }
 
@@ -754,9 +971,207 @@ public class WhatsAppWebhook_Test {
             } else if (req.getMethod() == 'GET') {
                 res.setBody('{"url": "https://lookaside.fbsbx.com/mock", "file_size": ' + mockFileSize + ', "mime_type": "application/pdf"}');
             } else {
+                capturedPostBodies.add(req.getBody());
                 res.setBody('{"messages": [{"id": "mock"}]}');
             }
             return res;
         }
+    }
+
+    @IsTest
+    static void test_welcomeMenuAndInteractiveSelectionFlow() {
+        WhatsAppUtils.cachedSiteBaseUrl = 'https://example.my.site.com/Whatsapp';
+        WhatsAppUtils.cachedSetting = new WhatsApp_Setting__mdt(
+            Send_Welcome_Menu__c = true,
+            Send_Welcome_Image__c = true,
+            Send_Receipt_Reply__c = true,
+            Send_Final_Reply__c = true
+        );
+        WhatsAppMockCallout mock = new WhatsAppMockCallout();
+        Test.setMock(HttpCalloutMock.class, mock);
+
+        // 1. Greeting sends greeting image + Quadrobay Welcome card without creating a Service__c row
+        String helloBody = JSON.serialize(new Map<String, Object>{
+            'entry' => new List<Object>{
+                new Map<String, Object>{
+                    'changes' => new List<Object>{
+                        new Map<String, Object>{
+                            'value' => new Map<String, Object>{
+                                'messages' => new List<Object>{
+                                    new Map<String, Object>{
+                                        'id' => 'wamid.HELLO1',
+                                        'from' => AUTH_PHONE,
+                                        'type' => 'text',
+                                        'text' => new Map<String, Object>{ 'body' => 'Hi' }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        Test.startTest();
+        initContext('POST', helloBody, new Map<String, String>{ 'X-Hub-Signature-256' => signBody(helloBody) });
+        WhatsAppWebhook.doPost();
+
+        // 2. Tap Resume -> stores session selection and replies with Resume instructions
+        String btnResumeBody = JSON.serialize(new Map<String, Object>{
+            'entry' => new List<Object>{
+                new Map<String, Object>{
+                    'changes' => new List<Object>{
+                        new Map<String, Object>{
+                            'value' => new Map<String, Object>{
+                                'messages' => new List<Object>{
+                                    new Map<String, Object>{
+                                        'id' => 'wamid.BTN1',
+                                        'from' => AUTH_PHONE,
+                                        'type' => 'interactive',
+                                        'interactive' => new Map<String, Object>{
+                                            'type' => 'button_reply',
+                                            'button_reply' => new Map<String, Object>{ 'id' => WhatsAppWebhook.BTN_RESUME, 'title' => 'Resume' }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        });
+        initContext('POST', btnResumeBody, new Map<String, String>{ 'X-Hub-Signature-256' => signBody(btnResumeBody) });
+        WhatsAppWebhook.doPost();
+
+        // 3. Sending PDF uses Requested_Type__c = 'Resume' and clears session selection
+        String pdfBody = '{"entry":[{"changes":[{"value":{"messages":[{"id":"wamid.RESPDF1","from":"' + AUTH_PHONE
+            + '","type":"document","document":{"id":"docRes1","mime_type":"application/pdf","filename":"Priya_CV.pdf"}}]}}]}]}';
+        initContext('POST', pdfBody, new Map<String, String>{ 'X-Hub-Signature-256' => signBody(pdfBody) });
+        WhatsAppWebhook.doPost();
+
+        // 4. Tap Job Description -> send PDF -> sets Requested_Type__c = 'Job Description'
+        String btnJdBody = JSON.serialize(new Map<String, Object>{
+            'entry' => new List<Object>{
+                new Map<String, Object>{
+                    'changes' => new List<Object>{
+                        new Map<String, Object>{
+                            'value' => new Map<String, Object>{
+                                'messages' => new List<Object>{
+                                    new Map<String, Object>{
+                                        'id' => 'wamid.BTN2',
+                                        'from' => AUTH_PHONE,
+                                        'type' => 'interactive',
+                                        'interactive' => new Map<String, Object>{
+                                            'type' => 'button_reply',
+                                            'button_reply' => new Map<String, Object>{ 'id' => WhatsAppWebhook.BTN_JD, 'title' => 'Job Description' }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        });
+        initContext('POST', btnJdBody, new Map<String, String>{ 'X-Hub-Signature-256' => signBody(btnJdBody) });
+        WhatsAppWebhook.doPost();
+
+        String jdPdfBody = '{"entry":[{"changes":[{"value":{"messages":[{"id":"wamid.JDPDF1","from":"' + AUTH_PHONE
+            + '","type":"document","document":{"id":"docJd1","mime_type":"application/pdf","filename":"Apex_JD.pdf"}}]}}]}]}';
+        initContext('POST', jdPdfBody, new Map<String, String>{ 'X-Hub-Signature-256' => signBody(jdPdfBody) });
+        WhatsAppWebhook.doPost();
+
+        // 5. Tap Content Text -> Tap Change Option (Menu) -> check session clears
+        String btnTextBody = JSON.serialize(new Map<String, Object>{
+            'entry' => new List<Object>{
+                new Map<String, Object>{
+                    'changes' => new List<Object>{
+                        new Map<String, Object>{
+                            'value' => new Map<String, Object>{
+                                'messages' => new List<Object>{
+                                    new Map<String, Object>{
+                                        'id' => 'wamid.BTN3',
+                                        'from' => AUTH_PHONE,
+                                        'type' => 'interactive',
+                                        'interactive' => new Map<String, Object>{
+                                            'type' => 'button_reply',
+                                            'button_reply' => new Map<String, Object>{ 'id' => WhatsAppWebhook.BTN_TEXT, 'title' => 'Content Text' }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        });
+        initContext('POST', btnTextBody, new Map<String, String>{ 'X-Hub-Signature-256' => signBody(btnTextBody) });
+        WhatsAppWebhook.doPost();
+
+        String btnMenuBody = JSON.serialize(new Map<String, Object>{
+            'entry' => new List<Object>{
+                new Map<String, Object>{
+                    'changes' => new List<Object>{
+                        new Map<String, Object>{
+                            'value' => new Map<String, Object>{
+                                'messages' => new List<Object>{
+                                    new Map<String, Object>{
+                                        'id' => 'wamid.BTN4',
+                                        'from' => AUTH_PHONE,
+                                        'type' => 'interactive',
+                                        'interactive' => new Map<String, Object>{
+                                            'type' => 'button_reply',
+                                            'button_reply' => new Map<String, Object>{ 'id' => WhatsAppWebhook.BTN_MENU, 'title' => 'Change Option' }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        });
+        initContext('POST', btnMenuBody, new Map<String, String>{ 'X-Hub-Signature-256' => signBody(btnMenuBody) });
+        WhatsAppWebhook.doPost();
+
+        // 6. Typing "hello" again still sends mascot sticker (no cooldown), while Change Option did not repeat it
+        String helloBody2 = helloBody.replace('wamid.HELLO1', 'wamid.HELLO2').replace('"Hi"', '"hello"');
+        initContext('POST', helloBody2, new Map<String, String>{ 'X-Hub-Signature-256' => signBody(helloBody2) });
+        WhatsAppWebhook.doPost();
+        Test.getEventBus().deliver();
+        Test.stopTest();
+
+        List<Service__c> svcs = [SELECT Name, Requested_Type__c FROM Service__c ORDER BY CreatedDate ASC, Name ASC];
+        System.assertEquals(2, svcs.size(), 'Only actual Resume/JD submissions should create Service__c records');
+        Map<String, String> typeByName = new Map<String, String>();
+        for (Service__c s : svcs) typeByName.put(s.Name, s.Requested_Type__c);
+        System.assertEquals(IntakeController.TYPE_RESUME, typeByName.get('Priya_CV.pdf'));
+        System.assertEquals(IntakeController.TYPE_JD, typeByName.get('Apex_JD.pdf'));
+
+        WhatsApp_Chat_Session__c sess = [
+            SELECT Selected_Type__c, Last_Welcomed_At__c
+            FROM WhatsApp_Chat_Session__c
+            WHERE Phone_Digits__c = :AiJson.digitsOnly(AUTH_PHONE)
+        ];
+        System.assertEquals(null, sess.Selected_Type__c);
+        System.assertNotEquals(null, sess.Last_Welcomed_At__c);
+
+        Integer stickerCount = 0;
+        for (String payload : mock.capturedPostBodies) {
+            if (payload.contains('"type":"sticker"')) stickerCount++;
+        }
+        System.assertEquals(2, stickerCount, 'Sticker should send on both typed greetings but skip Change Option button');
+        String allSent = String.join(mock.capturedPostBodies, '\n');
+        System.assert(allSent.contains('QuadrobayWelcomeSticker'), allSent);
+        System.assert(allSent.contains('"type":"sticker"'), allSent);
+        System.assert(allSent.contains('QBFullLogo'), allSent);
+        System.assert(allSent.contains(WhatsAppWebhook.DEFAULT_WELCOME_TITLE), allSent);
+        System.assert(allSent.contains(WhatsAppWebhook.BTN_RESUME), allSent);
+        System.assert(allSent.contains(WhatsAppWebhook.BTN_JD), allSent);
+        System.assert(allSent.contains(WhatsAppWebhook.BTN_TEXT), allSent);
+
+        Map<String, String> prev = WhatsAppWebhook.previewReplies();
+        System.assertEquals(WhatsAppWebhook.DEFAULT_WELCOME_TITLE, prev.get('welcomeTitle'));
+        System.assert(prev.get('welcomeLogoUrl').contains('QBFullLogo'));
     }
 }

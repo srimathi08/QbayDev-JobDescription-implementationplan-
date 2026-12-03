@@ -1,0 +1,414 @@
+<template>
+    <div class="ccc-shell">
+        <!-- Hero / Candidate Summary -->
+        <div class="ccc-hero">
+            <div class="ccc-hero-top">
+                <div class="ccc-brand">
+                    <span class="ccc-brand-badge">
+                        <lightning-icon icon-name="utility:chat" size="x-small"></lightning-icon>
+                    </span>
+                    <div>
+                        <h2 class="ccc-heading">CANDIDATE COMMUNICATION CENTER</h2>
+                    </div>
+                </div>
+                <lightning-button-icon
+                    icon-name="utility:refresh"
+                    alternative-text="Refresh"
+                    title="Refresh communication data"
+                    variant="bare-inverse"
+                    onclick={handleRefresh}
+                    disabled={isLoading}>
+                </lightning-button-icon>
+            </div>
+
+            <template if:true={context}>
+                <div class="ccc-candidate-name">{context.candidateName}</div>
+                <template if:true={context.designation}>
+                    <div class="ccc-candidate-role">{context.designation}</div>
+                </template>
+
+                <div class="ccc-meta-grid">
+                    <div class="ccc-meta-row">
+                        <span class="ccc-meta-label">Email</span>
+                        <span class="ccc-meta-value">{displayEmail}</span>
+                    </div>
+                    <div class="ccc-meta-row">
+                        <span class="ccc-meta-label">WhatsApp / Mobile</span>
+                        <span class="ccc-meta-value">{displayWhatsApp}</span>
+                    </div>
+                    <div class="ccc-meta-row">
+                        <span class="ccc-meta-label">Availability</span>
+                        <span class="ccc-meta-value">{context.availabilitySummary}</span>
+                    </div>
+                    <div class="ccc-meta-row">
+                        <span class="ccc-meta-label">Last Communication</span>
+                        <span class="ccc-meta-value">{displayLastComm}</span>
+                    </div>
+                </div>
+
+                <div class="ccc-pill-row">
+                    <span class={emailPillClass}>{emailPillText}</span>
+                    <span class={whatsappPillClass}>{whatsappPillText}</span>
+                </div>
+
+                <div class="ccc-quick-actions">
+                    <button
+                        type="button"
+                        class={emailQuickBtnClass}
+                        onclick={selectEmailTab}>
+                        Email Candidate
+                    </button>
+                    <button
+                        type="button"
+                        class={whatsappQuickBtnClass}
+                        onclick={selectWhatsAppTab}>
+                        WhatsApp Candidate
+                    </button>
+                </div>
+            </template>
+        </div>
+
+        <template if:true={isLoading}>
+            <div class="slds-p-around_medium slds-is-relative" style="min-height: 120px;">
+                <lightning-spinner alternative-text="Loading Candidate Communication Center" size="small"></lightning-spinner>
+            </div>
+        </template>
+
+        <template if:true={loadError}>
+            <div class="ccc-body">
+                <div class="ccc-banner ccc-banner-danger">{loadError}</div>
+            </div>
+        </template>
+
+        <template if:true={hasContext}>
+            <!-- Primary Channel Tabs -->
+            <div class="ccc-tabs" role="tablist">
+                <button
+                    type="button"
+                    role="tab"
+                    aria-selected={isEmailTab}
+                    class={emailTabClass}
+                    onclick={selectEmailTab}>
+                    EMAIL
+                </button>
+                <button
+                    type="button"
+                    role="tab"
+                    aria-selected={isWhatsAppTab}
+                    class={whatsappTabClass}
+                    onclick={selectWhatsAppTab}>
+                    WHATSAPP
+                </button>
+            </div>
+
+            <!-- TAB 1: EMAIL -->
+            <template if:true={isEmailTab}>
+                <div class="ccc-body">
+                    <template if:false={context.canSend}>
+                        <div class="ccc-banner ccc-banner-danger">
+                            You do not have permission to send messages. Contact your Salesforce administrator for Candidate Communication Center Access.
+                        </div>
+                    </template>
+                    <template if:true={context.emailOptedOut}>
+                        <div class="ccc-banner ccc-banner-danger">
+                            Candidate has opted out of Email communication. Sending is disabled.
+                        </div>
+                    </template>
+                    <template if:false={hasValidEmail}>
+                        <div class="ccc-banner ccc-banner-warn">
+                            No valid candidate email address found on this Account.
+                        </div>
+                    </template>
+
+                    <div class="ccc-field">
+                        <lightning-input
+                            type="email"
+                            label="Recipient Email"
+                            value={emailRecipient}
+                            onchange={handleEmailRecipientChange}
+                            read-only={isRecipientLocked}
+                            required>
+                        </lightning-input>
+                        <template if:true={isRecipientLocked}>
+                            <div class="slds-text-body_small slds-text-color_weak slds-m-top_xx-small">
+                                Recipient locked by permission policy.
+                            </div>
+                        </template>
+                    </div>
+
+                    <div class="ccc-field">
+                        <lightning-combobox
+                            label="Email Template"
+                            value={selectedEmailTemplateKey}
+                            options={emailTemplateOptions}
+                            onchange={handleEmailTemplateChange}
+                            placeholder="Select an email template">
+                        </lightning-combobox>
+                    </div>
+
+                    <div class="ccc-field">
+                        <lightning-input
+                            type="text"
+                            label="Subject"
+                            value={emailSubject}
+                            onchange={handleEmailSubjectChange}
+                            required>
+                        </lightning-input>
+                    </div>
+
+                    <div class="ccc-field">
+                        <lightning-textarea
+                            label="Message Body"
+                            value={emailBody}
+                            onchange={handleEmailBodyChange}
+                            rows="6"
+                            required>
+                        </lightning-textarea>
+                    </div>
+
+                    <template if:true={missingEmailTokensText}>
+                        <div class="ccc-banner ccc-banner-warn">
+                            Unresolved merge fields detected: {missingEmailTokensText}. Replace or remove them before sending.
+                        </div>
+                    </template>
+
+                    <!-- Attachments -->
+                    <div class="ccc-field">
+                        <div class="ccc-preview-title">Attachments (Max 5 files, 10 MB total)</div>
+                        <lightning-file-upload
+                            label="Upload Attachment to Candidate"
+                            record-id={recordId}
+                            onuploadfinished={handleFileUploadFinished}
+                            multiple>
+                        </lightning-file-upload>
+                        <template if:true={hasAvailableFiles}>
+                            <div class="ccc-files-box slds-m-top_x-small">
+                                <lightning-checkbox-group
+                                    name="emailAttachments"
+                                    label="Attach Existing Candidate Files"
+                                    options={fileOptions}
+                                    value={selectedAttachmentIds}
+                                    onchange={handleAttachmentSelection}>
+                                </lightning-checkbox-group>
+                            </div>
+                        </template>
+                    </div>
+
+                    <template if:true={showEmailPreview}>
+                        <div class="ccc-preview-box">
+                            <div class="ccc-preview-title">Rendered Email Preview</div>
+                            <div><strong>To:</strong> {emailRecipient}</div>
+                            <div><strong>Subject:</strong> {renderedEmailSubject}</div>
+                            <div class="slds-m-top_x-small">{renderedEmailBody}</div>
+                        </div>
+                    </template>
+
+                    <div class="ccc-actions-row">
+                        <lightning-button
+                            label={emailPreviewButtonLabel}
+                            variant="neutral"
+                            onclick={toggleEmailPreview}>
+                        </lightning-button>
+                        <lightning-button
+                            label="Send Email"
+                            variant="brand"
+                            icon-name="utility:send"
+                            onclick={openEmailConfirmation}
+                            disabled={isSendEmailDisabled}>
+                        </lightning-button>
+                    </div>
+                </div>
+            </template>
+
+            <!-- TAB 2: WHATSAPP -->
+            <template if:true={isWhatsAppTab}>
+                <div class="ccc-body">
+                    <template if:false={context.canSend}>
+                        <div class="ccc-banner ccc-banner-danger">
+                            You do not have permission to send WhatsApp messages.
+                        </div>
+                    </template>
+                    <template if:false={context.whatsappOptedIn}>
+                        <div class="ccc-banner ccc-banner-warn">
+                            WhatsApp Opt-In is not enabled on this Candidate Account. Business-initiated template messages are blocked until opt-in is recorded.
+                        </div>
+                    </template>
+                    <template if:false={context.whatsappNumberValid}>
+                        <div class="ccc-banner ccc-banner-danger">
+                            {whatsappNumberErrorText}
+                        </div>
+                    </template>
+
+                    <div class="ccc-field">
+                        <lightning-input
+                            type="text"
+                            label="Recipient WhatsApp Number"
+                            value={displayWhatsApp}
+                            read-only>
+                        </lightning-input>
+                    </div>
+
+                    <div class="ccc-field">
+                        <lightning-combobox
+                            label="Approved WhatsApp Template"
+                            value={selectedWhatsAppTemplateName}
+                            options={whatsappTemplateOptions}
+                            onchange={handleWhatsAppTemplateChange}
+                            placeholder="Select an approved WhatsApp template">
+                        </lightning-combobox>
+                        <template if:true={selectedWhatsAppTemplate}>
+                            <div class="slds-m-top_xx-small">
+                                <span class={waTemplateBadgeClass}>{selectedWhatsAppTemplate.statusLabel}</span>
+                            </div>
+                        </template>
+                    </div>
+
+                    <template if:true={hasWhatsAppParams}>
+                        <div class="ccc-field">
+                            <div class="ccc-preview-title">Template Variables</div>
+                            <template for:each={whatsappParams} for:item="param">
+                                <div key={param.index} class="slds-m-bottom_x-small">
+                                    <lightning-input
+                                        type="text"
+                                        label={param.label}
+                                        value={param.value}
+                                        data-index={param.index}
+                                        onchange={handleWhatsAppParamChange}
+                                        required>
+                                    </lightning-input>
+                                </div>
+                            </template>
+                        </div>
+                    </template>
+
+                    <div class="ccc-preview-box">
+                        <div class="ccc-preview-title">WhatsApp Message Preview</div>
+                        <div>{whatsappPreviewText}</div>
+                    </div>
+
+                    <div class="ccc-actions-row">
+                        <span class="slds-text-body_small slds-text-color_weak">
+                            Provider: Meta WhatsApp Cloud API
+                        </span>
+                        <lightning-button
+                            label="Send WhatsApp"
+                            variant="brand"
+                            icon-name="utility:send"
+                            onclick={openWhatsAppConfirmation}
+                            disabled={isSendWhatsAppDisabled}>
+                        </lightning-button>
+                    </div>
+                </div>
+            </template>
+
+            <!-- Unified Communication History -->
+            <div class="ccc-history">
+                <div class="ccc-history-head">
+                    <h3 class="ccc-history-title">COMMUNICATION HISTORY ({filteredHistoryCount})</h3>
+                    <lightning-combobox
+                        variant="label-hidden"
+                        label="Filter Channel"
+                        value={historyFilter}
+                        options={historyFilterOptions}
+                        onchange={handleHistoryFilterChange}>
+                    </lightning-combobox>
+                </div>
+
+                <template if:true={hasFilteredHistory}>
+                    <div class="ccc-history-list">
+                        <template for:each={filteredHistory} for:item="item">
+                            <div
+                                key={item.id}
+                                class="ccc-history-card"
+                                data-id={item.id}
+                                onclick={handleInspectHistory}>
+                                <div class="ccc-history-card-top">
+                                    <span class={item.channelBadgeClass}>{item.channel}</span>
+                                    <span class={item.statusBadgeClass}>{item.status}</span>
+                                </div>
+                                <div class="ccc-history-subject">{item.displayTitle}</div>
+                                <div class="ccc-history-preview">{item.preview}</div>
+                                <template if:true={item.errorMessage}>
+                                    <div class="slds-text-color_error slds-text-body_small slds-m-top_xx-small">
+                                        Error: {item.errorMessage}
+                                    </div>
+                                </template>
+                                <div class="ccc-history-meta">
+                                    <span>{item.senderName}</span>
+                                    <span>{item.sentDateFormatted}</span>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </template>
+                <template if:false={hasFilteredHistory}>
+                    <div class="ccc-empty">
+                        No communication records logged for this candidate yet.
+                    </div>
+                </template>
+            </div>
+        </template>
+
+        <!-- Send Confirmation Modal -->
+        <template if:true={confirmModalOpen}>
+            <section role="dialog" tabindex="-1" aria-modal="true" class="slds-modal slds-fade-in-open">
+                <div class="slds-modal__container">
+                    <header class="slds-modal__header">
+                        <h2 class="slds-text-heading_medium">{confirmTitle}</h2>
+                    </header>
+                    <div class="slds-modal__content slds-p-around_medium">
+                        <p class="slds-m-bottom_small">{confirmPrompt}</p>
+                        <div class="ccc-preview-box">{confirmPreview}</div>
+                    </div>
+                    <footer class="slds-modal__footer">
+                        <lightning-button
+                            label="Cancel"
+                            onclick={closeConfirmation}
+                            disabled={isSending}>
+                        </lightning-button>
+                        <lightning-button
+                            label="Confirm & Send"
+                            variant="brand"
+                            class="slds-m-left_x-small"
+                            onclick={executeConfirmedSend}
+                            disabled={isSending}>
+                        </lightning-button>
+                    </footer>
+                </div>
+            </section>
+            <div class="slds-backdrop slds-backdrop_open"></div>
+        </template>
+
+        <!-- History Inspection Modal -->
+        <template if:true={inspectedEntry}>
+            <section role="dialog" tabindex="-1" aria-modal="true" class="slds-modal slds-fade-in-open">
+                <div class="slds-modal__container">
+                    <header class="slds-modal__header">
+                        <h2 class="slds-text-heading_medium">Communication Details ({inspectedEntry.name})</h2>
+                    </header>
+                    <div class="slds-modal__content slds-p-around_medium">
+                        <p><strong>Channel:</strong> {inspectedEntry.channel}</p>
+                        <p><strong>Recipient:</strong> {inspectedEntry.recipient}</p>
+                        <p><strong>Template / Subject:</strong> {inspectedEntry.displayTitle}</p>
+                        <p><strong>Sender:</strong> {inspectedEntry.senderName}</p>
+                        <p><strong>Sent Date:</strong> {inspectedEntry.sentDateFormatted}</p>
+                        <p><strong>Status:</strong> {inspectedEntry.status}</p>
+                        <template if:true={inspectedEntry.providerMessageId}>
+                            <p><strong>Provider Message ID:</strong> {inspectedEntry.providerMessageId}</p>
+                        </template>
+                        <template if:true={inspectedEntry.errorMessage}>
+                            <div class="ccc-banner ccc-banner-danger slds-m-top_small">
+                                {inspectedEntry.errorMessage}
+                            </div>
+                        </template>
+                        <div class="ccc-preview-box slds-m-top_small">{inspectedEntry.body}</div>
+                    </div>
+                    <footer class="slds-modal__footer">
+                        <lightning-button label="Close" variant="brand" onclick={closeInspectModal}></lightning-button>
+                    </footer>
+                </div>
+            </section>
+            <div class="slds-backdrop slds-backdrop_open"></div>
+        </template>
+    </div>
+</template>

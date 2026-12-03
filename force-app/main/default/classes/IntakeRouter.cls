@@ -25,11 +25,14 @@ public without sharing class IntakeRouter implements Queueable, Database.AllowsC
     public static final String TEMPLATE = 'Intake_Document_Classifier';
     public static final String JOB_NAME = 'Intake Retry (hourly)';
     public static final String EMAIL_CHANNEL = 'Email';
+    public static final String PASSWORD_PDF_MESSAGE =
+        'This PDF is password-protected and cannot be read, so no record was created. Please remove the password and send it again.';
 
     @TestVisible private static String mockResponse;
-    @TestVisible private static Integer stuckMinutes = 60;
+    /** Tests only: overrides Intake Setting "Stuck Minutes" when set (null = use the setting, default 60). */
+    @TestVisible private static Integer stuckMinutes;
+    /** Built-in default of Intake Setting "Retry Lookback Days" (kept for existing callers). */
     public static final Integer LOOKBACK_DAYS = 3;
-    private static final Integer BATCH_LIMIT = 40;
 
     private Id serviceId;
     private Boolean emailChain = false;
@@ -121,6 +124,8 @@ public without sharing class IntakeRouter implements Queueable, Database.AllowsC
             finish(svc, 'Failed', 'No file was found on this intake record.');
             return;
         }
+        // A locked PDF is detected only when the AI could not read it (below), so a readable PDF that merely restricts
+        // printing or copying is still processed (02-12-2026: restored the 30-11-2026 behaviour, IntakeFileCheck).
 
         // AI call first, before any DML in this transaction
         Classification c;
@@ -128,14 +133,20 @@ public without sharing class IntakeRouter implements Queueable, Database.AllowsC
             c = classify(file.ContentDocumentId);
         } catch (Exception e) {
             UtilityClass.createElog(e, 'IntakeRouter', 'classify');
+            // A password-protected PDF can never be read: say so and do not retry it (30-11-2026)
+            if (IntakeFileCheck.isLockedPdf(file)) {
+                svc.Detected_Type__c = 'Other';
+                finish(svc, 'Rejected', PASSWORD_PDF_MESSAGE);
+                return;
+            }
             finish(svc, 'Failed', 'The AI service could not identify the file: ' + e.getMessage() + ' It will be retried automatically.');
             return;
         }
 
-        // Email: a Word file the AI could not read (empty, or read too early) gets a PDF text copy and is read again.
+        // A Word file the AI could not read (empty, or read too early) gets a PDF text copy and is read again.
         // Same text copy as IntakeProcessor (Srimathi, 27-11-2026), which then reads the copy and links the original file.
         Boolean understood = c.documentType == IntakeController.TYPE_RESUME || c.documentType == IntakeController.TYPE_JD;
-        if (email && !jdOnly && !understood && needsTextCopy(file) && addTextCopyAndRetry(svc, file, fin)) return;
+        if (!jdOnly && !understood && needsTextCopy(file) && addTextCopyAndRetry(svc, file, fin)) return;
 
         String why = String.isBlank(c.reason) ? '' : ' (' + c.reason + ')';
         if (jdOnly && c.documentType != IntakeController.TYPE_JD) {
@@ -153,6 +164,10 @@ public without sharing class IntakeRouter implements Queueable, Database.AllowsC
             if (!Test.isRunningTest() && !emailChain) {
                 System.enqueueJob(email ? new IntakeProcessor(svc.Id, false) : new IntakeProcessor(svc.Id));
             }
+        } else if (IntakeFileCheck.isLockedPdf(file)) {
+            // the AI found nothing because the PDF is password-protected: tell the sender exactly that (30-11-2026)
+            svc.Detected_Type__c = 'Other';
+            finish(svc, 'Rejected', PASSWORD_PDF_MESSAGE);
         } else {
             svc.Detected_Type__c = 'Other';
             finish(svc, 'Rejected', 'This file is not a resume or a job description' + why + '.'
@@ -208,6 +223,34 @@ public without sharing class IntakeRouter implements Queueable, Database.AllowsC
         svc.Status__c = status;
         svc.Status_Message__c = message == null ? null : message.left(32000);
         update svc;
+    }
+
+    /**
+     * Detects standard PDF password encryption (/Encrypt + /Standard or /V /O /U dictionary keys)
+     * within safe Apex heap headroom. Returns false on non-PDF or oversized blobs.
+     */
+    public static Boolean isPasswordProtectedPdf(Blob pdfBytes) {
+        if (pdfBytes == null || pdfBytes.size() == 0) return false;
+        if (((Long) pdfBytes.size() * 2) + Limits.getHeapSize() + 1500000L >= Limits.getLimitHeapSize()) {
+            return false;
+        }
+        String hx = EncodingUtil.convertToHex(pdfBytes);
+        Boolean hasEncrypt = hx.contains('2f456e6372797074') || hx.contains('2f656e6372797074');
+        if (!hasEncrypt) return false;
+        return hx.contains('5374616e64617264') || hx.contains('2f5620') || hx.contains('2f4f20') || hx.contains('2f5520');
+    }
+
+    /** Overload checking an already-saved ContentVersion if it is a PDF within safe heap limits. */
+    public static Boolean isPasswordProtectedPdfVersion(ContentVersion file) {
+        if (file == null || file.Id == null || file.FileExtension == null || !file.FileExtension.equalsIgnoreCase('pdf')) {
+            return false;
+        }
+        Integer sz = file.ContentSize == null ? 0 : file.ContentSize;
+        if (((Long) sz * 3) + Limits.getHeapSize() + 1500000L >= Limits.getLimitHeapSize()) {
+            return false;
+        }
+        List<ContentVersion> data = [SELECT VersionData FROM ContentVersion WHERE Id = :file.Id LIMIT 1];
+        return !data.isEmpty() && isPasswordProtectedPdf(data[0].VersionData);
     }
 
     /**
@@ -306,10 +349,11 @@ public without sharing class IntakeRouter implements Queueable, Database.AllowsC
         Settings cfg = getSettings();
         if (!cfg.enabled) return 0;
 
-        Datetime since = Datetime.now().addDays(-LOOKBACK_DAYS);
-        Datetime stuckBefore = Datetime.now().addMinutes(-stuckMinutes);
+        Datetime since = Datetime.now().addDays(-cfg.retryLookbackDays);
+        Datetime stuckBefore = Datetime.now().addMinutes(-(stuckMinutes != null ? stuckMinutes : cfg.stuckMinutes));
         Decimal maxRetries = cfg.maxRetries;
         Set<String> channels = cfg.retryChannels;
+        Integer batchLimit = cfg.retryBatchSize;
 
         List<Service__c> candidates = [
             SELECT Id, Status__c, Requested_Type__c, Retry_Count__c, Status_Message__c, Source_Channel__c, Detected_Type__c
@@ -321,7 +365,7 @@ public without sharing class IntakeRouter implements Queueable, Database.AllowsC
                  OR (Status__c IN ('New', 'Queued') AND LastModifiedDate < :stuckBefore)
               )
             ORDER BY CreatedDate ASC
-            LIMIT :BATCH_LIMIT
+            LIMIT :batchLimit
         ];
 
         List<Service__c> toUpdate = new List<Service__c>();
@@ -375,11 +419,17 @@ public without sharing class IntakeRouter implements Queueable, Database.AllowsC
         return toProcess.size() + toRoute.size();
     }
 
-    /** Schedules the job hourly (minute 17). Safe to call twice: an existing schedule is kept. */
+    /** Schedules the job hourly (Intake Setting "Retry Run Minute", default 17). Safe to call twice: an existing schedule is kept. */
     public static Id scheduleHourly() {
         List<CronTrigger> existing = [SELECT Id FROM CronTrigger WHERE CronJobDetail.Name = :JOB_NAME LIMIT 1];
         if (!existing.isEmpty()) return existing[0].Id;
-        return System.schedule(JOB_NAME, '0 17 * * * ?', new RetryJob());
+        return System.schedule(JOB_NAME, hourlyCron(getSettings().retryRunMinute), new RetryJob());
+    }
+
+    /** Cron expression for "every hour at this minute". */
+    public static String hourlyCron(Integer minute) {
+        Integer m = minute == null || minute < 0 || minute > 59 ? 17 : minute;
+        return '0 ' + m + ' * * * ?';
     }
 
     // =====================================================================
@@ -405,6 +455,14 @@ public without sharing class IntakeRouter implements Queueable, Database.AllowsC
         public String acknowledgementFromAddress;         // Org-Wide Email Address used as sender (blank = running user)
         public List<String> failureAlertEmails = new List<String>(); // blank = no failure alert
         public Boolean restrictEmailToInternal = false;   // only active Salesforce users may send by email
+        // Retry job and email file rules (Intake Configuration tab, 30-11-2026); defaults = the values used before
+        public Integer retryLookbackDays = LOOKBACK_DAYS; // failed/stuck intakes older than this are not retried
+        public Integer stuckMinutes = 60;                 // no progress for this long = stuck, restarted hourly
+        public Integer retryBatchSize = 40;               // intakes looked at per hourly run
+        public Integer retryRunMinute = 17;               // minute of the hour the retry job runs
+        public Integer scannedImageMinKb = 150;           // email images from this size are treated as scanned documents
+        public Integer forwardedEmailMaxMb = 6;           // forwarded .eml files above this are not opened
+        public Boolean useCustomWording = false;          // acknowledgement / alert texts from Intake_Message__mdt
 
         /** True when the address belongs to one of the acknowledgement domains. */
         public Boolean canAcknowledge(String address) {
@@ -441,6 +499,17 @@ public without sharing class IntakeRouter implements Queueable, Database.AllowsC
             if (String.isNotBlank(rec.Acknowledgement_From_Address__c)) s.acknowledgementFromAddress = rec.Acknowledgement_From_Address__c.trim();
             s.failureAlertEmails = new List<String>(splitList(rec.Failure_Alert_Emails__c, false));
             if (rec.Restrict_Email_To_Internal__c != null) s.restrictEmailToInternal = rec.Restrict_Email_To_Internal__c;
+            if (rec.Retry_Lookback_Days__c != null && rec.Retry_Lookback_Days__c >= 1) s.retryLookbackDays = rec.Retry_Lookback_Days__c.intValue();
+            if (rec.Stuck_Minutes__c != null && rec.Stuck_Minutes__c >= 15) s.stuckMinutes = rec.Stuck_Minutes__c.intValue();
+            if (rec.Retry_Batch_Size__c != null && rec.Retry_Batch_Size__c >= 1 && rec.Retry_Batch_Size__c <= 200) {
+                s.retryBatchSize = rec.Retry_Batch_Size__c.intValue();
+            }
+            if (rec.Retry_Run_Minute__c != null && rec.Retry_Run_Minute__c >= 0 && rec.Retry_Run_Minute__c <= 59) {
+                s.retryRunMinute = rec.Retry_Run_Minute__c.intValue();
+            }
+            if (rec.Scanned_Image_Min_KB__c != null && rec.Scanned_Image_Min_KB__c >= 1) s.scannedImageMinKb = rec.Scanned_Image_Min_KB__c.intValue();
+            if (rec.Forwarded_Email_Max_MB__c != null && rec.Forwarded_Email_Max_MB__c >= 1) s.forwardedEmailMaxMb = rec.Forwarded_Email_Max_MB__c.intValue();
+            s.useCustomWording = rec.Use_Custom_Wording__c == true;
         }
         cachedSettings = s;
         return s;

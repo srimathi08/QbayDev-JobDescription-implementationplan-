@@ -4,6 +4,7 @@
     <description>Roles from LinkedIn - title, company, from and to - one per line.</description>
     <label>LinkedIn Experience</label>
     <length>32768</length>
+    <trackFeedHistory>false</trackFeedHistory>
     <type>LongTextArea</type>
     <visibleLines>4</visibleLines>
 </CustomField>

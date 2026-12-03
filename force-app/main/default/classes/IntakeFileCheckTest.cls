@@ -74,7 +74,7 @@ private class IntakeFileCheckTest {
         Test.stopTest();
         Service__c s = load(svcId);
         System.assertEquals('Rejected', s.Status__c);
-        System.assert(s.Status_Message__c.contains(IntakeFileCheck.LOCKED_MARKER), s.Status_Message__c);
+        System.assert(s.Status_Message__c == IntakeRouter.PASSWORD_PDF_MESSAGE, s.Status_Message__c);
     }
 
     @isTest
@@ -86,7 +86,7 @@ private class IntakeFileCheckTest {
         Test.stopTest();
         Service__c s = load(svcId);
         System.assertEquals('Rejected', s.Status__c, 'final: no automatic retry');
-        System.assert(s.Status_Message__c.contains(IntakeFileCheck.LOCKED_MARKER), s.Status_Message__c);
+        System.assert(s.Status_Message__c == IntakeRouter.PASSWORD_PDF_MESSAGE, s.Status_Message__c);
     }
 
     @isTest
@@ -100,7 +100,7 @@ private class IntakeFileCheckTest {
         Service__c s = load(other);
         System.assertEquals('Rejected', s.Status__c);
         System.assert(s.Status_Message__c.startsWith('This file is not a resume or a job description'), s.Status_Message__c);
-        System.assert(!s.Status_Message__c.contains(IntakeFileCheck.LOCKED_MARKER));
+        System.assert(s.Status_Message__c != IntakeRouter.PASSWORD_PDF_MESSAGE);
     }
 
     @isTest
@@ -125,7 +125,7 @@ private class IntakeFileCheckTest {
         Test.stopTest();
         Service__c s = load(auto);
         System.assertEquals('Rejected', s.Status__c);
-        System.assert(s.Status_Message__c.contains(IntakeFileCheck.LOCKED_MARKER), s.Status_Message__c);
+        System.assert(s.Status_Message__c == IntakeRouter.PASSWORD_PDF_MESSAGE, s.Status_Message__c);
     }
 
     @isTest
@@ -137,7 +137,7 @@ private class IntakeFileCheckTest {
         Test.stopTest();
         Service__c s = load(svcId);
         System.assertNotEquals('Completed', s.Status__c);
-        if (s.Status__c == 'Rejected') System.assert(s.Status_Message__c.contains(IntakeFileCheck.LOCKED_MARKER), s.Status_Message__c);
+        if (s.Status__c == 'Rejected') System.assert(s.Status_Message__c == IntakeRouter.PASSWORD_PDF_MESSAGE, s.Status_Message__c);
     }
 
     @isTest
@@ -175,6 +175,12 @@ private class IntakeFileCheckTest {
         System.assertEquals('error', l.kind);
         System.assertEquals('could not be read (it is password-protected)', l.text);
         System.assert(l.action.contains('without a password'));
+
+        // the WhatsApp/earlier message (IntakeRouter.PASSWORD_PDF_MESSAGE) gets the same reply line
+        Service__c whatsappStyle = new Service__c(Name = 'cv.pdf', Status__c = 'Rejected', Source_Channel__c = 'Email',
+            Status_Message__c = IntakeRouter.PASSWORD_PDF_MESSAGE);
+        System.assertEquals('could not be read (it is password-protected)',
+            parseEmail.lineFor(whatsappStyle, 'https://example.my.salesforce.com', IntakeRouter.getSettings()).text);
 
         // the old "scanned or password-protected" hint of other rejections is not mistaken for a lock
         Service__c other = new Service__c(Name = 'x.pdf', Status__c = 'Rejected', Source_Channel__c = 'Email',

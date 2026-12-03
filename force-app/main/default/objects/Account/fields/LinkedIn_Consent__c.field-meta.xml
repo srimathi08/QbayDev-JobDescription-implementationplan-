@@ -4,5 +4,6 @@
     <defaultValue>false</defaultValue>
     <description>Candidate agreed that Qbay may verify the resume against their public LinkedIn profile.</description>
     <label>LinkedIn Consent</label>
+    <trackFeedHistory>false</trackFeedHistory>
     <type>Checkbox</type>
 </CustomField>

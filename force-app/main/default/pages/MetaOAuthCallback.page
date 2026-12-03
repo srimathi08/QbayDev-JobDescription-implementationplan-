@@ -1,0 +1,18 @@
+<apex:page controller="MetaOAuthCallbackController" action="{!completeCallback}" showHeader="false" sidebar="false" lightningStylesheets="true">
+    <div style="font-family: 'Salesforce Sans', Arial, sans-serif; max-width: 460px; margin: 48px auto; padding: 24px; border-radius: 8px; border: 1px solid #d8dde6; background: #ffffff; text-align: center;">
+        <h2 style="margin: 0 0 12px; color: #181818; font-size: 18px;">
+            <apex:outputText value="{!IF(success, 'Facebook / Meta Connected', 'Meta Connection Issue')}" />
+        </h2>
+        <p style="margin: 0 0 20px; color: #444; font-size: 14px; line-height: 1.5;">
+            <apex:outputText value="{!statusMessage}" />
+        </p>
+        <button type="button" onclick="window.close();" style="padding: 8px 18px; border-radius: 4px; border: 0; background: #0176d3; color: #fff; font-weight: 600; cursor: pointer;">
+            Close Window
+        </button>
+    </div>
+    <script>
+        if ({!success}) {
+            setTimeout(function () { window.close(); }, 900);
+        }
+    </script>
+</apex:page>

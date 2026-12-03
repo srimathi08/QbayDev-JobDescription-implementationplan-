@@ -4,6 +4,7 @@
     <description>Result of the last LinkedIn fetch for this candidate.</description>
     <label>LinkedIn Status</label>
     <required>false</required>
+    <trackFeedHistory>false</trackFeedHistory>
     <type>Picklist</type>
     <valueSet>
         <restricted>true</restricted>

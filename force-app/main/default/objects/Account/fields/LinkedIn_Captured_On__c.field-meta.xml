@@ -4,5 +4,6 @@
     <description>When the LinkedIn profile was last fetched.</description>
     <label>LinkedIn Captured On</label>
     <required>false</required>
+    <trackFeedHistory>false</trackFeedHistory>
     <type>DateTime</type>
 </CustomField>

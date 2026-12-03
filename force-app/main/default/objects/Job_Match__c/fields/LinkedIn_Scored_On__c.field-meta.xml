@@ -4,5 +4,7 @@
     <description>When the LinkedIn side of this match was last scored.</description>
     <label>LinkedIn Scored On</label>
     <required>false</required>
+    <trackHistory>false</trackHistory>
+    <trackTrending>false</trackTrending>
     <type>DateTime</type>
 </CustomField>

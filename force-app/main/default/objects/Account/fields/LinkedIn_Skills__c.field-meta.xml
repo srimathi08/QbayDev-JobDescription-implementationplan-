@@ -4,6 +4,7 @@
     <description>Skills from LinkedIn, comma-separated.</description>
     <label>LinkedIn Skills</label>
     <length>8000</length>
+    <trackFeedHistory>false</trackFeedHistory>
     <type>LongTextArea</type>
     <visibleLines>4</visibleLines>
 </CustomField>

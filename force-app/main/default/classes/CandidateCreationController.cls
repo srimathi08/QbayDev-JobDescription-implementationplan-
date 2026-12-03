@@ -153,6 +153,8 @@ public without sharing class CandidateCreationController {
             if (a.Name != null) candByName.put(a.Name.trim().toLowerCase(), a);
         }
 
+        Id ownerId = JobDescriptionCreationController.resolveOwner(serviceId);
+
         // ---------- 3. Match or create ----------
         List<Account> toInsert = new List<Account>();
         Map<Id, Account> toUpdate = new Map<Id, Account>();
@@ -194,7 +196,7 @@ public without sharing class CandidateCreationController {
                 c.account = match;
                 c.isNew = false;
             } else {
-                Account a = c.toNewAccount(candidateRtId);
+                Account a = c.toNewAccount(candidateRtId, ownerId);
                 if (c.name != null && candByName.containsKey(c.name.trim().toLowerCase())) {
                     c.sameNameAs = candByName.get(c.name.trim().toLowerCase()).Name;
                 }
@@ -250,7 +252,7 @@ public without sharing class CandidateCreationController {
         Set<Id> contactPlanned = new Set<Id>();
         for (Candidate c : ordered) {
             if (withContact.contains(c.account.Id) || contactPlanned.contains(c.account.Id)) continue;
-            contacts.add(c.toContact(contactExternalRtId));
+            contacts.add(c.toContact(contactExternalRtId, ownerId));
             contactPlanned.add(c.account.Id);
         }
         if (!contacts.isEmpty()) {
@@ -426,13 +428,14 @@ public without sharing class CandidateCreationController {
             return f;
         }
 
-        Account toNewAccount(Id rtId) {
+        Account toNewAccount(Id rtId, Id ownerId) {
             Account a = new Account(
                 RecordTypeId = rtId,
                 Name = name,
                 Status__c = 'Active',
                 Account_Type__c = 'Candidate'
             );
+            if (ownerId != null) a.OwnerId = ownerId;
             Map<String, Object> f = fields();
             for (String k : f.keySet()) {
                 if (f.get(k) != null) a.put(k, f.get(k));
@@ -457,7 +460,7 @@ public without sharing class CandidateCreationController {
             return changed;
         }
 
-        Contact toContact(Id rtId) {
+        Contact toContact(Id rtId, Id ownerId) {
             String first = null, last = name;
             if (name.contains(' ')) {
                 first = name.substringBeforeLast(' ').left(40);
@@ -476,6 +479,7 @@ public without sharing class CandidateCreationController {
                 Birthdate = dob
             );
             if (rtId != null) c.RecordTypeId = rtId;
+            if (ownerId != null) c.OwnerId = ownerId;
             return c;
         }
     }
