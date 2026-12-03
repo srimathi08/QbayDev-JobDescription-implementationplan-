@@ -1,0 +1,50 @@
+/**
+ * LinkedIn fetch (02-12-2026): clears LinkedIn data older than LinkedIn_Fetch_Setting.Default Retention_Months__c
+ * (default 12) from candidates and from their Job_Match__c LinkedIn/verdict fields.
+ * Resume data and resume scores are never touched.
+ *
+ * Schedule once (Developer Console / Anonymous Apex):
+ *   System.schedule('LinkedIn retention nightly', '0 0 2 * * ?', new LinkedInRetentionJob());
+ */
+public with sharing class LinkedInRetentionJob implements Database.Batchable<SObject>, Schedulable {
+
+    public void execute(SchedulableContext ctx) {
+        Database.executeBatch(new LinkedInRetentionJob(), 200);
+    }
+
+    public static Integer retentionMonths() {
+        LinkedIn_Fetch_Setting__mdt s = LinkedIn_Fetch_Setting__mdt.getInstance('Default');
+        return (s == null || s.Retention_Months__c == null || s.Retention_Months__c < 1) ? 12 : s.Retention_Months__c.intValue();
+    }
+
+    public Database.QueryLocator start(Database.BatchableContext ctx) {
+        Datetime cutoff = Datetime.now().addMonths(-retentionMonths());
+        return Database.getQueryLocator([
+            SELECT Id FROM Account WHERE LinkedIn_Captured_On__c != null AND LinkedIn_Captured_On__c < :cutoff
+        ]);
+    }
+
+    public void execute(Database.BatchableContext ctx, List<Account> scope) {
+        clear(new Map<Id, Account>(scope).keySet());
+    }
+
+    public void finish(Database.BatchableContext ctx) {}
+
+    public static void clear(Set<Id> accountIds) {
+        List<Account> accs = new List<Account>();
+        for (Id id : accountIds) {
+            accs.add(new Account(Id = id, LinkedIn_Headline__c = null, LinkedIn_Experience__c = null,
+                LinkedIn_Education__c = null, LinkedIn_Skills__c = null, LinkedIn_Profile_Json__c = null,
+                LinkedIn_Data_Hash__c = null, LinkedIn_Captured_On__c = null, LinkedIn_Captured_By__c = null,
+                LinkedIn_Status__c = 'Not captured'));
+        }
+        List<Job_Match__c> matches = new List<Job_Match__c>();
+        for (Job_Match__c m : [SELECT Id FROM Job_Match__c WHERE Candidate_Name__c IN :accountIds AND LinkedIn_Scored_On__c != null]) {
+            matches.add(new Job_Match__c(Id = m.Id, LinkedIn_Quick_Fit__c = null, LinkedIn_AI_Fit__c = null,
+                LinkedIn_Match_Score__c = null, Verified_Score__c = null, Score_Verdict__c = null,
+                Verdict_Reasons__c = null, LinkedIn_Scored_On__c = null));
+        }
+        Database.update(accs, false);
+        Database.update(matches, false);
+    }
+}

@@ -1,0 +1,103 @@
+<template>
+    <lightning-card title="LinkedIn verification" icon-name="standard:social">
+        <lightning-button-icon slot="actions" icon-name="utility:refresh" alternative-text="Refresh" title="Refresh"
+            variant="border-filled" onclick={handleRefresh}></lightning-button-icon>
+
+        <div class="slds-p-horizontal_medium">
+            <template lwc:if={loading}>
+                <lightning-spinner size="small" alternative-text="Loading"></lightning-spinner>
+            </template>
+
+            <template lwc:if={card}>
+                <div class="head">
+                    <span class={statusClass}>{statusLabel}</span>
+                    <span class="muted">{capturedText}</span>
+                </div>
+
+                <div class="muted small">
+                    <template lwc:if={hasUrl}>LinkedIn: {card.linkedInUrl}</template>
+                    <template lwc:else>No LinkedIn URL on this candidate yet. Use Find on LinkedIn and pick the right person.</template>
+                </div>
+
+                <template lwc:if={card.enabled}>
+                    <lightning-input type="checkbox" class="slds-m-top_x-small"
+                        label="Candidate agreed to verification against their LinkedIn profile"
+                        checked={card.consent} onchange={handleConsent} disabled={busy}></lightning-input>
+
+                    <div class="actions">
+                        <template lwc:if={hasUrl}>
+                            <lightning-button variant="brand" label={fetchLabel} icon-name="utility:download"
+                                onclick={handleFetch} disabled={blocked}></lightning-button>
+                        </template>
+                        <lightning-button label="Find on LinkedIn" icon-name="utility:search"
+                            onclick={handleFind} disabled={blocked}></lightning-button>
+                        <span class="muted small">{usageText}</span>
+                    </div>
+
+                    <template lwc:if={progress}>
+                        <div class="progress"><lightning-spinner size="x-small" variant="brand" alternative-text="Working"></lightning-spinner>
+                            <span>{progress}</span></div>
+                    </template>
+                    <template lwc:if={limitReached}>
+                        <div class="note warn">Daily fetch limit reached. Try again tomorrow.</div>
+                    </template>
+                    <template lwc:if={showInstallHint}>
+                        <div class="note">The Qbay LinkedIn Fetch extension is not active in this browser. Install or switch it on, then refresh.</div>
+                    </template>
+                </template>
+                <template lwc:else>
+                    <div class="note">LinkedIn fetch is switched off (LinkedIn Fetch Setting).</div>
+                </template>
+
+                <template lwc:if={pendingConfirm}>
+                    <div class="note warn">
+                        <p>{pendingConfirm.message}</p>
+                        <div class="actions">
+                            <lightning-button variant="destructive" label="Save anyway" onclick={handleConfirmSave}></lightning-button>
+                            <lightning-button label="Cancel" onclick={handleConfirmCancel}></lightning-button>
+                        </div>
+                    </div>
+                </template>
+
+                <template lwc:if={error}>
+                    <div class="note bad">{error}</div>
+                </template>
+
+                <template lwc:if={hasRows}>
+                    <table class="scores">
+                        <thead>
+                            <tr><th>Job</th><th class="num">Resume</th><th class="num">LinkedIn</th><th class="num">Verified</th><th>Verdict</th></tr>
+                        </thead>
+                        <tbody>
+                            <template for:each={rows} for:item="r">
+                                <tr key={r.matchId}>
+                                    <td><a href={r.jobUrl}>{r.jobName}</a></td>
+                                    <td class="num">{r.resume}</td>
+                                    <td class="num">{r.linkedIn}</td>
+                                    <td class="num strong">{r.verified}</td>
+                                    <td><span class={r.verdictClass}>{r.verdictLabel}</span></td>
+                                </tr>
+                                <template lwc:if={r.hasReasons}>
+                                    <tr key={r.reasonKey} class="reasons">
+                                        <td colspan="5">
+                                            <template for:each={r.reasonLines} for:item="line">
+                                                <div key={line.key}>{line.text}</div>
+                                            </template>
+                                        </td>
+                                    </tr>
+                                </template>
+                            </template>
+                        </tbody>
+                    </table>
+                </template>
+                <template lwc:else>
+                    <div class="muted small slds-m-top_small">No job matches for this candidate yet, so there is nothing to compare.</div>
+                </template>
+            </template>
+
+            <template lwc:if={loadError}>
+                <div class="note bad">{error}</div>
+            </template>
+        </div>
+    </lightning-card>
+</template>

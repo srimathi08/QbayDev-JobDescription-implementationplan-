@@ -1,0 +1,116 @@
+.head {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.25rem;
+}
+.muted {
+    color: #5c5c5c;
+}
+.small {
+    font-size: 0.75rem;
+}
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+}
+.progress {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+    padding-left: 1.5rem;
+    min-height: 1.5rem;
+    font-size: 0.8125rem;
+}
+.note {
+    margin-top: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.25rem;
+    background: #f3f3f3;
+    font-size: 0.8125rem;
+}
+.note.warn {
+    background: #fef1e6;
+}
+.note.bad {
+    background: #feded8;
+    color: #8c1d18;
+}
+.status {
+    display: inline-block;
+    padding: 0.125rem 0.5rem;
+    border-radius: 1rem;
+    font-size: 0.75rem;
+    background: #f3f3f3;
+}
+.status_ok {
+    background: #e3f3e5;
+    color: #2e6b30;
+}
+.status_warn {
+    background: #fef1e6;
+    color: #8c4b02;
+}
+.status_bad {
+    background: #feded8;
+    color: #8c1d18;
+}
+.scores {
+    width: 100%;
+    margin-top: 0.75rem;
+    border-collapse: collapse;
+    font-size: 0.8125rem;
+}
+.scores th {
+    text-align: left;
+    font-weight: 600;
+    color: #5c5c5c;
+    border-bottom: 1px solid #e5e5e5;
+    padding: 0.25rem;
+}
+.scores td {
+    padding: 0.375rem 0.25rem;
+    border-bottom: 1px solid #f0f0f0;
+    vertical-align: top;
+}
+.scores .num {
+    text-align: center;
+    width: 4.5rem;
+}
+.scores .strong {
+    font-weight: 600;
+}
+.scores tr.reasons td {
+    padding-top: 0;
+    font-size: 0.75rem;
+    color: #5c5c5c;
+}
+.verdict {
+    display: inline-block;
+    padding: 0.125rem 0.5rem;
+    border-radius: 1rem;
+    font-size: 0.6875rem;
+    background: #f3f3f3;
+    white-space: nowrap;
+}
+.verdict_ok {
+    background: #e3f3e5;
+    color: #2e6b30;
+}
+.verdict_info {
+    background: #e5f0fb;
+    color: #0b5cab;
+}
+.verdict_warn {
+    background: #fef1e6;
+    color: #8c4b02;
+}
+.verdict_bad {
+    background: #feded8;
+    color: #8c1d18;
+}

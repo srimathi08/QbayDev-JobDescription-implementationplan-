@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Settings for the LinkedIn fetch (Chrome extension and linkedinFetch card). Use the record named Default.</description>
+    <label>LinkedIn Fetch Setting</label>
+    <pluralLabel>LinkedIn Fetch Settings</pluralLabel>
+    <visibility>Public</visibility>
+</CustomObject>

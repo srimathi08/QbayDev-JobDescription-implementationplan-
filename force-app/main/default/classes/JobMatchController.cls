@@ -21,6 +21,11 @@ public with sharing class JobMatchController {
         @AuraEnabled public String missing;
         @AuraEnabled public String error;
         @AuraEnabled public Datetime scoredOn;
+        // LinkedIn verification (02-12-2026)
+        @AuraEnabled public Decimal linkedInScore;
+        @AuraEnabled public Decimal verifiedScore;
+        @AuraEnabled public String verdict;
+        @AuraEnabled public String verdictReasons;
     }
 
     public class MatchList {
@@ -40,6 +45,7 @@ public with sharing class JobMatchController {
         // the user must be able to open the job; the match rows are then read in system mode so new fields work without per-profile access
         String q = 'SELECT Id, Match_Score__c, Quick_Fit_Score__c, AI_Fit_Score__c, Match_Status__c, Explanation__c, '
             + 'Skills_Matched__c, Skills_Missing__c, Error_Message__c, Scored_On__c, '
+            + 'LinkedIn_Match_Score__c, Verified_Score__c, Score_Verdict__c, Verdict_Reasons__c, '
             + 'Candidate_Name__c, Candidate_Name__r.Name, Candidate_Name__r.Designation__c, '
             + 'Candidate_Name__r.Years_of_Experience__c, Candidate_Name__r.Current_Location__c, Candidate_Name__r.RecordType.Name '
             + 'FROM Job_Match__c WHERE Opportunity_Name__c = :oppId AND Match_Key__c != null '
@@ -63,6 +69,10 @@ public with sharing class JobMatchController {
             r.missing = m.Skills_Missing__c;
             r.error = m.Error_Message__c;
             r.scoredOn = m.Scored_On__c;
+            r.linkedInScore = m.LinkedIn_Match_Score__c;
+            r.verifiedScore = m.Verified_Score__c;
+            r.verdict = m.Score_Verdict__c;
+            r.verdictReasons = m.Verdict_Reasons__c;
             if (m.Match_Status__c == 'Waiting for AI') out.waiting++;
             if (m.Scored_On__c != null && (out.lastScored == null || m.Scored_On__c > out.lastScored)) out.lastScored = m.Scored_On__c;
             out.rows.add(r);

@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LinkedIn Fetch from Salesforce – Components and Metadata</title>
+<style>
+  body{font-family:Segoe UI,Arial,sans-serif;max-width:980px;margin:32px auto;padding:0 20px;color:#1f2328;line-height:1.55}
+  h1{font-size:26px;margin-bottom:4px} h2{font-size:20px;margin-top:36px;border-bottom:1px solid #ddd;padding-bottom:6px}
+  .meta{color:#666;font-size:13px} .lead{font-size:16px;background:#f4f7fb;border-left:4px solid #2f6fbf;padding:10px 14px}
+  table{border-collapse:collapse;width:100%;margin:10px 0 18px;font-size:14px}
+  th,td{border:1px solid #d8dde3;padding:6px 9px;text-align:left;vertical-align:top} th{background:#f1f3f5}
+  code{background:#f1f3f5;padding:1px 5px;border-radius:4px;font-size:13px}
+  .warn{background:#fff6e5;border-left:4px solid #d99a1a;padding:8px 12px}
+  ol li,ul li{margin:4px 0}
+</style>
+</head>
+<body>
+<h1>LinkedIn Fetch from Salesforce – Components and Metadata</h1>
+<div class="meta">2 December 2026 · Proposal only, nothing built · QbayDev</div>
+<p class="lead">Recruiters click <b>Fetch LinkedIn</b> on an existing candidate in Salesforce. A Chrome extension reads that one LinkedIn profile and returns it. Salesforce then scores it per JD beside the resume score and shows which score to trust. About 12 dev days.</p>
+
+<h2>1. How it works</h2>
+<ol>
+  <li>Recruiter clicks <b>Fetch LinkedIn</b> on the <code>linkedinFetch</code> card on the candidate Account (Candidates record type).</li>
+  <li>The card sends a message on the Salesforce page; the extension receives the LinkedIn URL and the Account Id.<br>
+      <i>No URL on the candidate:</i> the card opens a LinkedIn search for name + current company, the recruiter clicks the right person, and the flow continues.</li>
+  <li>The extension opens that one profile in a new Chrome tab (recruiter must be signed in to LinkedIn in the same Chrome).</li>
+  <li>The extension reads the profile once the page loads, then closes the tab.</li>
+  <li>The extension returns the data to the Salesforce page.</li>
+  <li>The card calls Apex, which checks the daily limit and consent, then saves the LinkedIn fields on the candidate (the recruiter's own Salesforce session, no extra login).</li>
+  <li>A queueable job scores the LinkedIn profile against every JD the candidate is already matched to, compares it with the resume score, and sets the verdict and verified score on <code>Job_Match__c</code>.</li>
+  <li>The card refreshes and shows Resume / LinkedIn / Verified / Verdict per JD. The matches list on the JD shows the same columns.</li>
+</ol>
+
+<h2>2. Components to build</h2>
+<p>20 pieces: 10 new in Salesforce, 4 changed in Salesforce, 6 in the extension. It reuses the existing candidate, <code>Job_Match__c</code> and <code>JobMatchEngine</code>, and never creates candidates.</p>
+<table>
+<tr><th>#</th><th>Component</th><th>Type</th><th>New / change</th><th>Purpose</th></tr>
+<tr><td>1</td><td>Account LinkedIn fields (10)</td><td>Custom fields</td><td>New</td><td>Store the captured profile on the candidate</td></tr>
+<tr><td>2</td><td>Job_Match__c LinkedIn and verdict fields (8)</td><td>Custom fields</td><td>New</td><td>LinkedIn score, verified score, verdict per JD</td></tr>
+<tr><td>3</td><td><code>LinkedInFetchController</code></td><td>Apex (@AuraEnabled)</td><td>New</td><td>Card data, save profile, daily limit, search URL</td></tr>
+<tr><td>4</td><td><code>LinkedInProfileMapper</code></td><td>Apex</td><td>New</td><td>Turns the extension's JSON into fields and a PersonProfile</td></tr>
+<tr><td>5</td><td><code>LinkedInScoreJob</code></td><td>Apex Queueable</td><td>New</td><td>LinkedIn quick fit + AI fit, comparison, verdict</td></tr>
+<tr><td>6</td><td><code>LinkedInRetentionJob</code></td><td>Apex Schedulable batch</td><td>New</td><td>Clears LinkedIn data older than the retention period</td></tr>
+<tr><td>7</td><td><code>Qbay_Profile_Compare</code></td><td>Prompt template (Flex)</td><td>New</td><td>Compares resume vs LinkedIn for one JD, returns JSON</td></tr>
+<tr><td>8</td><td><code>linkedinFetch</code></td><td>LWC</td><td>New</td><td>Card on the candidate page: button, status, scores</td></tr>
+<tr><td>9</td><td>Test classes (3)</td><td>Apex tests</td><td>New</td><td>Controller, score job, retention job</td></tr>
+<tr><td>10</td><td>Intake_Setting__mdt LinkedIn fields (3)</td><td>Custom metadata fields</td><td>New</td><td>On/off switch, daily limit, retention months</td></tr>
+<tr><td>11</td><td><code>JobMatchEngine</code></td><td>Apex</td><td>Change</td><td>Add <code>personFromLinkedIn()</code>; quick fit reused</td></tr>
+<tr><td>12</td><td><code>opportunityMatches</code> + <code>JobMatchController</code></td><td>LWC + Apex</td><td>Change</td><td>LinkedIn, Verified, Verdict columns; rank by verified</td></tr>
+<tr><td>13</td><td>Candidate Account record page</td><td>Flexipage</td><td>Change</td><td>Place the <code>linkedinFetch</code> card</td></tr>
+<tr><td>14</td><td>Admin and Qbay Admin profiles</td><td>Profiles</td><td>Change</td><td>Field and Apex class access (no permission sets)</td></tr>
+<tr><td>15</td><td><code>manifest.json</code></td><td>Extension config</td><td>New</td><td>Permissions and where scripts run</td></tr>
+<tr><td>16</td><td><code>sf-bridge.js</code></td><td>Extension content script</td><td>New</td><td>Talks to the card on the Salesforce page</td></tr>
+<tr><td>17</td><td><code>background.js</code></td><td>Extension service worker</td><td>New</td><td>Opens the profile tab, waits, closes it, enforces pace</td></tr>
+<tr><td>18</td><td><code>li-extract.js</code></td><td>Extension script</td><td>New</td><td>Reads the profile sections from the loaded page</td></tr>
+<tr><td>19</td><td><code>popup.html</code> / <code>popup.js</code></td><td>Extension UI</td><td>New</td><td>Status, version, fetches used today</td></tr>
+<tr><td>20</td><td>Extension packaging</td><td>Chrome Web Store (unlisted) or Google Admin</td><td>New</td><td>Install on recruiter machines</td></tr>
+</table>
+
+<h2>3. New fields</h2>
+<p>18 new fields. The existing <code>Account.LinkedIn__c</code> (URL) is reused for matching; the existing resume score fields on <code>Job_Match__c</code> stay unchanged.</p>
+<h3>Account (Candidates record type)</h3>
+<table>
+<tr><th>API name</th><th>Type</th><th>Holds</th></tr>
+<tr><td>LinkedIn_Headline__c</td><td>Text(255)</td><td>Profile headline</td></tr>
+<tr><td>LinkedIn_Experience__c</td><td>Long Text(32768)</td><td>Roles: title, company, from–to, one per line</td></tr>
+<tr><td>LinkedIn_Education__c</td><td>Long Text(8000)</td><td>Degree, school, years</td></tr>
+<tr><td>LinkedIn_Skills__c</td><td>Long Text(8000)</td><td>Skills, comma-separated</td></tr>
+<tr><td>LinkedIn_Profile_Json__c</td><td>Long Text(131072)</td><td>Full captured JSON (re-scoring and audit)</td></tr>
+<tr><td>LinkedIn_Status__c</td><td>Picklist</td><td>Not captured, Captured, Not found, Failed</td></tr>
+<tr><td>LinkedIn_Captured_On__c</td><td>Date/Time</td><td>Last fetch time</td></tr>
+<tr><td>LinkedIn_Captured_By__c</td><td>Lookup(User)</td><td>Recruiter who fetched (drives the daily limit)</td></tr>
+<tr><td>LinkedIn_Consent__c</td><td>Checkbox</td><td>Candidate agreed to verification</td></tr>
+<tr><td>LinkedIn_Data_Hash__c</td><td>Text(64)</td><td>SHA-256 of the profile; skip re-scoring if unchanged</td></tr>
+</table>
+<h3>Job_Match__c (one per candidate and JD)</h3>
+<table>
+<tr><th>API name</th><th>Type</th><th>Holds</th></tr>
+<tr><td>LinkedIn_Quick_Fit__c</td><td>Number(3,0)</td><td>Quick fit using LinkedIn data</td></tr>
+<tr><td>LinkedIn_AI_Fit__c</td><td>Number(3,0)</td><td>AI fit using LinkedIn data (only above quick-fit threshold 30)</td></tr>
+<tr><td>LinkedIn_Match_Score__c</td><td>Number(3,0)</td><td>Blend of the two, same rule as Match_Score__c</td></tr>
+<tr><td>Score_Gap__c</td><td>Formula (Number)</td><td>Match_Score__c − LinkedIn_Match_Score__c</td></tr>
+<tr><td>Verified_Score__c</td><td>Number(3,0)</td><td>The score recruiters rank by</td></tr>
+<tr><td>Score_Verdict__c</td><td>Picklist</td><td>Consistent, Resume overstated, LinkedIn stronger, Mismatch, Unverified</td></tr>
+<tr><td>Verdict_Reasons__c</td><td>Long Text(8000)</td><td>e.g. "LWC: resume only", "Acme Tech start: 2019 vs 2021"</td></tr>
+<tr><td>LinkedIn_Scored_On__c</td><td>Date/Time</td><td>When the LinkedIn side was last scored</td></tr>
+</table>
+<p><b>Verified score rule</b> (proposal, tunable): gap within 10 → average of both · resume higher by more than 10 → LinkedIn + 30% of the gap · LinkedIn higher by more than 10 → resume + 50% of the gap · any contradiction → the lower score · no LinkedIn → resume score, verdict Unverified.</p>
+
+<h2>4. Apex, prompt template and jobs</h2>
+<table>
+<tr><th>Class / template</th><th>Methods or inputs</th><th>What it does</th></tr>
+<tr><td rowspan="3"><code>LinkedInFetchController</code></td><td>getCard(accountId)</td><td>LinkedIn URL, status, last fetch, fetches used today, scores per JD</td></tr>
+<tr><td>searchUrl(accountId)</td><td>LinkedIn people-search link from name + current company (opened only on recruiter click)</td></tr>
+<tr><td>saveProfile(accountId, json)</td><td>Checks switch, daily limit, consent; validates linkedin.com/in URL; saves fields; fills LinkedIn__c if blank; enqueues LinkedInScoreJob</td></tr>
+<tr><td><code>LinkedInProfileMapper</code></td><td>toFields(json), toPerson(Account)</td><td>Cleans and cuts text to field sizes; builds JobMatchEngine.PersonProfile from LinkedIn fields</td></tr>
+<tr><td><code>LinkedInScoreJob</code></td><td>Queueable, one Account</td><td>For each Job_Match__c on an open JD: LinkedIn quick fit; LinkedIn AI fit via Qbay_Job_Fit when quick fit ≥ 30; then Qbay_Profile_Compare; writes verified score, verdict, reasons</td></tr>
+<tr><td><code>LinkedInRetentionJob</code></td><td>Schedulable batch, nightly</td><td>Blanks LinkedIn fields where captured date is older than the retention months</td></tr>
+<tr><td><code>Qbay_Profile_Compare</code></td><td>JD text, resume profile, LinkedIn profile</td><td>Lists only JD-relevant items as both / resume only / LinkedIn only / contradicts; returns JSON. The score is computed in Apex, not by AI</td></tr>
+<tr><td><code>JobMatchEngine</code> (change)</td><td>personFromLinkedIn(Account)</td><td>Same synonyms and weights (skills 50, experience 20, role 15, certs 10, location 5) on LinkedIn data</td></tr>
+<tr><td><code>JobMatchController</code> (change)</td><td>match rows</td><td>Adds the new fields for opportunityMatches</td></tr>
+<tr><td>Tests</td><td>LinkedInFetchControllerTest, LinkedInScoreJobTest, LinkedInRetentionJobTest</td><td>Prompt calls mocked; limit, consent, no-match and contradiction cases</td></tr>
+</table>
+
+<h2>5. LWC changes</h2>
+<p><b><code>linkedinFetch</code> (new), on the candidate Account page</b></p>
+<ul>
+  <li>Header: candidate name + status badge (Unverified, Captured today, Not found, Failed).</li>
+  <li>Buttons: <b>Fetch LinkedIn</b> (URL known) or <b>Find on LinkedIn</b> (no URL), <b>Fetch again</b> after a capture.</li>
+  <li>Consent checkbox; fetch is blocked until ticked once.</li>
+  <li>Progress: Opening LinkedIn tab → Reading profile → Saving and scoring.</li>
+  <li>Result table: Job · Resume · LinkedIn · Verified · Verdict, plus reason lines.</li>
+  <li>"Install the Qbay extension" message if the extension does not answer within 2 seconds.</li>
+  <li>Talks to the extension with <code>window.postMessage</code>, tagged with a random request id.</li>
+</ul>
+<p><b><code>opportunityMatches</code> (change), on the JD</b></p>
+<ul>
+  <li>New columns: LinkedIn, Verified, Verdict badge.</li>
+  <li>Default sort by Verified score; filter "Unverified only" to see whom to fetch next.</li>
+</ul>
+
+<h2>6. Chrome extension</h2>
+<p>Manifest V3, about 400 lines. It holds no Salesforce credentials and makes no network calls of its own; it only opens a tab and reads it.</p>
+<table>
+<tr><th>File</th><th>Runs on</th><th>What it does</th></tr>
+<tr><td>manifest.json</td><td>–</td><td>Permissions tabs, scripting, storage; host access only to linkedin.com/in/* and *.lightning.force.com/*</td></tr>
+<tr><td>sf-bridge.js</td><td>Salesforce pages</td><td>Receives the card's fetch request, forwards to background.js, posts the result back</td></tr>
+<tr><td>background.js</td><td>Service worker</td><td>Opens one profile tab, waits for load (20 s timeout), injects li-extract.js, closes the tab; one fetch at a time; at least 20 s between fetches; daily counter</td></tr>
+<tr><td>li-extract.js</td><td>The opened LinkedIn tab</td><td>Reads name, headline, location, about, experience, education, skills; returns JSON with an extractor version</td></tr>
+<tr><td>popup.html / popup.js</td><td>Toolbar</td><td>On/off, version, fetches used today, last error</td></tr>
+<tr><td>Packaging</td><td>–</td><td>Pilot: Load unpacked. Rollout: unlisted Chrome Web Store or Google Admin force-install</td></tr>
+</table>
+<p><b>Guardrails:</b> recruiter click only, one profile per click, daily cap, no search-result scraping, no hidden LinkedIn APIs, no background browsing.</p>
+<p><b>Maintenance:</b> LinkedIn changes its page HTML a few times a year; li-extract.js then needs a fix (about half a day). Failed reads set status Failed instead of saving bad data.</p>
+
+<h2>7. Configuration and access</h2>
+<table>
+<tr><th>Item</th><th>Setting</th></tr>
+<tr><td>Intake_Setting__mdt new fields</td><td>LinkedIn_Fetch_Enabled__c (Checkbox), LinkedIn_Daily_Limit__c (Number, default 60), LinkedIn_Retention_Months__c (Number, default 12) on the Default record</td></tr>
+<tr><td>Field access</td><td>Admin and Qbay Admin profiles: read/edit on the 18 new fields; no new permission sets</td></tr>
+<tr><td>Apex class access</td><td>Same two profiles: LinkedInFetchController</td></tr>
+<tr><td>Record page</td><td>Add linkedinFetch to the Account record page used for the Candidates record type</td></tr>
+<tr><td>Matches list</td><td>Updated opportunityMatches on the JD (Opportunity) page</td></tr>
+<tr><td>Scheduled job</td><td>LinkedInRetentionJob nightly at 02:00</td></tr>
+<tr><td>Prompt template</td><td>Activate Qbay_Profile_Compare in Prompt Builder after deploy</td></tr>
+<tr><td>CSP / Remote Site</td><td>None needed: Salesforce makes no callouts to LinkedIn</td></tr>
+<tr><td>Field history</td><td>Track LinkedIn_Captured_On__c and LinkedIn_Status__c on Account for audit</td></tr>
+</table>
+
+<h2>8. Build order, effort and open decisions</h2>
+<table>
+<tr><th>Order</th><th>Work</th><th>Days</th></tr>
+<tr><td>1</td><td>Spike: confirm window.postMessage between an LWC and the extension works under Lightning Web Security</td><td>0.5</td></tr>
+<tr><td>2</td><td>Fields, custom metadata fields, profile access</td><td>1</td></tr>
+<tr><td>3</td><td>LinkedInFetchController, LinkedInProfileMapper + tests</td><td>2</td></tr>
+<tr><td>4</td><td>Extension: bridge, background, extractor, popup</td><td>3</td></tr>
+<tr><td>5</td><td>linkedinFetch LWC + page placement</td><td>1.5</td></tr>
+<tr><td>6</td><td>JobMatchEngine change, LinkedInScoreJob, Qbay_Profile_Compare + tests</td><td>2.5</td></tr>
+<tr><td>7</td><td>opportunityMatches columns, LinkedInRetentionJob</td><td>1</td></tr>
+<tr><td>8</td><td>Pilot with 2 recruiters on 30 candidates, tune verdict weights</td><td>0.5</td></tr>
+<tr><th></th><th>Total</th><th>12</th></tr>
+</table>
+<div class="warn"><b>Open decisions for the team lead</b>
+<ul>
+  <li>Accept the LinkedIn account risk: automated reading of profiles is against LinkedIn User Agreement section 8.2 and can get a recruiter's LinkedIn account restricted.</li>
+  <li>Daily fetch limit per recruiter (proposed 60).</li>
+  <li>Consent wording shown to candidates at resume intake.</li>
+  <li>Retention period for LinkedIn data (proposed 12 months).</li>
+  <li>Verified score weights (proposed 30% and 50%, tuned after the pilot).</li>
+</ul></div>
+</body>
+</html>

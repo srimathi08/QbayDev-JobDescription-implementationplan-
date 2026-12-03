@@ -9,6 +9,12 @@ const FILTERS = [
     { label: 'Strong (70+)', value: 70 },
     { label: 'All', value: 0 }
 ];
+const VERDICT_PILL = {
+    Consistent: 'qb-pill qb-pill-success',
+    'LinkedIn stronger': 'qb-pill qb-pill-info',
+    'Resume overstated': 'qb-pill qb-pill-warning',
+    Mismatch: 'qb-pill qb-pill-error'
+};
 
 /**
  * Job matches on the Opportunity (rebuilt 27-11-2026).
@@ -140,9 +146,21 @@ export default class OpportunityMatches extends LightningElement {
                 hasMatched: !!r.matched,
                 hasMissing: !!r.missing,
                 expanded: this.expandedId === r.id,
-                toggleText: this.expandedId === r.id ? 'Less' : 'Why this score'
+                toggleText: this.expandedId === r.id ? 'Less' : 'Why this score',
+                // LinkedIn verification (02-12-2026): shown only once a LinkedIn score exists
+                verdictClass: VERDICT_PILL[r.verdict] || 'qb-pill',
+                verdictTitle: this.linkedInText(r),
+                hasLinkedIn: r.linkedInScore !== null && r.linkedInScore !== undefined,
+                linkedInText: this.linkedInText(r)
             };
         });
+    }
+    linkedInText(r) {
+        if (r.linkedInScore === null || r.linkedInScore === undefined) {
+            return 'No LinkedIn data yet';
+        }
+        const verified = r.verifiedScore === null || r.verifiedScore === undefined ? '' : ` · Verified ${Math.round(r.verifiedScore)}`;
+        return `Resume ${Math.round(r.score || 0)} · LinkedIn ${Math.round(r.linkedInScore)}${verified}`;
     }
     list(text, n) {
         if (!text) {
@@ -219,16 +237,30 @@ export default class OpportunityMatches extends LightningElement {
     }
     handleSave() {
         const form = this.template.querySelector('lightning-record-edit-form');
-        if (form) {
-            form.submit();
+        if (!form) {
+            return;
         }
+        // required fields are checked here first; the server rules (future time, double booking) answer in the form
+        const fields = [...this.template.querySelectorAll('lightning-input-field')];
+        const missing = fields.filter((f) => f.required && (f.value === null || f.value === undefined || f.value === ''));
+        fields.forEach((f) => f.reportValidity());
+        if (missing.length) {
+            return;
+        }
+        form.submit();
     }
     handleSuccess() {
         this.toast('Interview scheduled', `Interview saved for ${this.selectedCandidateName}.`, 'success');
         this.showModal = false;
     }
     handleError(event) {
-        this.toast('Could not save the interview', event.detail && event.detail.message, 'error');
+        // show the rule's own message (for example "The interviewer already has another interview ...")
+        const d = event.detail || {};
+        const out = d.output || {};
+        const ruleErrors = (out.errors || []).map((e) => e.message);
+        const fieldErrors = Object.values(out.fieldErrors || {}).flat().map((e) => e.message);
+        const text = [...ruleErrors, ...fieldErrors].filter((m) => m).join(' ') || d.detail || d.message;
+        this.toast('Could not save the interview', text, 'error');
     }
 
     // ---------------- utils ----------------

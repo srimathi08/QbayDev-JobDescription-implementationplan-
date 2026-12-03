@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Qbay LinkedIn Fetch</title>
+  <style>
+    body { font: 13px/1.5 "Segoe UI", Arial, sans-serif; width: 260px; margin: 12px; color: #1f2328; }
+    h1 { font-size: 14px; margin: 0 0 8px; }
+    .row { display: flex; justify-content: space-between; margin: 4px 0; }
+    .muted { color: #666; }
+    .err { color: #a4262c; margin-top: 8px; }
+    label { display: flex; gap: 6px; align-items: center; margin-top: 10px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h1>Qbay LinkedIn Fetch</h1>
+  <div class="row"><span class="muted">Version</span><span id="version"></span></div>
+  <div class="row"><span class="muted">Fetches today</span><span id="count"></span></div>
+  <label><input type="checkbox" id="enabled"> Extension on</label>
+  <div id="error" class="err"></div>
+  <p class="muted">Use the LinkedIn verification card on a candidate in Salesforce. This extension only opens one profile per click.</p>
+  <script src="popup.js"></script>
+</body>
+</html>

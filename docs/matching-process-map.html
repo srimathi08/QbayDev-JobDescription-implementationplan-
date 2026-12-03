@@ -1,0 +1,240 @@
+<title>Qbay Matching Process Map</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: stage rail on top; a 3-lane swimlane (Comes in / Salesforce does / People decide) x 6 stage columns in a horizontal scroll box; a detail panel for the selected stage; reference strips for statuses, data and automation. */
+:root{
+  --bg:#f3f6f5; --surface:#ffffff; --sunk:#e9efed; --ink:#10201d; --muted:#566a66; --line:#cfdbd8;
+  --teal:#0f766e; --teal-soft:#dff1ee; --amber:#b45309; --amber-soft:#fdf0dc; --plum:#6d28d9; --plum-soft:#efe8fd;
+  --sky:#0369a1; --sky-soft:#e0f0fa; --red:#b91c1c; --red-soft:#fde8e8; --green:#15803d; --green-soft:#e2f5e8;
+  --display:"Bricolage Grotesque",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0c1413; --surface:#13201e; --sunk:#0f1a18; --ink:#e3eeeb; --muted:#93aaa5; --line:#26403b;
+  --teal:#2dd4bf; --teal-soft:#123430; --amber:#f59e0b; --amber-soft:#33250f; --plum:#a78bfa; --plum-soft:#251c3d;
+  --sky:#38bdf8; --sky-soft:#0f2a3a; --red:#f87171; --red-soft:#3a1717; --green:#4ade80; --green-soft:#12301d; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0c1413; --surface:#13201e; --sunk:#0f1a18; --ink:#e3eeeb; --muted:#93aaa5; --line:#26403b;
+  --teal:#2dd4bf; --teal-soft:#123430; --amber:#f59e0b; --amber-soft:#33250f; --plum:#a78bfa; --plum-soft:#251c3d;
+  --sky:#38bdf8; --sky-soft:#0f2a3a; --red:#f87171; --red-soft:#3a1717; --green:#4ade80; --green-soft:#12301d; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:14px;line-height:1.5}
+.wrap{max-width:1320px;margin:0 auto;padding-block:28px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:22px}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance;line-height:1.15}
+h1{font-size:clamp(1.6rem,3.4vw,2.4rem);font-weight:800;letter-spacing:-.01em}
+h2{font-size:1.15rem;font-weight:700}
+h3{font-size:.98rem;font-weight:700}
+p{margin:0}
+.eyebrow{font-family:var(--mono);font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.top{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;align-items:flex-end}
+.top .intro{display:flex;flex-direction:column;gap:8px;max-width:70ch;min-width:0}
+.intro p{color:var(--muted)}
+.controls{display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;cursor:pointer}
+.btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:7px 12px;font-weight:600;font-size:.85rem}
+.btn[aria-pressed="true"]{background:var(--teal);color:var(--surface);border-color:var(--teal)}
+.btn:focus-visible,.gate:focus-visible,.node:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+
+/* stage rail */
+.rail{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.gate{border:none;background:transparent;color:var(--ink);text-align:left;padding:12px 14px;display:flex;flex-direction:column;gap:2px;border-right:1px solid var(--line);position:relative;min-width:0}
+.gate:last-child{border-right:none}
+.gate .n{font-family:var(--mono);font-size:.7rem;color:var(--muted)}
+.gate .t{font-family:var(--display);font-weight:700;font-size:.95rem}
+.gate .w{font-size:.74rem;color:var(--muted)}
+.gate[aria-selected="true"]{background:var(--teal-soft)}
+.gate[aria-selected="true"]::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--teal)}
+@media (max-width:820px){.rail{grid-template-columns:repeat(3,minmax(0,1fr))}.gate:nth-child(3){border-right:none}.gate:nth-child(-n+3){border-bottom:1px solid var(--line)}}
+@media (max-width:460px){.rail{grid-template-columns:repeat(2,minmax(0,1fr))}.gate{border-right:1px solid var(--line)!important;border-bottom:1px solid var(--line)}}
+
+/* swimlane */
+.lanebox{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.lanes{display:grid;grid-template-columns:128px repeat(6,minmax(170px,1fr));min-width:1180px}
+.lh{font-family:var(--mono);font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:12px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--sunk);display:flex;flex-direction:column;gap:4px;justify-content:center}
+.lh b{font-family:var(--display);font-size:.92rem;letter-spacing:0;text-transform:none;color:var(--ink)}
+.ch{padding:10px 12px;border-bottom:1px solid var(--line);border-right:1px dashed var(--line);background:var(--sunk);font-family:var(--display);font-weight:700;font-size:.85rem;display:flex;gap:6px;align-items:baseline}
+.ch span{font-family:var(--mono);font-weight:400;font-size:.7rem;color:var(--muted)}
+.cell{padding:10px;border-right:1px dashed var(--line);border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:7px;transition:opacity .2s,background .2s}
+.cell.dim,.ch.dim{opacity:.38}
+.cell.on{background:color-mix(in srgb,var(--teal-soft) 55%,transparent)}
+.node{border:1px solid var(--line);background:var(--surface);border-radius:7px;padding:7px 9px;font-size:.8rem;line-height:1.35;text-align:left;color:var(--ink);display:flex;flex-direction:column;gap:4px;width:100%}
+.node.dec{border-color:var(--amber);background:var(--amber-soft)}
+.node.dec::before{content:"◆ decision";font-family:var(--mono);font-size:.64rem;color:var(--amber)}
+.node.gap{border:1.5px dashed var(--red);background:var(--red-soft)}
+.node.gap::before{content:"gap";font-family:var(--mono);font-size:.64rem;color:var(--red);text-transform:uppercase;letter-spacing:.06em}
+.node.out{border-color:var(--green);background:var(--green-soft)}
+.tags{display:flex;gap:4px;flex-wrap:wrap}
+.tag{font-family:var(--mono);font-size:.64rem;padding:0 5px;border-radius:4px;white-space:nowrap}
+.t-lwc{background:var(--sky-soft);color:var(--sky)} .t-apex{background:var(--plum-soft);color:var(--plum)} .t-flow{background:var(--teal-soft);color:var(--teal)}
+.t-ai{background:var(--amber-soft);color:var(--amber)} .t-obj{background:var(--sunk);color:var(--muted);border:1px solid var(--line)} .t-job{background:var(--green-soft);color:var(--green)}
+body.notech .tags{display:none}
+body.nogaps .node.gap{display:none}
+.arrow{font-family:var(--mono);color:var(--muted);font-size:.75rem;text-align:center;line-height:1}
+
+/* detail */
+.detail{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px}
+@media (max-width:860px){.detail{grid-template-columns:1fr}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.panel ol,.panel ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.panel li{max-width:70ch}
+.sub{display:flex;flex-direction:column;gap:6px}
+.sub h3{font-size:.8rem;font-family:var(--mono);font-weight:500;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.gaplist li::marker{color:var(--red)}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pill{font-family:var(--mono);font-size:.72rem;padding:2px 8px;border-radius:999px;border:1px solid var(--line);background:var(--sunk)}
+code{font-family:var(--mono);font-size:.82em;overflow-wrap:anywhere}
+
+/* strips */
+.strips{display:flex;flex-direction:column;gap:10px}
+.strip{display:grid;grid-template-columns:170px minmax(0,1fr);gap:12px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+@media (max-width:620px){.strip{grid-template-columns:1fr}}
+.strip .k{font-family:var(--mono);font-size:.7rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.journey{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.journey .pill{background:var(--teal-soft);border-color:transparent;color:var(--teal)}
+.journey i{font-style:normal;color:var(--muted);font-size:.8rem}
+.count{font-variant-numeric:tabular-nums;font-weight:600;color:var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:.78rem;color:var(--muted);align-items:center}
+.sw{display:inline-block;width:14px;height:10px;border-radius:3px;vertical-align:-1px;margin-right:4px;border:1px solid var(--line)}
+.note{font-size:.78rem;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <div class="top">
+    <div class="intro">
+      <span class="eyebrow">QbayDev sandbox · checked live on 02-12-2026</span>
+      <h1>Qbay candidate matching: job in, candidate joined</h1>
+      <p>Six stages from the moment a job or resume arrives to the day the candidate joins. Each column is a stage; each row shows who acts: what comes in, what Salesforce does on its own, and what a recruiter or client decides. Pick a stage to see its steps, rules and open gaps.</p>
+    </div>
+    <div class="controls">
+      <button class="btn" id="play" type="button">▶ Walk through</button>
+      <button class="btn" id="tech" type="button" aria-pressed="true">Salesforce tags</button>
+      <button class="btn" id="gaps" type="button" aria-pressed="true">Open gaps</button>
+    </div>
+  </div>
+
+  <nav class="rail" id="rail" role="tablist" aria-label="Process stages"></nav>
+
+  <div class="lanebox"><div class="lanes" id="lanes"></div></div>
+
+  <div class="detail" id="detail"></div>
+
+  <div class="strips">
+    <div class="strip"><span class="k">Candidate journey</span>
+      <div class="journey">
+        <span class="pill">Resume received</span><i>→</i><span class="pill">Candidate created</span><i>→</i><span class="pill">Scored</span><i>→</i><span class="pill">AI scored</span><i>→</i><span class="pill">Interview scheduled</span><i>→</i><span class="pill">Interview completed</span><i>→</i><span class="pill">Presented</span><i>→</i><span class="pill">Client interview</span><i>→</i><span class="pill">Selected</span><i>→</i><span class="pill">Offer sent</span><i>→</i><span class="pill">Joined</span>
+      </div></div>
+    <div class="strip"><span class="k">Records today</span>
+      <div class="pills">
+        <span class="pill">Service__c <span class="count">186</span></span>
+        <span class="pill">Opportunity <span class="count">20</span></span>
+        <span class="pill">Job_Description__c <span class="count">20</span></span>
+        <span class="pill">Account (clients + people) <span class="count">65</span></span>
+        <span class="pill">Job_Match__c <span class="count">794</span></span>
+        <span class="pill">Interview__c <span class="count">0</span></span>
+        <span class="pill">Presented_Candidate__c <span class="count">0</span></span>
+        <span class="pill">Candidate__c (offers) <span class="count">0</span></span>
+      </div></div>
+    <div class="strip"><span class="k">Salesforce automation</span>
+      <div class="pills">
+        <span class="pill">intakeUploader (LWC)</span><span class="pill">IntakeController</span><span class="pill">IntakeRouter</span><span class="pill">IntakeProcessor</span><span class="pill">IntakeFileCheck</span><span class="pill">Intake Retry (hourly)</span><span class="pill">CandidateCreationController</span><span class="pill">JobDescriptionCreationController</span><span class="pill">OpportunityTrigger</span><span class="pill">JobMatchEngine</span><span class="pill">JobMatchJob</span><span class="pill">Qbay_Job_Fit (prompt v2)</span><span class="pill">opportunityMatches (LWC)</span><span class="pill">InterviewTrigger / InterviewService</span><span class="pill">Presented_Candidate flows ×3</span><span class="pill">Generate_Offer_Letter_PDF_Flow</span><span class="pill">Onboarding_Form_sent_flow</span><span class="pill">Appnt_NDA_Send_Email</span>
+      </div></div>
+    <div class="strip"><span class="k">Key</span>
+      <div class="legend">
+        <span><span class="sw" style="background:var(--surface)"></span>Step</span>
+        <span><span class="sw" style="background:var(--amber-soft);border-color:var(--amber)"></span>Decision</span>
+        <span><span class="sw" style="background:var(--green-soft);border-color:var(--green)"></span>Result</span>
+        <span><span class="sw" style="background:var(--red-soft);border-color:var(--red);border-style:dashed"></span>Open gap</span>
+        <span class="tag t-lwc">LWC</span><span class="tag t-apex">Apex</span><span class="tag t-flow">Flow</span><span class="tag t-ai">AI prompt</span><span class="tag t-obj">Object</span><span class="tag t-job">Scheduled / queued job</span>
+      </div></div>
+  </div>
+  <p class="note">Read from the QbayDev sandbox (org metadata, active flows, scheduled jobs and record counts) through the Salesforce CLI on 02-12-2026. Interview, presentation and offer counts are zero in the sandbox, so stages 4 to 6 are described from configuration, not live records.</p>
+</div>
+
+<script>
+const STAGES = [
+  {id:"job", t:"Job arrives", w:"Client JD to open job",
+   in:[["Client sends a JD by Qbay Home upload, email or WhatsApp",["Service__c|obj"]],["Recruiter can also paste JD text on Qbay Home",["intakeUploader|lwc"]]],
+   sf:[["File check: a locked PDF is refused with a clear message",["IntakeFileCheck|apex"],"" ],["AI reads the JD: role, skills, experience, location, client",["IntakeProcessor|apex","JD prompt|ai"]],["Client account, Opportunity and Job_Description__c created",["Opportunity|obj","Job_Description__c|obj"],"out"]],
+   pp:[["Same JD seen before? Recruiter picks: use existing job or create new",[],"dec"],["No client name in JD: Qbay Home asks the recruiter; email/WhatsApp reject it",[],"dec"]],
+   steps:["A JD arrives on Qbay Home, by email or by WhatsApp and is logged as a Service__c intake record.","IntakeRouter sends it to IntakeProcessor; a password-protected PDF is stopped here and the sender is told how to fix it.","The AI reads the JD and JobDescriptionCreationController creates or reuses the client Account, then creates the Opportunity and Job_Description__c.","If the JD looks like one already on file, the intake waits as Needs Review so the recruiter can choose the existing job or a new one.","Email and WhatsApp senders get an automatic acknowledgement once the intake finishes."],
+   rules:["Locked PDFs are rejected, not retried","Client names are reused when they match (Infosys Ltd. → Infosys Ltd.)","Possible duplicate JD → Needs Review on Qbay Home"],
+   recs:["Service__c: Queued → Processing → Completed / Needs Review / Duplicate / Rejected / Failed","Opportunity, Job_Description__c, Account (client)"],
+   gaps:[]},
+  {id:"cand", t:"Candidate arrives", w:"Resume to candidate profile",
+   in:[["Resume by Qbay Home upload (single or bulk), email or WhatsApp",["Service__c|obj"]],["Recruiter pastes resume text",["intakeUploader|lwc"]]],
+   sf:[["File check, then AI reads the resume",["IntakeFileCheck|apex","Resume prompt|ai"]],["Duplicate check by email, phone and LinkedIn URL",["CandidateCreationController|apex"]],["Candidate Account created with skills and projects",["Account · Candidates|obj"],"out"],["Failed intakes retried every hour",["Intake Retry|job"]]],
+   pp:[["Only a name matched (no contact details)? Recruiter adds email or phone, or keeps the existing person",[],"dec"],["Same file uploaded again: recruiter still gets the add-contact option (UP-20)",[],"dec"]],
+   steps:["The resume is logged as a Service__c intake from whichever channel it came from.","After the file check the AI extracts name, contact details, skills, experience, certifications and projects.","CandidateCreationController checks email, phone and LinkedIn URL against existing people and creates or updates the candidate Account (record type Candidates).","A name-only match stops as Duplicate with an option on Qbay Home to add contact details, in case it is a different person.","As soon as the candidate is saved, reverse matching is queued so they are scored against every open job."],
+   rules:["Locked PDFs rejected with a how-to-fix message","Name-only duplicates need recruiter review (Qbay Home only)","Failed AI calls retried hourly"],
+   recs:["Account (Candidates), Project Experience, linked resume file","Service__c status as in stage 1"],
+   gaps:[]},
+  {id:"match", t:"Matching", w:"Score every candidate per job",
+   in:[["Recruiter sets Generate Match on the Opportunity",["Opportunity|obj"]],["A new or updated candidate triggers reverse matching",[]]],
+   sf:[["Pick the pool: Candidates, Employees, Contractors who are available",["JobMatchEngine|apex"]],["Quick fit 0–100: skills 50, experience 20, role 15, certifications 10, location 5",["JobMatchEngine|apex"]],["Top 10 with quick fit ≥ 30 get an AI fit score",["JobMatchJob|job","Qbay_Job_Fit v2|ai"]],["Final score = average of quick fit and AI fit, with matched and missing skills",["Job_Match__c|obj"],"out"],["Nightly re-match is paused",["JobMatchNightly|job"],"gap"]],
+   pp:[["Recruiter can press Re-score on the match screen",["opportunityMatches|lwc"]]],
+   steps:["Matching starts when Generate_Match__c is set to 'Generate Match' on an Opportunity, when a candidate is created or updated, or when the recruiter presses Re-score.","JobMatchEngine builds the pool from Candidates, Employees and Contractors whose availability is Immediately, 1 week or 2 weeks, against jobs opened in the last 90 days.","A quick fit score is calculated for everyone: skills 50, experience 20, role 15, certifications 10, location 5, using skill synonyms.","The top 10 per job with a quick fit of at least 30 go to the Qbay_Job_Fit prompt (version 2), which judges only what the job asks for.","The final Match_Score__c is the average of the quick fit and the AI fit; one Job_Match__c row is kept per job and candidate."],
+   rules:["One row per job + candidate (Match_Key__c)","AI is not called again when nothing changed (AI_Input_Hash__c)","5 jobs and 10 AI calls per background run"],
+   recs:["Job_Match__c: Scored → Waiting for AI → AI Scored / Error","Quick_Fit_Score__c, AI_Fit_Score__c, Match_Score__c, Skills_Matched__c, Skills_Missing__c, Explanation__c"],
+   gaps:["Candidates 'Available in 1 Month' are left out of the pool","Nightly re-match is paused, so scores refresh only on the triggers above","A no-show does not lower the candidate's ranking"]},
+  {id:"int", t:"Internal interview", w:"Shortlist and screen",
+   in:[["Ranked list on the Opportunity match screen",["opportunityMatches|lwc"]]],
+   sf:[["Booking rules: no second open interview for the same round, no double booking within 1 hour, blacklisted candidates blocked",["InterviewService|apex"]],["Date changed: original time kept, reschedule counted",["Interview__c|obj"]],["Validation: time in future, end after start, reason for No Show / Cancel, rating to complete",["Interview__c|obj"]],["Candidate gets no confirmation or reschedule message",[],"gap"]],
+   pp:[["Recruiter picks a candidate and schedules: round, mode, interviewer, time",[],"dec"],["Interviewer records outcome and feedback",["Feedback__c|obj"]],["Outcome: Completed / Shortlisted / Rejected / On Hold / No Show / Rescheduled / Cancelled",[],"dec"]],
+   steps:["The recruiter reviews the ranked list with score, matched skills and missing skills.","Schedule interview opens a form that requires round and mode, plus interviewer and time.","InterviewTrigger applies the booking rules and sets the stage to Interview Scheduled.","If the time moves, the original time is kept, Reschedule_Count__c goes up and the stage becomes Rescheduled with a reason and who asked.","After the interview the interviewer adds a rating and Feedback__c; No Show and Cancelled need a reason."],
+   rules:["Round and mode required","No double booking within 1 hour for candidate or interviewer","Rating required to complete; reason required for No Show, Cancelled, Reschedule"],
+   recs:["Interview__c (Internal_Interview): Interview Scheduled → Confirmed → Interview Completed / Shortlisted / Rejected / On Hold / No Show / Rescheduled / Cancelled","Feedback__c"],
+   gaps:["No automatic confirmation or reschedule message to the candidate","No attendance task for the recruiter"]},
+  {id:"client", t:"Client round", w:"Present and client interview",
+   in:[["Shortlisted candidate shared with the client",[]]],
+   sf:[["Client interview date set → status becomes Client Interview Scheduled",["Auto_Update_Status|flow"]],["Interview alert email",["Interview_Alert|flow"]],["Follow-up task for the recruiter",["Follow_Up_Task|flow"]]],
+   pp:[["Recruiter creates the Presented Candidate record by hand",["Presented_Candidate__c|obj"],"gap"],["Client result: Selected / Rejected / On Hold / Awaiting Feedback / Not Interested / No Show",[],"dec"]],
+   steps:["The recruiter creates a Presented_Candidate__c for the job (status Identified, then Presented).","When the client interview date is entered, the flow moves the status to Client Interview Scheduled, sends the interview alert and creates a follow-up task.","After the client round the recruiter records Client_Interview_Result__c.","Selected candidates need a joining date before the record can be saved."],
+   rules:["Client result required once the client interview is completed","Joining date required when Selected"],
+   recs:["Presented_Candidate__c: Identified → Presented → Client Interview Scheduled → Client Interview Completed → Selected / Rejected / Withdrawn / Joined"],
+   gaps:["No button on the match screen to present a candidate; it is a manual record","The internal interview is not linked to the client presentation"]},
+  {id:"join", t:"Offer and joining", w:"Selected to joined",
+   in:[["Selected candidate with joining date",[]]],
+   sf:[["Offer letter PDF generated after validation",["Generate_Offer_Letter_PDF_Flow|flow"]],["Offer letter available on the Candidate Portal",["OfferLetterPDFGenerator|apex"]],["Onboarding form emailed (role or intern)",["Onboarding_Form_sent_flow|flow"]],["Appointment letter and NDA emailed",["Appnt_NDA_Send_Email|flow"],"out"]],
+   pp:[["HR raises the offer (Candidate__c)",["Candidate__c|obj"]],["Candidate accepts and joins; converted to an employee Contact",["Convert_Candidate_To_Contact|flow"],"dec"]],
+   steps:["HR creates the Candidate__c offer record for the selected person; the offer type follows the record type.","Generate_Offer_Letter_PDF_Flow validates the data and creates the offer letter, shared through the Candidate Portal.","Once the offer is accepted, the onboarding form is emailed to the candidate's personal email.","The candidate is converted to a Contact (employee), and the appointment letter and NDA are emailed.","The Presented Candidate status is set to Joined."],
+   rules:["Offer letter validation runs before the PDF is made","Onboarding email depends on offer type (role or intern)"],
+   recs:["Candidate__c (offer and onboarding), Contact (employee), offer letter, appointment letter, NDA"],
+   gaps:["Joining is not written back to the match, so matching can't learn from hires"]}
+];
+const LANES=[["in","Comes in","channels and triggers"],["sf","Salesforce does","automatic"],["pp","People decide","recruiter, interviewer, client"]];
+const esc=s=>s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+const tagHtml=a=>a.length?`<span class="tags">${a.map(x=>{const[l,k]=x.split("|");return `<span class="tag t-${k}">${esc(l)}</span>`}).join("")}</span>`:"";
+let cur=0;
+const rail=document.getElementById("rail"), lanes=document.getElementById("lanes"), detail=document.getElementById("detail");
+rail.innerHTML=STAGES.map((s,i)=>`<button class="gate" role="tab" id="g${i}" data-i="${i}" type="button"><span class="n">Stage ${i+1}</span><span class="t">${s.t}</span><span class="w">${s.w}</span></button>`).join("");
+let h=`<div class="lh" style="border-bottom:1px solid var(--line)">Stage →</div>`+STAGES.map((s,i)=>`<div class="ch" data-col="${i}">${i+1}. ${s.t}<span>${s.w}</span></div>`).join("");
+LANES.forEach(([k,label,sub])=>{
+  h+=`<div class="lh"><b>${label}</b>${sub}</div>`;
+  STAGES.forEach((s,i)=>{
+    h+=`<div class="cell" data-col="${i}">`+s[k].map((n,j)=>`${j?'<div class="arrow">↓</div>':''}<button type="button" class="node ${n[2]||""}" data-i="${i}">${esc(n[0])}${tagHtml(n[1])}</button>`).join("")+`</div>`;
+  });
+});
+lanes.innerHTML=h;
+function show(i){
+  cur=i; const s=STAGES[i];
+  rail.querySelectorAll(".gate").forEach((g,k)=>g.setAttribute("aria-selected",k===i));
+  lanes.querySelectorAll("[data-col]").forEach(c=>{const on=+c.dataset.col===i;c.classList.toggle("on",on&&c.classList.contains("cell"));c.classList.toggle("dim",!on)});
+  const col=lanes.querySelector(`.ch[data-col="${i}"]`); const box=lanes.parentElement;
+  if(col) box.scrollTo({left:Math.max(0,col.offsetLeft-140),behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});
+  detail.innerHTML=`<div class="panel"><span class="eyebrow">Stage ${i+1} of 6</span><h2>${s.t}: ${s.w}</h2><div class="sub"><h3>What happens</h3><ol>${s.steps.map(x=>`<li>${esc(x)}</li>`).join("")}</ol></div></div>
+  <div class="panel"><div class="sub"><h3>Rules and checks</h3><ul>${s.rules.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>
+  <div class="sub"><h3>Records and statuses</h3><ul>${s.recs.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>
+  <div class="sub"><h3>Open gaps</h3>${s.gaps.length?`<ul class="gaplist">${s.gaps.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:'<p class="note">None found in this stage.</p>'}</div></div>`;
+  try{localStorage.setItem("qbay-map-stage",i)}catch(e){}
+}
+rail.addEventListener("click",e=>{const g=e.target.closest(".gate");if(g){stop();show(+g.dataset.i)}});
+lanes.addEventListener("click",e=>{const n=e.target.closest(".node");if(n){stop();show(+n.dataset.i)}});
+let timer=null; const play=document.getElementById("play");
+function stop(){if(timer){clearInterval(timer);timer=null;play.textContent="▶ Walk through"}}
+play.addEventListener("click",()=>{if(timer){stop();return}show(0);play.textContent="■ Stop";timer=setInterval(()=>{if(cur>=5){stop();return}show(cur+1)},3200)});
+const toggle=(id,cls)=>{const b=document.getElementById(id);b.addEventListener("click",()=>{const p=b.getAttribute("aria-pressed")==="true";b.setAttribute("aria-pressed",!p);document.body.classList.toggle(cls,p)})};
+toggle("tech","notech"); toggle("gaps","nogaps");
+let start=0; try{const v=+localStorage.getItem("qbay-map-stage");if(v>=0&&v<6)start=v}catch(e){}
+show(start);
+</script>

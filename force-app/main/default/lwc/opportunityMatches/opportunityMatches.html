@@ -47,6 +47,7 @@
                                 <template lwc:if={r.isWaiting}><span class="qb-pill qb-pill-review">AI pending</span></template>
                                 <template lwc:if={r.isError}><span class="qb-pill qb-pill-error" title={r.error}>AI failed</span></template>
                                 <template lwc:if={r.recordType}><span class="qb-pill">{r.recordType}</span></template>
+                                <template lwc:if={r.verdict}><span class={r.verdictClass} title={r.verdictTitle}>{r.verdict}</span></template>
                             </div>
                             <div class="actions">
                                 <button class="qb-link" data-id={r.id} onclick={handleToggle}>{r.toggleText}</button>
@@ -57,6 +58,10 @@
                         <template lwc:if={r.expanded}>
                             <div class="detail">
                                 <p class="explanation">{r.explanation}</p>
+                                <template lwc:if={r.hasLinkedIn}>
+                                    <p class="qb-muted">{r.linkedInText}</p>
+                                    <template lwc:if={r.verdictReasons}><p class="qb-muted">{r.verdictReasons}</p></template>
+                                </template>
                                 <template lwc:if={r.hasMatched}>
                                     <div class="chips">
                                         <span class="qb-muted label">Has</span>
@@ -101,6 +106,8 @@
                         <lightning-input-field field-name="Candidate_Name__c" value={selectedCandidateId}></lightning-input-field>
                         <lightning-input-field field-name="Opportunity__c" value={recordId}></lightning-input-field>
                         <lightning-input-field field-name="Job_Description__c" value={jobDescription}></lightning-input-field>
+                        <lightning-input-field field-name="Interview_Round__c" required></lightning-input-field>
+                        <lightning-input-field field-name="Interview_Mode__c" required></lightning-input-field>
                         <lightning-input-field field-name="Interviewer_Name__c"></lightning-input-field>
                         <lightning-input-field field-name="Scheduled_Date_Time__c" required></lightning-input-field>
                         <div class="slds-m-top_medium slds-text-align_right">

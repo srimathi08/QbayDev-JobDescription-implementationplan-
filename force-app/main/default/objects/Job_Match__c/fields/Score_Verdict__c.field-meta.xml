@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Score_Verdict__c</fullName>
+    <description>Which score to trust for this job after comparing resume and LinkedIn.</description>
+    <label>Score Verdict</label>
+    <required>false</required>
+    <type>Picklist</type>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>Consistent</fullName>
+                <default>false</default>
+                <label>Consistent</label>
+            </value>
+            <value>
+                <fullName>Resume overstated</fullName>
+                <default>false</default>
+                <label>Resume overstated</label>
+            </value>
+            <value>
+                <fullName>LinkedIn stronger</fullName>
+                <default>false</default>
+                <label>LinkedIn stronger</label>
+            </value>
+            <value>
+                <fullName>Mismatch</fullName>
+                <default>false</default>
+                <label>Mismatch</label>
+            </value>
+            <value>
+                <fullName>Unverified</fullName>
+                <default>false</default>
+                <label>Unverified</label>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

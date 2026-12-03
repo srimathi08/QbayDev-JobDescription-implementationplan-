@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<GenAiPromptTemplate xmlns="http://soap.sforce.com/2006/04/metadata">
+    <activeVersionIdentifier>ZMPj0Xg0dayy6tngciqqkBHSOcctacxTsXtp72k+Ojo=_1</activeVersionIdentifier>
+    <description>LinkedIn fetch: compares a candidate's resume summary with their LinkedIn profile for ONE job. Lists only what the job asks for and any factual conflicts. Used by LinkedInScoreJob; the score itself is computed in Apex.</description>
+    <developerName>Qbay_Profile_Compare</developerName>
+    <masterLabel>Qbay Profile Compare</masterLabel>
+    <overridable>false</overridable>
+    <templateVersions>
+        <content>Compare a candidate&apos;s resume with their LinkedIn profile for ONE job.
+
+Job:
+{!$Input:job}
+
+Resume:
+{!$Input:resume}
+
+LinkedIn:
+{!$Input:linkedin}
+
+Rules:
+1. Look ONLY at what the Job asks for: required skills, years of experience, role and qualifications. Ignore everything else.
+2. For each Job requirement give one status: &quot;both&quot; (resume and LinkedIn show it), &quot;resume_only&quot;, &quot;linkedin_only&quot;, or &quot;neither&quot;. Related wording counts (LWC = Lightning Web Components).
+3. A contradiction is a hard factual conflict between the two: the same employer with different years, a different job title at the same employer, a different degree or college. A skill that is simply missing on LinkedIn is NOT a contradiction.
+4. At most 12 items and at most 3 contradictions. Use an empty list when there are none.
+
+Return ONLY this JSON, no code fences:
+{&quot;items&quot;: [{&quot;item&quot;: &quot;skill or requirement&quot;, &quot;status&quot;: &quot;both&quot;}], &quot;contradictions&quot;: [&quot;max 15 words each&quot;]}</content>
+        <inputs>
+            <apiName>job</apiName>
+            <definition>primitive://String</definition>
+            <masterLabel>job</masterLabel>
+            <referenceName>Input:job</referenceName>
+            <required>true</required>
+        </inputs>
+        <inputs>
+            <apiName>resume</apiName>
+            <definition>primitive://String</definition>
+            <masterLabel>resume</masterLabel>
+            <referenceName>Input:resume</referenceName>
+            <required>true</required>
+        </inputs>
+        <inputs>
+            <apiName>linkedin</apiName>
+            <definition>primitive://String</definition>
+            <masterLabel>linkedin</masterLabel>
+            <referenceName>Input:linkedin</referenceName>
+            <required>true</required>
+        </inputs>
+        <isCitationEnabled>false</isCitationEnabled>
+        <primaryModel>sfdc_ai__DefaultOpenAIGPT4OmniMini</primaryModel>
+        <status>Published</status>
+        <versionIdentifier>ZMPj0Xg0dayy6tngciqqkBHSOcctacxTsXtp72k+Ojo=_1</versionIdentifier>
+    </templateVersions>
+    <type>einstein_gpt__flex</type>
+    <visibility>Global</visibility>
+</GenAiPromptTemplate>

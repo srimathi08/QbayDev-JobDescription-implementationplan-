@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>LinkedIn_Consent__c</fullName>
+    <defaultValue>false</defaultValue>
+    <description>Candidate agreed that Qbay may verify the resume against their public LinkedIn profile.</description>
+    <label>LinkedIn Consent</label>
+    <type>Checkbox</type>
+</CustomField>

@@ -929,6 +929,12 @@
         </itemInstances>
         <itemInstances>
             <componentInstance>
+                <componentName>linkedinFetch</componentName>
+                <identifier>c_linkedinFetch</identifier>
+            </componentInstance>
+        </itemInstances>
+        <itemInstances>
+            <componentInstance>
                 <componentInstanceProperties>
                     <name>label</name>
                     <value>Tabs</value>
