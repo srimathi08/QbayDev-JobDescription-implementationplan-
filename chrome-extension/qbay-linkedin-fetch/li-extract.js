@@ -3,7 +3,7 @@
 // found by its heading (Experience, Education, Skills, About). Checked on a live profile 02-12-2026.
 // When reading breaks, check the patterns below and bump EXTRACTOR_VERSION.
 (() => {
-  const EXTRACTOR_VERSION = '2.0';
+  const EXTRACTOR_VERSION = '2.1';
   const MONTH = '(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*';
   // "May 2022 - Nov 2023 · 1 yr 7 mos", "2019 - Present", "Jan 2024 – Present"
   const DATE_RANGE_RE = new RegExp('((' + MONTH + '\\s+)?(19|20)\\d{2}|present)\\s*[-–]\\s*((' + MONTH + '\\s+)?(19|20)\\d{2}|present)', 'i');
@@ -168,6 +168,9 @@
 
   // skill, [role at company / "N endorsements"], Endorse
   function skillsFrom(lines) {
+    // 03-12-2026: your own profile (and skills nobody endorsed) has no Endorse / endorsement lines, so the
+    // blocks below would merge every skill into one and keep only the first. Read line by line instead.
+    if (!lines.some((l) => SEPARATOR_RE.test(l))) return skillsByLine(lines);
     const out = [];
     const seen = new Set();
     let block = [];
@@ -184,6 +187,22 @@
       else if (!SKILL_TABS.has(l.toLowerCase())) block.push(l);
     });
     take();
+    return out.slice(0, 100);
+  }
+
+  // every short line is a skill, except the context lines LinkedIn prints under a skill
+  // ("Salesforce Administrator at Quadrobay", "2 experiences across ...", "Passed LinkedIn Skill Assessment")
+  const NOT_SKILL_RE = / at |\bexperiences? (at|across)\b|\bcompan(y|ies)\b|endorse|skill assessment|skill quiz|^add (a )?skills?$|^show (all|more)|^edit$|^demonstrate|^\d+\s/i;
+  function skillsByLine(lines) {
+    const out = [];
+    const seen = new Set();
+    lines.forEach((l) => {
+      if (l.length > 60 || SKILL_TABS.has(l.toLowerCase()) || NOT_SKILL_RE.test(l) || END_RE.test(l)) return;
+      if (!seen.has(l.toLowerCase())) {
+        seen.add(l.toLowerCase());
+        out.push(l);
+      }
+    });
     return out.slice(0, 100);
   }
 
