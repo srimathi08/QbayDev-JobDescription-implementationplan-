@@ -127,6 +127,42 @@ label.f{display:block;font-size:11px;color:var(--ink2);text-transform:uppercase;
 .tl div{position:relative;margin-bottom:10px}
 .tl div:before{content:"";position:absolute;left:-20px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--plum)}
 .hbar{display:flex;align-items:center;gap:8px;margin:6px 0}.hbar span:first-child{width:150px;font-size:12px}.hbar .bar{flex:1}
+/* rail groups, ask bar, shortcuts */
+.grp{font-size:10px;text-transform:uppercase;letter-spacing:.08em;opacity:.55;padding:10px 10px 2px}
+.rail{overflow:auto}
+.askbar{flex:1;max-width:560px;display:flex;align-items:center;gap:8px;border:1.5px solid var(--plum);border-radius:12px;padding:3px 10px;background:linear-gradient(90deg,#fff,var(--plum-l))}
+.askbar span{color:var(--orange);font-size:16px}.askbar input{border:0;background:none;padding:5px 0}.askbar input:focus{outline:none}
+kbd{font:11px monospace;border:1px solid var(--line);border-radius:5px;padding:1px 5px;background:#fff;color:var(--ink2)}
+.quick{display:flex;gap:4px;margin-left:auto}.quick button{border:0;background:none;color:var(--ink2);font-size:16px;display:flex;flex-direction:column;align-items:center;padding:2px 6px;border-radius:8px}.quick button:hover{background:var(--bg);color:var(--plum)}.quick small{font-size:10px}
+.avatar{margin-left:4px}
+/* drop zone */
+.strip{border:2px dashed #cdbcc4;border-radius:18px;padding:34px 20px;text-align:center;background:repeating-linear-gradient(135deg,#fff 0 14px,#fbf8f9 14px 28px);transition:.2s}
+.strip.over{border-color:var(--teal);background:var(--teal-l)}
+.strip .big{font-size:22px}
+.seg{display:inline-flex;background:var(--bg);border-radius:10px;padding:3px;gap:2px}.seg button{border:0;background:none;padding:5px 12px;border-radius:8px;color:var(--ink2)}.seg button.on{background:#fff;color:var(--plum);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.fcard{display:grid;grid-template-columns:38px 1fr auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;background:#fff}
+.ficon{width:38px;height:44px;border-radius:6px;display:grid;place-items:center;font-size:11px;font-weight:700;color:#fff}
+.prog{height:4px;border-radius:3px;background:#eee;overflow:hidden;margin-top:5px}.prog i{display:block;height:100%;background:var(--teal);transition:width .6s}
+/* inbox conveyor */
+.conv{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-bottom:6px}
+.conv button{border:0;background:#efe8ec;padding:12px 18px 10px 26px;text-align:left;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,0 100%,14px 50%);color:var(--ink2)}
+.conv button:first-child{clip-path:polygon(0 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,0 100%);border-radius:12px 0 0 12px;padding-left:16px}
+.conv button b{display:block;font-size:22px;color:var(--plum)}
+.conv button.on{background:var(--plum);color:#fff}.conv button.on b{color:#fff}
+.conv button.hot b{color:var(--orange)}.conv button.on.hot b{color:#ffd9c7}
+.side{display:flex;gap:6px;margin:8px 0 12px}.side button{border:1px solid var(--line);background:#fff;border-radius:20px;padding:3px 12px;font-size:12px}.side button.on{border-color:var(--plum);color:var(--plum);font-weight:600}
+.irow{display:grid;grid-template-columns:34px 1fr auto;gap:12px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;background:#fff}
+.ch{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:13px}
+.ch.Upload{background:var(--plum)}.ch.Email{background:#3b7dd8}.ch.WhatsApp{background:#25a361}
+/* ask */
+.askhero{background:linear-gradient(135deg,var(--plum-d),var(--plum) 60%,#8a3d5d);color:#fff;border-radius:18px;padding:22px}
+.askhero input{font-size:16px;padding:11px 14px;border-radius:12px;border:0}
+.chip{display:inline-block;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:20px;padding:3px 11px;margin:6px 6px 0 0;font-size:12px;cursor:pointer;background:rgba(255,255,255,.06)}
+.chip:hover{background:rgba(255,255,255,.18)}
+.pcard{border:1px solid var(--line);border-radius:14px;padding:12px;background:#fff;display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:start;margin-bottom:8px}
+.ava{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;background:var(--teal)}
+.answer{font-size:40px;font-weight:800;color:var(--plum)}
+details.how{margin-top:10px;font-size:12px;color:var(--ink2)}
 /* plan */
 .plan h2{color:var(--plum);margin:26px 0 8px;font-size:18px}
 .plan p,.plan li{max-width:900px}
@@ -139,11 +175,17 @@ label.f{display:block;font-size:11px;color:var(--ink2);text-transform:uppercase;
   <nav class="rail" aria-label="Talent Studio">
     <div class="brand"><div class="logo">Q</div><div><b>Talent Studio</b><small>was "Match Center"</small></div></div>
     <button class="navbtn" data-v="pulse"><span class="ic">◎</span><span class="t">Pulse</span></button>
+    <div class="grp">Bring in</div>
+    <button class="navbtn new" data-v="drop"><span class="ic">⇪</span><span class="t">Drop zone</span></button>
+    <button class="navbtn" data-v="inbox"><span class="ic">✉</span><span class="t">Intake inbox</span><span class="cnt" id="cInbox"></span></button>
+    <div class="grp">Work the jobs</div>
     <button class="navbtn" data-v="jobs"><span class="ic">▤</span><span class="t">Jobs</span><span class="cnt" id="cJobs"></span></button>
-    <button class="navbtn new" data-v="newjd"><span class="ic">＋</span><span class="t">New JD</span></button>
+    <button class="navbtn" data-v="newjd"><span class="ic">＋</span><span class="t">New JD</span></button>
     <button class="navbtn" data-v="lineups"><span class="ic">⇶</span><span class="t">Client lineups</span><span class="cnt" id="cLine"></span></button>
     <button class="navbtn" data-v="hold"><span class="ic">⏸</span><span class="t">Hold room</span><span class="cnt" id="cHold"></span></button>
     <button class="navbtn" data-v="interviews"><span class="ic">◷</span><span class="t">Interviews</span></button>
+    <div class="grp">Find</div>
+    <button class="navbtn" data-v="ask"><span class="ic">✦</span><span class="t">Magic Search</span></button>
     <button class="navbtn" data-v="pool"><span class="ic">☺</span><span class="t">Talent pool</span></button>
     <div class="railsep"></div>
     <button class="navbtn" data-v="auto"><span class="ic">⚙</span><span class="t">Automations</span></button>
@@ -154,7 +196,8 @@ label.f{display:block;font-size:11px;color:var(--ink2);text-transform:uppercase;
     <header class="top">
       <h1 id="title">Pulse</h1>
       <div class="scope" role="tablist"><button class="on" data-s="mine">My desk</button><button data-s="team">Team</button></div>
-      <input class="search" placeholder="Search a job, client or candidate…" aria-label="Search">
+      <div class="askbar"><span>✦</span><input id="askTop" placeholder="Ask Magic Search: a person you need, or any question about your data" aria-label="Magic Search" onkeydown="if(event.key==='Enter'&&this.value.trim()){state.q=this.value.trim();go('ask')}"><kbd>Enter</kbd></div>
+      <div class="quick" aria-label="Shortcuts"><button title="Feed" onclick="toast('Opens the Chatter feed')">≋<small>Feed</small></button><button title="Opportunities" onclick="toast('Opens the Opportunities list')">◈<small>Deals</small></button><button title="Marketing email" onclick="toast('Opens Marketing Email')">✉<small>Mktg</small></button></div>
       <div class="avatar" title="Signed-in recruiter">SR</div>
     </header>
     <main id="main"></main>
@@ -218,10 +261,11 @@ function render(){
   document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('on',b.dataset.v===state.v));
   $('#cJobs').textContent=jobs.filter(j=>!j.stage.startsWith('Closed')).length;
   $('#cHold').textContent=jobs.filter(j=>j.hold).length;
+  $('#cInbox').textContent=INBOX.filter(r=>NEEDS.includes(r.st)).length;
   $('#cLine').textContent=jobs.filter(j=>j.lineup).length||'';
-  const titles={pulse:'Pulse',jobs:'Jobs',newjd:'New JD',lineups:'Client lineups',hold:'Hold room',interviews:'Interviews',pool:'Talent pool',auto:'Automations',plan:'Design & plan'};
+  const titles={drop:'Drop zone',inbox:'Intake inbox',ask:'Magic Search',pulse:'Pulse',jobs:'Jobs',newjd:'New JD',lineups:'Client lineups',hold:'Hold room',interviews:'Interviews',pool:'Talent pool',auto:'Automations',plan:'Design & plan'};
   $('#title').textContent=titles[state.v];
-  $('#main').innerHTML=({pulse:vPulse,jobs:vJobs,newjd:vNew,lineups:vLineups,hold:vHold,interviews:vInterviews,pool:vPool,auto:vAuto,plan:vPlan})[state.v]();
+  $('#main').innerHTML=({drop:vDrop,inbox:vInbox,ask:vAsk,pulse:vPulse,jobs:vJobs,newjd:vNew,lineups:vLineups,hold:vHold,interviews:vInterviews,pool:vPool,auto:vAuto,plan:vPlan})[state.v]();
   window.scrollTo(0,0);
 }
 
@@ -245,7 +289,7 @@ function vPulse(){
    <div class="card span2"><h3>Interviews this week</h3><div class="big">${ivs.length}</div>${ivs.map(i=>`<div class="small">${esc(C[i.c].name)} · ${esc(i.when)}</div>`).join('')}</div>
    <div class="card span2"><h3>Positions covered</h3><div class="big">${jobs.reduce((a,j)=>a+(j.lineup?j.lineup.cands.filter(x=>x.st==='Client Interview Scheduled'||x.st==='Selected').length:0),0)} / ${needs}</div><p class="small muted">people in a client interview or selected, against Resource Needed</p></div>
    <div class="card span2"><h3>LinkedIn proof</h3><div class="big">4 / 6</div><p class="small muted">candidates with a 50+ match are LinkedIn-verified</p></div>
-   <div class="card span2"><h3>New JDs this week</h3><div class="big">${jobs.filter(j=>j.received.endsWith('12-2026')).length}</div><button class="btn sm" onclick="go('newjd')">＋ New JD</button></div>
+      <div class="card span2"><h3>Intake</h3><div class="big">${INBOX.filter(r=>NEEDS.includes(r.st)).length}</div><p class="small muted">resumes and JDs need you · ${INBOX.filter(r=>r.when.startsWith('Today')).length} came in today</p><button class="btn sm" onclick="go('inbox',{lane:'needs'})">Open inbox</button> <button class="btn sm" onclick="go('drop')">⇪ Drop files</button></div>
    <div class="card span2"><h3>Automations</h3><p class="small">Scoring: running normally<br>Nightly matching: <b>Off</b><br>AI calls today: 14</p></div>
   </div>`;
 }
@@ -468,21 +512,148 @@ function vInterviews(){const ivs=jobs.flatMap(j=>j.interviews.map(i=>({...i,j}))
 function vPool(){return `<div class="card"><h3>Talent pool <span class="sub">best job for each person</span></h3><table><tr><th>Candidate</th><th>Experience</th><th>Proof</th><th>Best job</th><th>Notice</th></tr>${Object.entries(C).map(([id,c])=>{let b=null;jobs.forEach(j=>j.matches.forEach(m=>{if(m.c===id&&(!b||m.f>b.f))b={f:m.f,j}}));return `<tr><td><b>${esc(c.name)}</b><div class="small muted">${esc(c.title)}</div></td><td>${c.yrs} yrs${c.li!=null&&c.li!==c.yrs?` <span class="small muted">(LinkedIn ${c.li})</span>`:''}</td><td>${vpill(c.verdict)}</td><td>${b?`${esc(b.j.name)} · <b>${b.f}</b>`:'—'}</td><td>${esc(c.notice)}</td></tr>`}).join('')}</table></div>`}
 function vAuto(){return `<div class="card"><h3>Automations <span class="sub">read-only status</span></h3><table>${[['Scoring right now','Idle'],['Waiting for AI','0'],['AI job-fit calls today','14'],['LinkedIn checks today','3'],['Nightly matching','Off'],['Scoring errors','0']].map(r=>`<tr><td>${r[0]}</td><td><b>${r[1]}</b></td></tr>`).join('')}</table><p class="small muted">This page shows status only. Turning schedules on or off stays with the admin, outside this tab.</p></div>`}
 
+/* ---------------- Bring in: Drop zone ---------------- */
+const NEEDS=['Needs Review','Duplicate','Failed'];
+let INBOX=[
+ {id:'i1',ch:'Upload',kind:'Resume',file:'Kavya_Raman_SFDev.pdf',who:'Kavya Raman',when:'Today 10:42',st:'Completed',mine:true,note:'New candidate created · matched to 3 jobs'},
+ {id:'i2',ch:'Email',kind:'JD',file:'RE: Requirement - Salesforce Developer',who:'priya@northwind (client)',when:'Today 09:15',st:'Needs Review',mine:false,note:'Client not recognised. Choose the job.'},
+ {id:'i3',ch:'Upload',kind:'Resume',file:'Rahul_S_resume.docx',who:'Rahul Suresh',when:'Today 09:02',st:'Duplicate',mine:true,note:'Same person as an existing candidate (email matches)'},
+ {id:'i4',ch:'WhatsApp',kind:'Resume',file:'resume (2).pdf',who:'+91 98xxxx 4410',when:'Yesterday 18:20',st:'Failed',mine:false,note:'File could not be read (scanned image)'},
+ {id:'i5',ch:'Upload',kind:'JD',file:'Harbor_Finance_JD.pdf',who:'Harbor Finance',when:'Yesterday 16:05',st:'Queued',mine:true,note:'Waiting to be read'},
+ {id:'i6',ch:'Email',kind:'Resume',file:'Profile - Divya Nair',who:'Divya Nair',when:'02-12 11:30',st:'Completed',mine:false,note:'Candidate updated'},
+ {id:'i7',ch:'Upload',kind:'Resume',file:'old_cv.pdf',who:'—',when:'01-12 14:10',st:'Rejected',mine:true,note:'Not a resume (cover letter only)'}
+];
+let DROPS=[];
+function vDrop(){const k=state.dkind||'auto',m=state.dmode||'files';
+  return `<div class="grid" style="grid-template-columns:3fr 2fr">
+  <div class="card">
+   <div class="row" style="justify-content:space-between"><div><h3 style="margin:0">Bring in resumes and JDs</h3><div class="small muted">PDF, DOCX or pasted text (300+ characters), up to 10 MB each</div></div>
+   <div class="seg">${[['auto','Auto-detect'],['Resume','Resume'],['JD','Job description']].map(([v,l])=>`<button class="${k===v?'on':''}" onclick="go('drop',{dkind:'${v}'})">${l}</button>`).join('')}</div></div>
+   <div class="row" style="margin:12px 0 10px"><div class="seg">${[['files','Files'],['text','Paste text']].map(([v,l])=>`<button class="${m===v?'on':''}" onclick="go('drop',{dmode:'${v}'})">${l}</button>`).join('')}</div>
+    ${k!=='Resume'?'<input placeholder="Client name (optional, helps for JDs)" style="max-width:260px">':''}</div>
+   ${m==='files'?`<div class="strip" id="strip" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="event.preventDefault();this.classList.remove('over');fakeDrop([...event.dataTransfer.files].map(f=>f.name))">
+     <div class="big">Drop files here</div><div class="muted" style="margin:6px 0 14px">or drop them anywhere in Talent Studio: they always land here</div>
+     <button class="btn pri" onclick="fakeDrop(['Meena_Iyer_CV.pdf'])">Choose one file</button> <button class="btn" onclick="fakeDrop(['Sanjay_Kumar.docx','Orbit_Java_JD.pdf','Arun_P_resume.pdf'])">Try 3 files</button>
+     <div class="small muted" style="margin-top:12px">${k==='auto'?'Auto-detect: the AI decides for each file whether it is a resume or a JD. You can mix both in one drop.':'Every file is treated as a '+(k==='JD'?'job description':'resume')+'.'}</div></div>`
+   :`<textarea id="ptxt" rows="8" placeholder="Paste the full resume or job description text here…"></textarea><div class="row" style="margin-top:8px"><button class="btn pri" onclick="if(($('#ptxt').value||'').length<300){toast('Paste at least 300 characters');return}fakeDrop(['Pasted text'])">Read text</button><span class="small muted">A JD you paste here can also go through <a href="#" onclick="go('newjd');return false">New JD</a> for a full check.</span></div>`}
+   ${DROPS.length?`<h3 style="margin-top:16px">This drop <span class="sub">${DROPS.filter(d=>d.p<100).length?'reading…':'done'}</span></h3>${DROPS.map(dropCard).join('')}
+   ${DROPS.some(d=>d.p===0)?`<div class="row" style="margin-top:8px"><button class="btn pri" onclick="startDrops()">Start reading ${DROPS.filter(d=>d.p===0).length} files</button><button class="btn" onclick="DROPS=[];render()">Remove all</button><span class="small muted">One file starts by itself. Several wait here so you can remove any first.</span></div>`:''}`:''}
+  </div>
+  <div class="grid">
+   <div class="card"><h3>My uploads today <span class="sub">${INBOX.filter(r=>r.mine&&r.when.startsWith('Today')).length}</span></h3>${INBOX.filter(r=>r.mine&&r.when.startsWith('Today')).map(r=>`<div class="row" style="justify-content:space-between;margin:6px 0"><span class="small"><b>${esc(r.file)}</b><br><span class="muted">${esc(r.kind)} · ${esc(r.note)}</span></span>${stPill(r.st)}</div>`).join('')}
+    <button class="btn sm" onclick="go('inbox',{lane:'all'})">See everything in the inbox →</button></div>
+   <div class="card"><h3>Safeguards kept from Qbay Home</h3><ul class="small" style="margin:0;padding-left:18px"><li>The same file, even renamed, is never added twice for a candidate.</li><li>Duplicates and unreadable files stop in the inbox for you, not silently.</li><li>Email and WhatsApp intake keep their own process; they only show here.</li></ul></div>
+  </div></div>`}
+function dropCard(d){const jd=d.kind==='JD';const c=jd?'var(--orange)':'var(--teal)';
+  return `<div class="fcard"><div class="ficon" style="background:${d.p<100?'#bbb':c}">${d.p<100?'…':jd?'JD':'CV'}</div>
+   <div><b>${esc(d.name)}</b><div class="small muted">${d.p===0?'Waiting':d.p<100?'Reading and checking…':esc(d.result)}</div><div class="prog"><i style="width:${d.p}%"></i></div></div>
+   <div>${d.p===0?`<button class="btn sm" onclick="DROPS=DROPS.filter(x=>x!==DROPS[${DROPS.indexOf(d)}]);render()">✕</button>`:d.p<100?'':jd?`<button class="btn sm pri" onclick="go('newjd')">Check job</button>`:d.dup?`<button class="btn sm warn" onclick="go('inbox',{lane:'needs'})">Resolve</button>`:`<button class="btn sm pri" onclick="go('pool')">Open</button> <button class="btn sm" onclick="go('jobs',{job:'j2',jtab:'matches'})">Best job</button>`}</div></div>`}
+function fakeDrop(names){const k=state.dkind||'auto';
+  names.forEach(n=>{const jd=k==='JD'||(k==='auto'&&/jd|requirement/i.test(n));const dup=/sanjay/i.test(n);
+    DROPS.push({name:n,kind:jd?'JD':'Resume',p:0,dup,result:jd?'Job description · client Orbit Logistics · looks new':dup?'Resume · same person as Sanjay Kumar → stopped in inbox':'Resume · new candidate · best match Software Test Engineer (74)'})});
+  if(state.v!=='drop')state.v='drop';
+  if(names.length===1)startDrops();else render()}
+function startDrops(){DROPS.filter(d=>d.p===0).forEach(d=>d.p=35);render();
+  setTimeout(()=>{DROPS.forEach(d=>{if(d.p===35)d.p=80});if(state.v==='drop')render()},700);
+  setTimeout(()=>{DROPS.forEach(d=>{if(d.p===80){d.p=100;INBOX.unshift({id:'n'+Math.random(),ch:'Upload',kind:d.kind,file:d.name,who:d.kind==='JD'?'Orbit Logistics':d.name.split(/[_.]/)[0],when:'Today now',st:d.dup?'Duplicate':d.kind==='JD'?'Needs Review':'Completed',mine:true,note:d.result})}});render();toast('Done. Results are also in the Intake inbox.')},1500)}
+document.addEventListener('dragover',e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files'))e.preventDefault()});
+document.addEventListener('drop',e=>{if(!e.dataTransfer||!e.dataTransfer.files.length||e.target.closest&&e.target.closest('#strip'))return;e.preventDefault();fakeDrop([...e.dataTransfer.files].map(f=>f.name))});
+
+/* ---------------- Bring in: Intake inbox ---------------- */
+function stPill(s){const m={'Completed':'p-teal','Needs Review':'p-orange','Duplicate':'p-yellow','Failed':'p-red','Queued':'p-grey','New':'p-grey','Rejected':'p-grey'};return `<span class="pill ${m[s]||'p-grey'}">${s==='Queued'||s==='New'?'Being read':esc(s)}</span>`}
+const LANES={received:()=>true,reading:r=>r.st==='New'||r.st==='Queued',needs:r=>NEEDS.includes(r.st),done:r=>r.st==='Completed'};
+function vInbox(){const lane=state.lane||'needs',side=state.side||'';const ch=state.ich||'All',per=state.iper||'7',mine=!!state.imine;
+  let rows=INBOX.filter(r=>(ch==='All'||r.ch===ch)&&(!mine||r.mine)&&(per!=='1'||r.when.startsWith('Today')));
+  const base=rows;
+  rows=side?rows.filter(r=>r.st===side):lane==='all'?rows:rows.filter(LANES[lane]||(()=>true));
+  const lanes=[['received','Received'],['reading','Being read'],['needs','Needs you'],['done','Done']];
+  return `<div class="card">
+   <div class="row" style="justify-content:space-between"><div><h3 style="margin:0">Every resume and JD that came in</h3><div class="small muted">Upload, email and WhatsApp in one line, left to right</div></div>
+    <div class="row"><select style="width:150px" onchange="go('inbox',{ich:this.value})">${['All','Upload','Email','WhatsApp'].map(c=>`<option ${c===ch?'selected':''} value="${c}">${c==='All'?'All channels':c==='Upload'?'Studio upload':c}</option>`).join('')}</select>
+    <select style="width:130px" onchange="go('inbox',{iper:this.value})">${[['1','Today'],['7','Last 7 days'],['30','Last 30 days']].map(([v,l])=>`<option ${v===per?'selected':''} value="${v}">${l}</option>`).join('')}</select>
+    <label class="chk small"><input type="checkbox" style="width:auto" ${mine?'checked':''} onchange="go('inbox',{imine:this.checked})"> Only mine</label></div></div>
+   <div class="conv" style="margin-top:14px">${lanes.map(([k,l])=>`<button class="${lane===k&&!side?'on':''} ${k==='needs'?'hot':''}" onclick="go('inbox',{lane:'${k}',side:''})"><b>${base.filter(LANES[k]).length}</b>${l}</button>`).join('')}</div>
+   <div class="side"><span class="small muted" style="align-self:center">Set aside:</span>${['Duplicate','Failed','Rejected'].map(s=>`<button class="${side===s?'on':''}" onclick="go('inbox',{side:'${side===s?'':s}'})">${s} · ${base.filter(r=>r.st===s).length}</button>`).join('')}</div>
+   ${rows.map(inboxRow).join('')||'<p class="muted">Nothing here. Good.</p>'}
+   <p class="small muted">Email and WhatsApp items are shown for reference; they are handled by their own process.</p></div>`}
+function inboxRow(r){const icon={Upload:'⇪',Email:'@',WhatsApp:'✆'}[r.ch];
+  let act='';
+  if(r.st==='Needs Review'&&r.kind==='JD')act=`<button class="btn sm" onclick="resolveI('${r.id}','Linked to Salesforce Developer (5 yrs)')">Use existing job</button> <button class="btn sm pri" onclick="go('newjd')">Create new job</button>`;
+  else if(r.st==='Duplicate')act=`<button class="btn sm pri" onclick="resolveI('${r.id}','Resume attached to the existing candidate')">Attach to existing candidate</button>`;
+  else if(r.st==='Failed')act=`<button class="btn sm warn" onclick="resolveI('${r.id}','Read on retry · candidate created')">Retry</button>`;
+  else if(r.st==='Completed')act=`<button class="btn sm" onclick="go('pool')">Open</button>`;
+  return `<div class="irow"><div class="ch ${r.ch}" title="${r.ch}">${icon}</div>
+   <div><div class="row"><b>${esc(r.file)}</b><span class="pill p-plum">${esc(r.kind)}</span>${stPill(r.st)}</div><div class="small muted">${esc(r.who)} · ${esc(r.when)} · ${esc(r.note)}</div></div>
+   <div class="row">${act}</div></div>`}
+function resolveI(id,note){const r=INBOX.find(x=>x.id===id);r.st='Completed';r.note=note;render();toast(note)}
+
+/* ---------------- Find: Magic Search ---------------- */
+const ASK_EX=['Salesforce developer Chennai 5+ years','Candidates with Platform Developer certification','How many opportunities were created last week?','Interviews scheduled this month','Clients added this year'];
+function vAsk(){const q=state.q||'';const scope=state.scope||'Candidates';
+  let res='';
+  if(q){const isData=/^(how many|count|interviews|clients|opportunit|jobs created)/i.test(q);
+   res=isData?askData(q):askPeople(q,scope)}
+  return `<div class="askhero"><div class="small" style="opacity:.8">Magic Search · one box for people and for questions about your data</div>
+   <div class="row" style="margin-top:10px;flex-wrap:nowrap"><input id="askq" value="${esc(q)}" placeholder="Describe the person you need, or ask a question…" onkeydown="if(event.key==='Enter'){state.q=this.value.trim();render()}">
+   <select style="width:150px;border:0;border-radius:12px;padding:11px" onchange="state.scope=this.value;render()">${['Candidates','Employees','Contractors'].map(s=>`<option ${s===scope?'selected':''}>${s}</option>`).join('')}</select>
+   <button class="btn warn" style="padding:11px 18px;border-radius:12px" onclick="state.q=$('#askq').value.trim();render()">Ask</button></div>
+   <div>${ASK_EX.map(e=>`<span class="chip" onclick="state.q='${e.replace(/'/g,"\\'")}';render()">${esc(e)}</span>`).join('')}</div></div>
+   <div style="margin-top:14px">${res||'<p class="muted">Try one of the examples above. You can also type in the bar at the top of any page and press Enter.</p>'}</div>`}
+function askPeople(q,scope){const w=q.toLowerCase();const yrs=parseFloat((w.match(/(\d+)\s*\+?\s*y/)||[])[1]||0);
+  const list=Object.entries(C).map(([id,c])=>{let s=0;const why=[];
+    c.skills.forEach(k=>{if(w.includes(k.toLowerCase())||(k==='PD1'&&/platform developer/.test(w))){s+=20;why.push(k)}});
+    if(w.includes('salesforce')){if(/salesforce|sf/i.test(c.title)){s+=25;why.push('Salesforce role')}else s-=20}
+    if(w.includes('developer')&&/developer/i.test(c.title))s+=10;
+    if(w.includes(c.loc.split(' ')[0].toLowerCase())){s+=10;why.push(c.loc.split(' ')[0])}
+    const y=c.li??c.yrs;if(yrs){if(y>=yrs){s+=15;why.push(y+' yrs')}else s-=10}
+    return {id,c,s,why}}).filter(x=>x.s>15).sort((a,b)=>b.s-a.s);
+  if(scope!=='Candidates')return `<div class="card"><p class="muted">No ${scope.toLowerCase()} match this in the sample data.</p></div>`;
+  return `<div class="grid" style="grid-template-columns:2fr 1fr"><div><div class="small muted" style="margin-bottom:6px">${list.length} people, best first</div>
+   ${list.map((x,i)=>`<div class="pcard"><div class="ava" style="background:${['var(--plum)','var(--teal)','var(--orange)','#3b7dd8'][i%4]}">${x.c.name.split(' ').map(p=>p[0]).join('')}</div>
+    <div><b>${esc(x.c.name)}</b> <span class="small muted">· ${esc(x.c.title)} · ${x.c.yrs} yrs · ${esc(x.c.loc)}</span><div style="margin-top:4px">${vpill(x.c.verdict)} ${x.why.map(k=>`<span class="pill p-teal">${esc(k)}</span>`).join(' ')}</div></div>
+    <div class="row"><button class="btn sm" onclick="show360('${x.id}')">360°</button><button class="btn sm pri" onclick="state.pick={['${x.id}']:true};go('jobs',{job:'j1',jtab:'lineup',lineStep:1});toast('Added to the Salesforce Developer lineup')">＋ Lineup</button></div></div>`).join('')||'<div class="card muted">Nothing found.</div>'}
+   <details class="how"><summary>How this was searched</summary>Words in your question were matched against skills, role, location and years (LinkedIn years when checked). Runs with your own access: you only see records you are allowed to open.</details></div>
+   <div class="card"><h3>Ask AI about these results</h3><input id="aiq" placeholder="e.g. Who is the best fit for a senior LWC role?"><div style="margin:6px 0">${['Compare the top 3','Who has the most certifications?'].map(e=>`<span class="pill p-plum" style="cursor:pointer;margin-right:4px" onclick="$('#aiq').value='${e}'">${e}</span>`).join('')}</div>
+    <button class="btn sm pri" onclick="$('#aians').innerHTML='${list.length?esc(list[0].c.name)+' leads: '+esc(list[0].c.edge)+(list[1]?' '+esc(list[1].c.name)+' is the alternative.':''):'No results to compare.'}'">Ask AI</button><p class="small" id="aians" style="margin-top:8px"></p></div></div>`}
+function askData(q){const n=/opportunit|jobs/i.test(q)?3:/interview/i.test(q)?jobs.reduce((a,j)=>a+j.interviews.length,0):/client/i.test(q)?4:0;
+  const rows=/opportunit|jobs/i.test(q)?jobs.slice(0,3).map(j=>[j.name,j.client,j.received]):/interview/i.test(q)?jobs.flatMap(j=>j.interviews.map(i=>[C[i.c].name,j.name,i.when])):[['Northwind Retail','Retail','10-02-2026'],['Bluepeak Systems','IT','14-05-2026'],['Kestrel Health','Health','02-08-2026'],['Orbit Logistics','Logistics','19-10-2026']];
+  return `<div class="grid" style="grid-template-columns:1fr 2fr"><div class="card"><div class="small muted">Answer</div><div class="answer">${n}</div><div class="small">${esc(q)}</div>
+   <details class="how"><summary>How this was searched</summary>The question was turned into a read-only query on your records and run with your own access.</details></div>
+   <div class="card"><table>${rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table></div></div>`}
+function show360(id){const c=C[id];let b=[];jobs.forEach(j=>j.matches.forEach(m=>{if(m.c===id)b.push([j.name,m.f])}));
+  openModal(`<h2>${esc(c.name)}</h2><div class="muted">${esc(c.title)} · ${esc(c.loc)} · notice ${esc(c.notice)} · expects ${esc(c.rate)}</div>
+  <div style="margin:10px 0">${vpill(c.verdict)} <span class="small">Resume ${c.yrs} yrs${c.li!=null?' · LinkedIn '+c.li+' yrs':''}</span></div>
+  <div class="small"><b>Skills:</b> ${c.skills.map(esc).join(', ')}</div><div class="edge">${esc(c.edge)}</div>
+  <h3 style="font-size:14px">Jobs matched</h3>${b.sort((x,y)=>y[1]-x[1]).map(x=>`<div class="small">${esc(x[0])} · <b>${x[1]}</b></div>`).join('')||'<div class="small muted">None yet</div>'}
+  <div class="row" style="margin-top:12px"><button class="btn sm" onclick="toast('Opens the resume file')">Resume</button><button class="btn sm" onclick="toast('Opens the LinkedIn profile')">LinkedIn</button><button class="btn sm pri" onclick="closeModal()">Close</button></div>`)}
+
 /* ---------------- Plan ---------------- */
 function vPlan(){return `<div class="card plan">
 <h2 style="margin-top:0">What this is</h2>
-<p>A replacement for the Match Center tab, named <b>Talent Studio</b>. The name is a proposal and easy to change. It keeps what already works (matches, Final score, LinkedIn proof, interviews, call logging, automation status) and puts the whole job, everything on today's Opportunity page, inside the same tab. It also adds a new way to present several candidates to a client together.</p>
+<p>A replacement for the Match Center tab, named <b>Talent Studio</b>. The name is a proposal and easy to change. It keeps what already works (matches, Final score, LinkedIn proof, interviews, call logging, automation status) and puts the whole job, everything on today's Opportunity page, inside the same tab. It also takes in the Qbay Home tools (upload, Intake inbox, Magic Search) and adds a new way to present several candidates to a client together.</p>
 <p class="small muted">Prototype only. Sample names and numbers. Nothing in Salesforce changes until you approve. No Lightning record page is changed: the Opportunity page stays as it is, and the Studio is a separate tab.</p>
 
 <h2>The left panel</h2>
 <table><tr><th>Place</th><th>What it does</th><th>Why it is there</th></tr>
+<tr><td>Drop zone</td><td>The Qbay Talent Hub uploader: auto-detect / resume / JD, files or pasted text, client name, a review list for several files, my uploads today. Files dropped anywhere in the Studio land here, and each file turns into a result card with its next step (open the candidate, check the new job, resolve a duplicate).</td><td>From Qbay Home, same behaviour, now one click from the jobs it feeds.</td></tr>
+<tr><td>Intake inbox</td><td>All intakes as a left-to-right line: Received → Being read → Needs you → Done, with Duplicate / Failed / Rejected set aside. Channel, period and Only mine filters. Actions in the row: Use existing job / Create new job, Attach to existing candidate, Retry.</td><td>From Qbay Home; same statuses and actions, the count of items needing you shows on the panel.</td></tr>
 <tr><td>Pulse</td><td>One-screen summary laid out like your sketch: job flow by stage, lineups waiting on clients, hold count, interviews, positions covered, LinkedIn proof, new JDs, automation status.</td><td>Replaces the row of 8–9 tiles with fewer, larger panels that each lead somewhere.</td></tr>
 <tr><td>Jobs</td><td>The job workspace: list of jobs on the left, the full job on the right.</td><td>Everything on the Opportunity page, without leaving the tab.</td></tr>
 <tr><td>＋ New JD</td><td>Paste or upload a JD, check what was read, see duplicates and who already fits, then create.</td><td>Creating a job today means the standard New form plus a separate JD record.</td></tr>
 <tr><td>Client lineups</td><td>Every multi-candidate presentation across jobs, and jobs that are ready for one.</td><td>Your "3 candidates for 5 years SF developer" case.</td></tr>
 <tr><td>Hold room</td><td>Analysis of paused jobs: why, how long, when to check again, good people waiting.</td><td>Today a hold is one checkbox plus a text log.</td></tr>
 <tr><td>Interviews · Talent pool</td><td>Cross-job lists.</td><td>Kept from Match Center.</td></tr>
+<tr><td>Magic Search</td><td>A full page plus an ask bar on top of every page: people search (Candidates / Employees / Contractors) with 360° view and Ask AI, and data questions answered with a number and a list. New: "＋ Lineup" on a person adds them straight to a job's client lineup.</td><td>From Qbay Home; same engine, always one keystroke away.</td></tr>
+<tr><td>Feed · Deals · Mktg email</td><td>Small shortcuts in the top bar.</td><td>The icon row on Qbay Home.</td></tr>
 <tr><td>Automations</td><td>Status only.</td><td>Kept, moved out of the main view. Nightly matching stays off; no switch here.</td></tr></table>
+
+<h2>Qbay Home → where it lives in the Studio</h2>
+<table><tr><th>On Qbay Home today</th><th>In Talent Studio</th><th>Built on (reused, not rewritten)</th></tr>
+<tr><td>Qbay Talent Hub · Upload Resume or JD</td><td>Drop zone</td><td>intakeUploader and its Apex, same duplicate rule</td></tr>
+<tr><td>Intake inbox</td><td>Intake inbox (conveyor view)</td><td>IntakeController.getInbox, intakeRow actions</td></tr>
+<tr><td>Magic Search tab</td><td>Magic Search page + top ask bar</td><td>CandidateSearchController (search, summarize, candidate360), DataAskService</td></tr>
+<tr><td>Feed / Opportunities / Mktg. Email icons</td><td>Top-bar shortcuts</td><td>Standard navigation</td></tr></table>
+<p class="small muted">The Qbay Home tab itself is not changed (no Lightning page changes). Once the team works from the Studio, Qbay Home can be retired or left as it is.</p>
 
 <h2>Opportunity page → where it lives in the Studio</h2>
 <table><tr><th>On the Opportunity page today</th><th>In Talent Studio</th><th>Built on</th></tr>
@@ -529,8 +700,9 @@ function vPlan(){return `<div class="card plan">
 <tr><td>S4</td><td>Lineup: comparison grid, pitch, blind mode, PDF, Client_Lineup__c</td><td>3</td></tr>
 <tr><td>S5</td><td>Client review link on Candidate Portal + status updates + chase reminder</td><td>3</td></tr>
 <tr><td>S6</td><td>Hold room + hold fields; tests; validation in QbayDev</td><td>2</td></tr>
-<tr><td></td><td><b>Total</b></td><td><b>≈16 days</b></td></tr></table>
-<p class="small muted">S1–S4 can go live without the client link (S5): recruiters send the PDF or email and record the client's reply themselves.</p>
+<tr><td>S7</td><td>Drop zone, Intake inbox and Magic Search inside the Studio (reusing the Qbay Home components and Apex), top ask bar, shortcuts</td><td>3</td></tr>
+<tr><td></td><td><b>Total</b></td><td><b>≈19 days</b></td></tr></table>
+<p class="small muted">S7 can be built first if you want the Home tools in the Studio early. S1–S4 can go live without the client link (S5): recruiters send the PDF or email and record the client's reply themselves.</p>
 
 <h2>Decisions needed before building</h2>
 <ol><li>Name: Talent Studio, or another name.</li>
