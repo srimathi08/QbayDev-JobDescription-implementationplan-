@@ -212,6 +212,7 @@ details.how{margin-top:10px;font-size:12px;color:var(--ink2)}
     <button class="navbtn" data-v="interviews" data-tip="All interviews across your jobs." data-ex="Was: Match Center › Interviews"><span class="ic">◷</span><span class="t">Interviews</span></button>
     <div class="grp">Find</div><div class="grpline"></div>
     <button class="navbtn" data-v="ask" data-tip="Find people by skills, or ask any question about your records. Also in the bar at the top of every page." data-ex="Was: Qbay Home › Magic Search"><span class="ic">✦</span><span class="t">Magic Search</span></button>
+    <button class="navbtn" data-v="linkedin" data-tip="Fetch a candidate's LinkedIn profile with the Qbay extension and see whether it backs up the resume: verdict and verified score per job." data-ex="Was: Match Center › LinkedIn verified, and the Fetch LinkedIn card on the candidate page"><span class="ic" style="font-weight:800;font-family:Arial">in</span><span class="t">LinkedIn check</span><span class="cnt" id="cLI"></span></button>
     <button class="navbtn" data-v="pool" data-tip="Every candidate with their best job and whether their LinkedIn backs up the resume." data-ex="Was: Match Center › Best-fit candidates"><span class="ic">☺</span><span class="t">Talent pool</span></button>
     <div class="railsep"></div>
     <button class="navbtn" data-v="auto" data-tip="Scoring and AI status. Read-only: schedules stay with the admin." data-ex="Was: Match Center › Automations"><span class="ic">⚙</span><span class="t">Automations</span></button>
@@ -237,18 +238,26 @@ details.how{margin-top:10px;font-size:12px;color:var(--ink2)}
 <script>
 const STAGES=['Discovery','Qualified','Resourcing','Internal Eval','Cust Eval','Negotiate','Awaiting','Signature','Closed Won','Closed Lost'];
 const C={
- c1:{name:'Kavya Raman',title:'Salesforce Developer',yrs:5.4,li:5.3,verdict:'Verified',loc:'Chennai',notice:'30 days',rate:'17 LPA',skills:['Apex','LWC','REST integration','Triggers','Flows','PD1','PD2'],edge:'Built a REST integration between Salesforce and SAP for a retail client; PD2 certified.'},
- c2:{name:'Rahul Suresh',title:'Senior SF Developer',yrs:6.0,li:4.8,verdict:'Resume overstated',loc:'Bengaluru (open to Chennai)',notice:'60 days',rate:'19 LPA',skills:['Apex','Triggers','Visualforce','REST integration','PD1'],edge:'Deepest Apex and trigger work of the three; led a 4-person dev team.'},
- c3:{name:'Divya Nair',title:'Salesforce Developer',yrs:4.6,li:4.6,verdict:'Verified',loc:'Chennai',notice:'15 days',rate:'15 LPA',skills:['LWC','Apex','Flows','Experience Cloud','PD1'],edge:'Strongest LWC and Experience Cloud work; can join in 15 days.'},
- c4:{name:'Arun Prakash',title:'QA Engineer',yrs:3.2,li:3.0,verdict:'Verified',loc:'Chennai',notice:'Immediate',rate:'8 LPA',skills:['Selenium','Manual testing','JIRA'],edge:'Ready to join now.'},
- c5:{name:'Meena Iyer',title:'Test Engineer',yrs:4.1,li:null,verdict:'Not checked',loc:'Coimbatore',notice:'30 days',rate:'9 LPA',skills:['Manual testing','API testing','SQL'],edge:'Strong API testing.'},
- c6:{name:'Sanjay Kumar',title:'Java Developer',yrs:7.0,li:6.8,verdict:'Mismatch',loc:'Pune',notice:'90 days',rate:'22 LPA',skills:['Java','Spring','Microservices'],edge:'Strong backend depth.'}
+c1:{name:'Kavya Raman',title:'Salesforce Developer',yrs:5.4,li:5.3,verdict:'Consistent',loc:'Chennai',notice:'30 days',rate:'17 LPA',skills:['Apex','LWC','REST integration','Triggers','Flows','PD1','PD2'],edge:'Built a REST integration between Salesforce and SAP for a retail client; PD2 certified.',
+  url:true,fetched:'02-12-2026',liDelta:-2,liTitle:'Salesforce Developer · Brightline Tech',liSkills:['Apex','LWC','REST integration','Triggers','Flows'],certs:['Platform Developer I','Platform Developer II'],projects:['SAP order sync over REST','Service Cloud rollout'],reasons:'Years, skills and both certifications agree with the resume.'},
+c2:{name:'Rahul Suresh',title:'Senior SF Developer',yrs:6.0,li:4.8,verdict:'Resume overstated',loc:'Bengaluru (open to Chennai)',notice:'60 days',rate:'19 LPA',skills:['Apex','Triggers','Visualforce','REST integration','PD1'],edge:'Deepest Apex and trigger work of the three; led a 4-person dev team.',
+  url:true,fetched:'01-12-2026',liDelta:-16,liTitle:'Salesforce Developer · Corvia Labs',liSkills:['Apex','Triggers','Visualforce'],certs:['Platform Developer I'],projects:[],reasons:'Resume says 6 years; LinkedIn roles add up to 4.8 years. REST integration is not on LinkedIn.'},
+c3:{name:'Divya Nair',title:'Salesforce Developer',yrs:4.6,li:4.6,verdict:'Consistent',loc:'Chennai',notice:'15 days',rate:'15 LPA',skills:['LWC','Apex','Flows','Experience Cloud','PD1'],edge:'Strongest LWC and Experience Cloud work; can join in 15 days.',
+  url:true,fetched:'03-12-2026',liDelta:3,liTitle:'Salesforce Developer · Nimbus Cloud',liSkills:['LWC','Apex','Flows','Experience Cloud'],certs:['Platform Developer I'],projects:['Partner portal on Experience Cloud'],reasons:'Everything on the resume is also on LinkedIn.'},
+c4:{name:'Arun Prakash',title:'QA Engineer',yrs:3.2,li:3.0,verdict:'Consistent',loc:'Chennai',notice:'Immediate',rate:'8 LPA',skills:['Selenium','Manual testing','JIRA'],edge:'Ready to join now.',
+  url:true,fetched:'28-11-2026',liDelta:-3,liTitle:'QA Engineer · Tessel',liSkills:['Selenium','Manual testing','JIRA'],certs:[],projects:[],reasons:'Years and skills agree with the resume.'},
+c5:{name:'Meena Iyer',title:'Test Engineer',yrs:4.1,li:null,verdict:'Unverified',loc:'Coimbatore',notice:'30 days',rate:'9 LPA',skills:['Manual testing','API testing','SQL'],edge:'Strong API testing.',
+  url:false,fetched:null,liDelta:14,liYears:4.3,liTitle:'Senior Test Engineer · Quadra QA',liSkills:['Manual testing','API testing','SQL','Postman'],certs:['ISTQB Foundation'],projects:['Payments API regression suite'],reasons:'LinkedIn shows more API testing work and a certification the resume does not mention.'},
+c6:{name:'Sanjay Kumar',title:'Java Developer',yrs:7.0,li:6.8,verdict:'Mismatch',loc:'Pune',notice:'90 days',rate:'22 LPA',skills:['Java','Spring','Microservices'],edge:'Strong backend depth.',
+  contra:true,url:true,fetched:'30-11-2026',liDelta:-5,liTitle:'Java Lead · Orbitware',liSkills:['Java','Spring','Kafka'],certs:[],projects:[],reasons:'The resume lists Salesforce work that no LinkedIn role shows; every LinkedIn role is Java backend.'},
+c7:{name:'Lakshmi Prasad',title:'Salesforce Developer',yrs:5.1,li:null,verdict:'Unverified',loc:'Chennai',notice:'30 days',rate:'16 LPA',skills:['Apex','LWC','Flows','PD1'],edge:'Five years on one Sales Cloud programme.',
+  url:true,fetched:null,liDelta:-1,liYears:5.0,liTitle:'Salesforce Developer · Harbor Digital',liSkills:['Apex','LWC','Flows','Triggers'],certs:['Platform Developer I'],projects:['Sales Cloud CPQ rollout'],reasons:'Years and skills agree with the resume.'}
 };
 let jobs=[
  {id:'j1',name:'Salesforce Developer (5 yrs)',client:'Northwind Retail',stage:'Resourcing',hold:false,need:2,exp:'5+ yrs',loc:'Chennai, hybrid',type:'Full time',budget:'18 LPA',priority:'High',start:'05-01-2027',received:'24-11-2026',
   skills:'Apex, LWC, REST integration, Triggers, PD1',qual:'B.E / B.Tech',dur:'Permanent',discovery:true,budgetOk:true,roi:false,
   days:{Discovery:2,Qualified:3,Resourcing:6},holds:[],
-  matches:[{c:'c1',f:91},{c:'c2',f:84},{c:'c3',f:79},{c:'c6',f:41}],
+  matches:[{c:'c1',f:91},{c:'c2',f:84},{c:'c3',f:79},{c:'c7',f:68},{c:'c6',f:41}],
   req:[{r:'5+ years Salesforce development',k:'exp'},{r:'Apex and triggers',k:'Apex'},{r:'Lightning Web Components',k:'LWC'},{r:'REST integration',k:'REST integration'},{r:'Platform Developer I',k:'PD1'},{r:'Chennai / hybrid',k:'loc'},{r:'Notice 30 days or less',k:'notice'},{r:'Within 18 LPA',k:'rate'}],
   lineup:null,interviews:[],questions:['Explain bulkification with an example from your project.','How do you call an external REST API from LWC?'],
   contacts:[{n:'Priya Venkat',r:'Hiring manager',e:'Decision maker'},{n:'Ravi K',r:'HR partner',e:'Schedules interviews'}],
@@ -273,7 +282,66 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
 const J=()=>jobs.find(j=>j.id===state.job);
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)}
-function vpill(v){const m={'Verified':'p-teal','Resume overstated':'p-yellow','Mismatch':'p-red','Not checked':'p-grey'};return `<span class="pill ${m[v]||'p-grey'}">LinkedIn: ${esc(v)}</span>`}
+function vpill(v){const m={'Verified':'p-teal','Resume overstated':'p-yellow','Mismatch':'p-red','Unverified':'p-grey','Consistent':'p-teal','LinkedIn stronger':'p-teal'};return `<span class="pill ${m[v]||'p-grey'}">LinkedIn: ${esc(v)}</span>`}
+/* ---------------- LinkedIn check (Fetch LinkedIn + verified score) ---------------- */
+const okLI=c=>c.verdict==='Consistent'||c.verdict==='LinkedIn stronger';
+let LI={today:3,limit:60,consent:{c1:true,c2:true,c3:true,c4:true,c6:true}};
+/* same rule as LinkedInScoreJob.verdict: resume score vs LinkedIn score for one job */
+function verify(f,c){if(!c.fetched)return {v:'Unverified',s:f,l:null};const l=Math.max(0,Math.min(100,f+c.liDelta));
+  if(c.contra)return {v:'Mismatch',s:Math.min(f,l),l};const gap=f-l;
+  if(Math.abs(gap)<=10)return {v:'Consistent',s:Math.round((f+l)/2),l};
+  if(gap>0)return {v:'Resume overstated',s:l+Math.round(gap*.3),l};
+  return {v:'LinkedIn stronger',s:f+Math.round((l-f)*.5),l}}
+function bestJobOf(id){let b=null;jobs.forEach(j=>j.matches.forEach(m=>{if(m.c===id&&(!b||m.f>b.f))b={f:m.f,j}}));return b}
+function proofCell(id){const c=C[id];
+  if(!c.fetched)return `<button class="btn sm" onclick="fetchLI('${id}')"><b style="color:#0a66c2">in</b> Fetch LinkedIn</button>`;
+  return `<a href="#" onclick="liCompare('${id}');return false">${vpill(c.verdict)}</a>`}
+function vLinked(){const f=state.lif||'todo';
+  const ids=Object.keys(C).filter(id=>bestJobOf(id));
+  const todo=ids.filter(id=>!C[id].fetched&&bestJobOf(id).f>=50).sort((a,b)=>bestJobOf(b).f-bestJobOf(a).f);
+  const groups={todo:['To check first',todo],Consistent:['Consistent',ids.filter(id=>C[id].verdict==='Consistent'||C[id].verdict==='LinkedIn stronger')],'Resume overstated':['Resume overstated',ids.filter(id=>C[id].verdict==='Resume overstated')],Mismatch:['Mismatch',ids.filter(id=>C[id].verdict==='Mismatch')]};
+  const list=groups[f][1];
+  return `<div class="grid" style="grid-template-columns:repeat(4,1fr)">
+   ${Object.entries(groups).map(([k,[l,a]])=>`<div class="card" style="cursor:pointer;${f===k?'border-color:var(--plum)':''}" onclick="go('linkedin',{lif:'${k}'})"><h3>${l}</h3><div class="big">${a.length}</div><p class="small muted">${k==='todo'?'people with a 50+ match and no LinkedIn yet':k==='Consistent'?'LinkedIn backs up the resume':k==='Mismatch'?'LinkedIn contradicts the resume':'resume claims more than LinkedIn shows'}</p></div>`).join('')}</div>
+  <div class="grid" style="grid-template-columns:2fr 1fr;margin-top:14px">
+   <div class="card"><h3>${groups[f][0]} <span class="sub">best Final score first</span></h3>
+    <table><tr><th>Candidate</th><th>Best job</th><th>Resume score</th><th>LinkedIn score</th><th>Verified</th><th></th></tr>
+    ${list.map(id=>{const c=C[id],b=bestJobOf(id),v=verify(b.f,c);return `<tr><td><b>${esc(c.name)}</b><div class="small muted">${esc(c.title)} · ${c.yrs} yrs on resume</div></td><td class="small">${esc(b.j.name)}</td>
+      <td class="score">${b.f}</td><td class="score">${v.l==null?'—':v.l}</td><td>${v.l==null?'<span class="muted">—</span>':`<span class="score">${v.s}</span> ${vpill(v.v)}`}</td>
+      <td>${c.fetched?`<button class="btn sm" onclick="liCompare('${id}')">Compare</button>`:proofCell(id)}</td></tr>`}).join('')||'<tr><td colspan=6 class="muted">Nobody here.</td></tr>'}</table></div>
+   <div class="grid">
+    <div class="card"><h3>Today</h3><div class="big">${LI.today} / ${LI.limit}</div><p class="small muted">profile fetches used today (daily limit per recruiter)</p>
+     <div class="row small"><span class="pill p-teal">● Qbay LinkedIn Fetch 1.2 connected</span></div></div>
+    <div class="card"><h3>How a fetch works</h3><ol class="small" style="margin:0;padding-left:18px">
+     <li>Candidate consent is ticked once.</li><li>The Qbay Chrome extension opens the profile in a LinkedIn tab (no URL saved: it searches LinkedIn by name and you pick the person).</li>
+     <li>It reads experience, skills, certifications and projects, closes the tab and saves them on the candidate.</li>
+     <li>Every match is scored again from LinkedIn alone, then compared with the resume score: Consistent, LinkedIn stronger, Resume overstated or Mismatch, plus a verified score.</li></ol>
+     <p class="small muted" style="margin-bottom:0">LinkedIn data is kept 12 months, then cleared.</p></div>
+   </div></div>`}
+function fetchLI(id){const c=C[id];
+  if(LI.today>=LI.limit){toast('Daily LinkedIn limit reached');return}
+  if(!LI.consent[id]){openModal(`<h2>Fetch LinkedIn for ${esc(c.name)}</h2><p class="muted">Qbay reads this person's public LinkedIn profile and stores it on the candidate for 12 months.</p>
+    <label class="chk"><input type="checkbox" id="cons" style="width:auto"> The candidate has agreed to us checking their LinkedIn profile</label>
+    <div class="row" style="margin-top:12px"><button class="btn pri" onclick="if(!$('#cons').checked){toast('Tick consent first');return}LI.consent['${id}']=true;fetchLI('${id}')">Continue</button><button class="btn" onclick="closeModal()">Cancel</button></div>`);return}
+  const steps=['Opening LinkedIn tab…'].concat(c.url?[]:['No profile link saved: searching LinkedIn by name only…','Pick the right person in the LinkedIn tab that opened…']).concat(['Reading profile…','Reading skills…','Reading certifications…','Reading projects…','Closing LinkedIn tab…','Saving and scoring every match…']);
+  let i=0;const paint=()=>{openModal(`<h2><b style="color:#0a66c2">in</b> Fetching ${esc(c.name)}</h2>
+    ${steps.map((s,k)=>`<div class="small" style="margin:5px 0;color:${k<i?'var(--teal)':k===i?'var(--plum)':'#aaa'}">${k<i?'✔':k===i?'●':'○'} ${esc(s)}</div>`).join('')}
+    <div class="prog" style="margin-top:10px"><i style="width:${Math.round(i/steps.length*100)}%"></i></div>`)};
+  paint();const t=setInterval(()=>{i++;if(i<steps.length){paint();return}clearInterval(t);
+    c.fetched='03-12-2026';c.url=true;c.li=c.liYears??c.yrs;LI.today++;const b=bestJobOf(id);c.verdict=verify(b.f,c).v;
+    jobs.forEach(j=>{if(j.matches.some(m=>m.c===id))j.act.unshift({d:'03-12',t:`LinkedIn fetched for ${c.name}: ${c.verdict}`})});
+    liCompare(id);render();toast(`LinkedIn saved · ${c.verdict}`)},450)}
+function liCompare(id){const c=C[id];const both=c.skills.filter(s=>c.liSkills.includes(s)),ro=c.skills.filter(s=>!c.liSkills.includes(s)&&!/^PD\d$/.test(s)),lo=c.liSkills.filter(s=>!c.skills.includes(s));
+  const rows=jobs.filter(j=>j.matches.some(m=>m.c===id)).map(j=>{const f=j.matches.find(m=>m.c===id).f,v=verify(f,c);return `<tr><td class="small">${esc(j.name)}</td><td class="score">${f}</td><td class="score">${v.l??'—'}</td><td><span class="score">${v.s}</span> ${vpill(v.v)}</td></tr>`}).join('');
+  openModal(`<h2>${esc(c.name)} · resume vs LinkedIn</h2><div class="small muted">LinkedIn fetched ${esc(c.fetched)} · ${esc(c.liTitle)} · kept until ${esc(c.fetched.replace(/2026$/,'2027'))}</div>
+   <div class="${c.verdict==='Mismatch'?'note':c.verdict==='Resume overstated'?'note':'ok'}" style="margin:10px 0">${vpill(c.verdict)} ${esc(c.reasons)}</div>
+   <table><tr><th></th><th>Resume</th><th>LinkedIn</th></tr>
+    <tr><td>Experience</td><td>${c.yrs} yrs</td><td>${c.li} yrs <span class="small muted">(months actually worked)</span></td></tr>
+    <tr><td>Skills</td><td colspan=2>${both.map(s=>`<span class="pill p-teal">✔ ${esc(s)}</span>`).join(' ')} ${ro.map(s=>`<span class="pill p-yellow">resume only: ${esc(s)}</span>`).join(' ')} ${lo.map(s=>`<span class="pill p-plum">LinkedIn only: ${esc(s)}</span>`).join(' ')}</td></tr>
+    <tr><td>Certifications</td><td>${c.skills.filter(s=>/^PD\d$/.test(s)).join(', ')||'—'}</td><td>${c.certs.map(esc).join(', ')||'—'}</td></tr>
+    <tr><td>Projects</td><td>—</td><td>${c.projects.map(esc).join(', ')||'—'}</td></tr></table>
+   <h3 style="font-size:14px;margin:14px 0 6px">Score per job</h3><table><tr><th>Job</th><th>Resume</th><th>LinkedIn</th><th>Verified</th></tr>${rows}</table>
+   <div class="row" style="margin-top:12px"><button class="btn sm" onclick="toast('Opens the LinkedIn profile in a new tab')">Open profile</button><button class="btn sm" onclick="closeModal();fetchLI('${id}')">Fetch again</button><button class="btn sm pri" onclick="closeModal()">Close</button></div>`,true)}
 function sc(f){return f>=70?'var(--teal)':f>=50?'var(--yellow)':'#d9cfd3'}
 function presentedCount(j){return j.lineup?j.lineup.cands.length:0}
 function coverHtml(j){let s='';const f=j.lineup?j.lineup.cands.filter(x=>x.st==='Client Interview Scheduled'||x.st==='Selected').length:0;for(let i=0;i<j.need;i++)s+=`<i class="${i<f?'f':j.hold?'h':''}"></i>`;return `<div class="cover" title="${f} of ${j.need} positions covered">${s}</div>`}
@@ -299,11 +367,12 @@ function render(){
   document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('on',b.dataset.v===state.v));
   $('#cJobs').textContent=jobs.filter(j=>!j.stage.startsWith('Closed')).length;
   $('#cHold').textContent=jobs.filter(j=>j.hold).length;
+  $('#cLI').textContent=Object.keys(C).filter(id=>!C[id].fetched&&bestJobOf(id)&&bestJobOf(id).f>=50).length||'';
   $('#cInbox').textContent=INBOX.filter(r=>NEEDS.includes(r.st)).length;
   $('#cLine').textContent=jobs.filter(j=>j.lineup).length||'';
-  const titles={drop:'Drop zone',inbox:'Intake inbox',ask:'Magic Search',pulse:'Pulse',jobs:'Jobs',newjd:'New JD',lineups:'Client lineups',hold:'Hold room',interviews:'Interviews',pool:'Talent pool',auto:'Automations',plan:'Design & plan'};
+  const titles={linkedin:'LinkedIn check',drop:'Drop zone',inbox:'Intake inbox',ask:'Magic Search',pulse:'Pulse',jobs:'Jobs',newjd:'New JD',lineups:'Client lineups',hold:'Hold room',interviews:'Interviews',pool:'Talent pool',auto:'Automations',plan:'Design & plan'};
   $('#title').textContent=titles[state.v];
-  $('#main').innerHTML=({drop:vDrop,inbox:vInbox,ask:vAsk,pulse:vPulse,jobs:vJobs,newjd:vNew,lineups:vLineups,hold:vHold,interviews:vInterviews,pool:vPool,auto:vAuto,plan:vPlan})[state.v]();
+  $('#main').innerHTML=({linkedin:vLinked,drop:vDrop,inbox:vInbox,ask:vAsk,pulse:vPulse,jobs:vJobs,newjd:vNew,lineups:vLineups,hold:vHold,interviews:vInterviews,pool:vPool,auto:vAuto,plan:vPlan})[state.v]();
   window.scrollTo(0,0);
 }
 
@@ -326,7 +395,7 @@ function vPulse(){
    <div class="card span2"><h3>Hold room</h3><div class="big">${held.length}</div><p class="small muted">jobs paused · ${held.filter(j=>dmy(j.holds.at(-1).check)<=new Date(2026,11,4)).length} due for a release check</p><button class="btn sm" onclick="go('hold')">Review holds</button></div>
    <div class="card span2"><h3>Interviews this week</h3><div class="big">${ivs.length}</div>${ivs.map(i=>`<div class="small">${esc(C[i.c].name)} · ${esc(i.when)}</div>`).join('')}</div>
    <div class="card span2"><h3>Positions covered</h3><div class="big">${jobs.reduce((a,j)=>a+(j.lineup?j.lineup.cands.filter(x=>x.st==='Client Interview Scheduled'||x.st==='Selected').length:0),0)} / ${needs}</div><p class="small muted">people in a client interview or selected, against Resource Needed</p></div>
-   <div class="card span2"><h3>LinkedIn proof</h3><div class="big">4 / 6</div><p class="small muted">candidates with a 50+ match are LinkedIn-verified</p></div>
+   <div class="card span2"><h3>LinkedIn proof</h3><div class="big">${Object.keys(C).filter(id=>C[id].fetched&&bestJobOf(id)&&bestJobOf(id).f>=50).length} / ${Object.keys(C).filter(id=>bestJobOf(id)&&bestJobOf(id).f>=50).length}</div><p class="small muted">people with a 50+ match have LinkedIn checked · ${Object.values(C).filter(c=>c.verdict==="Resume overstated"||c.verdict==="Mismatch").length} need a closer look</p><button class="btn sm" onclick="go('linkedin')">Open LinkedIn check</button></div>
       <div class="card span2"><h3>Intake</h3><div class="big">${INBOX.filter(r=>NEEDS.includes(r.st)).length}</div><p class="small muted">resumes and JDs need you · ${INBOX.filter(r=>r.when.startsWith('Today')).length} came in today</p><button class="btn sm" onclick="go('inbox',{lane:'needs'})">Open inbox</button> <button class="btn sm" onclick="go('drop')">⇪ Drop files</button></div>
    <div class="card span2"><h3>Automations</h3><p class="small">Scoring: running normally<br>Nightly matching: <b>Off</b><br>AI calls today: 14</p></div>
   </div>`;
@@ -383,7 +452,7 @@ function tMatches(j){
     return `<tr><td><input type="checkbox" style="width:auto" ${state.pick[m.c]||inL?'checked':''} ${inL?'disabled':''} onchange="state.pick['${m.c}']=this.checked;render()"></td>
     <td><b>${esc(c.name)}</b><div class="small muted">${esc(c.title)} · ${c.yrs} yrs · ${esc(c.loc)}</div></td>
     <td><span class="score" style="color:${m.f>=50?'inherit':'#aaa'}">${m.f}</span><div class="bar" style="width:80px"><i style="width:${m.f}%;background:${sc(m.f)}"></i></div></td>
-    <td>${vpill(c.verdict)}</td><td class="small">${esc(c.notice)}</td>
+    <td>${proofCell(m.c)}</td><td class="small">${esc(c.notice)}</td>
     <td>${inL?'<span class="pill p-plum">In lineup</span>':`<button class="btn sm" onclick="toast('Opens the 360 view of ${esc(c.name)}')">360</button> <button class="btn sm" onclick="toast('Interview form opens with candidate and job filled')">Interview</button>`}</td></tr>`}).join('');
   const n=Object.values(state.pick).filter(Boolean).length;
   return `<div class="card"><h3>Matches <span class="sub">under 50 are greyed out, not hidden</span></h3>
@@ -398,7 +467,7 @@ function cell(j,req,cid){const c=C[cid];let v='n',src='R',t='';
   else if(req.k==='loc'){v=c.loc.startsWith('Chennai')?'y':c.loc.includes('Chennai')?'p':'n';t=c.loc;src='C'}
   else if(req.k==='notice'){const d=parseInt(c.notice)||0;v=c.notice==='Immediate'||d<=30?'y':d<=45?'p':'n';t=c.notice;src='C'}
   else if(req.k==='rate'){const r=parseFloat(c.rate),b=parseFloat(j.budget);v=r<=b?'y':r<=b*1.1?'p':'n';t=c.rate;src='C'}
-  else{v=c.skills.includes(req.k)?'y':'n';src=c.verdict==='Verified'?'L':'R';t=v==='y'?(src==='L'?'Seen on resume and LinkedIn':'Resume only'):'Not found'}
+  else{v=c.skills.includes(req.k)?'y':'n';src=okLI(c)?'L':'R';t=v==='y'?(src==='L'?'Seen on resume and LinkedIn':'Resume only'):'Not found'}
   const sym={y:'✔',p:'◐',n:'✖'}[v];const sn={R:'resume',L:'LinkedIn',C:'call'}[src];
   return {v,html:`<span class="mark ${v}" title="${esc(t)}">${sym} <span class="src" title="Source: ${sn}">${src}</span></span><div class="small muted">${esc(t)}</div>`}}
 function fitCount(j,cid){return j.req.filter(r=>cell(j,r,cid).v==='y').length}
@@ -440,7 +509,7 @@ function clientCards(j,ids,interactive){
    return `<div class="ccard"><h4>${i+1}. ${esc(nm)}</h4><div class="small muted">${esc(c.title)} · ${esc(c.loc)} · notice ${esc(c.notice)}</div>
     <div class="edge">${esc(p)}</div>
     <div class="small">${j.req.map(r=>{const x=cell(j,r,id);return `<div>${x.v==='y'?'✔':x.v==='p'?'◐':'✖'} ${esc(r.r)}</div>`}).join('')}</div>
-    ${c.verdict==='Verified'?'<div class="small" style="margin-top:6px"><span class="pill p-teal">Experience checked against LinkedIn</span></div>':''}
+    ${okLI(c)?'<div class="small" style="margin-top:6px"><span class="pill p-teal">Experience checked against LinkedIn</span></div>':''}
     ${interactive?`<div class="dec" data-id="${id}"><button class="i" onclick="dec(this,'i')">Interview</button><button class="w" onclick="dec(this,'w')">Keep warm</button><button class="x" onclick="dec(this,'x')">Not a fit</button></div><input placeholder="Comment for the recruiter (optional)" style="margin-top:6px" id="cm_${id}">`:''}</div>`}).join('');
 }
 function previewClient(){const j=J();const ids=curIds();
@@ -663,7 +732,7 @@ function show360(id){const c=C[id];let b=[];jobs.forEach(j=>j.matches.forEach(m=
   <div style="margin:10px 0">${vpill(c.verdict)} <span class="small">Resume ${c.yrs} yrs${c.li!=null?' · LinkedIn '+c.li+' yrs':''}</span></div>
   <div class="small"><b>Skills:</b> ${c.skills.map(esc).join(', ')}</div><div class="edge">${esc(c.edge)}</div>
   <h3 style="font-size:14px">Jobs matched</h3>${b.sort((x,y)=>y[1]-x[1]).map(x=>`<div class="small">${esc(x[0])} · <b>${x[1]}</b></div>`).join('')||'<div class="small muted">None yet</div>'}
-  <div class="row" style="margin-top:12px"><button class="btn sm" onclick="toast('Opens the resume file')">Resume</button><button class="btn sm" onclick="toast('Opens the LinkedIn profile')">LinkedIn</button><button class="btn sm pri" onclick="closeModal()">Close</button></div>`)}
+  <div class="row" style="margin-top:12px"><button class="btn sm" onclick="toast('Opens the resume file')">Resume</button><button class="btn sm" onclick="closeModal();C['${id}'].fetched?liCompare('${id}'):fetchLI('${id}')">${c.fetched?'Resume vs LinkedIn':'Fetch LinkedIn'}</button><button class="btn sm pri" onclick="closeModal()">Close</button></div>`)}
 
 /* ---------------- Plan ---------------- */
 function vPlan(){return `<div class="card plan">
@@ -681,6 +750,7 @@ function vPlan(){return `<div class="card plan">
 <tr><td>Client lineups</td><td>Every multi-candidate presentation across jobs, and jobs that are ready for one.</td><td>Your "3 candidates for 5 years SF developer" case.</td></tr>
 <tr><td>Hold room</td><td>Analysis of paused jobs: why, how long, when to check again, good people waiting.</td><td>Today a hold is one checkbox plus a text log.</td></tr>
 <tr><td>Interviews · Talent pool</td><td>Cross-job lists.</td><td>Kept from Match Center.</td></tr>
+<tr><td>LinkedIn check</td><td>The work list for LinkedIn proof: people with a 50+ match and no LinkedIn yet, best first, with <b>Fetch LinkedIn</b> on each row (consent, extension opens the profile or a name-only search, reads experience, skills, certifications and projects, closes the tab, re-scores). Groups for Consistent, Resume overstated and Mismatch, a daily-limit counter, and a resume-vs-LinkedIn comparison with resume, LinkedIn and verified score per job. Fetch LinkedIn also sits in the Matches tab and the 360° view, and the verdict feeds the "L" marks in the client lineup.</td><td>The deployed LinkedIn build, unchanged: Chrome extension 1.2, LinkedInFetchController, LinkedInScoreJob, Verified_Score__c / Score_Verdict__c / Verdict_Reasons__c on Job_Match__c.</td></tr>
 <tr><td>Magic Search</td><td>A full page plus an ask bar on top of every page: people search (Candidates / Employees / Contractors) with 360° view and Ask AI, and data questions answered with a number and a list. New: "＋ Lineup" on a person adds them straight to a job's client lineup.</td><td>From Qbay Home; same engine, always one keystroke away.</td></tr>
 <tr><td>Feed · Deals · Mktg email</td><td>Small shortcuts in the top bar.</td><td>The icon row on Qbay Home.</td></tr>
 <tr><td>Automations</td><td>Status only.</td><td>Kept, moved out of the main view. Nightly matching stays off; no switch here.</td></tr></table>
@@ -738,8 +808,9 @@ function vPlan(){return `<div class="card plan">
 <tr><td>S4</td><td>Lineup: comparison grid, pitch, blind mode, PDF, Client_Lineup__c</td><td>3</td></tr>
 <tr><td>S5</td><td>Client review link on Candidate Portal + status updates + chase reminder</td><td>3</td></tr>
 <tr><td>S6</td><td>Hold room + hold fields; tests; validation in QbayDev</td><td>2</td></tr>
+<tr><td>S0</td><td>Before the Studio: the two LinkedIn fixes already found on Srimathi's record (skills reader running into the page footer; the resume-vs-LinkedIn conflict check skipped when the LinkedIn fit is under 30)</td><td>1</td></tr>
 <tr><td>S7</td><td>Drop zone, Intake inbox and Magic Search inside the Studio (reusing the Qbay Home components and Apex), top ask bar, shortcuts</td><td>3</td></tr>
-<tr><td></td><td><b>Total</b></td><td><b>≈19 days</b></td></tr></table>
+<tr><td></td><td><b>Total</b></td><td><b>≈20 days</b></td></tr></table>
 <p class="small muted">S7 can be built first if you want the Home tools in the Studio early. S1–S4 can go live without the client link (S5): recruiters send the PDF or email and record the client's reply themselves.</p>
 
 <h2>Decisions needed before building</h2>
