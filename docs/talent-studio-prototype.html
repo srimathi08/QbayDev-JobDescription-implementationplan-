@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Talent Studio — prototype and plan</title>
+<style>
+:root{
+  --plum:#6B2F48;--plum-d:#4e2034;--plum-l:#f4ecf0;--teal:#2FA98F;--teal-l:#e6f6f2;--orange:#EB672C;--orange-l:#fdeee6;
+  --yellow:#FBB741;--yellow-l:#fff6e3;--ink:#22191d;--ink2:#5c5057;--line:#e7e0e3;--bg:#f7f5f6;--card:#fff;--red:#c8423b;--red-l:#fbeaea;
+}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 "Segoe UI",system-ui,-apple-system,sans-serif;color:var(--ink);background:var(--bg)}
+button{font:inherit;cursor:pointer}
+.app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+/* rail */
+.rail{background:var(--plum-d);color:#f3e9ee;display:flex;flex-direction:column;padding:14px 10px;gap:4px;position:sticky;top:0;height:100vh}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 16px}
+.logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--orange),var(--yellow));display:grid;place-items:center;font-weight:800;color:var(--plum-d)}
+.brand b{display:block;font-size:15px}.brand small{opacity:.7;font-size:11px}
+.navbtn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:none;color:inherit;padding:9px 10px;border-radius:10px;opacity:.85}
+.navbtn:hover{background:rgba(255,255,255,.08);opacity:1}
+.navbtn.on{background:#fff;color:var(--plum-d);opacity:1;font-weight:600}
+.navbtn .ic{width:22px;text-align:center;font-size:15px}
+.navbtn .cnt{margin-left:auto;font-size:11px;background:rgba(255,255,255,.18);padding:1px 7px;border-radius:9px}
+.navbtn.on .cnt{background:var(--plum-l)}
+.navbtn.new{border:1px dashed rgba(255,255,255,.4);margin:6px 0}
+.railsep{height:1px;background:rgba(255,255,255,.12);margin:8px 4px}
+.railfoot{margin-top:auto;font-size:11px;opacity:.65;padding:8px}
+/* top */
+.top{display:flex;align-items:center;gap:14px;padding:12px 22px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.top h1{font-size:18px;margin:0}
+.scope{display:flex;background:var(--bg);border-radius:10px;padding:3px}
+.scope button{border:0;background:none;padding:5px 14px;border-radius:8px;color:var(--ink2)}
+.scope button.on{background:#fff;color:var(--plum);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.search{flex:1;max-width:380px;border:1px solid var(--line);border-radius:10px;padding:7px 12px;background:var(--bg)}
+.avatar{margin-left:auto;width:34px;height:34px;border-radius:50%;background:var(--teal);color:#fff;display:grid;place-items:center;font-weight:700}
+.planbtn{border:1px solid var(--plum);color:var(--plum);background:#fff;border-radius:9px;padding:6px 12px}
+main{padding:20px 22px 60px}
+/* common */
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.card h3{margin:0 0 10px;font-size:14px;display:flex;align-items:center;gap:8px}
+.card h3 .sub{font-weight:400;color:var(--ink2);font-size:12px;margin-left:auto}
+.muted{color:var(--ink2)}.small{font-size:12px}
+.pill{display:inline-block;padding:1px 8px;border-radius:9px;font-size:11px;font-weight:600;white-space:nowrap}
+.p-teal{background:var(--teal-l);color:#1d7a66}.p-orange{background:var(--orange-l);color:#b4481a}.p-yellow{background:var(--yellow-l);color:#9a6a0d}
+.p-plum{background:var(--plum-l);color:var(--plum)}.p-red{background:var(--red-l);color:var(--red)}.p-grey{background:#eee;color:#555}
+.btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:6px 12px}
+.btn:hover{border-color:var(--plum)}
+.btn.pri{background:var(--plum);color:#fff;border-color:var(--plum)}
+.btn.teal{background:var(--teal);color:#fff;border-color:var(--teal)}
+.btn.warn{background:var(--orange);color:#fff;border-color:var(--orange)}
+.btn.sm{padding:3px 9px;font-size:12px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:8px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink2);font-weight:600}
+.score{font-weight:700;font-variant-numeric:tabular-nums}
+.bar{height:8px;background:#eee;border-radius:5px;overflow:hidden}.bar i{display:block;height:100%}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grid{display:grid;gap:14px}
+input,select,textarea{font:inherit;border:1px solid var(--line);border-radius:8px;padding:6px 9px;background:#fff;width:100%}
+label.f{display:block;font-size:11px;color:var(--ink2);text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px}
+.note{background:var(--yellow-l);border-left:3px solid var(--yellow);padding:8px 12px;border-radius:6px;font-size:13px}
+.ok{background:var(--teal-l);border-left:3px solid var(--teal);padding:8px 12px;border-radius:6px;font-size:13px}
+/* pulse grid (follows the sketch: 2 big / 2 + 1 / 3 small) */
+.pulse{grid-template-columns:repeat(6,1fr)}
+.span3{grid-column:span 3}.span2{grid-column:span 2}.span4{grid-column:span 4}.span6{grid-column:span 6}
+.big{font-size:28px;font-weight:700}
+.flow{display:flex;gap:4px;margin-top:6px}
+.flow div{flex:1;text-align:center;padding:8px 2px;border-radius:8px;background:var(--plum-l);font-size:11px;cursor:pointer}
+.flow div b{display:block;font-size:18px;color:var(--plum)}
+.flow div.zero{background:#f2f0f1;color:#999}.flow div.zero b{color:#bbb}
+/* jobs workspace */
+.jobs{display:grid;grid-template-columns:270px 1fr;gap:14px;align-items:start}
+.joblist{max-height:calc(100vh - 120px);overflow:auto;padding:8px}
+.jobitem{border:1px solid transparent;border-radius:10px;padding:9px 10px;cursor:pointer;margin-bottom:4px}
+.jobitem:hover{background:var(--bg)}.jobitem.on{border-color:var(--plum);background:var(--plum-l)}
+.jobitem b{display:block;font-size:13px}
+.cover{display:flex;gap:2px;margin-top:5px}.cover i{width:14px;height:6px;border-radius:2px;background:#e4dde0}.cover i.f{background:var(--teal)}.cover i.h{background:var(--yellow)}
+/* stage rail */
+.rail2{display:flex;margin:12px 0 4px;gap:3px}
+.stg{flex:1;border:0;padding:9px 4px 7px;font-size:11.5px;background:#eee8eb;color:var(--ink2);position:relative;clip-path:polygon(0 0,calc(100% - 9px) 0,100% 50%,calc(100% - 9px) 100%,0 100%,9px 50%)}
+.stg:first-child{clip-path:polygon(0 0,calc(100% - 9px) 0,100% 50%,calc(100% - 9px) 100%,0 100%);border-radius:8px 0 0 8px}
+.stg.done{background:#cfe9e1;color:#1d6b5a}.stg.cur{background:var(--plum);color:#fff;font-weight:600}
+.stg.lost{background:var(--red);color:#fff}.stg.won{background:var(--teal);color:#fff}
+.stg:disabled{opacity:.4}
+.stg small{display:block;font-size:10px;opacity:.8}
+.timeline{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:6px 0 2px}
+.timeline span{display:block;height:100%}
+.hatch{background:repeating-linear-gradient(45deg,var(--yellow) 0 4px,#fff3d6 4px 8px)}
+.jtabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:14px 0 12px;flex-wrap:wrap}
+.jtabs button{border:0;background:none;padding:8px 12px;border-bottom:2px solid transparent;color:var(--ink2)}
+.jtabs button.on{color:var(--plum);border-color:var(--plum);font-weight:600}
+.passport{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 16px}
+.passport .k{font-size:11px;color:var(--ink2);text-transform:uppercase;letter-spacing:.04em}
+.passport .v{font-weight:500}
+.chk{display:flex;gap:6px;align-items:center}
+/* lineup grid */
+.lgrid{overflow:auto}
+.lgrid table{min-width:720px}
+.lgrid td.c,.lgrid th.c{text-align:center}
+.mark{display:inline-flex;align-items:center;gap:3px;font-weight:700}
+.mark.y{color:#1d7a66}.mark.p{color:#b07a0e}.mark.n{color:var(--red)}
+.src{font-size:9.5px;font-weight:700;border-radius:4px;padding:0 4px;border:1px solid currentColor;opacity:.8}
+.ccard{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff}
+.ccard h4{margin:0 0 2px}
+.edge{background:var(--teal-l);border-radius:8px;padding:6px 9px;font-size:13px;margin:8px 0}
+.stepper{display:flex;gap:6px;margin:4px 0 14px}
+.stepper div{flex:1;padding:7px 10px;border-radius:9px;background:#efeaec;font-size:12px;color:var(--ink2)}
+.stepper div.on{background:var(--plum);color:#fff}.stepper div.done{background:#cfe9e1;color:#1d6b5a}
+/* modal */
+.mask{position:fixed;inset:0;background:rgba(34,25,29,.45);display:none;align-items:flex-start;justify-content:center;padding:40px 14px;overflow:auto;z-index:20}
+.mask.on{display:flex}
+.modal{background:#fff;border-radius:16px;max-width:560px;width:100%;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.modal.wide{max-width:1000px}
+.modal h2{margin:0 0 6px;font-size:18px}
+.clientbar{background:linear-gradient(90deg,var(--plum),#8a3d5d);color:#fff;border-radius:12px;padding:14px 16px;margin:-6px -6px 14px}
+.dec{display:flex;gap:6px;margin-top:8px}
+.dec button{flex:1;border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 4px;font-size:12px}
+.dec button.on.i{background:var(--teal);color:#fff;border-color:var(--teal)}
+.dec button.on.w{background:var(--yellow);border-color:var(--yellow)}
+.dec button.on.x{background:var(--red);color:#fff;border-color:var(--red)}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:10px;opacity:0;transition:.25s;z-index:40;pointer-events:none}
+.toast.on{opacity:1}
+.tl{border-left:2px solid var(--line);margin-left:6px;padding-left:14px}
+.tl div{position:relative;margin-bottom:10px}
+.tl div:before{content:"";position:absolute;left:-20px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--plum)}
+.hbar{display:flex;align-items:center;gap:8px;margin:6px 0}.hbar span:first-child{width:150px;font-size:12px}.hbar .bar{flex:1}
+/* plan */
+.plan h2{color:var(--plum);margin:26px 0 8px;font-size:18px}
+.plan p,.plan li{max-width:900px}
+.tag{font-size:11px;color:var(--ink2);border:1px solid var(--line);padding:0 6px;border-radius:6px}
+@media (max-width:1000px){.app{grid-template-columns:64px 1fr}.navbtn span.t,.brand div,.navbtn .cnt,.railfoot{display:none}.jobs{grid-template-columns:1fr}.passport{grid-template-columns:repeat(2,1fr)}.pulse{grid-template-columns:1fr}.pulse>*{grid-column:span 1!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="rail" aria-label="Talent Studio">
+    <div class="brand"><div class="logo">Q</div><div><b>Talent Studio</b><small>was "Match Center"</small></div></div>
+    <button class="navbtn" data-v="pulse"><span class="ic">◎</span><span class="t">Pulse</span></button>
+    <button class="navbtn" data-v="jobs"><span class="ic">▤</span><span class="t">Jobs</span><span class="cnt" id="cJobs"></span></button>
+    <button class="navbtn new" data-v="newjd"><span class="ic">＋</span><span class="t">New JD</span></button>
+    <button class="navbtn" data-v="lineups"><span class="ic">⇶</span><span class="t">Client lineups</span><span class="cnt" id="cLine"></span></button>
+    <button class="navbtn" data-v="hold"><span class="ic">⏸</span><span class="t">Hold room</span><span class="cnt" id="cHold"></span></button>
+    <button class="navbtn" data-v="interviews"><span class="ic">◷</span><span class="t">Interviews</span></button>
+    <button class="navbtn" data-v="pool"><span class="ic">☺</span><span class="t">Talent pool</span></button>
+    <div class="railsep"></div>
+    <button class="navbtn" data-v="auto"><span class="ic">⚙</span><span class="t">Automations</span></button>
+    <button class="navbtn" data-v="plan"><span class="ic">✎</span><span class="t">Design &amp; plan</span></button>
+    <div class="railfoot">Prototype only. Sample data. Nothing here touches Salesforce.</div>
+  </nav>
+  <div>
+    <header class="top">
+      <h1 id="title">Pulse</h1>
+      <div class="scope" role="tablist"><button class="on" data-s="mine">My desk</button><button data-s="team">Team</button></div>
+      <input class="search" placeholder="Search a job, client or candidate…" aria-label="Search">
+      <div class="avatar" title="Signed-in recruiter">SR</div>
+    </header>
+    <main id="main"></main>
+  </div>
+</div>
+<div class="mask" id="mask"><div class="modal" id="modal"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const STAGES=['Discovery','Qualified','Resourcing','Internal Eval','Cust Eval','Negotiate','Awaiting','Signature','Closed Won','Closed Lost'];
+const C={
+ c1:{name:'Kavya Raman',title:'Salesforce Developer',yrs:5.4,li:5.3,verdict:'Verified',loc:'Chennai',notice:'30 days',rate:'17 LPA',skills:['Apex','LWC','REST integration','Triggers','Flows','PD1','PD2'],edge:'Built a REST integration between Salesforce and SAP for a retail client; PD2 certified.'},
+ c2:{name:'Rahul Suresh',title:'Senior SF Developer',yrs:6.0,li:4.8,verdict:'Resume overstated',loc:'Bengaluru (open to Chennai)',notice:'60 days',rate:'19 LPA',skills:['Apex','Triggers','Visualforce','REST integration','PD1'],edge:'Deepest Apex and trigger work of the three; led a 4-person dev team.'},
+ c3:{name:'Divya Nair',title:'Salesforce Developer',yrs:4.6,li:4.6,verdict:'Verified',loc:'Chennai',notice:'15 days',rate:'15 LPA',skills:['LWC','Apex','Flows','Experience Cloud','PD1'],edge:'Strongest LWC and Experience Cloud work; can join in 15 days.'},
+ c4:{name:'Arun Prakash',title:'QA Engineer',yrs:3.2,li:3.0,verdict:'Verified',loc:'Chennai',notice:'Immediate',rate:'8 LPA',skills:['Selenium','Manual testing','JIRA'],edge:'Ready to join now.'},
+ c5:{name:'Meena Iyer',title:'Test Engineer',yrs:4.1,li:null,verdict:'Not checked',loc:'Coimbatore',notice:'30 days',rate:'9 LPA',skills:['Manual testing','API testing','SQL'],edge:'Strong API testing.'},
+ c6:{name:'Sanjay Kumar',title:'Java Developer',yrs:7.0,li:6.8,verdict:'Mismatch',loc:'Pune',notice:'90 days',rate:'22 LPA',skills:['Java','Spring','Microservices'],edge:'Strong backend depth.'}
+};
+let jobs=[
+ {id:'j1',name:'Salesforce Developer (5 yrs)',client:'Northwind Retail',stage:'Resourcing',hold:false,need:2,exp:'5+ yrs',loc:'Chennai, hybrid',type:'Full time',budget:'18 LPA',priority:'High',start:'05-01-2027',received:'24-11-2026',
+  skills:'Apex, LWC, REST integration, Triggers, PD1',qual:'B.E / B.Tech',dur:'Permanent',discovery:true,budgetOk:true,roi:false,
+  days:{Discovery:2,Qualified:3,Resourcing:6},holds:[],
+  matches:[{c:'c1',f:91},{c:'c2',f:84},{c:'c3',f:79},{c:'c6',f:41}],
+  req:[{r:'5+ years Salesforce development',k:'exp'},{r:'Apex and triggers',k:'Apex'},{r:'Lightning Web Components',k:'LWC'},{r:'REST integration',k:'REST integration'},{r:'Platform Developer I',k:'PD1'},{r:'Chennai / hybrid',k:'loc'},{r:'Notice 30 days or less',k:'notice'},{r:'Within 18 LPA',k:'rate'}],
+  lineup:null,interviews:[],questions:['Explain bulkification with an example from your project.','How do you call an external REST API from LWC?'],
+  contacts:[{n:'Priya Venkat',r:'Hiring manager',e:'Decision maker'},{n:'Ravi K',r:'HR partner',e:'Schedules interviews'}],
+  docs:{Discovery:['JD_Northwind_SFDev.pdf'],Qualified:['Rate card note.docx'],Resourcing:[]},
+  act:[{d:'02-12',t:'Stage moved Qualified → Resourcing'},{d:'01-12',t:'Call with Priya: wants 2 developers by January'},{d:'24-11',t:'JD received by email'}]},
+ {id:'j2',name:'Software Test Engineer',client:'Bluepeak Systems',stage:'Resourcing',hold:false,need:3,exp:'3–5 yrs',loc:'Chennai',type:'Contract',budget:'10 LPA',priority:'Medium',start:'15-12-2026',received:'20-11-2026',
+  skills:'Manual testing, Selenium, API testing',qual:'Any degree',dur:'12 months',discovery:true,budgetOk:false,roi:false,
+  days:{Discovery:4,Qualified:2,Resourcing:1},holds:[],matches:[{c:'c4',f:92},{c:'c5',f:74}],req:[{r:'3+ years testing',k:'exp'},{r:'Selenium',k:'Selenium'},{r:'API testing',k:'API testing'}],
+  lineup:null,interviews:[{c:'c4',when:'05-12 11:00',who:'Bluepeak panel',st:'Scheduled'}],questions:[],contacts:[{n:'Joel M',r:'QA lead',e:'Technical round'}],docs:{Discovery:['JD_Bluepeak_QA.pdf']},act:[{d:'03-12',t:'Moved to Resourcing'}]},
+ {id:'j3',name:'Salesforce Admin',client:'Kestrel Health',stage:'Qualified',hold:true,need:1,exp:'2–4 yrs',loc:'Remote',type:'Full time',budget:'9 LPA',priority:'Medium',start:'—',received:'10-11-2026',
+  skills:'Admin, Flows, Reports',qual:'Any degree',dur:'Permanent',discovery:true,budgetOk:false,roi:false,
+  days:{Discovery:5,Qualified:3},holds:[{on:'18-11-2026',reason:'Client budget freeze until January',cat:'Budget',check:'05-01-2027'}],matches:[{c:'c3',f:72}],req:[],lineup:null,interviews:[],questions:[],contacts:[],docs:{},act:[{d:'18-11',t:'Put on hold: client budget freeze until January'}]},
+ {id:'j4',name:'Java Backend Developer',client:'Orbit Logistics',stage:'Cust Eval',hold:true,need:2,exp:'6+ yrs',loc:'Pune',type:'Full time',budget:'24 LPA',priority:'High',start:'—',received:'02-11-2026',
+  skills:'Java, Spring, Microservices',qual:'B.E',dur:'Permanent',discovery:true,budgetOk:true,roi:true,
+  days:{Discovery:3,Qualified:2,Resourcing:6,'Internal Eval':2,'Cust Eval':4},holds:[{on:'25-11-2026',reason:'Client waiting on project sign-off',cat:'Client project delay',check:'10-12-2026'}],matches:[{c:'c6',f:88}],req:[],lineup:null,interviews:[],questions:[],contacts:[],docs:{},act:[{d:'25-11',t:'Put on hold: waiting on project sign-off'}]},
+ {id:'j5',name:'Data Analyst',client:'Northwind Retail',stage:'Discovery',hold:true,need:1,exp:'2+ yrs',loc:'Chennai',type:'Contract',budget:'—',priority:'Low',start:'—',received:'28-10-2026',
+  skills:'SQL, Power BI',qual:'Any degree',dur:'6 months',discovery:false,budgetOk:false,roi:false,
+  days:{Discovery:9},holds:[{on:'06-11-2026',reason:'JD unclear: client to confirm tools',cat:'Waiting on JD details',check:'04-12-2026'}],matches:[],req:[],lineup:null,interviews:[],questions:[],contacts:[],docs:{},act:[]}
+];
+let state={v:'pulse',job:'j1',jtab:'overview',edit:false,pick:{},lineStep:1,blind:false};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+const J=()=>jobs.find(j=>j.id===state.job);
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)}
+function vpill(v){const m={'Verified':'p-teal','Resume overstated':'p-yellow','Mismatch':'p-red','Not checked':'p-grey'};return `<span class="pill ${m[v]||'p-grey'}">LinkedIn: ${esc(v)}</span>`}
+function sc(f){return f>=70?'var(--teal)':f>=50?'var(--yellow)':'#d9cfd3'}
+function presentedCount(j){return j.lineup?j.lineup.cands.length:0}
+function coverHtml(j){let s='';const f=j.lineup?j.lineup.cands.filter(x=>x.st==='Client Interview Scheduled'||x.st==='Selected').length:0;for(let i=0;i<j.need;i++)s+=`<i class="${i<f?'f':j.hold?'h':''}"></i>`;return `<div class="cover" title="${f} of ${j.need} positions covered">${s}</div>`}
+function openModal(html,wide){$('#modal').className='modal'+(wide?' wide':'');$('#modal').innerHTML=html;$('#mask').classList.add('on')}
+function closeModal(){$('#mask').classList.remove('on')}
+$('#mask').addEventListener('click',e=>{if(e.target.id==='mask')closeModal()});
+
+function go(v,extra){state.v=v;Object.assign(state,extra||{});render()}
+document.querySelectorAll('.navbtn').forEach(b=>b.onclick=()=>go(b.dataset.v));
+document.querySelectorAll('.scope button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.scope button').forEach(x=>x.classList.toggle('on',x===b));toast(b.dataset.s==='team'?'Showing the whole team':'Showing jobs you own')});
+
+function render(){
+  document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('on',b.dataset.v===state.v));
+  $('#cJobs').textContent=jobs.filter(j=>!j.stage.startsWith('Closed')).length;
+  $('#cHold').textContent=jobs.filter(j=>j.hold).length;
+  $('#cLine').textContent=jobs.filter(j=>j.lineup).length||'';
+  const titles={pulse:'Pulse',jobs:'Jobs',newjd:'New JD',lineups:'Client lineups',hold:'Hold room',interviews:'Interviews',pool:'Talent pool',auto:'Automations',plan:'Design & plan'};
+  $('#title').textContent=titles[state.v];
+  $('#main').innerHTML=({pulse:vPulse,jobs:vJobs,newjd:vNew,lineups:vLineups,hold:vHold,interviews:vInterviews,pool:vPool,auto:vAuto,plan:vPlan})[state.v]();
+  window.scrollTo(0,0);
+}
+
+/* ---------------- Pulse ---------------- */
+function vPulse(){
+  const open=jobs.filter(j=>!j.stage.startsWith('Closed'));
+  const by=STAGES.slice(0,8).map(s=>({s,n:open.filter(j=>j.stage===s).length}));
+  const held=jobs.filter(j=>j.hold);
+  const lines=jobs.filter(j=>j.lineup);
+  const waiting=lines.reduce((a,j)=>a+j.lineup.cands.filter(c=>c.st==='Presented').length,0);
+  const ivs=jobs.flatMap(j=>j.interviews.map(i=>({...i,job:j.name})));
+  const needs=open.reduce((a,j)=>a+j.need,0);
+  return `<div class="grid pulse">
+   <div class="card span3"><h3>Where my jobs are <span class="sub">${open.length} open · click a stage</span></h3>
+     <div class="flow">${by.map(b=>`<div class="${b.n?'':'zero'}" onclick="go('jobs')"><b>${b.n}</b>${b.s}</div>`).join('')}</div>
+     <p class="small muted" style="margin:10px 0 0">${held.length} of these are on hold (shown in the Hold room, not hidden here).</p></div>
+   <div class="card span3"><h3>Waiting on the client <span class="sub">lineups sent</span></h3>
+     ${lines.length?lines.map(j=>`<div class="row" style="justify-content:space-between;margin:6px 0"><span><b>${esc(j.name)}</b> <span class="muted small">· ${esc(j.client)}</span></span><span class="pill p-yellow">${j.lineup.cands.filter(c=>c.st==='Presented').length} awaiting reply</span></div>`).join(''):`<p class="muted">No lineup sent yet. Open <a href="#" onclick="go('jobs',{job:'j1',jtab:'lineup'});return false">Salesforce Developer</a>: 3 candidates are ready to present.</p>`}
+     <button class="btn sm" onclick="go('lineups')">Open client lineups</button></div>
+   <div class="card span2"><h3>Hold room</h3><div class="big">${held.length}</div><p class="small muted">jobs paused · ${held.filter(j=>dmy(j.holds.at(-1).check)<=new Date(2026,11,4)).length} due for a release check</p><button class="btn sm" onclick="go('hold')">Review holds</button></div>
+   <div class="card span2"><h3>Interviews this week</h3><div class="big">${ivs.length}</div>${ivs.map(i=>`<div class="small">${esc(C[i.c].name)} · ${esc(i.when)}</div>`).join('')}</div>
+   <div class="card span2"><h3>Positions covered</h3><div class="big">${jobs.reduce((a,j)=>a+(j.lineup?j.lineup.cands.filter(x=>x.st==='Client Interview Scheduled'||x.st==='Selected').length:0),0)} / ${needs}</div><p class="small muted">people in a client interview or selected, against Resource Needed</p></div>
+   <div class="card span2"><h3>LinkedIn proof</h3><div class="big">4 / 6</div><p class="small muted">candidates with a 50+ match are LinkedIn-verified</p></div>
+   <div class="card span2"><h3>New JDs this week</h3><div class="big">${jobs.filter(j=>j.received.endsWith('12-2026')).length}</div><button class="btn sm" onclick="go('newjd')">＋ New JD</button></div>
+   <div class="card span2"><h3>Automations</h3><p class="small">Scoring: running normally<br>Nightly matching: <b>Off</b><br>AI calls today: 14</p></div>
+  </div>`;
+}
+
+/* ---------------- Jobs workspace ---------------- */
+function vJobs(){
+  const j=J();
+  const list=jobs.map(x=>`<div class="jobitem ${x.id===j.id?'on':''}" onclick="go('jobs',{job:'${x.id}',jtab:'overview',edit:false})"><b>${esc(x.name)}</b><span class="small muted">${esc(x.client)} · ${esc(x.stage)}</span> ${x.hold?'<span class="pill p-yellow">On hold</span>':''}${coverHtml(x)}</div>`).join('');
+  return `<div class="jobs"><div class="card joblist"><div class="small muted" style="padding:2px 6px 8px">Open jobs · bars = positions needed, green = covered</div>${list}<button class="btn sm" style="margin:6px" onclick="go('newjd')">＋ New JD</button></div>
+   <div>${jobHead(j)}${jobTabs(j)}</div></div>`;
+}
+function jobHead(j){
+  const ci=STAGES.indexOf(j.stage);
+  const total=Object.values(j.days).reduce((a,b)=>a+b,0)+(j.holds.length?12:0);
+  const tl=Object.entries(j.days).map(([s,d],i)=>`<span style="width:${d/total*100}%;background:${['#d9c7cf','#c4a6b3','#a9798e','#8a5570','#6B2F48','#4e2034'][i%6]}" title="${s}: ${d} days"></span>`).join('')+(j.holds.length?`<span class="hatch" style="width:${12/total*100}%" title="On hold"></span>`:'');
+  const stg=STAGES.map((s,i)=>{let cls='stg';if(s==='Closed Lost'&&j.stage===s)cls+=' lost';else if(s==='Closed Won'&&j.stage===s)cls+=' won';else if(i===ci)cls+=' cur';else if(i<ci)cls+=' done';
+    const dis=j.hold&&i>ci?'disabled':'';const d=j.days[s]?`<small>${j.days[s]}d</small>`:'<small>&nbsp;</small>';
+    return `<button class="${cls}" ${dis} onclick="stageClick('${s}')">${s}${d}</button>`}).join('');
+  const lastHold=j.holds.at(-1);
+  return `<div class="card">
+    <div class="row" style="justify-content:space-between"><div><div class="small muted">${esc(j.client)} · received ${esc(j.received)} · priority ${esc(j.priority)}</div><h2 style="margin:2px 0;font-size:20px">${esc(j.name)}</h2></div>
+     <div class="row">${j.hold?`<span class="pill p-yellow">On hold since ${esc(lastHold.on)}</span>`:''}<button class="btn ${j.hold?'teal':'warn'}" onclick="holdClick()">${j.hold?'▶ Release':'⏸ Put on hold'}</button><button class="btn" onclick="go('jobs',{jtab:'lineup'})">⇶ Build lineup</button></div></div>
+    <div class="rail2">${stg}</div>
+    <div class="timeline" title="Time spent in each stage">${tl}</div>
+    <div class="small muted">Days per stage are shown under each stage name. Moving back or to Closed Lost asks for a reason. While on hold, later stages are locked.${j.hold?` <b>Hold reason:</b> ${esc(lastHold.reason)} · release check ${esc(lastHold.check)}`:''}</div>
+  </div>`;
+}
+function jobTabs(j){
+  const t=[['overview','Job passport'],['matches',`Matches (${j.matches.filter(m=>m.f>=50).length})`],['lineup','Client lineup'],['interviews',`Interviews & questions (${j.interviews.length})`],['contacts','Client contacts'],['docs','Documents'],['activity','Activity']];
+  const body={overview:tOverview,matches:tMatches,lineup:tLineup,interviews:tInterviews,contacts:tContacts,docs:tDocs,activity:tActivity}[state.jtab](j);
+  return `<div class="jtabs">${t.map(([k,l])=>`<button class="${state.jtab===k?'on':''}" onclick="go('jobs',{jtab:'${k}'})">${l}</button>`).join('')}</div>${body}`;
+}
+const PFIELDS=[['client','Client'],['exp','Experience'],['skills','Skills required'],['loc','Location'],['type','Job type'],['dur','Duration'],['budget','Budget'],['need','Positions needed'],['start','Start date'],['qual','Qualifications'],['priority','Priority'],['received','Date received']];
+function tOverview(j){
+  const f=PFIELDS.map(([k,l])=>`<div><div class="k">${l}</div>${state.edit?`<input data-k="${k}" value="${esc(j[k])}">`:`<div class="v">${esc(j[k])}</div>`}</div>`).join('');
+  const ready=[j.discovery,j.budgetOk,j.roi].filter(Boolean).length;
+  return `<div class="grid" style="grid-template-columns:2fr 1fr">
+   <div class="card"><h3>Job passport <span class="sub">${state.edit?'':'all Opportunity details in one place'}</span></h3><div class="passport">${f}</div>
+     <div class="row" style="margin-top:14px">${state.edit?`<button class="btn pri" onclick="savePassport()">Save</button><button class="btn" onclick="go('jobs',{edit:false})">Cancel</button><span class="small muted">Saving the skills or experience re-scores this job's matches.</span>`:`<button class="btn" onclick="go('jobs',{edit:true})">✎ Edit details</button><button class="btn" onclick="toast('Opens the full JD text (Job_Description__c)')">View full JD text</button>`}</div></div>
+   <div class="grid">
+    <div class="card"><h3>Readiness <span class="sub">${ready}/3</span></h3>
+      ${[['discovery','Discovery completed'],['budgetOk','Budget confirmed'],['roi','ROI analysis completed']].map(([k,l])=>`<label class="chk"><input type="checkbox" style="width:auto" ${j[k]?'checked':''} onchange="J()['${k}']=this.checked;toast('${l}: saved')"> ${l}</label>`).join('')}</div>
+    <div class="card"><h3>Health</h3>
+      <div class="small">Best match: <b>${j.matches.length?Math.max(...j.matches.map(m=>m.f)):'—'}</b></div>
+      <div class="small">Eligible (50+): <b>${j.matches.filter(m=>m.f>=50).length}</b> · Presented: <b>${presentedCount(j)}</b></div>
+      <div class="small">Interviews: <b>${j.interviews.length}</b> · Positions: <b>${j.need}</b></div>
+      <div class="small" style="margin-top:6px">${j.days[j.stage]?`${j.days[j.stage]} days in ${esc(j.stage)}`:''}</div></div>
+   </div></div>`;
+}
+function savePassport(){const j=J();document.querySelectorAll('.passport input').forEach(i=>j[i.dataset.k]=i.dataset.k==='need'?(+i.value||1):i.value);j.act.unshift({d:'03-12',t:'Job details edited'});go('jobs',{edit:false});toast('Saved. Matches will re-score in the background.')}
+function tMatches(j){
+  const rows=j.matches.sort((a,b)=>b.f-a.f).map(m=>{const c=C[m.c];const inL=j.lineup&&j.lineup.cands.some(x=>x.c===m.c);
+    return `<tr><td><input type="checkbox" style="width:auto" ${state.pick[m.c]||inL?'checked':''} ${inL?'disabled':''} onchange="state.pick['${m.c}']=this.checked;render()"></td>
+    <td><b>${esc(c.name)}</b><div class="small muted">${esc(c.title)} · ${c.yrs} yrs · ${esc(c.loc)}</div></td>
+    <td><span class="score" style="color:${m.f>=50?'inherit':'#aaa'}">${m.f}</span><div class="bar" style="width:80px"><i style="width:${m.f}%;background:${sc(m.f)}"></i></div></td>
+    <td>${vpill(c.verdict)}</td><td class="small">${esc(c.notice)}</td>
+    <td>${inL?'<span class="pill p-plum">In lineup</span>':`<button class="btn sm" onclick="toast('Opens the 360 view of ${esc(c.name)}')">360</button> <button class="btn sm" onclick="toast('Interview form opens with candidate and job filled')">Interview</button>`}</td></tr>`}).join('');
+  const n=Object.values(state.pick).filter(Boolean).length;
+  return `<div class="card"><h3>Matches <span class="sub">under 50 are greyed out, not hidden</span></h3>
+   <table><tr><th></th><th>Candidate</th><th>Final</th><th>Proof</th><th>Notice</th><th></th></tr>${rows||'<tr><td colspan=6 class="muted">No matches yet. Edit the job skills to re-score.</td></tr>'}</table>
+   <div class="row" style="margin-top:12px"><button class="btn pri" ${n?'':'disabled'} onclick="go('jobs',{jtab:'lineup',lineStep:1})">⇶ Add ${n||''} to client lineup</button><span class="small muted">Tick the people you want the client to compare.</span></div></div>`;
+}
+
+/* ---------------- Lineup (multi-candidate presentation) ---------------- */
+function lineupCands(j){if(j.lineup)return j.lineup.cands.map(x=>x.c);const p=Object.keys(state.pick).filter(k=>state.pick[k]&&j.matches.some(m=>m.c===k));return p.length?p:j.matches.filter(m=>m.f>=70).map(m=>m.c)}
+function cell(j,req,cid){const c=C[cid];let v='n',src='R',t='';
+  if(req.k==='exp'){const need=parseFloat(j.exp)||0;const y=c.li!=null?c.li:c.yrs;v=y>=need?'y':y>=need-1?'p':'n';src=c.li!=null?'L':'R';t=(c.li!=null&&c.li<c.yrs)?`${c.li} yrs on LinkedIn (resume says ${c.yrs})`:`${y} yrs`}
+  else if(req.k==='loc'){v=c.loc.startsWith('Chennai')?'y':c.loc.includes('Chennai')?'p':'n';t=c.loc;src='C'}
+  else if(req.k==='notice'){const d=parseInt(c.notice)||0;v=c.notice==='Immediate'||d<=30?'y':d<=45?'p':'n';t=c.notice;src='C'}
+  else if(req.k==='rate'){const r=parseFloat(c.rate),b=parseFloat(j.budget);v=r<=b?'y':r<=b*1.1?'p':'n';t=c.rate;src='C'}
+  else{v=c.skills.includes(req.k)?'y':'n';src=c.verdict==='Verified'?'L':'R';t=v==='y'?(src==='L'?'Seen on resume and LinkedIn':'Resume only'):'Not found'}
+  const sym={y:'✔',p:'◐',n:'✖'}[v];const sn={R:'resume',L:'LinkedIn',C:'call'}[src];
+  return {v,html:`<span class="mark ${v}" title="${esc(t)}">${sym} <span class="src" title="Source: ${sn}">${src}</span></span><div class="small muted">${esc(t)}</div>`}}
+function fitCount(j,cid){return j.req.filter(r=>cell(j,r,cid).v==='y').length}
+function tLineup(j){
+  const ids=lineupCands(j);
+  if(!j.req.length)return `<div class="card"><p class="muted">Add requirements to this job first (they come from the JD when you use New JD).</p></div>`;
+  if(j.lineup)return lineupTracker(j);
+  const step=state.lineStep;
+  const steps=['1 · Choose people','2 · Compare against the JD','3 · Write the pitch','4 · Send and track'];
+  let body='';
+  if(step===1){body=`<p class="muted">The client asked for a <b>${esc(j.name)}</b>. Pick the people to show side by side. Usually 2 to 4.</p>
+    ${j.matches.filter(m=>m.f>=50).map(m=>{const c=C[m.c];return `<label class="chk" style="margin:6px 0"><input type="checkbox" style="width:auto" ${ids.includes(m.c)?'checked':''} onchange="togglePick('${m.c}',this.checked)"> <b>${esc(c.name)}</b> · Final ${m.f} · ${vpill(c.verdict)}</label>`}).join('')}
+    <div class="row" style="margin-top:10px"><button class="btn pri" ${ids.length?'':'disabled'} onclick="ids0();go('jobs',{lineStep:2})">Next: compare →</button></div>`}
+  if(step===2){body=`<p class="muted">Each row is a requirement read from the JD. Each mark says where the proof comes from: <span class="src">R</span> resume, <span class="src">L</span> LinkedIn-verified, <span class="src">C</span> recruiter call. Hover a mark for the detail.</p>
+    <div class="lgrid"><table><tr><th>Requirement</th>${ids.map(id=>`<th class="c">${esc(state.blind?'Candidate '+String.fromCharCode(65+ids.indexOf(id)):C[id].name)}<div class="small muted" style="text-transform:none">${fitCount(j,id)}/${j.req.length} met</div></th>`).join('')}</tr>
+    ${j.req.map(r=>`<tr><td>${esc(r.r)}</td>${ids.map(id=>`<td class="c">${cell(j,r,id).html}</td>`).join('')}</tr>`).join('')}
+    <tr><td><b>What only this person brings</b></td>${ids.map(id=>`<td class="small">${esc(C[id].edge)}</td>`).join('')}</tr></table></div>
+    <div class="note" style="margin-top:10px">${ids.filter(id=>C[id].verdict==='Resume overstated').map(id=>`${esc(C[id].name)}: LinkedIn shows ${C[id].li} years against ${C[id].yrs} on the resume. Clear this on a call before sending, or present them as a stretch option.`).join('<br>')||'All selected people are consistent between resume and LinkedIn.'}</div>
+    <div class="row" style="margin-top:10px"><button class="btn" onclick="go('jobs',{lineStep:1})">← Back</button><button class="btn pri" onclick="go('jobs',{lineStep:3})">Next: pitch →</button>
+    <label class="chk small" style="margin-left:auto"><input type="checkbox" style="width:auto" ${state.blind?'checked':''} onchange="state.blind=this.checked;render()"> Blind lineup (hide names and contact details until the client picks)</label></div>`}
+  if(step===3){body=`<p class="muted">One line per person on why they are in the lineup. The order you set is the order the client sees.</p>
+    ${ids.map((id,i)=>`<div class="ccard" style="margin-bottom:8px"><div class="row" style="justify-content:space-between"><h4>${i+1}. ${esc(state.blind?'Candidate '+String.fromCharCode(65+i):C[id].name)} <span class="small muted">· ${fitCount(j,id)}/${j.req.length} requirements met</span></h4>
+      <span><button class="btn sm" ${i?'':'disabled'} onclick="moveC(${i},-1)">↑</button> <button class="btn sm" ${i<ids.length-1?'':'disabled'} onclick="moveC(${i},1)">↓</button></span></div>
+      <input id="pitch_${id}" value="${esc(pitchDefault(j,id))}"></div>`).join('')}
+    <div class="row" style="margin-top:8px"><label class="f" style="margin:0">Respond by</label><input type="date" value="2026-12-07" style="width:170px"><label class="f" style="margin:0">Send to</label><select style="width:200px">${j.contacts.map(c=>`<option>${esc(c.n)} (${esc(c.r)})</option>`).join('')}</select></div>
+    <div class="row" style="margin-top:12px"><button class="btn" onclick="go('jobs',{lineStep:2})">← Back</button><button class="btn" onclick="previewClient()">👁 Preview what the client sees</button><button class="btn pri" onclick="sendLineup()">Send lineup to client</button></div>`}
+  return `<div class="card"><h3>Client lineup <span class="sub">present several candidates for one JD together</span></h3><div class="stepper">${steps.map((s,i)=>`<div class="${i+1===step?'on':i+1<step?'done':''}">${s}</div>`).join('')}</div>${body}</div>`;
+}
+let order=null;
+function ids0(){order=lineupCands(J())}
+function togglePick(id,on){const j=J();if(!Object.values(state.pick).some(Boolean))lineupCands(j).forEach(x=>state.pick[x]=true);state.pick[id]=on;order=null;render()}
+function dmy(s){const [d,m,y]=s.split('-').map(Number);return new Date(y,m-1,d)}
+function curIds(){const j=J();const ids=lineupCands(j);if(order&&order.length===ids.length&&order.every(x=>ids.includes(x)))return order;return ids}
+const _lc=lineupCands;lineupCands=function(j){const ids=_lc(j);if(!j.lineup&&order&&order.length===ids.length&&order.every(x=>ids.includes(x)))return order;return ids};
+function moveC(i,d){const ids=curIds().slice();[ids[i],ids[i+d]]=[ids[i+d],ids[i]];order=ids;render()}
+function pitchDefault(j,id){const c=C[id];return `${c.title}, ${c.li??c.yrs} yrs. ${c.edge} Notice ${c.notice}, expects ${c.rate}.`}
+function clientCards(j,ids,interactive){
+  return ids.map((id,i)=>{const c=C[id];const nm=state.blind?'Candidate '+String.fromCharCode(65+i):c.name;const st=j.lineup&&j.lineup.cands.find(x=>x.c===id);const p=st?st.pitch:((document.getElementById('pitch_'+id)||{}).value||pitchDefault(j,id));
+   return `<div class="ccard"><h4>${i+1}. ${esc(nm)}</h4><div class="small muted">${esc(c.title)} · ${esc(c.loc)} · notice ${esc(c.notice)}</div>
+    <div class="edge">${esc(p)}</div>
+    <div class="small">${j.req.map(r=>{const x=cell(j,r,id);return `<div>${x.v==='y'?'✔':x.v==='p'?'◐':'✖'} ${esc(r.r)}</div>`}).join('')}</div>
+    ${c.verdict==='Verified'?'<div class="small" style="margin-top:6px"><span class="pill p-teal">Experience checked against LinkedIn</span></div>':''}
+    ${interactive?`<div class="dec" data-id="${id}"><button class="i" onclick="dec(this,'i')">Interview</button><button class="w" onclick="dec(this,'w')">Keep warm</button><button class="x" onclick="dec(this,'x')">Not a fit</button></div><input placeholder="Comment for the recruiter (optional)" style="margin-top:6px" id="cm_${id}">`:''}</div>`}).join('');
+}
+function previewClient(){const j=J();const ids=curIds();
+  openModal(`<div class="clientbar"><div class="small" style="opacity:.8">Qbay shortlist for ${esc(j.client)}</div><h2 style="color:#fff">${esc(j.name)} · ${ids.length} candidates</h2><div class="small" style="opacity:.85">Please reply by 07-12-2026. Mark each person, then press Send my decisions.</div></div>
+  <div class="grid" style="grid-template-columns:repeat(${Math.min(ids.length,3)},1fr)">${clientCards(j,ids,true)}</div>
+  <div class="row" style="margin-top:14px"><button class="btn pri" onclick="clientSubmit()">Send my decisions</button><button class="btn" onclick="closeModal()">Close preview</button><span class="small muted">This is the page the client opens from the link (Candidate Portal site). In the prototype you can act as the client.</span></div>`,true)}
+function dec(b,k){b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))}
+function sendLineup(){const j=J();const ids=curIds();
+  j.lineup={sent:'03-12-2026',by:'07-12-2026',blind:state.blind,cands:ids.map(id=>({c:id,st:'Presented',pitch:(document.getElementById('pitch_'+id)||{}).value||pitchDefault(j,id),fb:''}))};
+  j.act.unshift({d:'03-12',t:`Lineup of ${ids.length} sent to client (${ids.map(i=>C[i].name).join(', ')})`});
+  state.pick={};order=null;render();toast(`${ids.length} Presented Candidate records created · link sent to the client`)}
+function clientSubmit(){const j=J();
+  if(!j.lineup){sendLineup()}
+  document.querySelectorAll('.dec').forEach(d=>{const on=d.querySelector('button.on');const x=j.lineup.cands.find(c=>c.c===d.dataset.id);if(!x||!on)return;
+    x.st=on.classList.contains('i')?'Client Interview Scheduled':on.classList.contains('x')?'Rejected':'Presented';x.fb=(document.getElementById('cm_'+d.dataset.id)||{}).value||({i:'Client wants to interview',w:'Keep warm',x:'Not a fit'}[on.className.split(' ')[0]]);
+    if(x.st==='Client Interview Scheduled'&&!j.interviews.some(v=>v.c===x.c))j.interviews.push({c:x.c,when:'to be booked',who:j.client,st:'Requested by client'})});
+  j.act.unshift({d:'03-12',t:'Client replied to the lineup'});closeModal();go('jobs',{jtab:'lineup'});toast('Client decisions saved on each Presented Candidate')}
+function lineupTracker(j){const L=j.lineup;const ids=L.cands.map(x=>x.c);
+  const stp={'Presented':'p-yellow','Client Interview Scheduled':'p-teal','Rejected':'p-red','Selected':'p-teal'};
+  return `<div class="card"><h3>Client lineup · sent ${esc(L.sent)} <span class="sub">reply due ${esc(L.by)}${L.blind?' · blind':''}</span></h3>
+   <table><tr><th>#</th><th>Candidate</th><th>Requirements met</th><th>Client decision</th><th>Comment</th><th></th></tr>
+   ${L.cands.map((x,i)=>`<tr><td>${i+1}</td><td><b>${esc(C[x.c].name)}</b><div class="small muted">${esc(x.pitch)}</div></td><td>${fitCount(j,x.c)}/${j.req.length}</td>
+     <td><span class="pill ${stp[x.st]||'p-grey'}">${x.st==='Presented'?'Awaiting reply':esc(x.st)}</span></td><td class="small">${esc(x.fb)}</td>
+     <td>${x.st==='Client Interview Scheduled'?`<button class="btn sm teal" onclick="go('jobs',{jtab:'interviews'})">Book interview</button>`:x.st==='Presented'?`<button class="btn sm" onclick="toast('Reminder email sent to the client contact')">Chase</button>`:''}</td></tr>`).join('')}</table>
+   <div class="row" style="margin-top:12px"><button class="btn" onclick="previewClient()">Act as the client (demo)</button><button class="btn" onclick="toast('PDF of the lineup downloaded')">Download lineup PDF</button><button class="btn" onclick="addMore()">＋ Add another person</button></div>
+   <p class="small muted">Every person here is one Presented_Candidate__c record. The client's choices move its status (Presented → Client Interview Scheduled / Rejected). The lineup itself is the group that ties them together.</p></div>`}
+function addMore(){const j=J();j.lineup=null;state.pick={};go('jobs',{jtab:'matches'});toast('Tick more people, then send a follow-up lineup')}
+
+/* ---------------- other job tabs ---------------- */
+function tInterviews(j){return `<div class="grid" style="grid-template-columns:1fr 1fr">
+  <div class="card"><h3>Interviews</h3>${j.interviews.length?`<table><tr><th>Candidate</th><th>When</th><th>Status</th></tr>${j.interviews.map(i=>`<tr><td>${esc(C[i.c].name)}</td><td>${esc(i.when)}</td><td><span class="pill p-plum">${esc(i.st)}</span></td></tr>`).join('')}</table>`:'<p class="muted">None yet. They appear here when the client says "Interview" in a lineup, or when you book one.</p>'}
+   <button class="btn sm" onclick="toast('Interview form opens with this job filled')">＋ Book interview</button></div>
+  <div class="card"><h3>Questions the client asks <span class="sub">${j.questions.length}</span></h3><ol>${j.questions.map(q=>`<li>${esc(q)}</li>`).join('')}</ol>
+   <div class="row"><input id="newq" placeholder="Add a question asked in an interview"><button class="btn sm pri" onclick="const v=$('#newq').value.trim();if(v){J().questions.push(v);render();toast('Question saved')}">Add</button></div>
+   <p class="small muted">Saved questions are reused to brief the next candidates for this client.</p></div></div>`}
+function tContacts(j){return `<div class="card"><h3>Client contacts</h3><table><tr><th>Name</th><th>Role on this job</th><th>Note</th></tr>${j.contacts.map(c=>`<tr><td>${esc(c.n)}</td><td>${esc(c.r)}</td><td class="small">${esc(c.e)}</td></tr>`).join('')||'<tr><td colspan=3 class="muted">No contacts yet.</td></tr>'}</table><button class="btn sm" onclick="toast('Add contact role (Opportunity Contact Role)')">＋ Add contact</button></div>`}
+function tDocs(j){const st=STAGES.slice(0,STAGES.indexOf(j.stage)+1).filter(s=>s!=='Closed Lost');
+  return `<div class="card"><h3>Documents by stage <span class="sub">each upload is tagged with the stage it was added in</span></h3>${st.map(s=>`<div style="margin:8px 0"><b class="small">${s}</b> ${(j.docs[s]||[]).map(d=>`<span class="pill p-plum" style="margin-left:6px">📄 ${esc(d)}</span>`).join('')||'<span class="small muted"> no files</span>'}</div>`).join('')}
+  <button class="btn sm" onclick="(J().docs[J().stage]=J().docs[J().stage]||[]).push('New file.pdf');render();toast('Uploaded and tagged ${esc(j.stage)}')">⇪ Upload to ${esc(j.stage)}</button></div>`}
+function tActivity(j){return `<div class="grid" style="grid-template-columns:1fr 1fr"><div class="card"><h3>Activity</h3><div class="tl">${j.act.map(a=>`<div><span class="small muted">${esc(a.d)}</span> ${esc(a.t)}</div>`).join('')||'<p class="muted">Nothing yet.</p>'}</div></div>
+  <div class="card"><h3>Log a call or note</h3><input id="callS" placeholder="Subject"><textarea id="callN" rows="3" style="margin-top:6px" placeholder="What was discussed"></textarea>
+  <div class="row" style="margin-top:6px"><button class="btn sm pri" onclick="const s=$('#callS').value.trim();if(s){J().act.unshift({d:'03-12',t:s});render();toast('Call logged')}">Save call</button><button class="btn sm" onclick="toast('New task with this job linked')">＋ Task</button><button class="btn sm" onclick="toast('Chatter post on this job')">Post update</button></div></div></div>`}
+
+/* ---------------- stage + hold ---------------- */
+function stageClick(s){const j=J();const ci=STAGES.indexOf(j.stage),ni=STAGES.indexOf(s);if(ni===ci)return;
+  if(ni<ci||s==='Closed Lost'){reasonModal(ni<ci?`Move back to ${s}`:'Close as lost',ni<ci?'Why is this job moving back?':'Why was this job lost?',r=>{j.act.unshift({d:'03-12',t:`Stage ${j.stage} → ${s}: ${r}`});j.stage=s;j.days[s]=j.days[s]||0;render();toast(s==='Closed Lost'?'Closed Lost. Open tasks updated with the loss reason.':'Stage moved back')});return}
+  j.act.unshift({d:'03-12',t:`Stage ${j.stage} → ${s}`});j.stage=s;j.days[s]=j.days[s]||0;render();toast(s==='Closed Won'?'Closed Won. Open tasks closed.':'Stage updated to '+s)}
+function holdClick(){const j=J();
+  if(j.hold){reasonModal('Release this job','Why is it moving again?',r=>{j.hold=false;j.holds.at(-1).released='03-12-2026';j.holds.at(-1).rel=r;j.act.unshift({d:'03-12',t:'Released from hold: '+r});render();toast('Released. Matches notified.')});return}
+  reasonModal('Put this job on hold','Why is it paused?',(r,cat,chk)=>{j.hold=true;j.holds.push({on:'03-12-2026',reason:r,cat,check:chk});j.act.unshift({d:'03-12',t:'Put on hold: '+r});render();toast('On hold. Later stages are locked.')},true)}
+function reasonModal(title,q,cb,isHold){window._cb=cb;
+  openModal(`<h2>${esc(title)}</h2><label class="f">${esc(q)}</label><textarea id="rsn" rows="3"></textarea>
+  ${isHold?`<div class="row" style="margin-top:8px"><div style="flex:1"><label class="f">Reason type</label><select id="cat"><option>Budget</option><option>Client project delay</option><option>Waiting on JD details</option><option>Client hiring freeze</option><option>Other</option></select></div><div style="flex:1"><label class="f">Check again on</label><input id="chk" type="date" value="2026-12-17"></div></div>`:''}
+  <div class="row" style="margin-top:12px"><button class="btn pri" onclick="const r=$('#rsn').value.trim();if(!r){toast('Please enter a reason');return}const c=$('#cat');const k=$('#chk');window._cb(r,c?c.value:'',k?k.value.split('-').reverse().join('-'):'');closeModal()">Save</button><button class="btn" onclick="closeModal()">Cancel</button></div>`)}
+
+/* ---------------- Hold room ---------------- */
+function vHold(){const held=jobs.filter(j=>j.hold);const cats={};held.forEach(j=>{const c=j.holds.at(-1).cat;cats[c]=(cats[c]||0)+1});
+  const daysHeld=j=>{const [d,m,y]=j.holds.at(-1).on.split('-').map(Number);return Math.round((new Date(2026,11,3)-new Date(y,m-1,d))/864e5)};
+  const due=j=>{const [d,m,y]=j.holds.at(-1).check.split('-').map(Number);return new Date(y,m-1,d)<=new Date(2026,11,4)};
+  return `<div class="grid" style="grid-template-columns:1fr 1fr 1fr">
+   <div class="card"><h3>Jobs on hold</h3><div class="big">${held.length}</div><p class="small muted">${held.reduce((a,j)=>a+j.need,0)} positions paused</p></div>
+   <div class="card"><h3>Why they are paused</h3>${Object.entries(cats).map(([k,n])=>`<div class="hbar"><span>${esc(k)}</span><div class="bar"><i style="width:${n/held.length*100}%;background:var(--yellow)"></i></div><b>${n}</b></div>`).join('')}</div>
+   <div class="card"><h3>Good people waiting</h3><div class="big">${held.reduce((a,j)=>a+j.matches.filter(m=>m.f>=70).length,0)}</div><p class="small muted">70+ matches sitting on held jobs. Offer them other open jobs before they go cold.</p></div>
+  </div>
+  <div class="card" style="margin-top:14px"><h3>Hold list <span class="sub">sorted by release-check date</span></h3>
+   <table><tr><th>Job</th><th>Stage when paused</th><th>Reason</th><th>Days held</th><th>Check again</th><th>70+ waiting</th><th></th></tr>
+   ${held.sort((a,b)=>a.holds.at(-1).check.split('-').reverse().join('').localeCompare(b.holds.at(-1).check.split('-').reverse().join(''))).map(j=>{const h=j.holds.at(-1);return `<tr><td><a href="#" onclick="go('jobs',{job:'${j.id}',jtab:'overview'});return false"><b>${esc(j.name)}</b></a><div class="small muted">${esc(j.client)}</div></td><td>${esc(j.stage)}</td><td>${esc(h.reason)}<div><span class="pill p-yellow">${esc(h.cat)}</span></div></td><td>${daysHeld(j)}</td><td>${due(j)?`<span class="pill p-orange">${esc(h.check)} · due</span>`:esc(h.check)}</td><td>${j.matches.filter(m=>m.f>=70).length}</td>
+     <td><button class="btn sm teal" onclick="state.job='${j.id}';holdClick()">Release</button> <button class="btn sm" onclick="toast('Email to client contact: any update on ${esc(j.name)}?')">Ask client</button></td></tr>`}).join('')||'<tr><td colspan=7 class="muted">Nothing on hold.</td></tr>'}</table>
+   <p class="small muted">Every hold and release is kept as history on the job (who, when, why), so this page can also show how long jobs usually stay paused for each reason.</p></div>`}
+
+/* ---------------- New JD ---------------- */
+const SAMPLE=`Role: Salesforce Developer
+Client: Harbor Finance
+Experience: 4+ years
+Location: Chennai (hybrid)
+Positions: 2
+Skills: Apex, LWC, Flows, REST integration
+Budget: 16 LPA
+Start: January 2027`;
+function vNew(){return `<div class="grid" style="grid-template-columns:1fr 1fr">
+  <div class="card"><h3>1 · Drop in the JD</h3><p class="small muted">Paste the client's email or JD text, or upload the file. Qbay reads it and fills the job for you.</p>
+   <textarea id="jdtxt" rows="11">${esc(SAMPLE)}</textarea>
+   <div class="row" style="margin-top:8px"><button class="btn pri" onclick="readJD()">Read JD</button><button class="btn" onclick="toast('Upload a PDF / Word JD')">⇪ Upload file</button><span class="small muted">Same reader the email intake already uses.</span></div></div>
+  <div class="card" id="jdout"><h3>2 · Check and create</h3><p class="muted">Press <b>Read JD</b> to see the job, a duplicate check and how many people already fit, before you save anything.</p></div></div>`}
+function readJD(){const t=$('#jdtxt').value;const g=k=>{const m=t.match(new RegExp(k+'\\s*:\\s*(.+)','i'));return m?m[1].trim():''};
+  const d={name:g('Role')||'New job',client:g('Client')||'—',exp:g('Experience')||'—',loc:g('Location')||'—',need:parseInt(g('Positions'))||1,skills:g('Skills'),budget:g('Budget')||'—',start:g('Start')||'—'};
+  const sk=d.skills.split(',').map(s=>s.trim()).filter(Boolean);const need=parseFloat(d.exp)||0;
+  const fit=Object.entries(C).map(([id,c])=>({id,c,hit:sk.filter(s=>c.skills.includes(s)).length,y:c.li??c.yrs})).filter(x=>x.hit>=Math.max(1,Math.ceil(sk.length/2))&&x.y>=need-1).sort((a,b)=>b.hit-a.hit);
+  const dup=jobs.find(j=>j.name.split(' ')[0]===d.name.split(' ')[0]&&j.name.includes(d.name.split(' ')[1]||'§'));
+  window._jd=d;window._jdsk=sk;
+  $('#jdout').innerHTML=`<h3>2 · Check and create</h3><div class="passport" style="grid-template-columns:repeat(2,1fr)">${[['Role','name'],['Client','client'],['Experience','exp'],['Location','loc'],['Positions','need'],['Budget','budget'],['Start','start']].map(([l,k])=>`<div><label class="f">${l}</label><input data-jd="${k}" value="${esc(d[k])}"></div>`).join('')}<div><label class="f">Record type</label><input value="Resourcing" disabled></div></div>
+   <label class="f" style="margin-top:8px">Skills (each becomes a requirement row for client lineups)</label><input data-jd="skills" value="${esc(d.skills)}">
+   ${dup?`<div class="note" style="margin-top:10px">Looks similar to <b>${esc(dup.name)}</b> (${esc(dup.client)}, ${esc(dup.stage)}). If it is the same requirement, open that job instead.</div>`:''}
+   <div class="ok" style="margin-top:10px"><b>${fit.length} people in the pool already look like a fit:</b> ${fit.map(x=>esc(x.c.name)).join(', ')||'none yet'}. Full scoring runs right after you create the job.</div>
+   <div class="row" style="margin-top:12px"><button class="btn pri" onclick="createJD()">Create job and match</button><span class="small muted">Creates the Opportunity (stage Discovery), saves the JD text, ticks Generate Match.</span></div>`}
+function createJD(){document.querySelectorAll('[data-jd]').forEach(i=>window._jd[i.dataset.jd]=i.value);const d=window._jd;const id='j'+(jobs.length+1);const sk=d.skills.split(',').map(s=>s.trim()).filter(Boolean);
+  const ms=Object.entries(C).map(([cid,c])=>({c:cid,f:Math.min(95,30+sk.filter(s=>c.skills.includes(s)).length*16)})).filter(m=>m.f>=40);
+  jobs.unshift({id,name:d.name,client:d.client,stage:'Discovery',hold:false,need:+d.need||1,exp:d.exp,loc:d.loc,type:'Full time',budget:d.budget,priority:'Medium',start:d.start,received:'03-12-2026',skills:d.skills,qual:'—',dur:'—',discovery:false,budgetOk:false,roi:false,days:{Discovery:0},holds:[],matches:ms,
+   req:[{r:d.exp+' experience',k:'exp'},...sk.map(s=>({r:s,k:s})),{r:d.loc,k:'loc'},{r:'Notice 30 days or less',k:'notice'},{r:'Within '+d.budget,k:'rate'}],lineup:null,interviews:[],questions:[],contacts:[],docs:{Discovery:['JD (pasted text)']},act:[{d:'03-12',t:'Job created from New JD'}]});
+  go('jobs',{job:id,jtab:'matches',edit:false});toast('Job created. Matches are being scored.')}
+
+/* ---------------- cross-job views ---------------- */
+function vLineups(){const L=jobs.filter(j=>j.lineup);const ready=jobs.filter(j=>!j.lineup&&!j.hold&&j.matches.filter(m=>m.f>=70).length>=2);
+  return `<div class="card"><h3>Lineups sent</h3>${L.length?`<table><tr><th>Job</th><th>Sent</th><th>People</th><th>Replies</th><th></th></tr>${L.map(j=>`<tr><td><b>${esc(j.name)}</b><div class="small muted">${esc(j.client)}</div></td><td>${esc(j.lineup.sent)}</td><td>${j.lineup.cands.length}</td><td>${j.lineup.cands.filter(c=>c.st!=='Presented').length} of ${j.lineup.cands.length}</td><td><button class="btn sm" onclick="go('jobs',{job:'${j.id}',jtab:'lineup'})">Open</button></td></tr>`).join('')}</table>`:'<p class="muted">None sent yet.</p>'}</div>
+  <div class="card" style="margin-top:14px"><h3>Ready to line up <span class="sub">open jobs with 2+ strong (70+) matches</span></h3>${ready.map(j=>`<div class="row" style="justify-content:space-between;margin:6px 0"><span><b>${esc(j.name)}</b> · ${esc(j.client)} · ${j.matches.filter(m=>m.f>=70).length} strong</span><button class="btn sm pri" onclick="state.pick={};go('jobs',{job:'${j.id}',jtab:'lineup',lineStep:1})">Build lineup</button></div>`).join('')||'<p class="muted">No job has 2 strong matches yet.</p>'}</div>`}
+function vInterviews(){const ivs=jobs.flatMap(j=>j.interviews.map(i=>({...i,j})));return `<div class="card"><h3>All interviews</h3><table><tr><th>Candidate</th><th>Job</th><th>When</th><th>Status</th></tr>${ivs.map(i=>`<tr><td>${esc(C[i.c].name)}</td><td><a href="#" onclick="go('jobs',{job:'${i.j.id}',jtab:'interviews'});return false">${esc(i.j.name)}</a></td><td>${esc(i.when)}</td><td><span class="pill p-plum">${esc(i.st)}</span></td></tr>`).join('')}</table></div>`}
+function vPool(){return `<div class="card"><h3>Talent pool <span class="sub">best job for each person</span></h3><table><tr><th>Candidate</th><th>Experience</th><th>Proof</th><th>Best job</th><th>Notice</th></tr>${Object.entries(C).map(([id,c])=>{let b=null;jobs.forEach(j=>j.matches.forEach(m=>{if(m.c===id&&(!b||m.f>b.f))b={f:m.f,j}}));return `<tr><td><b>${esc(c.name)}</b><div class="small muted">${esc(c.title)}</div></td><td>${c.yrs} yrs${c.li!=null&&c.li!==c.yrs?` <span class="small muted">(LinkedIn ${c.li})</span>`:''}</td><td>${vpill(c.verdict)}</td><td>${b?`${esc(b.j.name)} · <b>${b.f}</b>`:'—'}</td><td>${esc(c.notice)}</td></tr>`}).join('')}</table></div>`}
+function vAuto(){return `<div class="card"><h3>Automations <span class="sub">read-only status</span></h3><table>${[['Scoring right now','Idle'],['Waiting for AI','0'],['AI job-fit calls today','14'],['LinkedIn checks today','3'],['Nightly matching','Off'],['Scoring errors','0']].map(r=>`<tr><td>${r[0]}</td><td><b>${r[1]}</b></td></tr>`).join('')}</table><p class="small muted">This page shows status only. Turning schedules on or off stays with the admin, outside this tab.</p></div>`}
+
+/* ---------------- Plan ---------------- */
+function vPlan(){return `<div class="card plan">
+<h2 style="margin-top:0">What this is</h2>
+<p>A replacement for the Match Center tab, named <b>Talent Studio</b>. The name is a proposal and easy to change. It keeps what already works (matches, Final score, LinkedIn proof, interviews, call logging, automation status) and puts the whole job, everything on today's Opportunity page, inside the same tab. It also adds a new way to present several candidates to a client together.</p>
+<p class="small muted">Prototype only. Sample names and numbers. Nothing in Salesforce changes until you approve. No Lightning record page is changed: the Opportunity page stays as it is, and the Studio is a separate tab.</p>
+
+<h2>The left panel</h2>
+<table><tr><th>Place</th><th>What it does</th><th>Why it is there</th></tr>
+<tr><td>Pulse</td><td>One-screen summary laid out like your sketch: job flow by stage, lineups waiting on clients, hold count, interviews, positions covered, LinkedIn proof, new JDs, automation status.</td><td>Replaces the row of 8–9 tiles with fewer, larger panels that each lead somewhere.</td></tr>
+<tr><td>Jobs</td><td>The job workspace: list of jobs on the left, the full job on the right.</td><td>Everything on the Opportunity page, without leaving the tab.</td></tr>
+<tr><td>＋ New JD</td><td>Paste or upload a JD, check what was read, see duplicates and who already fits, then create.</td><td>Creating a job today means the standard New form plus a separate JD record.</td></tr>
+<tr><td>Client lineups</td><td>Every multi-candidate presentation across jobs, and jobs that are ready for one.</td><td>Your "3 candidates for 5 years SF developer" case.</td></tr>
+<tr><td>Hold room</td><td>Analysis of paused jobs: why, how long, when to check again, good people waiting.</td><td>Today a hold is one checkbox plus a text log.</td></tr>
+<tr><td>Interviews · Talent pool</td><td>Cross-job lists.</td><td>Kept from Match Center.</td></tr>
+<tr><td>Automations</td><td>Status only.</td><td>Kept, moved out of the main view. Nightly matching stays off; no switch here.</td></tr></table>
+
+<h2>Opportunity page → where it lives in the Studio</h2>
+<table><tr><th>On the Opportunity page today</th><th>In Talent Studio</th><th>Built on</th></tr>
+<tr><td>Stage path, move back / Closed Lost with reason</td><td>Stage rail at the top of each job, with days spent per stage under each step and a time bar</td><td>Same fields and Apex as opportunityPathComponent: StageName, Stage_Change_Reason__c, Loss_Reason__c, closeRelatedTasks, updateTasksOnClosedLost</td></tr>
+<tr><td>Hold / Release with reason</td><td>Hold button on the job, plus a reason type and a "check again" date; Hold room page</td><td>Is_On_Hold__c, Hold_Release_Reason__c (kept as is), plus 3 new fields below</td></tr>
+<tr><td>Details section</td><td>Job passport (view and inline edit), readiness ticks, health</td><td>Existing Opportunity fields</td></tr>
+<tr><td>Candidate Matches tab</td><td>Matches tab (under 50 shown greyed, not hidden), with tick boxes that feed a lineup</td><td>Job_Match__c, existing JobMatchController</td></tr>
+<tr><td>Eligible / Interviews / Represented tiles</td><td>Health box and tab counts</td><td>OpportunityFlexSummaryController</td></tr>
+<tr><td>Interview, Presented Candidates tabs</td><td>Interviews &amp; questions tab, Client lineup tab</td><td>Interview__c, Presented_Candidate__c</td></tr>
+<tr><td>Question Asked / Submit Interview Questions</td><td>Inside the Interviews &amp; questions tab</td><td>InterviewQuestionController</td></tr>
+<tr><td>Related Contacts</td><td>Client contacts tab</td><td>OpportunityContactRole</td></tr>
+<tr><td>Document tab + stage file upload</td><td>Documents grouped by stage, upload tagged to the current stage</td><td>OpportunityFileController</td></tr>
+<tr><td>Activity panel</td><td>Activity tab: timeline, log a call, task, Chatter post</td><td>Task, FeedItem (call logging already exists in Match Center)</td></tr></table>
+
+<h2>Presenting several candidates to one client: the Lineup</h2>
+<p>Your case: the client wants a Salesforce Developer with 5 years, and you have 3 matched people. Sending three separate profiles makes the client do the comparison. The Lineup does it for them, in four steps:</p>
+<ol>
+<li><b>Choose people.</b> Tick them in Matches (usually 2–4).</li>
+<li><b>Compare against the JD.</b> A grid: rows are the JD's requirements (5+ years, Apex, LWC, REST, PD1, location, notice, budget), columns are the people. Each cell shows met / partly / not met <i>and where the proof comes from</i>: resume, LinkedIn-verified or recruiter call. This uses the LinkedIn check you already built: if LinkedIn shows fewer years than the resume, that cell shows "partly" and you get a warning before sending. A last row says what only that person brings, so the client sees a reason to meet each one, not three similar CVs.</li>
+<li><b>Write the pitch and set the order.</b> One line per person, pre-filled; move people up or down. Option: a <b>blind lineup</b> (Candidate A/B/C, no contact details) until the client picks, which protects you from the client hiring around you.</li>
+<li><b>Send and track.</b> The client gets one link (on the Candidate Portal site that is already live) or a PDF. On the link, they mark each person <i>Interview / Keep warm / Not a fit</i> with a comment. Each choice updates that person's Presented_Candidate__c status automatically (Client Interview Scheduled / Rejected), and an "Interview" choice puts a booking request in the Interviews tab. No reply by the due date means a chase reminder.</li></ol>
+<p>Data: a new small object <b>Client_Lineup__c</b> (job, sent date, reply-by, blind yes/no, client contact, link token) is the parent of the existing Presented_Candidate__c records, with 4 new fields on Presented_Candidate__c (Lineup, Order, Pitch, Client_Comment). With no client link, the lineup PDF and email still work by themselves.</p>
+
+<h2>What goes away from today's Match Center</h2>
+<ul><li>The top row of 8–9 counter tiles (replaced by Pulse and the left panel).</li>
+<li>"Checklist due" as a headline: the job steps become the stage rail and readiness ticks, so the noisy overdue list goes.</li>
+<li>Automation cost numbers on the main view (they stay on the Automations page).</li>
+<li>"Shortlist (copied)" plain text, replaced by the Lineup (copying text stays as a fallback inside it).</li></ul>
+
+<h2>New data needed</h2>
+<table><tr><th>Object</th><th>Field / item</th><th>Why</th></tr>
+<tr><td>Opportunity</td><td>Hold_Category__c (picklist), Hold_Check_Date__c (date), Hold_Started__c (date)</td><td>Hold room analysis, without parsing the text log</td></tr>
+<tr><td>Opportunity</td><td>Stage history: use standard OpportunityFieldHistory / OpportunityHistory</td><td>Days per stage on the rail (no new field)</td></tr>
+<tr><td>New: Client_Lineup__c</td><td>Job, Client Contact, Sent On, Reply By, Blind, Status, Link Token</td><td>Groups the people sent together</td></tr>
+<tr><td>Presented_Candidate__c</td><td>Client_Lineup__c, Lineup_Order__c, Pitch__c, Client_Comment__c</td><td>Per-person part of a lineup</td></tr>
+<tr><td>Job requirements</td><td>Read from Skills_Required__c, Experience_Required__c, Job_Location__c, budget fields (no new object)</td><td>Rows of the comparison grid</td></tr></table>
+<p class="small muted">Field access goes through the System Administrator and Qbay Admin profiles only (no permission sets).</p>
+
+<h2>Build phases (estimate)</h2>
+<table><tr><th>Phase</th><th>What</th><th>Days</th></tr>
+<tr><td>S1</td><td>Shell: rename the tab, left panel, Pulse, Jobs list, job header with stage rail + hold (reusing the existing Apex)</td><td>3</td></tr>
+<tr><td>S2</td><td>Job tabs: passport with inline edit, matches, interviews &amp; questions, contacts, documents by stage, activity</td><td>3</td></tr>
+<tr><td>S3</td><td>New JD (reuses the JD reader from email intake, plus duplicate check and pool preview)</td><td>2</td></tr>
+<tr><td>S4</td><td>Lineup: comparison grid, pitch, blind mode, PDF, Client_Lineup__c</td><td>3</td></tr>
+<tr><td>S5</td><td>Client review link on Candidate Portal + status updates + chase reminder</td><td>3</td></tr>
+<tr><td>S6</td><td>Hold room + hold fields; tests; validation in QbayDev</td><td>2</td></tr>
+<tr><td></td><td><b>Total</b></td><td><b>≈16 days</b></td></tr></table>
+<p class="small muted">S1–S4 can go live without the client link (S5): recruiters send the PDF or email and record the client's reply themselves.</p>
+
+<h2>Decisions needed before building</h2>
+<ol><li>Name: Talent Studio, or another name.</li>
+<li>Client link on the Candidate Portal (S5) now, or PDF/email first.</li>
+<li>Blind lineup on by default, or off.</li>
+<li>Hold reason types: the five in the prototype, or your own list.</li>
+<li>Keep the old Match Center tab until the Studio is accepted, then retire it (recommended).</li></ol>
+</div>`}
+render();
+</script>
+</body>
+</html>
