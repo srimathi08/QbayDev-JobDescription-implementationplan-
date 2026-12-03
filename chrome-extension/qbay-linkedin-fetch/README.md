@@ -22,8 +22,8 @@ For rollout, publish as an **unlisted** Chrome Web Store item or force-install t
 | --- | --- | --- |
 | `manifest.json` | – | MV3; permissions `tabs`, `scripting`, `storage`; hosts `www.linkedin.com`, `*.lightning.force.com` |
 | `sf-bridge.js` | Salesforce pages | Relays PING / FETCH / PROGRESS / RESULT between the card and `background.js` |
-| `background.js` | Service worker | Opens one tab, waits for the page, injects `li-extract.js`, reads the skills page, closes the tab |
-| `li-extract.js` | LinkedIn tab | Reads name, headline, location, about, experience, education, skills |
+| `background.js` | Service worker | Opens one tab, waits for the page, injects `li-extract.js`, reads the skills page (and the certifications / projects pages when the profile says "Show all"), closes the tab |
+| `li-extract.js` | LinkedIn tab | Reads name, headline, location, about, experience, education, skills, licenses & certifications, projects |
 | `popup.html/js` | Toolbar | On/off switch, version, fetches today, last error |
 
 ## Guardrails
@@ -41,5 +41,5 @@ the recruiter's LinkedIn account. Keep the daily limit low.
 ## When LinkedIn changes its page
 
 Reading fails with "The LinkedIn page did not show a profile". Fix the selectors in `li-extract.js`
-(sections are found by the ids `experience`, `education`, `skills`, `about`), bump `EXTRACTOR_VERSION` and the
+(sections are found by their headings: Experience, Education, Skills, About, Licenses & certifications, Projects), bump `EXTRACTOR_VERSION` and the
 `version` in `manifest.json`, then reload the extension.

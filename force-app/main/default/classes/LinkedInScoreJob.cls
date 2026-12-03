@@ -71,7 +71,9 @@ public with sharing class LinkedInScoreJob implements Queueable, Database.Allows
         LinkedInProfileMapper.Profile profile = LinkedInProfileMapper.fromAccount(a);
         JobMatchEngine.PersonProfile liPerson = LinkedInProfileMapper.toPerson(a.Id, profile);
         String liText = JobMatchEngine.personText(liPerson);
-        String liFacts = factsText(a.LinkedIn_Experience__c, a.LinkedIn_Education__c);
+        // employment lines without the role descriptions (LinkedIn_Experience__c holds them since 03-12-2026)
+        String liExperience = LinkedInProfileMapper.experienceText(profile);
+        String liFacts = factsText(liExperience != null ? liExperience : a.LinkedIn_Experience__c, a.LinkedIn_Education__c);
 
         // resume side: the same summary the matching engine uses (null when the candidate is outside the pool)
         String resumeText = null;

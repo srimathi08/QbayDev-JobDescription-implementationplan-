@@ -1,6 +1,7 @@
 // Qbay LinkedIn Fetch - service worker.
 // One fetch at a time, started only by a recruiter click on the linkedinFetch card:
-//   profile mode: open the stored profile URL in a tab, read it, read its skills page, close the tab
+//   profile mode: open the stored profile URL in a tab, read it, read its skills page (and the certifications /
+//                 projects pages when the profile shows "Show all"), close the tab
 //   search mode:  open a LinkedIn people search, wait until the recruiter opens a profile, read it, close the tab
 // Guardrails: one fetch at a time, at least MIN_GAP_MS between fetches, a local daily cap (Salesforce has its own),
 // no background browsing, no LinkedIn API calls.
@@ -162,8 +163,38 @@ async function readProfile(tabId, progress) {
       profile.skillsPage = 'failed: ' + (e && e.message ? e.message : 'unknown');
     }
   }
+  // 1.2.0: full certification / project lists, only when the profile page says "Show all ..."
+  if (profile.moreCertifications) {
+    progress('reading_certifications');
+    profile.certificationsPage = await readDetails(tabId, base, 'certifications', '__qbayExtractCertifications', profile.certifications || []);
+  }
+  if (profile.moreProjects) {
+    progress('reading_projects');
+    profile.projectsPage = await readDetails(tabId, base, 'projects', '__qbayExtractProjects', profile.projects || []);
+  }
   profile.profileUrl = base;
   return profile;
+}
+
+// Opens base + details/<page>/, reads it and merges new entries (by name) into list. Returns a short note.
+async function readDetails(tabId, base, page, fnName, list) {
+  try {
+    const arrived = waitForUrl(tabId, new RegExp('/details/' + page, 'i'), LOAD_TIMEOUT_MS);
+    await chrome.tabs.update(tabId, { url: base + 'details/' + page + '/' });
+    await arrived;
+    await sleep(1500);
+    const items = await runInTab(tabId, fnName);
+    if (!Array.isArray(items) || !items.length) return 'empty';
+    const seen = new Set(list.map((x) => (x.name || '').toLowerCase()));
+    items.forEach((x) => {
+      const k = (x.name || '').toLowerCase();
+      if (k && !seen.has(k)) { seen.add(k); list.push(x); }
+    });
+    return 'read ' + items.length;
+  } catch (e) {
+    // the rest of the profile is still saved; note why for the admin
+    return 'failed: ' + (e && e.message ? e.message : 'unknown');
+  }
 }
 
 async function handleFetch(req, port) {

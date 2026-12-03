@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>LinkedIn_Projects__c</fullName>
+    <description>Projects from LinkedIn - name, dates, skills, description. One per line. Set by the LinkedIn fetch (03-12-2026).</description>
+    <label>LinkedIn Projects</label>
+    <length>32768</length>
+    <trackFeedHistory>false</trackFeedHistory>
+    <type>LongTextArea</type>
+    <visibleLines>5</visibleLines>
+</CustomField>

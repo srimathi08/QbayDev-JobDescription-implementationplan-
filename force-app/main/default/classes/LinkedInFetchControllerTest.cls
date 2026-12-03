@@ -135,7 +135,9 @@ public class LinkedInFetchControllerTest {
         LinkedInProfileMapper.Profile p = LinkedInProfileMapper.parse(PROFILE_JSON);
         JobMatchEngine.PersonProfile person = LinkedInProfileMapper.toPerson(null, p);
         System.assertEquals('Senior Salesforce Developer', person.designation);
-        System.assertEquals(Date.today().year() - 2018, person.years.intValue());
+        // Jun 2018 - Dec 2020 and Jan 2021 - Present join up: Jun 2018 to this month
+        Integer months = Date.today().year() * 12 + Date.today().month() - (2018 * 12 + 6) + 1;
+        System.assertEquals((months / 12.0).setScale(1, RoundingMode.HALF_UP), person.years);
         System.assert(person.skillKeys.contains('lwc'), String.valueOf(person.skillKeys));
         System.assertEquals(3, person.skillKeys.size());
         System.assert(LinkedInProfileMapper.sameName('Ravi Kumar S', 'Ravi Kumar'));
@@ -148,5 +150,50 @@ public class LinkedInFetchControllerTest {
         } catch (LinkedInProfileMapper.ProfileException e) {
             System.assert(e.getMessage().contains('could not be read'));
         }
+    }
+
+    // 03-12-2026: extension 1.2.0 sends certifications and projects; years count the months actually worked
+    public static final String FULL_JSON = '{"profileUrl":"https://www.linkedin.com/in/sri-test","name":"Sri Test",'
+        + '"headline":"Salesforce Administrator","location":"Chennai, Tamil Nadu, India","about":"Admin who also tests.",'
+        + '"experience":[{"title":"Salesforce Administrator","company":"Quadrobay","dates":"May 2022 - Nov 2023 · 1 yr 7 mos","description":"Flows and reports"},'
+        + '{"title":"Intern","company":"Quadrobay","dates":"Sep 2023 - Dec 2023","description":""}],'
+        + '"education":[{"school":"Sona College","degree":"BSc Mathematics","dates":"2018 - 2021"}],'
+        + '"skills":["HTML","Flows"],'
+        + '"certifications":[{"name":"Salesforce Certified Administrator","issuer":"Salesforce","dates":"Issued Mar 2023"},{"name":"","issuer":"x"}],'
+        + '"projects":[{"name":"Lead routing","dates":"Jan 2023 - Mar 2023","description":"Round robin assignment","skills":"Apex, Selenium"}],'
+        + '"extractorVersion":"2.2"}';
+
+    @isTest
+    static void certificationsProjectsAndRealYears() {
+        LinkedInProfileMapper.Profile p = LinkedInProfileMapper.parse(FULL_JSON);
+        System.assertEquals(1.7, LinkedInProfileMapper.yearsOfExperience(p), 'May 2022 - Dec 2023 = 20 months, overlap counted once');
+
+        JobMatchEngine.PersonProfile person = LinkedInProfileMapper.toPerson(null, p);
+        System.assertEquals(new List<String>{ 'Salesforce Certified Administrator' }, person.certs, 'blank names skipped');
+        System.assert(person.projectSkills.contains('Lead routing: Apex, Selenium: Round robin assignment'), person.projectSkills);
+        System.assert(person.corpus.contains(' selenium '), 'project skills count for job skills');
+        System.assertEquals('1.7 years', person.yearsText);
+
+        Account a = new Account();
+        LinkedInProfileMapper.applyTo(a, p);
+        System.assertEquals('Salesforce Certified Administrator | Salesforce | Issued Mar 2023', a.LinkedIn_Certifications__c);
+        System.assert(a.LinkedIn_Projects__c.startsWith('Lead routing | Jan 2023 - Mar 2023 | Skills: Apex, Selenium'), a.LinkedIn_Projects__c);
+        System.assertEquals('Chennai, Tamil Nadu, India', a.LinkedIn_Location__c);
+        System.assertEquals('Admin who also tests.', a.LinkedIn_About__c);
+        System.assert(a.LinkedIn_Experience__c.contains('\n    Flows and reports'), a.LinkedIn_Experience__c);
+
+        // a certified LinkedIn profile earns the certification points on a job that names the certificate
+        Opportunity job = new Opportunity(Name = 'Admin', Skills_Required__c = 'Flows, Selenium',
+            Required_Qualifications__c = 'Salesforce Administrator certification', Role_Required__c = 'Salesforce Administrator');
+        JobMatchEngine.QuickFit qf = JobMatchEngine.quickFit(JobMatchEngine.jobProfile(job), person);
+        System.assertEquals(10, qf.certifications);
+        System.assertEquals(50, qf.skills, 'Flows from skills, Selenium from a project');
+
+        // old JSON without the new lists keeps its hash, so unchanged profiles are not re-scored
+        LinkedInProfileMapper.Profile old = LinkedInProfileMapper.parse(PROFILE_JSON);
+        String before = LinkedInProfileMapper.hashOf(old);
+        old.certifications = new List<LinkedInProfileMapper.Cert>();
+        System.assertEquals(before, LinkedInProfileMapper.hashOf(old));
+        System.assertNotEquals(before, LinkedInProfileMapper.hashOf(p));
     }
 }

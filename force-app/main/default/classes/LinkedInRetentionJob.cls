@@ -35,6 +35,7 @@ public with sharing class LinkedInRetentionJob implements Database.Batchable<SOb
         for (Id id : accountIds) {
             accs.add(new Account(Id = id, LinkedIn_Headline__c = null, LinkedIn_Experience__c = null,
                 LinkedIn_Education__c = null, LinkedIn_Skills__c = null, LinkedIn_Profile_Json__c = null,
+                LinkedIn_Certifications__c = null, LinkedIn_Projects__c = null, LinkedIn_About__c = null, LinkedIn_Location__c = null,
                 LinkedIn_Data_Hash__c = null, LinkedIn_Captured_On__c = null, LinkedIn_Captured_By__c = null,
                 LinkedIn_Status__c = 'Not captured'));
         }

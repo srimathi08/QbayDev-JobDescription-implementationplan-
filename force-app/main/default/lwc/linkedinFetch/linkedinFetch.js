@@ -18,6 +18,8 @@ const STEP_LABELS = {
     waiting_for_pick: 'Pick the right person in the LinkedIn tab that opened…',
     reading: 'Reading profile…',
     reading_skills: 'Reading skills…',
+    reading_certifications: 'Reading certifications…',
+    reading_projects: 'Reading projects…',
     closing: 'Closing LinkedIn tab…'
 };
 

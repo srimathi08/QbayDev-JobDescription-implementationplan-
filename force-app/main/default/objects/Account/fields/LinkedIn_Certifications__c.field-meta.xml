@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>LinkedIn_Certifications__c</fullName>
+    <description>Licenses and certifications from LinkedIn - name, issuer, issued date. One per line. Set by the LinkedIn fetch (03-12-2026).</description>
+    <label>LinkedIn Certifications</label>
+    <length>8000</length>
+    <trackFeedHistory>false</trackFeedHistory>
+    <type>LongTextArea</type>
+    <visibleLines>4</visibleLines>
+</CustomField>

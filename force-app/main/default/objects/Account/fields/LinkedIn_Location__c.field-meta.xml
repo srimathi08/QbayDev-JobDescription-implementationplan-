@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>LinkedIn_Location__c</fullName>
+    <description>Location shown on LinkedIn. Set by the LinkedIn fetch (03-12-2026).</description>
+    <externalId>false</externalId>
+    <label>LinkedIn Location</label>
+    <length>255</length>
+    <required>false</required>
+    <trackFeedHistory>false</trackFeedHistory>
+    <type>Text</type>
+    <unique>false</unique>
+</CustomField>

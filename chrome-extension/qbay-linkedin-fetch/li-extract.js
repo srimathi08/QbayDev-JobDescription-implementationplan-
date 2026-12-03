@@ -3,7 +3,7 @@
 // found by its heading (Experience, Education, Skills, About). Checked on a live profile 02-12-2026.
 // When reading breaks, check the patterns below and bump EXTRACTOR_VERSION.
 (() => {
-  const EXTRACTOR_VERSION = '2.1';
+  const EXTRACTOR_VERSION = '2.2';
   const MONTH = '(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*';
   // "May 2022 - Nov 2023 · 1 yr 7 mos", "2019 - Present", "Jan 2024 – Present"
   const DATE_RANGE_RE = new RegExp('((' + MONTH + '\\s+)?(19|20)\\d{2}|present)\\s*[-–]\\s*((' + MONTH + '\\s+)?(19|20)\\d{2}|present)', 'i');
@@ -206,6 +206,78 @@
     return out.slice(0, 100);
   }
 
+  // ---- 1.2.0 (03-12-2026): licenses & certifications and projects, for the 10 certification points and
+  // the project skills the resume score already uses.
+  const CERT_NOISE_RE = /^(show credential|see credential|credential id|show all|skills:|issued|expires|no expiration|media|\d+ more)/i;
+  const ISSUED_RE = /^issued\b/i;
+  const ONE_DATE_RE = new RegExp('^' + MONTH + '\\s+(19|20)\\d{2}$', 'i');
+  const PROJECT_NOISE_RE = /^(associated with|show project|see project|show all|other contributors|media|\d+ more)/i;
+
+  // name, issuer, "Issued Jan 2024 · Expires Jan 2027", [Credential ID ...], [Show credential], [Skills: ...]
+  function certsFrom(lines) {
+    const out = [];
+    const issued = lines.map((l, i) => (ISSUED_RE.test(l) ? i : -1)).filter((i) => i >= 0);
+    if (issued.length) {
+      issued.forEach((i) => {
+        const name = i >= 2 && !CERT_NOISE_RE.test(lines[i - 2]) ? lines[i - 2] : lines[i - 1];
+        const issuer = name === lines[i - 1] ? '' : lines[i - 1];
+        if (name && !CERT_NOISE_RE.test(name)) out.push({ name: name.slice(0, 200), issuer: (issuer || '').slice(0, 120), dates: lines[i].slice(0, 80) });
+      });
+    } else {
+      // no dates on any certificate: name, issuer pairs
+      const clean2 = lines.filter((l) => !CERT_NOISE_RE.test(l));
+      for (let i = 0; i < clean2.length; i += 2) {
+        out.push({ name: clean2[i].slice(0, 200), issuer: (clean2[i + 1] || '').slice(0, 120), dates: '' });
+      }
+    }
+    return dedupeBy(out, 'name').slice(0, 50);
+  }
+
+  // name, [dates], [Associated with ...], [description], [Skills: a · b]
+  function projectsFrom(lines) {
+    const isDate = (l) => DATE_RANGE_RE.test(l) || ONE_DATE_RE.test(l);
+    const anchors = lines.map((l, i) => (isDate(l) && i >= 1 ? i - 1 : -1)).filter((i) => i >= 0);
+    const starts = anchors.length ? anchors : (lines.length ? [0] : []);
+    const out = [];
+    starts.forEach((s, k) => {
+      const end = k + 1 < starts.length ? starts[k + 1] : lines.length;
+      const block = lines.slice(s, end);
+      const name = block[0];
+      if (!name || PROJECT_NOISE_RE.test(name)) return;
+      const dates = block[1] && isDate(block[1]) ? block[1] : '';
+      const skillsLine = block.find((l) => /^skills:/i.test(l)) || '';
+      const description = block.slice(dates ? 2 : 1)
+        .filter((l) => !PROJECT_NOISE_RE.test(l) && !/^skills:/i.test(l))
+        .join(' ');
+      out.push({
+        name: name.slice(0, 200),
+        dates: dates.slice(0, 80),
+        description: description.slice(0, 600),
+        skills: skillsLine.replace(/^skills:\s*/i, '').split(/\s*[·,]\s*/).filter((x) => x).join(', ').slice(0, 400)
+      });
+    });
+    return dedupeBy(out, 'name').slice(0, 30);
+  }
+
+  function dedupeBy(list, key) {
+    const seen = new Set();
+    return list.filter((x) => {
+      const k = (x[key] || '').toLowerCase();
+      if (!k || seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+  }
+
+  // true when the section ends with "Show all N ..." (the profile page shows only the first few)
+  function hasMore(title) {
+    return linesOf(section(title)).some((l) => /^show all/i.test(l));
+  }
+
+  function certLines() {
+    return bodyLines('licenses');
+  }
+
   function pageSummary() {
     const found = ['experience', 'education', 'skills', 'about'].filter((t) => section(t));
     return 'title "' + clean(document.title).slice(0, 60) + '", name heading ' + (nameHeading() ? 'yes' : 'no')
@@ -228,6 +300,10 @@
       experience: readExperience(),
       education: readEducation(),
       skills: skillsFrom(bodyLines('skills')),
+      certifications: certsFrom(certLines()),
+      projects: projectsFrom(bodyLines('projects')),
+      moreCertifications: hasMore('licenses'),
+      moreProjects: hasMore('projects'),
       pageSummary: pageSummary(),
       extractorVersion: EXTRACTOR_VERSION
     };
@@ -243,5 +319,27 @@
       lines.push(l);
     }
     return skillsFrom(lines);
+  };
+
+  // details/certifications/ and details/projects/ pages: the full lists, without the page heading
+  function detailLines(headingRe) {
+    const lines = [];
+    for (const l of linesOf(document.querySelector('main'))) {
+      if (/^(more profiles for you|people also viewed|people you may know)$/i.test(l)) break;
+      if (!headingRe.test(l)) lines.push(l);
+    }
+    return lines;
+  }
+
+  window.__qbayExtractCertifications = async () => {
+    await waitFor(() => ISSUED_RE.test((document.querySelector('main') || {}).innerText || '') || null, 6000);
+    await loadLazySections();
+    return certsFrom(detailLines(/^licenses (&|and) certifications$/i));
+  };
+
+  window.__qbayExtractProjects = async () => {
+    await sleep(1500);
+    await loadLazySections();
+    return projectsFrom(detailLines(/^projects$/i));
   };
 })();
