@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hiring Desk Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool, calm and clear: a shipped-looking Salesforce tab
+   IDEA a hiring desk: what needs a decision now, fit and proof kept apart, jobs measured by cover
+   PICTURE the working app itself, opened mid-use on Today
+   COLOUR white ground, Qbay plum leads, teal = proven, yellow = unproven, orange = conflict
+   TYPE Manrope throughout
+   LAYOUT Salesforce bar, desk bar with 3 places + search, breadcrumb, one screen at a time; stacks under 640px */
+:root{color-scheme:light dark;--bg:light-dark(#f3f1f4,#141016);--card:light-dark(#ffffff,#1f1922);--ink:light-dark(#1d1520,#f1eaf0);--soft:light-dark(#655a69,#b9aeb9);--line:light-dark(#e4dce4,#372c39);--plum:light-dark(#6B2F48,#d58aa9);--plumbg:light-dark(#f6eef2,#2c1e26);--teal:light-dark(#1f8f78,#5fd0b5);--tealbg:light-dark(#e3f4ef,#15302a);--orange:light-dark(#c4501c,#ff9a66);--orangebg:light-dark(#fdeee6,#3a2419);--yellow:light-dark(#8a5f00,#ffd27a);--yellowbg:light-dark(#fff3d6,#352b15)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Manrope,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer}
+.sf{display:flex;align-items:center;gap:18px;padding:8px max(2vw,14px);background:var(--card);border-bottom:1px solid var(--line);font-size:13.5px;flex-wrap:wrap}
+.sf .app{font-weight:800}
+.sf span{color:var(--soft)}
+.sf span.on{color:var(--plum);font-weight:700;border-bottom:3px solid var(--plum);padding-bottom:3px}
+.sample{margin-left:auto;font-size:12px;color:var(--soft)}
+.desk{max-width:1240px;margin:0 auto;padding:14px max(2vw,14px) 40px}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:19px;color:var(--plum);margin-right:8px}
+.places{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px}
+.places button{border:0;background:none;border-radius:999px;padding:7px 15px;color:var(--soft);font-weight:700;min-height:38px}
+.places button.on{background:var(--plum);color:#fff}
+.places b{font-weight:800;margin-left:4px;opacity:.8}
+#q{margin-left:auto;width:min(320px,100%);font:inherit;font-size:16px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+#q:focus,button:focus-visible{outline:3px solid color-mix(in srgb,var(--plum) 45%,transparent);outline-offset:1px}
+.crumb{font-size:13px;color:var(--soft);margin:8px 2px 12px}
+.crumb a{color:var(--plum);cursor:pointer;font-weight:700;text-decoration:none}
+h1{font-size:clamp(24px,3vw,32px);line-height:1.1;letter-spacing:-.015em;margin:0 0 4px}
+.sub{color:var(--soft);margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.filters button{border:1px solid var(--line);background:var(--card);color:var(--soft);border-radius:999px;padding:6px 12px;font-weight:700;font-size:13px;min-height:36px}
+.filters button.on{border-color:var(--plum);color:var(--plum);background:var(--plumbg)}
+.todo{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+.dq{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--plum);border-radius:12px;padding:14px 16px;margin-bottom:10px;transition:opacity .3s,transform .3s}
+.dq.conflict{border-left-color:#EB672C}.dq.verify{border-left-color:#FBB741}.dq.ready{border-left-color:#2FA98F}
+.dq.gone{opacity:0;transform:translateX(30px)}
+.dq h3{margin:0 0 3px;font-size:16px}
+.dq .why{color:var(--soft);font-size:13.5px;margin:0 0 10px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid var(--plum);background:var(--card);color:var(--plum);border-radius:9px;padding:7px 13px;font-weight:700;font-size:13px;min-height:38px}
+.btn.f{background:var(--plum);color:#fff}
+.btn.q{border-color:var(--line);color:var(--soft)}
+.side h3{margin:0 0 8px;font-size:15px}
+.stat{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.stat:first-of-type{border-top:0}
+.stat b{font-size:18px}
+.meter{height:9px;background:var(--line);border-radius:9px;overflow:hidden;margin:8px 0 4px}
+.meter i{display:block;height:100%;background:var(--teal)}
+.chip{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800;white-space:nowrap}
+.c-ready{background:var(--tealbg);color:var(--teal)}.c-verify{background:var(--yellowbg);color:var(--yellow)}.c-conflict{background:var(--orangebg);color:var(--orange)}.c-no,.c-plain{background:var(--plumbg);color:var(--plum)}
+.key{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--soft);margin-bottom:10px}
+.key i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.jobrow{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,2fr) 120px;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px;width:100%;text-align:left;color:var(--ink)}
+.jobrow:hover{border-color:var(--plum)}
+.jobrow b{display:block}
+.jobrow small{color:var(--soft)}
+.pipe{display:flex;height:14px;border-radius:8px;overflow:hidden;background:var(--line)}
+.pipe i{display:block;height:100%}
+.pipe-l{font-size:12px;color:var(--soft);margin-top:4px}
+.jobhead{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:flex-start}
+.skills{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
+.skills span{background:var(--plumbg);color:var(--plum);border-radius:7px;padding:3px 9px;font-size:12.5px;font-weight:700}
+.toggle{display:flex;gap:4px;margin:16px 0 10px}
+.toggle button{border:1px solid var(--line);background:var(--card);color:var(--soft);border-radius:8px;padding:6px 14px;font-weight:700;min-height:36px}
+.toggle button.on{background:var(--plum);color:#fff;border-color:var(--plum)}
+.jobgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}
+.map{position:relative;height:360px;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.z{position:absolute;width:50%;height:50%;padding:10px 12px;font-size:13px;font-weight:800}
+.z small{display:block;font-weight:600;color:var(--soft);font-size:11.5px}
+.z1{right:0;top:0;background:color-mix(in srgb,#2FA98F 13%,transparent);color:var(--teal);text-align:right}
+.z2{left:0;top:0;color:var(--soft)}
+.z3{right:0;bottom:0;background:color-mix(in srgb,#FBB741 15%,transparent);color:var(--yellow);text-align:right;display:flex;flex-direction:column;justify-content:flex-end}
+.z4{left:0;bottom:0;color:var(--soft);display:flex;flex-direction:column;justify-content:flex-end}
+.dot{position:absolute;width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:50%;border:3px solid var(--card);background:var(--plum);color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center;padding:0}
+.dot.conflict{background:#EB672C}
+.dot:hover{transform:scale(1.12)}
+.axis{display:flex;justify-content:space-between;font-size:12px;color:var(--soft);margin:6px 2px 0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12.5px;color:var(--soft)}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.click{cursor:pointer}
+tr.click:hover td{background:var(--plumbg)}
+.yes{color:var(--teal);font-weight:800}.no{color:var(--orange);font-weight:800}.na{color:var(--soft)}
+.person{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start}
+.avatar{width:52px;height:52px;border-radius:50%;background:var(--plum);color:#fff;display:grid;place-items:center;font-weight:800;font-size:18px;flex:none}
+.who{display:flex;gap:14px;align-items:center}
+.big{font-size:20px;font-weight:800;margin:14px 0 4px}
+form{display:grid;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+label{font-size:13px;font-weight:700;display:grid;gap:4px}
+input,select,textarea{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink)}
+.tl{font-size:13.5px}
+.tl div{padding:7px 0 7px 14px;border-left:2px solid var(--line);position:relative}
+.tl div::before{content:"";position:absolute;left:-6px;top:12px;width:10px;height:10px;border-radius:50%;background:var(--plum)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,120px);background:var(--ink);color:var(--card);padding:11px 18px;border-radius:10px;font-weight:700;font-size:14px;transition:transform .3s;max-width:92vw;z-index:9}
+.toast.show{transform:translate(-50%,0)}
+.empty{text-align:center;color:var(--soft);padding:30px}
+@media(max-width:900px){.todo,.jobgrid,.person{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){.jobrow{grid-template-columns:minmax(0,1fr)}#q{margin-left:0;width:100%}.sf span:not(.on):not(.app){display:none}.map{height:300px}.dot{width:32px;height:32px;margin:-16px 0 0 -16px;font-size:11px}}
+@media(prefers-reduced-motion:reduce){.dq,.toast{transition:none}}
+</style>
+</head>
+<body>
+<div class="sf"><span class="app">Q Sales</span><span>Qbay Home</span><span class="on">Hiring Desk</span><span>Accounts</span><span>Opportunities</span><span>Job Description</span><span class="sample">Prototype · people other than Srimathi are samples</span></div>
+<div class="desk">
+  <div class="top">
+    <div class="brand"><svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><path d="M6 20a12 12 0 0 1 14-14" stroke="#2FA98F" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="18" cy="18" r="7" fill="none" stroke="#6B2F48" stroke-width="3.5"/><path d="M15 18l2.4 2.4L22 15.8" stroke="#2FA98F" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M23 23l5 5" stroke="#6B2F48" stroke-width="3.5" stroke-linecap="round"/></svg>Hiring Desk</div>
+    <div class="places" role="tablist">
+      <button id="p-today" data-go="today">Today<b id="n-today"></b></button>
+      <button id="p-jobs" data-go="jobs">Jobs<b>20</b></button>
+      <button id="p-people" data-go="people">People<b>51</b></button>
+    </div>
+    <input id="q" type="search" placeholder="Find a job or a person" aria-label="Find a job or a person">
+  </div>
+  <div class="crumb" id="crumb"></div>
+  <main id="view"></main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const JOBS=[
+ {id:'cde',name:'Cloud Data Engineer',client:'AsterBridge Analytics',loc:'Hyderabad / Bengaluru',yrs:'4+ yrs',need:1,day:3,status:'Uncovered',tone:'conflict',skills:['Python','SQL','PySpark','AWS Glue','Azure Data Factory','Redshift'],pipe:[0,0,0,0],matched:43,best:57},
+ {id:'hba',name:'Healthcare Business Analyst',client:'CedarStone Health Technologies',loc:'Chennai',yrs:'3+ yrs',need:1,day:3,status:'Verify first',tone:'verify',skills:['SQL','Jira','Confluence','Visio'],pipe:[0,2,0,0],matched:47,best:74},
+ {id:'ste',name:'Software Test Engineer',client:'Infosys Ltd.',loc:'Chennai',yrs:'2+ yrs',need:1,day:1,status:'Covered',tone:'ready',skills:['Manual testing','Regression','Selenium WebDriver','Postman','Jira','SQL'],pipe:[1,1,0,0],matched:47,best:92},
+ {id:'ssd',name:'Senior Salesforce Developer',client:'Meridian Cloud Systems',loc:'Chennai',yrs:'4+ yrs',need:1,day:3,status:'With client',tone:'plain',skills:['Apex','SOQL','LWC','Salesforce Flow','REST APIs','Git'],pipe:[2,0,1,0],matched:46,best:89}
+];
+const PEOPLE=[
+ {id:'ss',name:'Srimathi Saravanan',ini:'SS',role:'Software Test Engineer',yrs:'3 yrs (resume) · 1.6 yrs (LinkedIn)',loc:'Chennai',job:'ste',fit:92,proof:'conflict',li:'Mismatch',
+  sentence:'Fits the job on paper. LinkedIn shows a Salesforce Administrator with 1.6 years, so the testing experience is not proven.',
+  claims:[['Role','Software Test Engineer','Salesforce Administrator','no'],['Experience','3 yrs','1.6 yrs','no'],['Testing skills (14)','14 of 14','0 of 14','no'],['Degree / college','listed','different college','no'],['Certificates','none listed','Admin, PD1, Associate','yes'],['Location','Chennai','Chennai','yes']],
+  better:[['Senior Salesforce Developer',62],['Healthcare Business Analyst',41]]},
+ {id:'ps',name:'Priya S.',ini:'PS',role:'Salesforce Developer',yrs:'5 yrs',loc:'Chennai',job:'ssd',fit:82,proof:'ready',li:'Consistent',
+  sentence:'Strong Apex and LWC work with integrations; LinkedIn confirms employer and 5 years. Gap: no Salesforce Flow project shown.',
+  claims:[['Role','Salesforce Developer','Salesforce Developer','yes'],['Experience','5 yrs','5 yrs','yes'],['Job skills (6)','5 of 6','5 of 6','yes'],['Certificates','PD1','PD1','yes'],['Location','Chennai','Chennai','yes']],better:[]},
+ {id:'ak',name:'Arun K.',ini:'AK',role:'QA Engineer',yrs:'4 yrs',loc:'Chennai',job:'ste',fit:84,proof:'ready',li:'Consistent',sentence:'Manual and API testing with Postman and Jira; LinkedIn matches the resume.',claims:[['Role','QA Engineer','QA Engineer','yes'],['Experience','4 yrs','4 yrs','yes'],['Job skills (14)','12 of 14','11 of 14','yes']],better:[]},
+ {id:'lv',name:'Lavanya V.',ini:'LV',role:'Test Analyst',yrs:'3 yrs',loc:'Bengaluru',job:'ste',fit:76,proof:'verify',li:'Not checked',sentence:'Good manual testing fit. No LinkedIn link on the record yet.',claims:[['Role','Test Analyst','not checked','na'],['Experience','3 yrs','not checked','na']],better:[]},
+ {id:'gm',name:'Gowtham M.',ini:'GM',role:'Business Analyst',yrs:'4 yrs',loc:'Chennai',job:'hba',fit:74,proof:'verify',li:'Not checked',sentence:'SQL and Jira for healthcare claims. LinkedIn link saved but not fetched.',claims:[['Role','Business Analyst','not checked','na']],better:[]},
+ {id:'bm',name:'Bhargavi M.',ini:'BM',role:'Business Analyst',yrs:'3 yrs',loc:'Hyderabad',job:'hba',fit:71,proof:'verify',li:'Not checked',sentence:'Healthcare domain, Visio and Confluence. Needs a LinkedIn check.',claims:[['Role','Business Analyst','not checked','na']],better:[]},
+ {id:'rk',name:'Ravi K.',ini:'RK',role:'Salesforce Developer',yrs:'6 yrs',loc:'Chennai',job:'ssd',fit:89,proof:'ready',li:'Consistent',sentence:'Presented to Meridian Cloud on 01-12; waiting for the client interview date.',claims:[['Role','Salesforce Developer','Salesforce Developer','yes'],['Experience','6 yrs','6 yrs','yes']],better:[]},
+ {id:'dn',name:'Deepak N.',ini:'DN',role:'Data Engineer',yrs:'3 yrs',loc:'Pune',job:'cde',fit:57,proof:'verify',li:'Not checked',sentence:'Python and SQL, no PySpark or AWS Glue on the resume.',claims:[['Job skills (6)','2 of 6','not checked','na']],better:[]}
+];
+const MAP={ste:[['ak',84,24],['lv',76,68],['ss',94,86],['pn',32,74],['rv',22,30]],ssd:[['rk',89,18],['ps',82,30],['ss',62,84],['mk',40,64]],hba:[['gm',74,70],['bm',71,78],['sk',45,30]],cde:[['dn',57,72],['tv',38,40]]};
+const PLACE={ready:['Present now','c-ready'],verify:['Verify first','c-verify'],conflict:['Clarify','c-conflict'],no:['Not for this job','c-no']};
+let todo=[
+ {id:1,kind:'conflict',title:'Srimathi Saravanan: resume and LinkedIn disagree',why:'Resume: Software Test Engineer, 3 yrs. LinkedIn: Salesforce Administrator, 1.6 yrs, different college. Job: Software Test Engineer (Infosys).',acts:[['Call to clarify','call','ss'],['Open','person','ss']]},
+ {id:2,kind:'ready',title:'Priya S. is ready to present for Senior Salesforce Developer',why:'Fit 82 · LinkedIn confirms employer and 5 yrs · Meridian Cloud needs 1, one already with client.',acts:[['Present to client','present','ps'],['Not now','skip']]},
+ {id:3,kind:'conflict',title:'Cloud Data Engineer has nobody above 60 after 3 days',why:'Best fit 57 of 43 people · AsterBridge Analytics needs 1 · received 30-11.',acts:[['Add resumes','upload'],['Open job','job','cde']]},
+ {id:4,kind:'verify',title:'Check LinkedIn for 2 strong analysts',why:'Gowtham M. (74) and Bhargavi M. (71) fit Healthcare Business Analyst but are not verified.',acts:[['Fetch LinkedIn','fetch'],['Open job','job','hba']]},
+ {id:5,kind:'plain',title:'Ravi K. was presented 2 days ago: no interview date yet',why:'Senior Salesforce Developer · Meridian Cloud Systems.',acts:[['Log client reply','call','rk'],['Remind me tomorrow','skip']]},
+ {id:6,kind:'verify',title:'Lavanya V. has no LinkedIn link',why:'Fit 76 for Software Test Engineer. Ask for the link on the next call.',acts:[['Find on LinkedIn','fetch'],['Open','person','lv']]}
+];
+let done=4, filter='all', jobView='map';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const person=id=>PEOPLE.find(p=>p.id===id);
+const job=id=>JOBS.find(j=>j.id===id);
+let route={v:'today'};
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),2600)}
+function crumb(parts){$('#crumb').innerHTML=parts.map((p,i)=>i<parts.length-1?`<a data-go="${p[1]}" data-id="${p[2]||''}">${esc(p[0])}</a>`:esc(p[0])).join(' › ')}
+function go(v,id){route={v,id};render();window.scrollTo(0,0)}
+function places(){['today','jobs','people'].forEach(p=>$('#p-'+p).classList.toggle('on',route.v===p||(p==='jobs'&&route.v==='job')||(p==='people'&&route.v==='person')));$('#n-today').textContent=todo.length}
+
+function viewToday(){
+  crumb([['Today']]);
+  const kinds={all:'All',conflict:'Clarify',ready:'Present',verify:'Verify',plain:'Follow up'};
+  const list=todo.filter(t=>filter==='all'||t.kind===filter);
+  return `<h1>${todo.length} decisions for you</h1><p class="sub">Oldest first. Each button saves the real record and clears the card.</p>
+  <div class="todo"><div>
+   <div class="filters">${Object.entries(kinds).map(([k,l])=>`<button data-filter="${k}" class="${filter===k?'on':''}">${l}</button>`).join('')}</div>
+   ${list.length?list.map(t=>`<div class="dq ${t.kind}" id="dq${t.id}"><h3>${esc(t.title)}</h3><p class="why">${esc(t.why)}</p><div class="acts">${t.acts.map((a,i)=>`<button class="btn ${i===0?'f':a[1]==='skip'?'q':''}" data-act="${a[1]}" data-card="${t.id}" data-id="${a[2]||''}">${esc(a[0])}</button>`).join('')}</div></div>`).join(''):`<div class="card empty">Nothing waiting here. Well done.</div>`}
+  </div>
+  <aside class="card side"><h3>Your day</h3>
+   <div class="stat"><span>Decisions done</span><b>${done}</b></div>
+   <div class="meter"><i style="width:${Math.round(100*done/(done+todo.length))}%"></i></div>
+   <div class="stat"><span>Jobs uncovered</span><b>1</b></div>
+   <div class="stat"><span>People ready to present</span><b>3</b></div>
+   <div class="stat"><span>Waiting on clients</span><b>1</b></div>
+   <div class="stat"><span>Verified before presenting</span><b>100%</b></div>
+  </aside></div>`;
+}
+function pipeBar(j){const c=['#2FA98F','#FBB741','#6B2F48','#1f8f78'];const tot=Math.max(j.need*3,j.pipe.reduce((a,b)=>a+b,0));return `<div class="pipe">${j.pipe.map((n,i)=>n?`<i style="width:${100*n/tot}%;background:${c[i]}"></i>`:'').join('')}</div>`}
+function viewJobs(){
+  crumb([['Jobs'],]);
+  return `<h1>Open jobs, riskiest first</h1><p class="sub">Each bar shows the people at each step against the positions the client needs.</p>
+  <div class="key"><span><i style="background:#2FA98F"></i>ready</span><span><i style="background:#FBB741"></i>to verify</span><span><i style="background:#6B2F48"></i>with client</span><span><i style="background:var(--line)"></i>still open</span></div>
+  ${JOBS.map(j=>`<button class="jobrow" data-go="job" data-id="${j.id}"><span><b>${esc(j.name)}</b><small>${esc(j.client)} · ${j.need} needed · day ${j.day}</small></span><span>${pipeBar(j)}<div class="pipe-l">${j.pipe[0]} ready · ${j.pipe[1]} to verify · ${j.pipe[2]} with client · best fit ${j.best}</div></span><span><span class="chip c-${j.tone}">${esc(j.status)}</span></span></button>`).join('')}
+  <p class="sub" style="margin-top:12px">16 more open jobs below these.</p>`;
+}
+function viewJob(id){
+  const j=job(id);crumb([['Jobs','jobs'],[j.name]]);
+  const dots=(MAP[id]||[]).map(([pid,x,y])=>{const p=person(pid);const ini=p?p.ini:pid.toUpperCase();const conf=p&&p.proof==='conflict';return `<button class="dot ${conf?'conflict':''}" style="left:${x}%;top:${y}%" data-go="${p?'person':''}" data-id="${pid}" title="${esc(p?p.name:'Sample person')}" aria-label="${esc(p?p.name:'Sample person')}">${ini}</button>`}).join('');
+  const rows=PEOPLE.filter(p=>p.job===id).sort((a,b)=>b.fit-a.fit);
+  return `<div class="card"><div class="jobhead"><div><h1>${esc(j.name)}</h1><p class="sub" style="margin:0">${esc(j.client)} · ${esc(j.loc)} · ${j.yrs} · ${j.need} position · day ${j.day}</p></div><span class="chip c-${j.tone}">${esc(j.status)}</span></div>
+   <div class="skills">${j.skills.map(s=>`<span>${esc(s)}</span>`).join('')}</div></div>
+  <div class="toggle"><button data-view="map" class="${jobView==='map'?'on':''}">Map</button><button data-view="list" class="${jobView==='list'?'on':''}">List</button></div>
+  <div class="jobgrid"><div>
+   ${jobView==='map'?`<div class="map" role="img" aria-label="People placed by fit and proof"><div class="z z1">Present now<small>fits and proven</small></div><div class="z z2">Not for this job<small>low fit</small></div><div class="z z3"><small>fits, not checked yet</small>Verify first</div><div class="z z4">Not for this job</div>${dots}</div><div class="axis"><span>← lower fit</span><span>up = proven by LinkedIn or a call · orange = claims disagree</span><span>higher fit →</span></div>`
+   :`<div class="card scroll"><table><thead><tr><th>Person</th><th>Place</th><th style="text-align:right">Fit</th><th>LinkedIn</th></tr></thead><tbody>${rows.map(p=>`<tr class="click" data-go="person" data-id="${p.id}"><td><b>${esc(p.name)}</b><br><span class="na">${esc(p.role)}</span></td><td><span class="chip ${PLACE[p.proof][1]}">${PLACE[p.proof][0]}</span></td><td class="n">${p.fit}</td><td>${esc(p.li)}</td></tr>`).join('')}</tbody></table></div>`}
+   <p class="sub" style="margin-top:10px">${j.matched-(MAP[id]||[]).length} people under 50 are hidden. <a style="color:var(--plum);font-weight:700;cursor:pointer" data-act="showall">Show them</a></p>
+  </div>
+  <aside class="card side"><h3>Next for this job</h3>
+   <div class="acts" style="flex-direction:column;align-items:stretch"><button class="btn f" data-act="upload">Add resumes for this job</button><button class="btn" data-act="fetch">Check LinkedIn for "Verify first"</button><button class="btn" data-act="share">Send shortlist to client</button></div>
+   <div class="stat" style="margin-top:12px"><span>Ready</span><b>${j.pipe[0]}</b></div><div class="stat"><span>To verify</span><b>${j.pipe[1]}</b></div><div class="stat"><span>With client</span><b>${j.pipe[2]}</b></div><div class="stat"><span>Joined</span><b>${j.pipe[3]}</b></div>
+  </aside></div>`;
+}
+function viewPeople(){
+  crumb([['People']]);
+  const q=($('#q').value||'').toLowerCase();
+  const rows=PEOPLE.filter(p=>!q||(p.name+' '+p.role+' '+p.loc).toLowerCase().includes(q));
+  return `<h1>People</h1><p class="sub">Where each person stands for their best job.</p>
+  <div class="card scroll"><table><thead><tr><th>Person</th><th>Best job</th><th style="text-align:right">Fit</th><th>Place</th><th>Location</th></tr></thead><tbody>
+  ${rows.map(p=>`<tr class="click" data-go="person" data-id="${p.id}"><td><b>${esc(p.name)}</b><br><span class="na">${esc(p.role)}</span></td><td>${esc(job(p.job).name)}</td><td class="n">${p.fit}</td><td><span class="chip ${PLACE[p.proof][1]}">${PLACE[p.proof][0]}</span></td><td>${esc(p.loc)}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">No one matches that search.</td></tr>'}
+  </tbody></table></div><p class="sub" style="margin-top:10px">Showing ${rows.length} of 51 · type in the search box to narrow down.</p>`;
+}
+function viewPerson(id){
+  const p=person(id);const j=job(p.job);crumb([['People','people'],[p.name],['for '+j.name]]);
+  const pl=PLACE[p.proof];
+  return `<div class="person"><div class="card">
+   <div class="who"><div class="avatar">${p.ini}</div><div><h1>${esc(p.name)}</h1><p class="sub" style="margin:0">${esc(p.role)} · ${esc(p.yrs)} · ${esc(p.loc)}</p></div></div>
+   <div class="big">${pl[0]} <span class="chip ${pl[1]}">fit ${p.fit} · LinkedIn ${esc(p.li)}</span></div>
+   <p>${esc(p.sentence)}</p>
+   <div class="scroll"><table><thead><tr><th>What the job needs</th><th>Resume</th><th>LinkedIn</th><th>Call</th></tr></thead><tbody>
+   ${p.claims.map(c=>`<tr><td>${esc(c[0])}</td><td>${esc(c[1])}</td><td class="${c[3]}">${esc(c[2])}</td><td class="na" id="call-${esc(c[0]).replace(/\W/g,'')}">${c[3]==='no'?'ask':'–'}</td></tr>`).join('')}
+   </tbody></table></div>
+   <div class="acts" style="margin-top:12px">${p.proof==='ready'?'<button class="btn f" data-act="present" data-id="'+p.id+'">Present to client</button>':'<button class="btn f" data-act="callform">Log call result</button>'}<button class="btn" data-act="interview">Schedule interview</button><button class="btn q" data-act="notfit">Not for this job</button></div>
+   <form id="callform" hidden>
+    <label>Call result<select id="cr"><option>Claims confirmed</option><option>Partly confirmed</option><option>Claims not true</option><option>No answer</option></select></label>
+    <label>Notice period<select id="np"><option>Immediate</option><option>15 days</option><option selected>30 days</option><option>60 days</option><option>90 days</option></select></label>
+    <label>Note<textarea id="cn" rows="2">Worked on Salesforce admin and testing at Quadrobay; confirm testing tools.</textarea></label>
+    <div class="acts"><button class="btn f" type="submit">Save call</button><button class="btn q" type="button" data-act="cancelcall">Cancel</button></div>
+   </form>
+  </div>
+  <aside class="card side">
+   ${p.better.length?`<h3>Better fit on LinkedIn</h3>${p.better.map(b=>`<div class="stat"><span>${esc(b[0])}</span><b>${b[1]}</b></div>`).join('')}<p class="sub" style="font-size:13px;margin-top:6px">Her LinkedIn is strongest for Salesforce roles.</p>`:''}
+   <h3 style="margin-top:12px">History</h3>
+   <div class="tl"><div>03-12 LinkedIn fetched (3 certificates)</div><div>02-12 Matched to ${esc(j.name)}</div><div>30-11 Resume uploaded by email</div></div>
+  </aside></div>`;
+}
+function render(){
+  places();
+  const v=route.v;
+  $('#view').innerHTML=v==='today'?viewToday():v==='jobs'?viewJobs():v==='job'?viewJob(route.id):v==='people'?viewPeople():viewPerson(route.id);
+}
+function clearCard(cardId,msg){
+  const el=document.getElementById('dq'+cardId);
+  if(el)el.classList.add('gone');
+  setTimeout(()=>{todo=todo.filter(t=>String(t.id)!==String(cardId));done++;render()},320);
+  toast(msg);
+}
+document.addEventListener('click',e=>{
+  const g=e.target.closest('[data-go]');
+  const a=e.target.closest('[data-act]');
+  const f=e.target.closest('[data-filter]');
+  const tv=e.target.closest('[data-view]');
+  if(f){filter=f.dataset.filter;render();return}
+  if(tv){jobView=tv.dataset.view;render();return}
+  if(a){
+    const act=a.dataset.act,card=a.dataset.card,id=a.dataset.id;
+    const msgs={present:'Presented Candidate saved: status Presented, client notified by Chatter',skip:'Moved to tomorrow',upload:'Opens the resume upload for this job',fetch:'Opens the LinkedIn check for these people',share:'Shortlist copied for the client email',interview:'Interview form opens with the client and date',notfit:'Saved: not for this job, with reason',showall:'Shows the 40+ hidden people in the list'};
+    if(act==='person'||act==='job'){go(act,id);return}
+    if(act==='call'){go('person',id);setTimeout(()=>{const fm=$('#callform');if(fm){fm.hidden=false;fm.scrollIntoView({block:'nearest'})}},50);return}
+    if(act==='callform'){$('#callform').hidden=false;return}
+    if(act==='cancelcall'){$('#callform').hidden=true;return}
+    if(card){clearCard(card,msgs[act]||'Saved');return}
+    toast(msgs[act]||'Saved');return;
+  }
+  if(g&&g.dataset.go){go(g.dataset.go,g.dataset.id);return}
+});
+document.addEventListener('submit',e=>{
+  e.preventDefault();
+  const r=$('#cr').value;
+  document.querySelectorAll('td[id^="call-"]').forEach(td=>{if(td.textContent==='ask'){td.textContent=r==='Claims confirmed'?'confirmed':r==='Claims not true'?'not true':'partly';td.className=r==='Claims confirmed'?'yes':'no'}});
+  $('#callform').hidden=true;
+  const c=todo.find(t=>t.kind==='conflict'&&t.acts.some(a=>a[2]==='ss'));
+  if(c){todo=todo.filter(t=>t!==c);done++;places()}
+  toast('Call saved as a Task · notice period '+$('#np').value+' · person moves on the map');
+});
+$('#q').addEventListener('input',()=>{if(route.v!=='people')route={v:'people'};render()});
+render();
+}
+</script>
+</body>
+</html>
