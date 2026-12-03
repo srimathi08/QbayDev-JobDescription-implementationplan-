@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <deploymentStatus>Deployed</deploymentStatus>
+    <description>Match Center (03-12-2026): one hiring checklist step for a candidate on a job (Level Candidate) or for a job (Level Job). Steps come from Hiring_Checklist_Step__mdt.</description>
+    <enableActivities>false</enableActivities>
+    <enableBulkApi>true</enableBulkApi>
+    <enableFeeds>false</enableFeeds>
+    <enableHistory>false</enableHistory>
+    <enableReports>true</enableReports>
+    <enableSearch>false</enableSearch>
+    <enableSharing>true</enableSharing>
+    <enableStreamingApi>true</enableStreamingApi>
+    <label>Hiring Checklist Item</label>
+    <nameField>
+        <displayFormat>HCI-{00000}</displayFormat>
+        <label>Item Number</label>
+        <type>AutoNumber</type>
+    </nameField>
+    <pluralLabel>Hiring Checklist Items</pluralLabel>
+    <searchLayouts/>
+    <sharingModel>ReadWrite</sharingModel>
+    <visibility>Public</visibility>
+</CustomObject>

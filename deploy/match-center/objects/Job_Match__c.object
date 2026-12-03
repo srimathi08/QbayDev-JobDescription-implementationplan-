@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fields>
+        <fullName>Final_Score__c</fullName>
+        <description>Match Center (03-12-2026): the one score used everywhere. Verified score when LinkedIn was checked, otherwise the resume score.</description>
+        <externalId>false</externalId>
+        <formula>IF(NOT(ISBLANK(Verified_Score__c)), Verified_Score__c, Match_Score__c)</formula>
+        <formulaTreatBlanksAs>BlankAsBlank</formulaTreatBlanksAs>
+        <inlineHelpText>Verified score when LinkedIn was checked, otherwise the resume score.</inlineHelpText>
+        <label>Final Score</label>
+        <precision>18</precision>
+        <required>false</required>
+        <scale>0</scale>
+        <trackTrending>false</trackTrending>
+        <type>Number</type>
+        <unique>false</unique>
+    </fields>
+    <fields>
+        <fullName>Reviewed_By__c</fullName>
+        <deleteConstraint>SetNull</deleteConstraint>
+        <description>Match Center: who marked the verdict as reviewed.</description>
+        <externalId>false</externalId>
+        <label>Reviewed By</label>
+        <referenceTo>User</referenceTo>
+        <relationshipName>Job_Matches_Reviewed</relationshipName>
+        <required>false</required>
+        <trackTrending>false</trackTrending>
+        <type>Lookup</type>
+    </fields>
+    <fields>
+        <fullName>Reviewed_On__c</fullName>
+        <description>Match Center: when a recruiter marked a Mismatch / Resume overstated verdict as reviewed.</description>
+        <externalId>false</externalId>
+        <label>Reviewed On</label>
+        <required>false</required>
+        <trackTrending>false</trackTrending>
+        <type>DateTime</type>
+    </fields>
+</CustomObject>

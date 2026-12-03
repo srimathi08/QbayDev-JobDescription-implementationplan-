@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomTab xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Match Center (03-12-2026): every match score, LinkedIn check, Chatter post and hiring checklist step in one place, as tiles.</description>
+    <label>Match Center</label>
+    <lwcComponent>qbayMatchCenter</lwcComponent>
+    <motif>Custom13: Box</motif>
+</CustomTab>

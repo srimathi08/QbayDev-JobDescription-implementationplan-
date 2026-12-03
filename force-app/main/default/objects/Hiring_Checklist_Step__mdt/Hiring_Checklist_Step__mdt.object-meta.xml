@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Match Center (03-12-2026): the hiring checklist steps. Level Candidate = per candidate per job, Job = per job. Admins add, rename, reorder or switch off steps here.</description>
+    <label>Hiring Checklist Step</label>
+    <pluralLabel>Hiring Checklist Steps</pluralLabel>
+    <visibility>Public</visibility>
+</CustomObject>

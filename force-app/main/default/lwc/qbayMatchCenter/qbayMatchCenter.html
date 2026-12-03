@@ -1,0 +1,349 @@
+<template>
+    <div class="qb-panel mc">
+        <!-- header: changes with where the component is (tab, job, candidate, client) -->
+        <template lwc:if={hasBack}>
+            <button class="qb-link back" onclick={handleBack}>← {backLabel}</button>
+        </template>
+        <template lwc:if={view}>
+        <div class="qb-head head">
+            <template lwc:if={isPerson}>
+                <span class="avatar" aria-hidden="true">{view.initials}</span>
+            </template>
+            <template lwc:else>
+                <span class="qb-head-icon"><lightning-icon icon-name={headIcon} size="x-small"></lightning-icon></span>
+            </template>
+            <div class="who">
+                <div class="qb-title">{view.title}</div>
+                <div class="qb-sub">{view.subtitle}</div>
+            </div>
+            <div class="qb-head-actions">
+                <template lwc:if={isCandidate}>
+                    <span class={stageClass}>{view.status}</span>
+                    <template lwc:if={phoneHref}>
+                        <a class="act" href={phoneHref} title="Call">
+                            <lightning-icon icon-name="utility:call" size="x-small" alternative-text="Call"></lightning-icon>
+                        </a>
+                    </template>
+                    <template lwc:if={emailHref}>
+                        <a class="act" href={emailHref} title="Email">
+                            <lightning-icon icon-name="utility:email" size="x-small" alternative-text="Email"></lightning-icon>
+                        </a>
+                    </template>
+                </template>
+                <template lwc:if={showJobPicker}>
+                    <lightning-combobox class="picker" label={jobPickerLabel} variant="label-hidden" placeholder="Choose a job"
+                        options={jobOptions} value={jobValue} onchange={handleJob}></lightning-combobox>
+                </template>
+                <template lwc:if={canRescore}>
+                    <lightning-button label="Re-score job" onclick={handleRescore} disabled={busy}></lightning-button>
+                </template>
+                <lightning-button-icon icon-name="utility:refresh" alternative-text="Refresh" variant="border-filled"
+                    onclick={handleRefresh} disabled={loading}></lightning-button-icon>
+            </div>
+        </div>
+        </template>
+
+        <template lwc:if={error}>
+            <div class="qb-empty err" role="alert">{error}</div>
+        </template>
+
+        <template lwc:if={loading}>
+            <div class="spin"><lightning-spinner alternative-text="Loading Match Center" size="small"></lightning-spinner></div>
+        </template>
+
+        <template lwc:if={view}>
+            <!-- tiles: every area of work; one opens its panel below -->
+            <div class="tiles" role="tablist" aria-label="Match Center areas">
+                <template for:each={tiles} for:item="t">
+                    <button key={t.key} class={t.cls} data-key={t.key} onclick={handleTile} role="tab" aria-selected={t.pressed}>
+                        <template lwc:if={t.hasBadge}><span class="badge">{t.badge}</span></template>
+                        <span class="tv">{t.value}</span>
+                        <span class="tl">{t.label}</span>
+                        <template lwc:if={t.hasProgress}>
+                            <span class="track"><span class="fill" style={t.barStyle}></span></span>
+                        </template>
+                        <span class="ts">{t.sub}</span>
+                    </button>
+                </template>
+            </div>
+
+            <section class="panel" role="tabpanel" aria-label={activeTileLabel}>
+                <div class="panel-head">
+                    <div class="qb-section-title ptitle">{activeTileLabel}</div>
+                    <template lwc:if={showFilters}>
+                        <div class="qb-segment" role="radiogroup" aria-label="Filter">
+                            <template for:each={filterButtons} for:item="f">
+                                <button key={f.value} class={f.cls} data-value={f.value} onclick={handleFilter} role="radio">{f.label}</button>
+                            </template>
+                        </div>
+                    </template>
+                </div>
+
+                <template lwc:if={panelLoading}>
+                    <div class="spin"><lightning-spinner alternative-text="Loading" size="small"></lightning-spinner></div>
+                </template>
+                <template lwc:if={panelError}>
+                    <div class="qb-empty err" role="alert">{panelError}</div>
+                </template>
+
+                <!-- ============ matches ============ -->
+                <template lwc:if={isMatchPanel}>
+                    <template lwc:if={hasMatches}>
+                        <ul class="list">
+                            <template for:each={matchRows} for:item="m">
+                                <li key={m.id} class={m.rowClass}>
+                                    <div class="row">
+                                        <span class="rank">{m.rank}</span>
+                                        <span class={m.ringClass} title="Final score">{m.finalText}</span>
+                                        <div class="grow">
+                                            <div class="name ellipsis">{m.title}</div>
+                                            <div class="qb-muted ellipsis">{m.subtitle}</div>
+                                        </div>
+                                        <div class="scores">
+                                            <span class="sc"><span class="qb-muted">Resume</span> {m.resumeText}</span>
+                                            <span class="sc"><span class="qb-muted">LinkedIn</span> {m.linkedInText}</span>
+                                        </div>
+                                        <div class="tags">
+                                            <span class={m.verdictClass}>{m.verdict}</span>
+                                            <span class={m.stageClass}>{m.stage}</span>
+                                        </div>
+                                        <button class="qb-link" data-id={m.id} onclick={toggleMatch}>{m.toggleLabel}</button>
+                                    </div>
+                                    <template lwc:if={m.open}>
+                                        <div class="detail">
+                                            <template lwc:if={m.explanation}><p class="explain">{m.explanation}</p></template>
+                                            <template lwc:if={m.hasReasons}><p class="reasons"><b>LinkedIn vs resume:</b> {m.reasons}</p></template>
+                                            <div class="chips">
+                                                <span class="qb-muted lab">Has</span>
+                                                <template for:each={m.matchedList} for:item="s"><span key={s} class="qb-chip">{s}</span></template>
+                                            </div>
+                                            <div class="chips">
+                                                <span class="qb-muted lab">Missing</span>
+                                                <template for:each={m.missingList} for:item="s"><span key={s} class="qb-chip qb-chip-alt">{s}</span></template>
+                                            </div>
+                                            <div class="btns">
+                                                <template lwc:if={m.showOpen360}>
+                                                    <lightning-button variant="brand" label="Open 360" data-id={m.id} onclick={open360}></lightning-button>
+                                                </template>
+                                                <template lwc:if={m.showOpenJob}>
+                                                    <lightning-button label="Open job" data-job={m.jobId} onclick={openJobView}></lightning-button>
+                                                </template>
+                                                <template lwc:if={m.canReview}>
+                                                    <lightning-button label="Mark reviewed" data-id={m.id} onclick={handleReview} disabled={busy}></lightning-button>
+                                                </template>
+                                                <lightning-button label="Schedule interview" data-id={m.id} onclick={handleSchedule}></lightning-button>
+                                                <lightning-button label="Present to client" data-id={m.id} onclick={handlePresent}></lightning-button>
+                                                <lightning-button variant="base" label="Open match record" data-record={m.id} onclick={openRecord}></lightning-button>
+                                            </div>
+                                        </div>
+                                    </template>
+                                </li>
+                            </template>
+                        </ul>
+                    </template>
+                    <template lwc:elseif={panelLoading}></template>
+                    <template lwc:else>
+                        <div class="qb-empty">No matches for this view.</div>
+                    </template>
+                </template>
+
+                <!-- ============ jobs ============ -->
+                <template lwc:if={isJobsPanel}>
+                    <template lwc:if={hasJobs}>
+                        <ul class="list">
+                            <template for:each={jobRows} for:item="j">
+                                <li key={j.id} class="mrow">
+                                    <div class="row">
+                                        <div class="grow">
+                                            <div class="name ellipsis">{j.name}</div>
+                                            <div class="qb-muted ellipsis">{j.client} · opened {j.createdText} · {j.bestText}</div>
+                                        </div>
+                                        <div class="nums">
+                                            <span class="num"><b>{j.matched}</b> matched</span>
+                                            <span class={j.strongClass}><b>{j.strong}</b> 70+</span>
+                                            <span class="num"><b>{j.presented}</b> presented</span>
+                                        </div>
+                                        <div class="steps-mini">
+                                            <span class="track"><span class="fill" style={j.progressStyle}></span></span>
+                                            <span class="qb-muted ellipsis">{j.stepsText}</span>
+                                        </div>
+                                        <lightning-button label="Open" data-job={j.id} onclick={openJobView}></lightning-button>
+                                    </div>
+                                </li>
+                            </template>
+                        </ul>
+                    </template>
+                    <template lwc:elseif={panelLoading}></template>
+                    <template lwc:else>
+                        <div class="qb-empty">No open jobs.</div>
+                    </template>
+                </template>
+
+                <!-- ============ LinkedIn (Candidate 360): the existing LinkedIn card, unchanged ============ -->
+                <template lwc:if={isLinkedInPanel}>
+                    <c-linkedin-fetch record-id={contextId}></c-linkedin-fetch>
+                </template>
+
+                <!-- ============ checklist ============ -->
+                <template lwc:if={isChecklistPanel}>
+                    <template lwc:if={needsJobForChecklist}>
+                        <div class="qb-empty">Choose a job at the top to see its checklist.</div>
+                    </template>
+                    <template lwc:else>
+                        <div class="cl-head">
+                            <span class="cl-title">{checklistTitle}</span>
+                            <template lwc:if={checklistJobName}><span class="qb-muted">· {checklistJobName}</span></template>
+                            <template lwc:if={hasSteps}><span class="qb-muted cl-count">{stepsDoneText}</span></template>
+                        </div>
+                        <template lwc:if={shortlist}>
+                            <div class="shortlist">
+                                <lightning-textarea label="Shortlist (copied)" value={shortlist} readonly></lightning-textarea>
+                                <button class="qb-link" onclick={closeShortlist}>Close</button>
+                            </div>
+                        </template>
+                        <template lwc:if={hasSteps}>
+                            <ul class="steps">
+                                <template for:each={stepRows} for:item="s">
+                                    <li key={s.rowKey} class="step">
+                                        <div class="row">
+                                            <input type="checkbox" class="tick" checked={s.done} disabled={s.lockTick}
+                                                data-key={s.key} data-cand={s.candidateId} data-job={s.jobId} onchange={handleTick}
+                                                aria-label={s.label} title={s.label} />
+                                            <div class="grow">
+                                                <div class="sl">{s.label}
+                                                    <template lwc:if={s.showDue}><span class={s.dueClass}>{s.dueText}</span></template>
+                                                </div>
+                                                <template lwc:if={s.whoText}><div class="qb-muted">{s.whoText}</div></template>
+                                                <div class="qb-muted">{s.meta}<template lwc:if={s.note}> · {s.note}</template></div>
+                                            </div>
+                                            <template lwc:if={s.showAction}>
+                                                <lightning-button label={s.actionLabel} data-key={s.key} data-cand={s.candidateId} data-job={s.jobId}
+                                                    onclick={handleStepAction} disabled={busy}></lightning-button>
+                                            </template>
+                                        </div>
+                                        <template lwc:if={s.showCallForm}>
+                                            <div class="callform">
+                                                <lightning-input label="Subject" value={callSubject} onchange={handleCallSubject}></lightning-input>
+                                                <lightning-textarea label="What was discussed" value={callNotes} onchange={handleCallNotes}></lightning-textarea>
+                                                <div class="btns">
+                                                    <lightning-button variant="brand" label="Save call" data-key={s.key} data-cand={s.candidateId} data-job={s.jobId}
+                                                        onclick={saveCall} disabled={busy}></lightning-button>
+                                                    <lightning-button label="Cancel" onclick={cancelCall}></lightning-button>
+                                                </div>
+                                            </div>
+                                        </template>
+                                    </li>
+                                </template>
+                            </ul>
+                        </template>
+                        <template lwc:elseif={panelLoading}></template>
+                        <template lwc:else>
+                            <div class="qb-empty">Nothing due. Well done.</div>
+                        </template>
+                    </template>
+                </template>
+
+                <!-- ============ chatter ============ -->
+                <template lwc:if={isChatterPanel}>
+                    <template lwc:if={canPost}>
+                        <div class="composer">
+                            <lightning-textarea label="Share an update" variant="label-hidden" placeholder="Share an update…"
+                                value={postText} onchange={handlePostText} max-length="5000"></lightning-textarea>
+                            <div class="compose-row">
+                                <lightning-record-picker class="mention" label="Mention" variant="label-hidden" placeholder="@mention a teammate (optional)"
+                                    object-api-name="User" onchange={handleMention}></lightning-record-picker>
+                                <lightning-button variant="brand" label="Post" onclick={handlePost} disabled={postDisabled}></lightning-button>
+                            </div>
+                        </div>
+                    </template>
+                    <template lwc:else>
+                        <p class="qb-muted">Recent posts on your open jobs and their candidates. Open a candidate or job to post.</p>
+                    </template>
+                    <template lwc:if={hasPosts}>
+                        <ul class="feed">
+                            <template for:each={postRows} for:item="p">
+                                <li key={p.id} class="post">
+                                    <div class="post-top">
+                                        <b>{p.author}</b>
+                                        <template lwc:if={p.showParent}>
+                                            <span class="qb-muted">on</span>
+                                            <button class="qb-link" data-record={p.parentId} onclick={openRecord}>{p.parentName}</button>
+                                        </template>
+                                        <span class="qb-muted">· {p.when}</span>
+                                    </div>
+                                    <div class="post-body">{p.body}</div>
+                                    <template lwc:if={p.counts}><div class="qb-muted">{p.counts}</div></template>
+                                </li>
+                            </template>
+                        </ul>
+                    </template>
+                    <template lwc:elseif={panelLoading}></template>
+                    <template lwc:else>
+                        <div class="qb-empty">No posts yet.</div>
+                    </template>
+                </template>
+
+                <!-- ============ interviews, pipeline, presented, files, activity ============ -->
+                <template lwc:if={isItemsPanel}>
+                    <template lwc:if={itemsActionLabel}>
+                        <div class="btns top"><lightning-button label={itemsActionLabel} onclick={handleItemsAction}></lightning-button></div>
+                    </template>
+                    <template lwc:if={hasItems}>
+                        <ul class="list">
+                            <template for:each={itemRows} for:item="i">
+                                <li key={i.id} class="mrow">
+                                    <div class="row">
+                                        <span class="kind"><lightning-icon icon-name={i.kindIcon} size="x-small"></lightning-icon></span>
+                                        <div class="grow">
+                                            <div class="name ellipsis">{i.title}</div>
+                                            <div class="qb-muted ellipsis">{i.detail}</div>
+                                        </div>
+                                        <template lwc:if={i.status}><span class={i.pillClass}>{i.status}</span></template>
+                                        <span class="qb-muted when">{i.when}</span>
+                                        <template lwc:if={i.canOpen360}>
+                                            <button class="qb-link" data-cand={i.candidateId} data-job={i.jobId} onclick={openItem360}>360</button>
+                                        </template>
+                                        <button class="qb-link" data-record={i.id} data-file={i.isFile} onclick={openItem}>Open</button>
+                                    </div>
+                                </li>
+                            </template>
+                        </ul>
+                    </template>
+                    <template lwc:elseif={panelLoading}></template>
+                    <template lwc:else>
+                        <div class="qb-empty">{itemsEmptyText}</div>
+                    </template>
+                </template>
+
+                <!-- ============ automations ============ -->
+                <template lwc:if={isAutoPanel}>
+                    <div class="auto">
+                        <template for:each={autoRows} for:item="r">
+                            <div key={r.label} class="auto-row"><span class="qb-muted">{r.label}</span><b>{r.value}</b></div>
+                        </template>
+                    </div>
+                    <template lwc:if={nightlyOff}>
+                        <p class="qb-muted note">Nightly matching is paused. An admin switches it on from Developer Console:
+                            System.schedule('Qbay nightly matching', '0 0 2 * * ?', new JobMatchNightly());</p>
+                    </template>
+                    <template lwc:if={hasErrorRows}>
+                        <div class="qb-section-title sub">Matches the AI could not score</div>
+                        <ul class="list">
+                            <template for:each={errorRows} for:item="r">
+                                <li key={r.id} class="mrow">
+                                    <div class="row">
+                                        <div class="grow">
+                                            <div class="name ellipsis">{r.text}</div>
+                                            <div class="qb-muted ellipsis">{r.explanation}</div>
+                                        </div>
+                                        <button class="qb-link" data-record={r.id} onclick={openRecord}>Open</button>
+                                    </div>
+                                </li>
+                            </template>
+                        </ul>
+                    </template>
+                </template>
+            </section>
+        </template>
+    </div>
+</template>
