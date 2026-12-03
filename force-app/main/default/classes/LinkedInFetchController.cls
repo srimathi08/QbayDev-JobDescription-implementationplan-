@@ -39,6 +39,7 @@ public with sharing class LinkedInFetchController {
         @AuraEnabled public Boolean saved = false;
         @AuraEnabled public Boolean needsConfirm = false;
         @AuraEnabled public Boolean unchanged = false;
+        @AuraEnabled public Boolean scoring = false; // true only when a LinkedInScoreJob was queued
         @AuraEnabled public String linkedInName;
         @AuraEnabled public String message;
     }
@@ -136,10 +137,11 @@ public with sharing class LinkedInFetchController {
         String hash = LinkedInProfileMapper.hashOf(p);
         res.unchanged = hash == a.LinkedIn_Data_Hash__c && a.LinkedIn_Status__c == 'Captured';
 
+        Datetime now = Datetime.now();
         Account u = new Account(Id = a.Id);
         LinkedInProfileMapper.applyTo(u, p);
         u.LinkedIn_Status__c = 'Captured';
-        u.LinkedIn_Captured_On__c = Datetime.now();
+        u.LinkedIn_Captured_On__c = now;
         u.LinkedIn_Captured_By__c = UserInfo.getUserId();
         if (String.isBlank(a.LinkedIn__c)) u.LinkedIn__c = url;
         try {
@@ -148,10 +150,26 @@ public with sharing class LinkedInFetchController {
             throw aura('Could not save the LinkedIn data: ' + e.getMessage());
         }
 
-        if (!res.unchanged || !hasLinkedInScores(a.Id)) {
-            System.enqueueJob(new LinkedInScoreJob(a.Id));
-            res.message = 'Saved. LinkedIn scores are being calculated.';
+        // Fix 03-12-2026: an unchanged profile moved Captured_On forward but queued no scoring, so the card saw
+        // "scoring pending" and spun for 80 s. Now: score when the profile changed or any match has no LinkedIn
+        // score yet; otherwise mark the existing scores as checked against this capture.
+        List<Job_Match__c> scored = new List<Job_Match__c>();
+        Boolean anyUnscored = false;
+        for (Job_Match__c m : [SELECT Id, LinkedIn_Scored_On__c FROM Job_Match__c WHERE Candidate_Name__c = :a.Id
+                               ORDER BY Match_Score__c DESC NULLS LAST LIMIT :LinkedInScoreJob.MAX_JOBS]) {
+            if (m.LinkedIn_Scored_On__c == null) anyUnscored = true;
+            scored.add(new Job_Match__c(Id = m.Id, LinkedIn_Scored_On__c = now));
+        }
+        if (!res.unchanged || anyUnscored) {
+            if (!scored.isEmpty()) {
+                System.enqueueJob(new LinkedInScoreJob(a.Id));
+                res.scoring = true;
+                res.message = 'Saved. LinkedIn scores are being calculated.';
+            } else {
+                res.message = 'Saved. The candidate has no job matches yet, so there is nothing to score.';
+            }
         } else {
+            Database.update(scored, false);
             res.message = 'Saved. The profile has not changed, so the scores stay the same.';
         }
         res.saved = true;
@@ -179,10 +197,6 @@ public with sharing class LinkedInFetchController {
         ];
         if (rows.isEmpty()) throw aura('Candidate not found.');
         return rows[0];
-    }
-
-    static Boolean hasLinkedInScores(Id accountId) {
-        return ![SELECT Id FROM Job_Match__c WHERE Candidate_Name__c = :accountId AND LinkedIn_Scored_On__c != null LIMIT 1].isEmpty();
     }
 
     @TestVisible

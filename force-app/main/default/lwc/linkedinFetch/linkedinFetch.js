@@ -79,6 +79,9 @@ export default class LinkedinFetch extends LightningElement {
                 this.pollScores(round + 1);
             } else {
                 this.progress = undefined;
+                if (this.card && this.card.scoringPending) {
+                    this.toast('Scores still calculating', 'The LinkedIn data is saved. Scores will show when you refresh in a minute.', 'info');
+                }
             }
         }, POLL_MS);
     }
@@ -198,7 +201,12 @@ export default class LinkedinFetch extends LightningElement {
             this.toast('LinkedIn saved', res.message, 'success');
             notifyRecordUpdateAvailable([{ recordId: this.recordId }]);
             await this.load();
-            this.pollScores();
+            if (res.scoring) {
+                this.progress = 'Calculating LinkedIn scores…';
+                this.pollScores();
+            } else {
+                this.progress = undefined;
+            }
         } catch (e) {
             this.error = this.messageOf(e);
             this.progress = undefined;

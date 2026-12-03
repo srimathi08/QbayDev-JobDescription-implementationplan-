@@ -62,6 +62,24 @@ private class LinkedInScoreJobTest {
         System.assert(!c.scoringPending);
     }
 
+    // 03-12-2026: Fetch again with the same profile must not leave the card waiting for a score that never comes
+    @isTest
+    static void unchangedRefetchIsNotLeftPending() {
+        Account cand = [SELECT Id FROM Account WHERE Name = 'Ravi Kumar' LIMIT 1];
+        LinkedInScoreJob.mockFit = '{"score": 70}';
+        LinkedInScoreJob.mockCompare = '{"items":[],"contradictions":[]}';
+        Test.startTest();
+        LinkedInFetchController.SaveResult first = LinkedInFetchController.saveProfile(cand.Id, LinkedInFetchControllerTest.PROFILE_JSON, false);
+        Test.stopTest();
+        System.assert(first.scoring, first.message);
+
+        LinkedInFetchController.SaveResult again = LinkedInFetchController.saveProfile(cand.Id, LinkedInFetchControllerTest.PROFILE_JSON, false);
+        System.assert(again.saved);
+        System.assert(again.unchanged);
+        System.assert(!again.scoring, again.message);
+        System.assert(!LinkedInFetchController.getCard(cand.Id).scoringPending, 'card must not spin');
+    }
+
     @isTest
     static void failedAiStillGivesLinkedInQuickFitVerdict() {
         Account cand = [SELECT Id FROM Account WHERE Name = 'Ravi Kumar' LIMIT 1];
