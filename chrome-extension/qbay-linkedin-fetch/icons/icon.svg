@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <!-- Qbay LinkedIn Fetch mark (03-12-2026), Quadrobay colours: teal arc, plum, orange person, yellow, magnifier with check -->
+  <path d="M46 13 C22 20 8 42 10 70" fill="none" stroke="#2FA98F" stroke-width="16" stroke-linecap="round"/>
+  <circle cx="40" cy="86" r="30" fill="#6B2F48"/>
+  <path d="M30 60 C48 50 72 54 82 72 L60 94 C54 80 44 68 30 60 Z" fill="#EB672C"/>
+  <circle cx="54" cy="35" r="12.5" fill="#EB672C"/>
+  <path d="M72 58 C76 38 86 25 99 26 C111 27 114 42 104 51 C96 58 85 59 72 60 Z" fill="#FBB741"/>
+  <line x1="99" y1="101" x2="117" y2="119" stroke="#6B2F48" stroke-width="12" stroke-linecap="round"/>
+  <circle cx="80" cy="82" r="25" fill="#ffffff" stroke="#6B2F48" stroke-width="8"/>
+  <circle cx="77" cy="74" r="7" fill="#EB672C"/>
+  <path d="M65 95 C65 86 70 82 77 82 C84 82 89 86 89 95 Z" fill="#EB672C"/>
+  <circle cx="89" cy="92" r="9.5" fill="#2FA98F" stroke="#ffffff" stroke-width="2.5"/>
+  <path d="M84.5 92.2 L88 95.6 L94 88.8" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

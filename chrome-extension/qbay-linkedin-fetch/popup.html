@@ -5,7 +5,8 @@
   <title>Qbay LinkedIn Fetch</title>
   <style>
     body { font: 13px/1.5 "Segoe UI", Arial, sans-serif; width: 260px; margin: 12px; color: #1f2328; }
-    h1 { font-size: 14px; margin: 0 0 8px; }
+    h1 { font-size: 14px; margin: 0 0 8px; display: flex; align-items: center; gap: 8px; }
+    h1 img { width: 28px; height: 28px; }
     .row { display: flex; justify-content: space-between; margin: 4px 0; }
     .muted { color: #666; }
     .err { color: #a4262c; margin-top: 8px; }
@@ -13,7 +14,7 @@
   </style>
 </head>
 <body>
-  <h1>Qbay LinkedIn Fetch</h1>
+  <h1><img src="icons/icon48.png" alt="">Qbay LinkedIn Fetch</h1>
   <div class="row"><span class="muted">Version</span><span id="version"></span></div>
   <div class="row"><span class="muted">Fetches today</span><span id="count"></span></div>
   <label><input type="checkbox" id="enabled"> Extension on</label>
