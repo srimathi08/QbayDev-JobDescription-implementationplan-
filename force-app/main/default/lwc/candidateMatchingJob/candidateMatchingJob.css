@@ -1,0 +1,189 @@
+@import 'c/candidateMatchingStyles';
+
+:host {
+    display: block;
+}
+.cm-head-row {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+    flex-wrap: wrap;
+}
+.cm-head-text {
+    flex: 1;
+    min-width: 14rem;
+}
+.cm-path {
+    margin-top: 0.75rem;
+}
+.cm-tabs {
+    display: flex;
+    gap: 0.25rem;
+    margin: 1rem 0 0.9rem;
+    border-bottom: 1px solid var(--cm-line);
+    flex-wrap: wrap;
+}
+.cm-tab {
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--cm-muted);
+    background: none;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    padding: 0.55rem 0.8rem;
+    cursor: pointer;
+    transition: color var(--cm-ease), border-color var(--cm-ease), background var(--cm-ease);
+    border-radius: 8px 8px 0 0;
+}
+.cm-tab:hover {
+    color: var(--cm-teal-700);
+    background: var(--cm-teal-50);
+}
+.cm-tab.is-on {
+    color: var(--cm-teal-700);
+    border-bottom-color: var(--cm-teal-500);
+}
+.cm-split {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr);
+    gap: 0.9rem;
+    align-items: start;
+}
+.cm-log {
+    margin: 0;
+    padding-left: 1.1rem;
+    font-size: 0.8rem;
+}
+.cm-log li {
+    margin-bottom: 0.35rem;
+}
+
+/* lineup: people to choose */
+.cm-people {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+    gap: 0.5rem;
+}
+.cm-person {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    border: 1px solid var(--cm-line);
+    border-radius: var(--cm-radius-sm);
+    padding: 0.55rem 0.7rem;
+    cursor: pointer;
+    transition: border-color var(--cm-ease), background var(--cm-ease);
+}
+.cm-person:hover {
+    border-color: var(--cm-teal-200);
+    background: var(--cm-teal-50);
+}
+.cm-person.is-on {
+    border-color: var(--cm-teal-500);
+}
+.cm-person input {
+    accent-color: var(--cm-teal-600);
+}
+.cm-person-text {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+}
+.cm-person .cm-score {
+    width: 2.2rem;
+    text-align: center;
+}
+
+/* lineup: comparison grid */
+.cm-compare {
+    overflow-x: auto;
+}
+.cm-compare table {
+    border-collapse: collapse;
+    min-width: 100%;
+}
+.cm-compare th {
+    text-align: left;
+    font-weight: 600;
+    padding: 0.5rem 0.7rem;
+    border-bottom: 1px solid var(--cm-line-strong);
+    min-width: 11rem;
+    vertical-align: bottom;
+}
+.cm-compare td {
+    padding: 0.45rem 0.7rem;
+    border-bottom: 1px solid var(--cm-line);
+    vertical-align: top;
+}
+.cm-compare tr:hover td {
+    background: var(--cm-teal-50);
+}
+.cm-req {
+    color: var(--cm-muted);
+    font-weight: 600;
+    min-width: 10rem;
+}
+.cm-row.is-key td {
+    font-size: 1.05rem;
+}
+.cm-cell.is-strong {
+    font-weight: 700;
+}
+.cm-cell.is-yes {
+    color: var(--cm-teal-700);
+}
+.cm-cell.is-no {
+    color: var(--cm-rose);
+}
+.cm-cell.is-warn {
+    color: #9a6b12;
+    font-weight: 600;
+}
+.cm-cell.is-muted {
+    color: var(--cm-muted);
+}
+.cm-cell.is-note {
+    font-size: 0.75rem;
+    color: var(--cm-muted);
+    max-width: 18rem;
+}
+
+/* activity */
+.cm-timeline {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+.cm-timeline li {
+    display: flex;
+    gap: 0.7rem;
+    padding: 0.5rem 0.4rem;
+    border-radius: var(--cm-radius-sm);
+    transition: background var(--cm-ease);
+}
+.cm-timeline li:hover {
+    background: var(--cm-teal-50);
+}
+.cm-dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    margin-top: 0.4rem;
+    border-radius: 50%;
+    border: 2px solid var(--cm-line-strong);
+}
+.cm-timeline li:hover .cm-dot {
+    border-color: var(--cm-teal-500);
+}
+.cm-modal {
+    padding: 1.25rem;
+    border-radius: var(--cm-radius);
+}
+
+@media (max-width: 64em) {
+    .cm-split {
+        grid-template-columns: 1fr;
+    }
+}

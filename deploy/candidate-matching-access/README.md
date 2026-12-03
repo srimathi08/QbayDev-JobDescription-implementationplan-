@@ -1,0 +1,6 @@
+# Candidate Matching - tab and class access (03-12-2026)
+
+Gives the System Administrator and Qbay Admin profiles the Candidate Matching tab (Default On) and access to
+CandidateMatchingController. No permission sets. Deploy after the main build:
+
+    sf project deploy start --metadata-dir deploy/candidate-matching-access --target-org QbayDevJobdes

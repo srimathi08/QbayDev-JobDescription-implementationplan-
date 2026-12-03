@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomTab xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Candidate Matching (03-12-2026): jobs (JD) with everything from the record page, client lineups, hold room, intake, Magic Search and LinkedIn check. Separate from Match Center.</description>
+    <label>Candidate Matching</label>
+    <lwcComponent>candidateMatching</lwcComponent>
+    <motif>Custom57: Building Block</motif>
+</CustomTab>

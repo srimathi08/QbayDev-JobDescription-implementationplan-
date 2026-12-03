@@ -1,0 +1,567 @@
+import { LightningElement, wire } from 'lwc';
+import { NavigationMixin } from 'lightning/navigation';
+import { ShowToastEvent } from 'lightning/platformShowToastEvent';
+import { loadStyle } from 'lightning/platformResourceLoader';
+import { getRecord, getFieldValue } from 'lightning/uiRecordApi';
+import USER_ID from '@salesforce/user/Id';
+import FIRST_NAME from '@salesforce/schema/User.FirstName';
+import THEME from '@salesforce/resourceUrl/candidateMatchingTheme';
+import getOverview from '@salesforce/apex/CandidateMatchingController.getOverview';
+import getJobs from '@salesforce/apex/CandidateMatchingController.getJobs';
+import getPresented from '@salesforce/apex/CandidateMatchingController.getPresented';
+import getInterviews from '@salesforce/apex/CandidateMatchingController.getInterviews';
+import getMatches from '@salesforce/apex/MatchCenterController.getMatches';
+import getAutomation from '@salesforce/apex/MatchCenterController.getAutomation';
+
+const STORE = 'qbay.candidateMatching.';
+const NAV = [
+    { key: 'overview', label: 'Overview', icon: 'utility:home', group: '',
+      tip: 'Your day at a glance: where your jobs are, client replies, interviews and LinkedIn proof.', from: 'Start here' },
+    { key: 'drop', label: 'Upload resume or JD', icon: 'utility:upload', group: 'Bring in',
+      tip: 'Upload resumes and job descriptions as files or pasted text. Auto-detect tells them apart.', from: 'Same as Qbay Home › Upload Resume or JD' },
+    { key: 'inbox', label: 'Intake inbox', icon: 'utility:inbox', group: 'Bring in',
+      tip: 'Everything received by upload, email and WhatsApp, and what is waiting for you.', from: 'Same as Qbay Home › Intake inbox' },
+    { key: 'jobs', label: 'Jobs', icon: 'utility:case', group: 'Work the jobs',
+      tip: 'Open any job (JD) and do everything from its record page here: stage, hold, details, matches, interviews, files, activity.', from: 'The Opportunity record page, in one place' },
+    { key: 'newjd', label: 'New JD', icon: 'utility:add', group: 'Work the jobs',
+      tip: 'Upload or paste a job description; the job is created and matched for you.', from: 'Uses the same JD reader as the intake' },
+    { key: 'lineups', label: 'Client lineups', icon: 'utility:groups', group: 'Work the jobs',
+      tip: 'Everyone presented to clients, their decisions, and jobs ready for a lineup.', from: 'Presented Candidates across jobs' },
+    { key: 'hold', label: 'Hold room', icon: 'utility:pause', group: 'Work the jobs',
+      tip: 'Jobs on hold: why they are paused and the good people waiting on them.', from: 'From the stage path hold / release log' },
+    { key: 'interviews', label: 'Interviews', icon: 'utility:event', group: 'Work the jobs',
+      tip: 'Interviews across your open jobs, past 30 days and next 60 days.', from: 'Interview records' },
+    { key: 'search', label: 'Magic Search', icon: 'utility:search', group: 'Find',
+      tip: 'Find people by skills, or ask any question about your records.', from: 'Same as Qbay Home › Magic Search' },
+    { key: 'linkedin', label: 'LinkedIn check', icon: 'utility:check', group: 'Find',
+      tip: 'Fetch LinkedIn profiles and see whether LinkedIn backs up the resume, per job.', from: 'The Fetch LinkedIn card and LinkedIn scores' },
+    { key: 'pool', label: 'Talent pool', icon: 'utility:people', group: 'Find',
+      tip: 'Every candidate with a 50+ match: their best job, score and LinkedIn check.', from: 'Job Match records' },
+    { key: 'auto', label: 'Automations', icon: 'utility:settings', group: 'System',
+      tip: 'Scoring and AI status. Read-only.', from: 'Same numbers as Match Center' }
+];
+const LI_GROUPS = [
+    { key: 'todo', label: 'To check' },
+    { key: 'Consistent', label: 'Consistent' },
+    { key: 'LinkedIn stronger', label: 'LinkedIn stronger' },
+    { key: 'Resume overstated', label: 'Resume overstated' },
+    { key: 'Mismatch', label: 'Mismatch' }
+];
+const JOB_FILTERS = [
+    { key: 'all', label: 'All' },
+    { key: 'hold', label: 'On hold' },
+    { key: 'nostrong', label: 'No 70+ match' },
+    { key: 'notpresented', label: 'Nobody presented' }
+];
+
+function errorText(e) {
+    if (!e) return 'Unknown error';
+    if (e.body && e.body.message) return e.body.message;
+    return e.message || String(e);
+}
+function fmtDate(v) {
+    if (!v) return '';
+    return new Date(v).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
+}
+function fmtDateTime(v) {
+    if (!v) return 'Not scheduled';
+    return new Date(v).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+}
+function num(v) {
+    return v === null || v === undefined ? '—' : String(Math.round(v));
+}
+function tone(s) {
+    if (!s) return 'cm-pill';
+    if (s === 'Presented' || s === 'Resume overstated') return 'cm-pill tone-wait';
+    if (['Selected', 'Joined', 'Client Interview Scheduled', 'Client Interview Completed', 'Consistent', 'LinkedIn stronger'].includes(s)) return 'cm-pill tone-good';
+    if (['Rejected', 'Withdrawn', 'Screening Rejected', 'Mismatch'].includes(s)) return 'cm-pill tone-bad';
+    return 'cm-pill';
+}
+function safeGet(k, d) {
+    try {
+        const v = window.localStorage.getItem(STORE + k);
+        return v === null ? d : v;
+    } catch (e) {
+        return d;
+    }
+}
+function safeSet(k, v) {
+    try {
+        window.localStorage.setItem(STORE + k, v);
+    } catch (e) {
+        // storage blocked: keep defaults
+    }
+}
+
+/**
+ * Candidate Matching tab (03-12-2026). A separate tab beside Match Center. White at rest, teal on hover.
+ * Reuses the Qbay Home uploader, intake inbox and Magic Search, the Opportunity page components and the
+ * LinkedIn Fetch card unchanged; their colours follow this tab's theme through the candidateMatchingTheme
+ * stylesheet, which only applies inside .cm-app.
+ */
+export default class CandidateMatching extends NavigationMixin(LightningElement) {
+    page = safeGet('page', 'overview');
+    wide = safeGet('wide', '0') === '1';
+    mine = safeGet('mine', '0') === '1';
+    loading = false;
+
+    overview;
+    jobs;
+    presented;
+    interviews;
+    matchRows;
+    automation;
+
+    jobId;
+    jobTab = 'details';
+    jobFilter = 'all';
+    jobSearch = '';
+    liGroup = 'todo';
+    fetchFor;
+
+    tip = { on: false, title: '', text: '', from: '', style: '' };
+
+    @wire(getRecord, { recordId: USER_ID, fields: [FIRST_NAME] })
+    user;
+
+    connectedCallback() {
+        loadStyle(this, THEME).catch(() => {
+            // the tab still works with the components' own colours
+        });
+        if (!NAV.some((n) => n.key === this.page)) this.page = 'overview';
+        this.loadPage();
+    }
+
+    // ------------------------------------------------------------------ shell
+
+    get appClass() {
+        return 'cm-app' + (this.wide ? ' is-wide' : '');
+    }
+    get navGroups() {
+        const out = [];
+        NAV.forEach((n) => {
+            let g = out.find((x) => x.name === n.group);
+            if (!g) {
+                g = { name: n.group, key: 'g-' + (n.group || 'top'), hasName: !!n.group, items: [] };
+                out.push(g);
+            }
+            g.items.push({
+                ...n,
+                cls: 'cm-nav' + (n.key === this.page ? ' is-on' : ''),
+                current: n.key === this.page ? 'page' : null,
+                badge: this.badgeFor(n.key)
+            });
+        });
+        return out;
+    }
+    badgeFor(key) {
+        const o = this.overview;
+        if (!o) return null;
+        if (key === 'hold' && o.onHold) return o.onHold;
+        if (key === 'lineups' && o.awaitingClient) return o.awaitingClient;
+        if (key === 'linkedin' && o.linkedInToCheck) return o.linkedInToCheck;
+        return null;
+    }
+    get expandLabel() {
+        return this.wide ? 'Hide names' : 'Show names';
+    }
+    get expandIcon() {
+        return this.wide ? 'utility:chevronleft' : 'utility:chevronright';
+    }
+    toggleWide() {
+        this.wide = !this.wide;
+        safeSet('wide', this.wide ? '1' : '0');
+        this.hideTip();
+    }
+    get pageLabel() {
+        const n = NAV.find((x) => x.key === this.page);
+        return n ? n.label : '';
+    }
+    get scopeMineCls() {
+        return this.mine ? 'is-on' : '';
+    }
+    get scopeTeamCls() {
+        return this.mine ? '' : 'is-on';
+    }
+    setMine() {
+        this.setScope(true);
+    }
+    setTeam() {
+        this.setScope(false);
+    }
+    setScope(mine) {
+        if (this.mine === mine) return;
+        this.mine = mine;
+        safeSet('mine', mine ? '1' : '0');
+        this.overview = undefined;
+        this.jobs = undefined;
+        this.presented = undefined;
+        this.interviews = undefined;
+        this.loadPage();
+    }
+    handleNav(event) {
+        this.go(event.currentTarget.dataset.key);
+    }
+    go(page, extra) {
+        this.page = page;
+        safeSet('page', page);
+        if (extra) Object.assign(this, extra);
+        this.hideTip();
+        this.loadPage();
+    }
+    refreshAll() {
+        this.overview = undefined;
+        this.jobs = undefined;
+        this.presented = undefined;
+        this.interviews = undefined;
+        this.matchRows = undefined;
+        this.automation = undefined;
+        this.loadPage();
+    }
+
+    // hover card on the vertical panel: full name, what it is for, where it came from
+    showTip(event) {
+        const key = event.currentTarget.dataset.key;
+        const n = NAV.find((x) => x.key === key);
+        if (!n) return;
+        const r = event.currentTarget.getBoundingClientRect();
+        this.tip = { on: true, title: n.label, text: n.tip, from: n.from, style: 'top:' + Math.max(8, r.top - 4) + 'px;left:' + (r.right + 12) + 'px;' };
+    }
+    hideTip() {
+        if (this.tip.on) this.tip = { ...this.tip, on: false };
+    }
+    get tipClass() {
+        return 'cm-tip' + (this.tip.on ? ' is-on' : '');
+    }
+
+    get greeting() {
+        const h = new Date().getHours();
+        const part = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+        const name = this.user && this.user.data ? getFieldValue(this.user.data, FIRST_NAME) : '';
+        return name ? part + ', ' + name : part;
+    }
+    get today() {
+        return new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
+    }
+
+    // ------------------------------------------------------------------ loading
+
+    async loadPage() {
+        const p = this.page;
+        const mine = this.mine;
+        this.loading = true;
+        try {
+            const tasks = [];
+            if (!this.overview) tasks.push(getOverview({ mine }).then((o) => (this.overview = o)));
+            if (['jobs', 'hold', 'lineups'].includes(p) && !this.jobs) tasks.push(getJobs({ mine }).then((j) => (this.jobs = j)));
+            if (p === 'lineups' && !this.presented) tasks.push(getPresented({ mine }).then((x) => (this.presented = x)));
+            if (p === 'interviews' && !this.interviews) tasks.push(getInterviews({ mine }).then((x) => (this.interviews = x)));
+            if ((p === 'linkedin' || p === 'pool') && !this.matchRows) {
+                tasks.push(getMatches({ contextId: null, jobId: null, filter: 'shortlist' }).then((x) => (this.matchRows = x)));
+            }
+            if (p === 'auto' && !this.automation) tasks.push(getAutomation().then((x) => (this.automation = x)));
+            await Promise.all(tasks);
+            if (p === 'jobs' && this.jobs && this.jobs.length && !this.jobs.some((j) => j.id === this.jobId)) {
+                this.jobId = this.jobs[0].id;
+            }
+        } catch (e) {
+            this.toast('Could not load', errorText(e), 'error');
+        } finally {
+            this.loading = false;
+        }
+    }
+
+    // ------------------------------------------------------------------ page switches
+
+    get isOverview() {
+        return this.page === 'overview';
+    }
+    get isDrop() {
+        return this.page === 'drop';
+    }
+    get isInbox() {
+        return this.page === 'inbox';
+    }
+    get isJobs() {
+        return this.page === 'jobs';
+    }
+    get isNewJd() {
+        return this.page === 'newjd';
+    }
+    get isLineups() {
+        return this.page === 'lineups';
+    }
+    get isHold() {
+        return this.page === 'hold';
+    }
+    get isInterviews() {
+        return this.page === 'interviews';
+    }
+    get isSearch() {
+        return this.page === 'search';
+    }
+    get isLinkedIn() {
+        return this.page === 'linkedin';
+    }
+    get isPool() {
+        return this.page === 'pool';
+    }
+    get isAuto() {
+        return this.page === 'auto';
+    }
+
+    // ------------------------------------------------------------------ overview
+
+    get stats() {
+        const o = this.overview;
+        if (!o) return [];
+        return [
+            { key: 'jobs', label: 'Open jobs', value: o.openJobs, sub: o.positions + ' positions · ' + o.onHold + ' on hold', icon: 'utility:case' },
+            { key: 'pool', label: 'People 50+', value: o.eligiblePeople, sub: o.strongPeople + ' strong (70+)', icon: 'utility:people' },
+            { key: 'lineups', label: 'Presented', value: o.presented, sub: o.awaitingClient + ' waiting for the client', icon: 'utility:groups' },
+            { key: 'interviews', label: 'Interviews', value: o.interviewsWeek, sub: 'next 7 days', icon: 'utility:event' },
+            { key: 'linkedin', label: 'LinkedIn checked', value: o.linkedInChecked, sub: o.linkedInToCheck + ' still to check', icon: 'utility:check' }
+        ];
+    }
+    openStat(event) {
+        this.go(event.currentTarget.dataset.key);
+    }
+    get stageBars() {
+        const o = this.overview;
+        if (!o) return [];
+        const max = Math.max(1, ...o.stages.map((s) => s.count));
+        return o.stages.map((s) => ({
+            key: s.label,
+            label: s.label,
+            count: s.count,
+            cls: 'cm-stage' + (s.count ? '' : ' is-zero'),
+            style: 'height:' + Math.max(6, Math.round((s.count / max) * 64)) + 'px'
+        }));
+    }
+    get summaryLine() {
+        const o = this.overview;
+        if (!o) return '';
+        const bits = [o.openJobs + ' open jobs', o.awaitingClient + ' waiting on clients', o.interviewsWeek + ' interviews this week'];
+        if (o.jobsWithoutStrong) bits.push(o.jobsWithoutStrong + ' jobs still without a 70+ match');
+        return bits.join(' · ');
+    }
+    get waitingRows() {
+        return this.overview ? this.overview.waiting.map((w) => ({ ...w, when: 'presented ' + fmtDate(w.onDate) })) : [];
+    }
+    get hasWaiting() {
+        return this.waitingRows.length > 0;
+    }
+    get upcomingRows() {
+        return this.overview ? this.overview.upcoming.map((w) => ({ ...w, when: fmtDateTime(w.whenOn) })) : [];
+    }
+    get hasUpcoming() {
+        return this.upcomingRows.length > 0;
+    }
+    get topRows() {
+        return this.overview ? this.overview.topMatches.map((w) => ({ ...w, scoreText: num(w.score), barStyle: 'width:' + Math.round(w.score || 0) + '%' })) : [];
+    }
+    get hasTop() {
+        return this.topRows.length > 0;
+    }
+    openJobFromRow(event) {
+        const id = event.currentTarget.dataset.job;
+        const tab = event.currentTarget.dataset.tab || 'details';
+        this.go('jobs', { jobId: id, jobTab: tab, jobFilter: 'all', jobSearch: '' });
+    }
+    goDrop() {
+        this.go('drop');
+    }
+    goNewJd() {
+        this.go('newjd');
+    }
+    goSearch() {
+        this.go('search');
+    }
+
+    // ------------------------------------------------------------------ jobs
+
+    get jobFilters() {
+        return JOB_FILTERS.map((f) => ({ ...f, cls: f.key === this.jobFilter ? 'is-on' : '' }));
+    }
+    handleJobFilter(event) {
+        this.jobFilter = event.currentTarget.dataset.key;
+    }
+    handleJobSearch(event) {
+        this.jobSearch = (event.target.value || '').toLowerCase();
+    }
+    get jobItems() {
+        const q = this.jobSearch;
+        return (this.jobs || [])
+            .filter((j) => {
+                if (this.jobFilter === 'hold' && !j.onHold) return false;
+                if (this.jobFilter === 'nostrong' && j.strong > 0) return false;
+                if (this.jobFilter === 'notpresented' && j.presented > 0) return false;
+                if (q && !((j.name || '') + ' ' + (j.client || '')).toLowerCase().includes(q)) return false;
+                return true;
+            })
+            .map((j) => {
+                const cover = [];
+                for (let i = 0; i < Math.min(j.need, 8); i++) cover.push({ key: j.id + i, cls: 'cm-cover' + (i < j.presented ? ' is-done' : '') });
+                return {
+                    ...j,
+                    cls: 'cm-item cm-jobitem' + (j.id === this.jobId ? ' is-on' : ''),
+                    bestText: num(j.best),
+                    meta: [j.client, j.stage].filter(Boolean).join(' · '),
+                    cover,
+                    counts: j.eligible + ' eligible · ' + j.presented + ' presented'
+                };
+            });
+    }
+    get hasJobItems() {
+        return this.jobItems.length > 0;
+    }
+    get selectedJob() {
+        return (this.jobs || []).find((j) => j.id === this.jobId);
+    }
+    pickJob(event) {
+        this.jobId = event.currentTarget.dataset.id;
+        this.jobTab = 'details';
+    }
+    jobChanged() {
+        this.overview = undefined;
+        this.jobs = undefined;
+        this.presented = undefined;
+        this.loadPage();
+    }
+
+    // ------------------------------------------------------------------ uploads
+
+    handleUploaded() {
+        this.overview = undefined;
+        this.jobs = undefined;
+    }
+
+    // ------------------------------------------------------------------ lineups
+
+    get presentedRows() {
+        return (this.presented || []).map((p) => ({ ...p, pill: tone(p.status), when: fmtDate(p.onDate), interviewOn: p.whenOn ? fmtDateTime(p.whenOn) : '' }));
+    }
+    get hasPresentedRows() {
+        return this.presentedRows.length > 0;
+    }
+    get readyJobs() {
+        return (this.jobs || []).filter((j) => !j.onHold && j.strong >= 2 && j.presented === 0);
+    }
+    get hasReadyJobs() {
+        return this.readyJobs.length > 0;
+    }
+
+    // ------------------------------------------------------------------ hold room
+
+    get heldJobs() {
+        return (this.jobs || []).filter((j) => j.onHold).map((j) => ({ ...j, reason: j.holdReason || 'No reason written' }));
+    }
+    get hasHeldJobs() {
+        return this.heldJobs.length > 0;
+    }
+    get holdStats() {
+        const h = this.heldJobs;
+        return [
+            { key: 'a', label: 'Jobs on hold', value: h.length },
+            { key: 'b', label: 'Positions paused', value: h.reduce((s, j) => s + (j.need || 0), 0) },
+            { key: 'c', label: 'Strong people waiting', value: h.reduce((s, j) => s + (j.strong || 0), 0) }
+        ];
+    }
+
+    // ------------------------------------------------------------------ interviews
+
+    get interviewRows() {
+        const now = Date.now();
+        return (this.interviews || []).map((i) => ({
+            ...i,
+            when: fmtDateTime(i.whenOn),
+            cls: i.whenOn && new Date(i.whenOn).getTime() < now ? 'is-past' : ''
+        }));
+    }
+    get hasInterviewRows() {
+        return this.interviewRows.length > 0;
+    }
+
+    // ------------------------------------------------------------------ LinkedIn check and talent pool
+
+    get liGroups() {
+        const rows = this.matchRows || [];
+        return LI_GROUPS.map((g) => {
+            const n = rows.filter((r) => this.inGroup(r, g.key)).length;
+            return { ...g, count: n, cls: g.key === this.liGroup ? 'is-on' : '' };
+        });
+    }
+    inGroup(r, key) {
+        if (key === 'todo') return r.linkedInScore === null || r.linkedInScore === undefined;
+        return r.verdict === key;
+    }
+    handleLiGroup(event) {
+        this.liGroup = event.currentTarget.dataset.key;
+    }
+    get liRows() {
+        return (this.matchRows || [])
+            .filter((r) => this.inGroup(r, this.liGroup))
+            .map((r) => ({
+                ...r,
+                resumeText: num(r.resumeScore),
+                liText: num(r.linkedInScore),
+                finalText: num(r.finalScore),
+                pill: tone(r.verdict),
+                verdictText: r.verdict || 'Not checked'
+            }));
+    }
+    get hasLiRows() {
+        return this.liRows.length > 0;
+    }
+    get poolRows() {
+        const by = new Map();
+        (this.matchRows || []).forEach((r) => {
+            const p = by.get(r.candidateId);
+            if (!p) {
+                by.set(r.candidateId, { ...r, jobs: 1, finalText: num(r.finalScore), pill: tone(r.verdict), verdictText: r.verdict || 'Not checked' });
+            } else {
+                p.jobs++;
+            }
+        });
+        return Array.from(by.values()).map((p) => ({ ...p, jobsText: p.jobs === 1 ? '1 job' : p.jobs + ' jobs' }));
+    }
+    get hasPoolRows() {
+        return this.poolRows.length > 0;
+    }
+    openFetch(event) {
+        this.fetchFor = event.currentTarget.dataset.id;
+    }
+    closeFetch() {
+        this.fetchFor = undefined;
+        this.matchRows = undefined;
+        this.overview = undefined;
+        this.loadPage();
+    }
+
+    // ------------------------------------------------------------------ automations (read-only)
+
+    get autoRows() {
+        const a = this.automation;
+        if (!a) return [];
+        return [
+            { key: 'n', label: 'Nightly matching', value: a.nightly },
+            { key: 'r', label: 'Scoring running now', value: a.running ? 'Yes' : 'No' },
+            { key: 'w', label: 'Waiting for AI', value: String(a.waiting) },
+            { key: 'c', label: 'AI job-fit calls today', value: String(a.aiCallsToday) },
+            { key: 'l', label: 'LinkedIn AI checks today', value: String(a.linkedInScoredToday) },
+            { key: 'f', label: 'My LinkedIn fetches today', value: a.fetchesToday + ' / ' + a.fetchLimit },
+            { key: 'e', label: 'Scoring errors', value: String(a.errors) }
+        ];
+    }
+
+    // ------------------------------------------------------------------ navigation helpers
+
+    openRecord(event) {
+        const id = event.currentTarget.dataset.id;
+        if (!id) return;
+        this[NavigationMixin.Navigate]({ type: 'standard__recordPage', attributes: { recordId: id, actionName: 'view' } });
+    }
+    toast(title, message, variant) {
+        this.dispatchEvent(new ShowToastEvent({ title, message, variant }));
+    }
+}

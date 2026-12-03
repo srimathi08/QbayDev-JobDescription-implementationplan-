@@ -1,0 +1,300 @@
+/*
+ * Candidate Matching theme (03-12-2026) - "white at rest, teal on intent".
+ *  - Every surface is white. Hairline grey borders separate things; no colour strips, no filled headers.
+ *  - Colour appears only when the user points at or focuses something (hover / focus / pressed), and as a thin
+ *    marker on the current place. One accent family: deep teal.
+ *  - Status is shown with a small soft dot and plain text, not filled badges.
+ * Use it with  @import 'c/candidateMatchingStyles';  at the top of a component's CSS.
+ */
+:host {
+    --cm-teal-800: #0b4f4a;
+    --cm-teal-700: #0f6b63;
+    --cm-teal-600: #12867c;
+    --cm-teal-500: #1fa294;
+    --cm-teal-200: #b7e3dc;
+    --cm-teal-100: #ddf2ee;
+    --cm-teal-50: #f1faf8;
+    --cm-ink: #14272b;
+    --cm-muted: #66787d;
+    --cm-line: #e6ecee;
+    --cm-line-strong: #d5dee1;
+    --cm-white: #ffffff;
+    --cm-amber: #d9a441;
+    --cm-rose: #c8707a;
+    --cm-radius: 14px;
+    --cm-radius-sm: 10px;
+    --cm-lift: 0 8px 24px rgba(15, 107, 99, 0.08), 0 1px 2px rgba(20, 39, 43, 0.04);
+    --cm-ease: 160ms ease;
+
+    /* Lightning base components inside our own templates follow the same rule */
+    --slds-c-button-brand-color-background: var(--cm-white);
+    --slds-c-button-brand-color-border: var(--cm-line-strong);
+    --slds-c-button-brand-text-color: var(--cm-teal-700);
+    --slds-c-button-brand-color-background-hover: var(--cm-teal-600);
+    --slds-c-button-brand-color-border-hover: var(--cm-teal-600);
+    --slds-c-button-brand-text-color-hover: var(--cm-white);
+    --slds-c-button-neutral-color-border: var(--cm-line-strong);
+    --slds-c-button-text-color: var(--cm-ink);
+    --slds-c-button-text-color-hover: var(--cm-teal-700);
+    --slds-c-button-neutral-color-background-hover: var(--cm-teal-50);
+    --slds-c-button-radius-border: 999px;
+    --slds-c-input-radius-border: var(--cm-radius-sm);
+    --slds-c-input-color-border-focus: var(--cm-teal-500);
+    --slds-c-textarea-color-border-focus: var(--cm-teal-500);
+    --slds-c-icon-color-foreground-default: var(--cm-muted);
+
+    color: var(--cm-ink);
+    font-size: 0.875rem;
+}
+
+/* ---------- surfaces ---------- */
+.cm-card {
+    background: var(--cm-white);
+    border: 1px solid var(--cm-line);
+    border-radius: var(--cm-radius);
+    padding: 1.1rem 1.25rem;
+    transition: border-color var(--cm-ease), box-shadow var(--cm-ease);
+}
+.cm-card:hover {
+    border-color: var(--cm-teal-200);
+    box-shadow: var(--cm-lift);
+}
+.cm-card + .cm-card {
+    margin-top: 0.9rem;
+}
+.cm-embed {
+    padding: 0.5rem;
+}
+.cm-card-title {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+    margin-bottom: 0.75rem;
+    flex-wrap: wrap;
+}
+.cm-card-title .cm-muted {
+    font-weight: 400;
+}
+.cm-h2 {
+    margin: 0.1rem 0;
+    font-size: 1.3rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+.cm-eyebrow {
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--cm-muted);
+}
+.cm-muted {
+    color: var(--cm-muted);
+    font-size: 0.8rem;
+}
+.cm-right {
+    margin-left: auto;
+}
+.cm-mt {
+    margin-top: 0.75rem;
+}
+.cm-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+}
+.cm-stack > .cm-card + .cm-card {
+    margin-top: 0;
+}
+.cm-empty {
+    padding: 1.1rem;
+    text-align: center;
+    color: var(--cm-muted);
+    border: 1px dashed var(--cm-line-strong);
+    border-radius: var(--cm-radius-sm);
+}
+.cm-note {
+    margin-top: 0.75rem;
+    padding: 0.6rem 0.8rem;
+    border-radius: var(--cm-radius-sm);
+    border: 1px solid var(--cm-line);
+    border-left: 3px solid var(--cm-amber);
+    font-size: 0.8rem;
+}
+.cm-spin {
+    position: relative;
+    height: 3rem;
+}
+
+/* ---------- buttons and links: white until pointed at ---------- */
+.cm-btn {
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--cm-ink);
+    background: var(--cm-white);
+    border: 1px solid var(--cm-line-strong);
+    border-radius: 999px;
+    padding: 0.4rem 0.95rem;
+    cursor: pointer;
+    transition: background var(--cm-ease), color var(--cm-ease), border-color var(--cm-ease);
+}
+.cm-btn:hover:not(:disabled) {
+    background: var(--cm-teal-50);
+    border-color: var(--cm-teal-200);
+    color: var(--cm-teal-700);
+}
+.cm-btn-main {
+    color: var(--cm-teal-700);
+    border-color: var(--cm-teal-200);
+}
+.cm-btn-main:hover:not(:disabled) {
+    background: var(--cm-teal-600);
+    border-color: var(--cm-teal-600);
+    color: var(--cm-white);
+}
+.cm-btn:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+.cm-btn-sm {
+    padding: 0.2rem 0.7rem;
+    font-size: 0.75rem;
+}
+.cm-btn:focus-visible,
+.cm-link:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--cm-teal-100);
+}
+.cm-link {
+    font: inherit;
+    background: none;
+    border: 0;
+    padding: 0;
+    color: var(--cm-ink);
+    font-weight: 600;
+    cursor: pointer;
+    text-align: left;
+}
+.cm-link:hover {
+    color: var(--cm-teal-700);
+    text-decoration: underline;
+    text-decoration-color: var(--cm-teal-200);
+    text-underline-offset: 3px;
+}
+.cm-actions {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+/* ---------- status: plain text with a soft dot ---------- */
+.cm-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--cm-muted);
+    border: 1px solid var(--cm-line);
+    border-radius: 999px;
+    padding: 0.1rem 0.6rem;
+    white-space: nowrap;
+    background: var(--cm-white);
+}
+.cm-pill::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--cm-line-strong);
+}
+.cm-pill.tone-good::before {
+    background: var(--cm-teal-500);
+}
+.cm-pill.tone-wait::before {
+    background: var(--cm-amber);
+}
+.cm-pill.tone-bad::before {
+    background: var(--cm-rose);
+}
+
+/* ---------- tables ---------- */
+.cm-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+.cm-table th {
+    text-align: left;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--cm-muted);
+    padding: 0.45rem 0.6rem;
+    border-bottom: 1px solid var(--cm-line);
+}
+.cm-table td {
+    padding: 0.6rem;
+    border-bottom: 1px solid var(--cm-line);
+    vertical-align: top;
+}
+.cm-table tbody tr {
+    transition: background var(--cm-ease);
+}
+.cm-table tbody tr:hover {
+    background: var(--cm-teal-50);
+}
+.cm-score {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+.cm-bar {
+    height: 6px;
+    border-radius: 3px;
+    background: var(--cm-line);
+    overflow: hidden;
+    width: 5rem;
+}
+.cm-bar > i {
+    display: block;
+    height: 100%;
+    background: var(--cm-teal-200);
+    transition: background var(--cm-ease);
+}
+tr:hover .cm-bar > i,
+.cm-item:hover .cm-bar > i {
+    background: var(--cm-teal-500);
+}
+
+/* ---------- segmented choice ---------- */
+.cm-seg {
+    display: inline-flex;
+    border: 1px solid var(--cm-line);
+    border-radius: 999px;
+    padding: 3px;
+    gap: 2px;
+    background: var(--cm-white);
+}
+.cm-seg button {
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    border: 0;
+    background: transparent;
+    border-radius: 999px;
+    padding: 0.3rem 0.85rem;
+    color: var(--cm-muted);
+    cursor: pointer;
+    transition: background var(--cm-ease), color var(--cm-ease);
+}
+.cm-seg button:hover {
+    color: var(--cm-teal-700);
+    background: var(--cm-teal-50);
+}
+.cm-seg button.is-on {
+    color: var(--cm-teal-700);
+    box-shadow: inset 0 0 0 1px var(--cm-teal-200);
+}
