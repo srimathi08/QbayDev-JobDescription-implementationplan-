@@ -1,0 +1,208 @@
+<title>LinkedIn API Fit Check</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Sora:wght@500;600;700&display=swap">
+<style>
+/* Layout: single reading column (~72ch) with wide tables in scroll boxes; verdict band up top, then product-by-product, then the coverage matrix and the plan. */
+:root{
+  --bg:#f6f8fb; --surface:#ffffff; --ink:#132033; --muted:#55627a; --line:#d9e0ea;
+  --accent:#0a66c2; --accent-soft:#e6f0fa;
+  --good:#1f7a4d; --good-soft:#e5f4ec; --warn:#9a6200; --warn-soft:#fbf1dc; --bad:#b3261e; --bad-soft:#fbe7e5;
+  --display:"Sora",system-ui,sans-serif; --body:"IBM Plex Sans",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e141d; --surface:#151d29; --ink:#e4eaf3; --muted:#9aa8bd; --line:#2a3546;
+  --accent:#5aa2ec; --accent-soft:#16283d;
+  --good:#5cc993; --good-soft:#13291f; --warn:#e5b04f; --warn-soft:#2c2412; --bad:#f08077; --bad-soft:#2f1715; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e141d; --surface:#151d29; --ink:#e4eaf3; --muted:#9aa8bd; --line:#2a3546;
+  --accent:#5aa2ec; --accent-soft:#16283d;
+  --good:#5cc993; --good-soft:#13291f; --warn:#e5b04f; --warn-soft:#2c2412; --bad:#f08077; --bad-soft:#2f1715; color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15.5px;line-height:1.6}
+.wrap{max-width:900px;margin:0 auto;padding-block:40px 72px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:44px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;line-height:1.25;margin:0}
+h1{font-size:2rem}
+h2{font-size:1.35rem;padding-bottom:8px;border-bottom:1px solid var(--line)}
+h3{font-size:1.05rem}
+p{margin:0;max-width:72ch}
+section{display:flex;flex-direction:column;gap:14px;min-width:0}
+.eyebrow{font-family:var(--mono);font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+code{font-family:var(--mono);font-size:.86em;background:var(--accent-soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.lede{color:var(--muted);font-size:1.02rem}
+.verdict{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--bad);border-radius:8px;padding:20px 22px;display:flex;flex-direction:column;gap:10px}
+.verdict strong{font-family:var(--display)}
+ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;max-width:72ch}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:640px){.two{grid-template-columns:1fr}}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px 18px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.box.pro h3{color:var(--good)} .box.con h3{color:var(--bad)}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:.9rem;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--mono);font-size:.74rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);background:var(--bg)}
+tr:last-child td{border-bottom:none}
+.pill{display:inline-block;font-family:var(--mono);font-size:.74rem;padding:1px 8px;border-radius:999px;white-space:nowrap}
+.y{background:var(--good-soft);color:var(--good)} .n{background:var(--bad-soft);color:var(--bad)} .m{background:var(--warn-soft);color:var(--warn)}
+.flow{font-family:var(--mono);font-size:.84rem;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;white-space:pre;line-height:1.7}
+.score{display:flex;gap:10px;flex-wrap:wrap}
+.score span{font-family:var(--mono);font-size:.8rem;border:1px solid var(--line);border-radius:6px;padding:4px 10px;background:var(--surface)}
+.note{font-size:.88rem;color:var(--muted)}
+a{color:var(--accent)}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+
+<div class="wrap">
+
+<header style="display:flex;flex-direction:column;gap:10px">
+  <span class="eyebrow">QbayDev · Candidate matching · 01-12-2026</span>
+  <h1>Can the LinkedIn developer app fill our matching data?</h1>
+  <p class="lede">A review of the two self-serve LinkedIn products (Share on LinkedIn, and Sign In with LinkedIn using OpenID Connect) against one question: can Salesforce take the LinkedIn URL stored on a candidate (<code>Account.LinkedIn__c</code>) and pull back enough to score them against a job?</p>
+</header>
+
+<div class="verdict">
+  <strong>Short answer: no.</strong>
+  <p>A client ID and secret from a LinkedIn developer app do not let Salesforce look anyone up. Both products only work after a person signs in with their own LinkedIn account, and then they return data about <em>that person only</em>. Neither API accepts a profile URL as input, and neither returns skills, work history, years of experience, education or certifications, which are the fields <code>JobMatchEngine</code> scores on.</p>
+  <p>The app is still worth creating, because Sign In with LinkedIn gives a verified candidate identity and email at no cost. The matching data itself has to come from somewhere else (section 6).</p>
+</div>
+
+<section>
+  <h2>1. Why the client ID and secret alone can't search by URL</h2>
+  <p>LinkedIn has two ways to get a token:</p>
+  <ul>
+    <li><strong>Member sign-in (3-legged OAuth).</strong> The person clicks "Sign in with LinkedIn", approves our app, and we get a token tied to <em>their</em> account. This is the only flow the two self-serve products use.</li>
+    <li><strong>App-only token (2-legged, client credentials).</strong> The app uses only its ID and secret. LinkedIn grants this only to approved partner programmes (Marketing, Talent/Recruiter, Learning), not to self-serve apps. Even for partners it does not open a "get any profile by URL" search.</li>
+  </ul>
+  <div class="flow">Recruiter has: https://www.linkedin.com/in/arjun-kumar-123   (LinkedIn__c)
+                 │
+                 ▼
+   Salesforce + client ID/secret ──X──►  No endpoint takes a URL or vanity name
+                                         No app-only token for self-serve apps
+
+   Candidate signs in themself ──────►  /v2/userinfo → their own name, photo, email
+                                         (nothing about skills or jobs)</div>
+  <p>The older scopes that once returned more (<code>r_basicprofile</code>, <code>r_fullprofile</code>) are closed to new apps, and <code>r_liteprofile</code> / <code>r_emailaddress</code> were replaced by OpenID Connect in 2023. Calling <code>linkedin.com/in/…</code> pages from Apex returns a sign-in wall and breaks LinkedIn's terms, so an HTTP callout can't fill the gap either.</p>
+</section>
+
+<section>
+  <h2>2. Product: Sign In with LinkedIn using OpenID Connect</h2>
+  <p>Self-serve: add it on the app's <strong>Products</strong> tab. Scopes <code>openid profile email</code>. Endpoints: authorize <code>/oauth/v2/authorization</code>, token <code>/oauth/v2/accessToken</code>, data <code>GET https://api.linkedin.com/v2/userinfo</code>. Cost: free.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Field returned</th><th>What it is</th><th>Use for Qbay</th></tr></thead>
+    <tbody>
+      <tr><td><code>sub</code></td><td>Member ID. LinkedIn issues it as <em>pairwise</em>, so it is specific to our app and can't be turned into the profile URL.</td><td>Store as <code>LinkedIn_Member_Id__c</code> to recognise the candidate next time.</td></tr>
+      <tr><td><code>name</code>, <code>given_name</code>, <code>family_name</code></td><td>Name on the profile</td><td>Cross-check the resume name; fewer name-only duplicates (UP-20 type).</td></tr>
+      <tr><td><code>picture</code></td><td>Photo URL</td><td>Candidate photo on the record.</td></tr>
+      <tr><td><code>locale</code></td><td>Language and country, e.g. en_US</td><td>Weak hint only; not the candidate's city.</td></tr>
+      <tr><td><code>email</code>, <code>email_verified</code></td><td>Primary email. LinkedIn notes it may be missing from some responses.</td><td>Best value: a verified email to match or create the candidate.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="score"><span>Skills: none</span><span>Experience: none</span><span>Current title: none</span><span>Location: none</span><span>Profile URL: none</span></div>
+  <div class="two">
+    <div class="box pro"><h3>Pros</h3><ul>
+      <li>Free and self-serve; no LinkedIn review for this product.</li>
+      <li>Fully within LinkedIn's terms: the candidate gives consent by signing in.</li>
+      <li>Verified email cuts duplicates and fake contact details.</li>
+      <li>Easy in Salesforce: an Auth. Provider (Open ID Connect) and a registration handler on the CandidatePortal site. No Connected App needed.</li>
+      <li>Good first step for a candidate self-service portal (upload resume, LinkedIn PDF, confirm interviews).</li>
+    </ul></div>
+    <div class="box con"><h3>Cons</h3><ul>
+      <li>No matching data at all: no skills, roles, experience, education or certifications.</li>
+      <li>Only works when the candidate signs in; does nothing for the URLs already stored on records.</li>
+      <li>Does not return the profile URL, so it can't confirm the stored <code>LinkedIn__c</code> belongs to this person.</li>
+      <li>LinkedIn states it "does not verify user identities", so it is not an ID check.</li>
+      <li>Needs a LinkedIn company page, verified by a page admin, before the app can go live.</li>
+    </ul></div>
+  </div>
+  <div class="score"><span>Value for matching score: 0 / 10</span><span>Value for candidate identity: 7 / 10</span></div>
+</section>
+
+<section>
+  <h2>3. Product: Share on LinkedIn</h2>
+  <p>Self-serve: add it on the <strong>Products</strong> tab to get scope <code>w_member_social</code>. It is <strong>write-only</strong>: it creates posts on the signed-in member's own feed through <code>POST https://api.linkedin.com/v2/ugcPosts</code> (text, link, image or video; visibility Connections or Public). Limits: 150 calls per member per day, 100,000 per app per day.</p>
+  <div class="score"><span>Reads profiles: no</span><span>Reads skills or experience: no</span><span>Reads posts: no</span></div>
+  <div class="two">
+    <div class="box pro"><h3>Pros</h3><ul>
+      <li>Free and self-serve.</li>
+      <li>A recruiter could post an open job from the Opportunity or Job Description record to their own LinkedIn feed in one click.</li>
+      <li>Works with the same app and Auth. Provider as Sign In, through an External Credential and Named Credential.</li>
+    </ul></div>
+    <div class="box con"><h3>Cons</h3><ul>
+      <li>Gives nothing for candidate matching; it can't read anything.</li>
+      <li>Posts go to a person's feed, not the Qbay company page. Company page posting needs the Community Management API, which needs LinkedIn review.</li>
+      <li>Each recruiter must connect their own LinkedIn account, and tokens expire (about 60 days), so they reconnect.</li>
+      <li>Not a job board listing; LinkedIn Jobs posting is a separate paid partner product.</li>
+    </ul></div>
+  </div>
+  <div class="score"><span>Value for matching score: 0 / 10</span><span>Value for job promotion: 5 / 10</span></div>
+</section>
+
+<section>
+  <h2>4. The closest LinkedIn product: Verified on LinkedIn</h2>
+  <p>Not one of the two links, but it is the only member-consent API that goes beyond name and email. It has Development, Lite and Plus tiers. The <code>/identityMe</code> endpoint returns the basic profile (name, email, photo, profile URL). The <strong>Plus</strong> tier adds the current position (<code>primaryCurrentPosition</code>, scope <code>r_primary_current_experience</code>) and education, and a verification report (identity or workplace verified).</p>
+  <ul>
+    <li><strong>Still the signed-in candidate only.</strong> No lookup by URL.</li>
+    <li><strong>Still no skills list</strong> and only the current job, not full history or total years.</li>
+    <li>Plus needs LinkedIn's approval for production; the Development tier only works for the app's own admins.</li>
+    <li>Useful extras: profile URL (lets us check <code>LinkedIn__c</code> is really theirs), current title and employer, workplace-verified flag.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>5. What each source gives the matching engine</h2>
+  <p class="note">Columns are the fields <code>JobMatchEngine</code> weighs: skills 50, experience 20, role 15, certifications 10, location 5.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Source</th><th>Skills</th><th>Experience</th><th>Role / title</th><th>Certs</th><th>Location</th><th>Any candidate by URL?</th><th>Cost</th></tr></thead>
+    <tbody>
+      <tr><td>Sign In (OIDC)</td><td><span class="pill n">No</span></td><td><span class="pill n">No</span></td><td><span class="pill n">No</span></td><td><span class="pill n">No</span></td><td><span class="pill n">No</span></td><td><span class="pill n">No</span></td><td>Free</td></tr>
+      <tr><td>Share on LinkedIn</td><td><span class="pill n">No</span></td><td><span class="pill n">No</span></td><td><span class="pill n">No</span></td><td><span class="pill n">No</span></td><td><span class="pill n">No</span></td><td><span class="pill n">No</span></td><td>Free</td></tr>
+      <tr><td>Verified on LinkedIn Plus</td><td><span class="pill n">No</span></td><td><span class="pill m">Current job</span></td><td><span class="pill y">Yes</span></td><td><span class="pill n">No</span></td><td><span class="pill n">No</span></td><td><span class="pill n">No</span></td><td>Approval needed</td></tr>
+      <tr><td>Candidate's LinkedIn PDF (Save to PDF) read by Prompt Builder</td><td><span class="pill y">Yes</span></td><td><span class="pill y">Full history</span></td><td><span class="pill y">Yes</span></td><td><span class="pill y">Yes</span></td><td><span class="pill y">Yes</span></td><td><span class="pill m">Candidate or recruiter saves it</span></td><td>Free</td></tr>
+      <tr><td>LinkedIn Recruiter + RSC (certified ATS)</td><td><span class="pill n">No</span></td><td><span class="pill n">No</span></td><td><span class="pill y">Headline / title</span></td><td><span class="pill n">No</span></td><td><span class="pill y">Yes</span></td><td><span class="pill m">Recruiter in Recruiter</span></td><td>Paid seat + ATS</td></tr>
+      <tr><td>Resume upload (today)</td><td><span class="pill y">Yes</span></td><td><span class="pill y">Yes</span></td><td><span class="pill y">Yes</span></td><td><span class="pill y">Yes</span></td><td><span class="pill y">Yes</span></td><td><span class="pill n">n/a</span></td><td>Free</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2>6. Can Flow, automation or Prompt Builder close the gap?</h2>
+  <ul>
+    <li><strong>Prompt Builder</strong> only reasons over data already in Salesforce or a file it is given. It cannot open a LinkedIn URL. Give it the candidate's LinkedIn PDF and it extracts skills, roles, dates and certifications well, which is the Profile Import design from 30-11.</li>
+    <li><strong>Flow / scheduled Apex callouts</strong> to LinkedIn APIs only reach the signed-in member's own data, as above. Callouts to profile pages hit the sign-in wall and break the terms.</li>
+    <li><strong>Agentforce or RPA "reading the page"</strong> is scraping under another name; same terms risk, and LinkedIn blocks automated sessions.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>7. Recommended design</h2>
+  <div class="flow">Candidate Portal
+  1. "Sign in with LinkedIn"  ── OIDC ──►  verified email, name, photo, member ID
+        │                                   (Auth. Provider + LinkedInPortalRegHandler)
+        ▼
+  2. Portal asks: "Upload your LinkedIn profile PDF" (or resume)
+        │
+        ▼
+  3. Existing intake (IntakeController) ──► Prompt Builder: LinkedIn_Profile_Extract
+        │                                   skills, roles, years, certs, location
+        ▼
+  4. LinkedIn_Profile__c  ──► JobMatchEngine corpus ──► Job_Match__c score
+
+Recruiter (optional)
+  5. "Share job on LinkedIn" button ── Share API (w_member_social) ──► own feed</div>
+  <div class="two">
+    <div class="box pro"><h3>Why this route</h3><ul>
+      <li>All free and inside LinkedIn's terms.</li>
+      <li>Candidate consent is explicit (they sign in and upload), which helps under India's DPDP Act.</li>
+      <li>The PDF carries everything the engine weighs; sign-in adds trust and dedupe.</li>
+      <li>Reuses the intake pipeline we already run and test.</li>
+    </ul></div>
+    <div class="box con"><h3>Limits to accept</h3><ul>
+      <li>Depends on the candidate taking part; reminders via Flow help.</li>
+      <li>Stored URLs of passive candidates stay unread unless a recruiter saves the PDF by hand.</li>
+      <li>LinkedIn data goes stale; re-ask after a set period (suggest 12 months).</li>
+    </ul></div>
+  </div>
+  <p><strong>Effort:</strong> sign-in about 3 days; LinkedIn PDF import about 10 days; Share button about 2 days. <strong>Needed before starting:</strong> which LinkedIn company page owns the app, and a go-ahead from management.</p>
+</section>
+
+<p class="note">Sources: Microsoft Learn LinkedIn docs: <a href="https://learn.microsoft.com/en-us/linkedin/consumer/integrations/self-serve/share-on-linkedin">Share on LinkedIn</a> (updated 14-12-2023), <a href="https://learn.microsoft.com/en-us/linkedin/consumer/integrations/self-serve/sign-in-with-linkedin-v2">Sign In with LinkedIn using OpenID Connect</a> (updated 08-08-2024), <a href="https://learn.microsoft.com/en-us/linkedin/consumer/integrations/verified-on-linkedin/overview">Verified on LinkedIn overview</a>, <a href="https://learn.microsoft.com/en-us/linkedin/consumer/integrations/verified-on-linkedin/api-reference/identity-me">identityMe reference</a>.</p>
+
+</div>
