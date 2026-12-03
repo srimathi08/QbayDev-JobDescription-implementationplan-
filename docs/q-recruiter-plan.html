@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Q Recruiter Plan</title>
+<title>Hiring Desk Plan</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
-/* VOICE work: a proposal for a project lead, decision first, calm and scannable
-   IDEA the finished app itself: four product screens drawn as they will ship, in the Qbay upload theme
-   PICTURE screen mockups (Dashboard, Jobs, Job leaderboard, Candidate report) in browser frames
-   COLOUR white ground, Qbay plum #6B2F48 leads, teal #2FA98F for good, orange #EB672C for gaps, yellow #FBB741 for partial
+/* VOICE work: a proposal for a project lead, decision first, plain words
+   IDEA an air-traffic desk for hiring: the screen shows what needs a decision now, not every number we have
+   PICTURE four original screens: Today queue, Job cover board, Fit x Proof map, Claim check card
+   COLOUR white ground, Qbay plum #6B2F48 leads, teal = proven/good, orange = conflict/gap, yellow = unproven
    TYPE Manrope 800 titles + Manrope text
-   LAYOUT title and ask across the top, the flow strip, then mockups full width; tables and phases below; stacks under 600px */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#17121a);--ink:light-dark(#1d1520,#f1eaf0);--soft:light-dark(#5d5262,#b9aeb9);--line:light-dark(#e6dfe6,#3a2f3c);--plum:light-dark(#6B2F48,#d58aa9);--plumbg:light-dark(#f6eef2,#2a1d24);--teal:light-dark(#1f8f78,#5fd0b5);--tealbg:light-dark(#e5f5f0,#16302a);--orange:light-dark(#c9511c,#ff9a66);--orangebg:light-dark(#fdeee6,#3a2419);--yellow:light-dark(#9a6a00,#ffd27a);--yellowbg:light-dark(#fff4dc,#352b15);--card:light-dark(#ffffff,#201922);--panel:light-dark(#faf7fa,#1c161e)}
+   LAYOUT plum header with the idea and the ask; the three ideas; screens in a 2x2 grid; bug analysis; build; decisions. Stacks under 600px */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#17121a);--ink:light-dark(#1d1520,#f1eaf0);--soft:light-dark(#5d5262,#b9aeb9);--line:light-dark(#e6dfe6,#3a2f3c);--plum:light-dark(#6B2F48,#d58aa9);--plumbg:light-dark(#f6eef2,#2a1d24);--teal:light-dark(#1f8f78,#5fd0b5);--tealbg:light-dark(#e5f5f0,#16302a);--orange:light-dark(#c9511c,#ff9a66);--orangebg:light-dark(#fdeee6,#3a2419);--yellow:light-dark(#8a5f00,#ffd27a);--yellowbg:light-dark(#fff4dc,#352b15);--card:light-dark(#ffffff,#201922);--panel:light-dark(#faf7fa,#1c161e)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -23,250 +23,226 @@ body{background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,"Segoe UI",Ari
 h1{font-size:clamp(32px,4.4vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 14px;text-wrap:balance;font-weight:800}
 h2{font-size:clamp(24px,2.6vw,32px);line-height:1.1;letter-spacing:-.015em;margin:0 0 12px;font-weight:800;text-wrap:balance}
 h3{font-size:18px;margin:0 0 6px}
-p{margin:0 0 12px;max-width:72ch}
-.lead{font-size:18px;color:var(--soft);max-width:78ch}
+p{margin:0 0 12px;max-width:74ch}
+.lead{font-size:18px;color:var(--soft);max-width:80ch}
 .top{background:var(--plum);color:#fff}
 .top .lead{color:#f3e6ec}
-.top .ask{background:rgba(255,255,255,.12);border-radius:12px;padding:14px 18px;margin-top:18px;max-width:900px}
-.flow{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
-.flow span{background:#fff;color:#6B2F48;border-radius:999px;padding:8px 16px;font-weight:700;font-size:15px}
-.flow i{font-style:normal;color:#f3e6ec;align-self:center}
-.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
-.shot h3{margin-top:4px}
+.ask{background:rgba(255,255,255,.13);border-radius:12px;padding:14px 18px;margin-top:16px;max-width:920px}
+.ideas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:22px}
+.ideas div{background:#fff;color:#2a1820;border-radius:12px;padding:14px 16px}
+.ideas b{display:block;color:#6B2F48;font-size:17px;margin-bottom:4px}
+.ideas span{font-size:14.5px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
 .shot p{font-size:15px;color:var(--soft)}
-/* mockup frame */
-.frame{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--panel);box-shadow:0 1px 0 var(--line)}
-.bar{display:flex;gap:6px;align-items:center;padding:8px 12px;background:var(--plumbg);font-size:13px;color:var(--soft)}
-.bar b{width:9px;height:9px;border-radius:50%;background:var(--line)}
-.app{display:grid;grid-template-columns:150px minmax(0,1fr);min-height:330px}
-.nav{background:var(--card);border-right:1px solid var(--line);padding:12px 10px;font-size:13px}
-.brand{display:flex;gap:8px;align-items:center;font-weight:800;color:var(--plum);margin-bottom:14px}
-.brand svg{flex:none}
-.nav div.i{padding:7px 9px;border-radius:8px;margin-bottom:3px;color:var(--soft)}
-.nav div.on{background:var(--plumbg);color:var(--plum);font-weight:700}
-.main{padding:14px;font-size:13px}
-.k{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px;margin-bottom:10px}
-.k div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
-.k small{display:block;color:var(--soft);font-size:11.5px}
-.k strong{font-size:20px}
-.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px}
-.row{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
-.row:first-of-type{border-top:0}
-.pct{font-weight:800;white-space:nowrap}
+.frame{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--panel)}
+.bar{display:flex;gap:10px;align-items:center;padding:9px 14px;background:var(--card);border-bottom:1px solid var(--line);font-size:13px;flex-wrap:wrap}
+.bar .tabs{display:flex;gap:4px}
+.bar .tabs span{padding:4px 10px;border-radius:999px;color:var(--soft)}
+.bar .tabs span.on{background:var(--plum);color:#fff;font-weight:700}
+.bar .find{margin-left:auto;border:1px solid var(--line);border-radius:8px;padding:3px 10px;color:var(--soft)}
+.crumb{padding:8px 14px 0;font-size:12.5px;color:var(--soft)}
+.main{padding:10px 14px 14px;font-size:13px}
+.q{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--plum);border-radius:10px;padding:9px 11px;margin-bottom:8px}
+.q.warn{border-left-color:#EB672C}.q.wait{border-left-color:#FBB741}.q.go{border-left-color:#2FA98F}
+.q b{display:block;font-size:13.5px}
+.q .why{color:var(--soft);font-size:12px;margin:2px 0 6px}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+.btn{border-radius:8px;padding:4px 10px;font-size:12px;font-weight:700;border:1px solid var(--plum);color:var(--plum);white-space:nowrap}
+.btn.f{background:var(--plum);color:#fff}
+.count{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.count strong{font-size:20px}
+.muted{color:var(--soft);font-size:12px}
+.job{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,2fr) auto;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 11px;margin-bottom:7px}
+.job b{display:block;font-size:13px;line-height:1.25}
+.pipe{display:flex;height:12px;border-radius:7px;overflow:hidden;background:var(--line)}
+.pipe i{display:block;height:100%}
 .chip{display:inline-block;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:700;white-space:nowrap}
 .good{background:var(--tealbg);color:var(--teal)}.part{background:var(--yellowbg);color:var(--yellow)}.miss{background:var(--orangebg);color:var(--orange)}.plain{background:var(--plumbg);color:var(--plum)}
-.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.cards .box b{display:block;font-size:13.5px;line-height:1.25;margin:3px 0}
-.muted{color:var(--soft);font-size:11.5px}
-.sk{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
-.meter{height:7px;border-radius:9px;background:var(--line);overflow:hidden;margin:3px 0 8px}
-.meter i{display:block;height:100%;background:var(--teal)}
-.meter i.p{background:#FBB741}.meter i.m{background:#EB672C}
-.stages{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}
-.stages span{padding:3px 9px;border-radius:6px;background:var(--plumbg);font-size:11.5px;color:var(--soft)}
-.stages span.on{background:var(--plum);color:#fff}
-.btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.btn{border-radius:8px;padding:5px 10px;font-size:12px;font-weight:700;border:1px solid var(--plum);color:var(--plum)}
-.btn.f{background:var(--plum);color:#fff}
-.drop{border:1.5px dashed var(--plum);border-radius:10px;padding:14px;text-align:center;color:var(--soft);margin-bottom:8px}
-.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:8px}
-/* tables and text */
+.key{display:flex;flex-wrap:wrap;gap:10px;font-size:11.5px;color:var(--soft);margin:2px 0 8px}
+.key i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.map{position:relative;height:250px;background:var(--card);border:1px solid var(--line);border-radius:10px;margin:4px 0 6px}
+.zone{position:absolute;width:50%;height:50%;padding:6px 8px;font-size:11.5px;font-weight:700}
+.z1{right:0;top:0;background:color-mix(in srgb,#2FA98F 12%,transparent);color:var(--teal)}
+.z2{left:0;top:0;color:var(--soft)}
+.z3{right:0;bottom:0;background:color-mix(in srgb,#FBB741 14%,transparent);color:var(--yellow);text-align:right;display:flex;align-items:flex-end;justify-content:flex-end}
+.z4{left:0;bottom:0;color:var(--soft);display:flex;align-items:flex-end}
+.dot{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:var(--plum);color:#fff;font-size:10px;font-weight:800;display:grid;place-items:center;border:2px solid var(--card)}
+.dot.c{background:#EB672C}
+.axis{display:flex;justify-content:space-between;font-size:11px;color:var(--soft)}
+.claims{width:100%;border-collapse:collapse;font-size:12.5px}
+.claims td,.claims th{padding:6px 5px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.claims th{font-size:11.5px;color:var(--soft)}
+.ok{color:var(--teal);font-weight:800}.no{color:var(--orange);font-weight:800}.na{color:var(--soft)}
 .scroll{overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-size:15px}
-th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
-th{font-size:13px;color:var(--soft);font-weight:700}
-td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+table.t{border-collapse:collapse;width:100%;font-size:15px}
+.t th,.t td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.t th{font-size:13px;color:var(--soft)}
+.t td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .tint{background:var(--panel)}
-.note{border-left:4px solid var(--orange);background:var(--orangebg);padding:12px 16px;border-radius:8px;margin:12px 0}
-.ok{border-left-color:var(--teal);background:var(--tealbg)}
+.note{border-left:4px solid var(--orange);background:var(--orangebg);padding:12px 16px;border-radius:8px;margin:14px 0}
+.note.g{border-left-color:var(--teal);background:var(--tealbg)}
+.calc{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.calc div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:14px}
+.calc strong{display:block;font-size:22px}
 .phase{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .phase div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
 .phase b{color:var(--plum)}
 .phase small{display:block;color:var(--soft);margin-top:6px}
-ul{margin:6px 0 12px;padding-left:20px}
-li{margin:3px 0}
-.dec li{margin:8px 0}
-@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}.phase{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){.app{grid-template-columns:minmax(0,1fr)}.nav{display:none}.cards{grid-template-columns:minmax(0,1fr)}.two{grid-template-columns:minmax(0,1fr)}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0}.stack td::before{content:attr(data-l);color:var(--soft);font-weight:700}}
+ul,ol{margin:6px 0 12px;padding-left:20px}
+li{margin:4px 0}
+@media(max-width:900px){.grid2,.ideas,.phase{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.job{grid-template-columns:minmax(0,1fr)}.bar .find{display:none}.t{font-size:13px}.t th,.t td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0}.stack td::before{content:attr(data-l);color:var(--soft);font-weight:700}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 
 <section class="band top"><div class="wrap">
-  <h1>Q Recruiter: the whole hiring process in one tab</h1>
-  <p class="lead">Proposal for the project lead, 03-12-2026. Replace the tile-heavy Match Center with one guided tab that works like the sample app: a dashboard, a job list, a ranked leaderboard per job and a readable match report per candidate, with the next hiring step one click away. It reuses the jobs, candidates and scores already in the org. Plan only: nothing is built yet.</p>
-  <div class="ask"><strong>Decision needed:</strong> approve the four screens and the five choices at the end, and the build starts in the order of the phases below (about 9 working days). The current Match Center stays live until you sign off the new tab.</div>
-  <div class="flow"><span>Dashboard</span><i>→</i><span>Jobs</span><i>→</i><span>Job leaderboard</span><i>→</i><span>Candidate report</span><i>→</i><span>Shortlist · Present · Interview · Select · Join</span></div>
+  <h1>Hiring Desk: one tab that tells each recruiter what to decide next</h1>
+  <p class="lead">Proposal, 03-12-2026, revised. Match Center shows everything we know; the Hiring Desk shows only what needs a decision, why, and the one-click action that moves the hire forward. It is built on what makes Qbay different from a plain resume scorer: we can prove a candidate's claims against LinkedIn, and we know how many people each client needs.</p>
+  <div class="ideas">
+    <div><b>1 · Decisions, not dashboards</b><span>The desk opens on "Today": a short queue of decisions written as sentences, each with its reason and two or three buttons. Working the queue fills the hiring pipeline as a side effect.</span></div>
+    <div><b>2 · Fit and proof, kept apart</b><span>A candidate can fit a job and still be unproven. Every candidate sits in one of four plain places: Present now, Verify first, Clarify, Not for this job.</span></div>
+    <div><b>3 · Jobs measured by cover</b><span>Each job shows positions needed against people ready, with the client, in interview and joined. "Uncovered" jobs rise to the top on their own.</span></div>
+  </div>
+  <div class="ask"><b>Decision needed:</b> approve the approach and the five choices at the end. Phase 0 (the two Srimathi fixes) can start straight away; it does not depend on the rest. Plan only: nothing is built.</div>
 </div></section>
 
 <section class="band"><div class="wrap">
-  <h2>Proposed screens (reference mockups in Qbay colours)</h2>
-  <p class="lead">One left menu, one screen at a time, one main number per row. Figures on the Dashboard are today's real org totals; names in the mockups are samples.</p>
+  <h2>The four screens</h2>
+  <p class="lead">Three places only (Today, Jobs, People), a search box that finds any job or person, and a breadcrumb that always says where you are. Job names, Srimathi's details and the Cloud Data Engineer figures are real; other people, bars and statuses are illustrative.</p>
   <div class="grid2">
 
     <div class="shot">
-      <div class="frame"><div class="bar"><b></b><b></b><b></b>&nbsp;Q Sales · Q Recruiter</div>
-        <div class="app">
-          <div class="nav"><div class="brand"><svg width="22" height="22" viewBox="0 0 32 32"><path d="M6 20a12 12 0 0 1 14-14" stroke="#2FA98F" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="18" cy="18" r="7" fill="none" stroke="#6B2F48" stroke-width="3.5"/><path d="M15 18l2.4 2.4L22 15.8" stroke="#2FA98F" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M23 23l5 5" stroke="#6B2F48" stroke-width="3.5" stroke-linecap="round"/></svg>Q Recruiter</div>
-            <div class="i on">Dashboard</div><div class="i">Jobs · 20</div><div class="i">Candidates · 51</div><div class="i">Analytics</div></div>
-          <div class="main">
-            <div class="k"><div><small>Open jobs</small><strong>20</strong></div><div><small>Candidates</small><strong>51</strong></div><div><small>Strong 70+</small><strong>60</strong></div><div><small>Partial 50–69</small><strong>53</strong></div><div><small>Need review</small><strong>1</strong></div></div>
-            <div class="two">
-              <div class="box"><b>To do today</b>
-                <div class="row"><span>Review LinkedIn mismatch</span><span class="chip miss">1</span></div>
-                <div class="row"><span>Jobs with no 70+ match</span><span class="chip part">9</span></div>
-                <div class="row"><span>Interviews this week</span><span class="chip plain">0</span></div></div>
-              <div class="box"><b>Recent jobs</b>
-                <div class="row"><span>Software Test Engineer<br><span class="muted">Infosys Ltd. · Chennai</span></span><span class="chip good">best 92</span></div>
-                <div class="row"><span>Senior Salesforce Developer<br><span class="muted">Meridian Cloud · Chennai</span></span><span class="chip good">best 89</span></div>
-                <div class="row"><span>Cloud Data Engineer<br><span class="muted">AsterBridge · Hyderabad</span></span><span class="chip part">best 57</span></div></div>
-            </div>
-          </div></div></div>
-      <h3>1. Dashboard</h3><p>Five numbers, a "to do today" list that links straight to the work, and the newest jobs. Replaces the 8 equal tiles.</p>
+      <div class="frame">
+        <div class="bar"><b style="color:var(--plum)">Hiring Desk</b><div class="tabs"><span class="on">Today · 6</span><span>Jobs · 20</span><span>People · 51</span></div><span class="find">Find a job or person</span></div>
+        <div class="crumb">Today</div>
+        <div class="main">
+          <div class="count"><span><strong>6 decisions</strong> <span class="muted">for you, oldest first</span></span><span class="muted">done today: 4</span></div>
+          <div class="q warn"><b>Srimathi Saravanan's resume and LinkedIn disagree</b><div class="why">Resume: 3 yrs, Software Test Engineer. LinkedIn: Salesforce Administrator, 1.6 yrs, different college.</div><div class="acts"><span class="btn f">Call to clarify</span><span class="btn">Keep for other jobs</span><span class="btn">Open</span></div></div>
+          <div class="q go"><b>Priya S. is ready to present for Senior Salesforce Developer</b><div class="why">Fit 82 · LinkedIn confirms employer and 5 yrs · client needs 1, nobody presented yet</div><div class="acts"><span class="btn f">Present to client</span><span class="btn">Not now</span></div></div>
+          <div class="q wait"><b>Cloud Data Engineer has nobody above 60 after 3 days</b><div class="why">Best fit 57 of 43 people · 1 position needed · received 30-11</div><div class="acts"><span class="btn f">Add resumes</span><span class="btn">Review must-have skills</span></div></div>
+        </div>
+      </div>
+      <h3>Today: the decision queue</h3>
+      <p>Rules in Apex (no AI cost) turn the data into at most a few dozen decisions: conflicts to clarify, people ready to present, jobs going cold, interviews without feedback, offers waiting. Each button writes the real record (Presented Candidate, Interview, Task, Chatter post) and removes the card.</p>
     </div>
 
     <div class="shot">
-      <div class="frame"><div class="bar"><b></b><b></b><b></b>&nbsp;Q Recruiter · Jobs</div>
-        <div class="app">
-          <div class="nav"><div class="brand">Q Recruiter</div><div class="i">Dashboard</div><div class="i on">Jobs · 20</div><div class="i">Candidates · 51</div><div class="i">Analytics</div></div>
-          <div class="main">
-            <div class="box" style="margin-bottom:8px">Search by job, client, skill, location… <span class="chip plain" style="float:right">+ New job</span></div>
-            <div class="cards">
-              <div class="box"><span class="muted">QJ-0021 · Infosys Ltd.</span><b>Software Test Engineer</b><span class="muted">Chennai · 2 yrs</span><div class="sk"><span class="chip plain">Selenium</span><span class="chip plain">Jira</span></div><div class="row"><span class="muted">2 strong · 47 matched</span><span class="pct">92</span></div></div>
-              <div class="box"><span class="muted">QJ-0020 · Meridian Cloud</span><b>Senior Salesforce Developer</b><span class="muted">Chennai · 4 yrs</span><div class="sk"><span class="chip plain">Apex</span><span class="chip plain">LWC</span></div><div class="row"><span class="muted">16 strong · 92 matched</span><span class="pct">89</span></div></div>
-              <div class="box"><span class="muted">QJ-0019 · AsterBridge</span><b>Cloud Data Engineer</b><span class="muted">Hyderabad · 4 yrs</span><div class="sk"><span class="chip plain">PySpark</span><span class="chip plain">AWS</span></div><div class="row"><span class="muted">0 strong · 43 matched</span><span class="pct">57</span></div></div>
-            </div>
-          </div></div></div>
-      <h3>2. Jobs (the JD repository)</h3><p>One card per open Resourcing opportunity: job number, client, location, years, top skills, how many strong matches and the best score. "+ New job" opens the existing JD upload.</p>
+      <div class="frame">
+        <div class="bar"><b style="color:var(--plum)">Hiring Desk</b><div class="tabs"><span>Today · 6</span><span class="on">Jobs · 20</span><span>People · 51</span></div><span class="find">Find a job or person</span></div>
+        <div class="crumb">Jobs › sorted by risk</div>
+        <div class="main">
+          <div class="key"><span><i style="background:#2FA98F"></i>ready</span><span><i style="background:#6B2F48"></i>with client</span><span><i style="background:#FBB741"></i>to verify</span><span><i style="background:var(--line)"></i>still needed</span></div>
+          <div class="job"><span><b>Cloud Data Engineer</b><span class="muted">AsterBridge · 1 needed · day 3</span></span><div class="pipe"><i style="width:100%;background:var(--line)"></i></div><span class="chip miss">Uncovered</span></div>
+          <div class="job"><span><b>Software Test Engineer</b><span class="muted">Infosys · 1 needed · day 1</span></span><div class="pipe"><i style="width:50%;background:#FBB741"></i><i style="width:50%;background:#2FA98F"></i></div><span class="chip good">Covered</span></div>
+          <div class="job"><span><b>Healthcare Business Analyst</b><span class="muted">CedarStone · 1 needed · day 3</span></span><div class="pipe"><i style="width:60%;background:#FBB741"></i><i style="width:40%;background:var(--line)"></i></div><span class="chip part">Verify first</span></div>
+          <div class="job"><span><b>Senior Salesforce Developer</b><span class="muted">Meridian Cloud · 1 needed · day 3</span></span><div class="pipe"><i style="width:35%;background:#6B2F48"></i><i style="width:65%;background:#2FA98F"></i></div><span class="chip plain">With client</span></div>
+        </div>
+      </div>
+      <h3>Jobs: the cover board</h3>
+      <p>One line per open job, worst first. The bar is positions needed against people at each step, so a lead sees in one glance which client is at risk. Job status is worked out from activity (Sourcing, Verifying, With client, Interviewing, Filled), so nobody has to move the Opportunity stage by hand.</p>
     </div>
 
     <div class="shot">
-      <div class="frame"><div class="bar"><b></b><b></b><b></b>&nbsp;Q Recruiter · Senior Salesforce Developer</div>
-        <div class="app">
-          <div class="nav"><div class="brand">Q Recruiter</div><div class="i">Dashboard</div><div class="i on">Jobs · 20</div><div class="i">Candidates · 51</div><div class="i">Analytics</div></div>
-          <div class="main">
-            <span class="muted">← Jobs · QJ-0020 · Meridian Cloud Systems</span>
-            <b style="display:block;font-size:16px;margin:2px 0">Senior Salesforce Developer</b>
-            <span class="muted">Chennai · 4+ yrs · 1 position · Priority Medium</span>
-            <div class="sk"><span class="chip plain">Apex</span><span class="chip plain">SOQL</span><span class="chip plain">LWC</span><span class="chip plain">Flow</span><span class="chip plain">REST APIs</span></div>
-            <div class="two">
-              <div><div class="drop">Drop resumes here<br><span class="muted">PDF / Word, scored for this job</span></div>
-                <div class="box"><b>Pipeline</b><div class="stages"><span class="on">Shortlist 3</span><span>Presented 0</span><span>Interview 0</span><span>Selected 0</span></div></div></div>
-              <div class="box"><b>Leaderboard</b> <span class="muted">50+ only · show all 92</span>
-                <div class="row"><span>1 · Ravi K.<br><span class="muted">LinkedIn ✓ consistent</span></span><span><span class="pct">89</span> <span class="chip good">Strong</span></span></div>
-                <div class="row"><span>2 · Priya S.<br><span class="muted">LinkedIn not checked</span></span><span><span class="pct">78</span> <span class="chip good">Strong</span></span></div>
-                <div class="row"><span>3 · Arun M.<br><span class="muted">LinkedIn ⚠ resume overstated</span></span><span><span class="pct">58</span> <span class="chip part">Partial</span></span></div>
-              </div>
-            </div>
-          </div></div></div>
-      <h3>3. Job page with leaderboard</h3><p>Job header like the sample, resume drop box (the existing intake upload, tied to this job), a pipeline strip from Presented Candidate statuses, and the ranked list. One score per person (Final), one verdict word, one LinkedIn line.</p>
+      <div class="frame">
+        <div class="bar"><b style="color:var(--plum)">Hiring Desk</b><div class="tabs"><span>Today · 6</span><span class="on">Jobs · 20</span><span>People · 51</span></div><span class="find">Find a job or person</span></div>
+        <div class="crumb">Jobs › Software Test Engineer (Infosys) › map</div>
+        <div class="main">
+          <div class="map" role="img" aria-label="Candidates placed by fit and proof">
+            <div class="zone z1">Present now</div><div class="zone z2">Not for this job</div>
+            <div class="zone z3">Verify first</div><div class="zone z4">Not for this job</div>
+            <span class="dot" style="left:84%;top:24%">AK</span><span class="dot" style="left:71%;top:34%">LV</span>
+            <span class="dot c" style="left:92%;top:84%" title="Conflict">SS</span><span class="dot" style="left:76%;top:70%">GM</span>
+            <span class="dot" style="left:58%;top:62%">BR</span><span class="dot" style="left:22%;top:30%">RK</span><span class="dot" style="left:14%;top:76%">PN</span>
+          </div>
+          <div class="axis"><span>← lower fit</span><span>higher fit →</span></div>
+          <p class="muted" style="margin:6px 0 0">Up = proven by LinkedIn, down = not checked. Orange = resume and LinkedIn disagree. 45 people under 50 are folded away ("show 45 more").</p>
+        </div>
+      </div>
+      <h3>Job page: the fit and proof map</h3>
+      <p>Instead of a long ranked list, people sit where the decision is: top right is ready, bottom right needs a LinkedIn check, orange needs a call. The same view switches to a plain list for keyboard and phone users.</p>
     </div>
 
     <div class="shot">
-      <div class="frame"><div class="bar"><b></b><b></b><b></b>&nbsp;Q Recruiter · Ravi K. for Senior Salesforce Developer</div>
-        <div class="app">
-          <div class="nav"><div class="brand">Q Recruiter</div><div class="i">Dashboard</div><div class="i on">Jobs · 20</div><div class="i">Candidates · 51</div><div class="i">Analytics</div></div>
-          <div class="main">
-            <span class="muted">← Leaderboard</span>
-            <div class="row" style="border:0"><span><b style="font-size:16px">Ravi K.</b><br><span class="muted">Salesforce Developer · 6 yrs · Chennai · Acme Tech</span></span><span><span class="pct" style="font-size:22px">89</span> <span class="chip good">Strong</span></span></div>
-            <p style="font-size:12.5px;margin:4px 0 8px">Strong Apex and LWC work with integrations. Gap: no Salesforce Flow project shown.</p>
-            <div class="two">
-              <div class="box"><b>Job skills</b>
-                <div class="muted">Apex</div><div class="meter"><i style="width:100%"></i></div>
-                <div class="muted">LWC</div><div class="meter"><i style="width:100%"></i></div>
-                <div class="muted">REST APIs</div><div class="meter"><i class="p" style="width:50%"></i></div>
-                <div class="muted">Salesforce Flow</div><div class="meter"><i class="m" style="width:6%"></i></div></div>
-              <div class="box"><b>Checks</b>
-                <div class="row"><span>Experience 6 / 4+ yrs</span><span class="chip good">OK</span></div>
-                <div class="row"><span>Certification</span><span class="chip good">PD1</span></div>
-                <div class="row"><span>LinkedIn</span><span class="chip good">Consistent</span></div>
-                <div class="row"><span>Location</span><span class="chip good">Chennai</span></div></div>
-            </div>
-            <div class="btns"><span class="btn f">Shortlist</span><span class="btn">Present to client</span><span class="btn">Schedule interview</span><span class="btn">Log call</span><span class="btn">Not suitable</span></div>
-          </div></div></div>
-      <h3>4. Candidate match report</h3><p>The sample's report, from data we already store: summary sentence (AI strengths and gaps), each job skill as matched, partial or missing, four plain checks, and the next hiring step as buttons.</p>
+      <div class="frame">
+        <div class="bar"><b style="color:var(--plum)">Hiring Desk</b><div class="tabs"><span>Today · 6</span><span>Jobs · 20</span><span class="on">People · 51</span></div><span class="find">Find a job or person</span></div>
+        <div class="crumb">People › Srimathi Saravanan › for Software Test Engineer</div>
+        <div class="main">
+          <div class="count"><span><strong>Clarify before presenting</strong></span><span class="chip miss">2 conflicts</span></div>
+          <p class="muted" style="margin:0 0 6px">Fits the job on paper (resume 92). LinkedIn tells a different story, so the fit is not proven yet.</p>
+          <table class="claims"><thead><tr><th>Claim</th><th>Resume</th><th>LinkedIn</th><th>Call</th></tr></thead><tbody>
+            <tr><td>Role</td><td>Software Test Engineer</td><td class="no">Salesforce Administrator</td><td class="na">ask</td></tr>
+            <tr><td>Experience</td><td>3 yrs</td><td class="no">1.6 yrs</td><td class="na">ask</td></tr>
+            <tr><td>Testing skills (14)</td><td class="ok">14 of 14</td><td class="no">0 of 14</td><td class="na">ask</td></tr>
+            <tr><td>Certificates</td><td class="na">none listed</td><td class="ok">Admin, PD1, Associate</td><td class="na">–</td></tr>
+            <tr><td>Location</td><td class="ok">Chennai</td><td class="ok">Chennai</td><td class="na">–</td></tr>
+          </tbody></table>
+          <div class="acts" style="margin-top:8px"><span class="btn f">Log call result</span><span class="btn">Better fit: Salesforce jobs</span><span class="btn">Not for this job</span></div>
+        </div>
+      </div>
+      <h3>Person page: the claim check</h3>
+      <p>Each claim the job cares about, with what the resume says, what LinkedIn shows and what the call confirmed. After a call the third column fills in and the person moves on the map. "Better fit" suggests the jobs where her LinkedIn is strongest.</p>
     </div>
   </div>
-  <p class="muted" style="margin-top:14px">Analytics (screen 5) keeps it simple: matches by verdict, jobs by best score, candidates by source and the pipeline funnel once Presented Candidate records exist.</p>
 </div></section>
 
 <section class="band tint"><div class="wrap">
-  <h2>Why the current Match Center feels hard to use</h2>
-  <ul>
-    <li><b>Everything has the same weight.</b> 8 tiles per view, and a click opens a panel below them, so people lose track of where they are.</li>
-    <li><b>One component, four modes.</b> Tab, job, candidate and client views share the same tile row, so the screen changes meaning without a clear page title or path.</li>
-    <li><b>Too many numbers.</b> Resume, LinkedIn, Verified and Final scores appear side by side; the reasons are long run-on lines ("Not on LinkedIn: Manual testing, functional testing, …").</li>
-    <li><b>Noise.</b> "Checklist due 101 (95 overdue)" counts old matches, so the warnings stop meaning anything.</li>
-    <li><b>The process is not visible.</b> Shortlist, presentation, interview and joining exist as objects but are not steps you move through.</li>
-  </ul>
+  <h2>Srimathi's record: two bugs, both with a clear cause</h2>
+  <h3>Bug 1. 59 footer lines saved as skills</h3>
+  <p>Her LinkedIn Skills field holds her 9 real skills, then "Who your viewers also viewed", "Private to you", "Privacy &amp; Terms" and 40 language names. Cause: on your own profile the skills page has no endorsement lines, so the 1.1.3 reader reads one skill per line, and its stop words ("more profiles for you", "people also viewed") are not the ones LinkedIn shows on your own page. It kept reading through the right-hand panel and the page footer.</p>
+  <p><b>Fix:</b> read only the skills list itself and stop at the first non-skill block (viewer panel, footer, language menu); in Apex also drop skill lines longer than 60 characters or containing footer words, so a future LinkedIn change cannot fill the field with junk again. Then fetch her again.</p>
+  <h3>Bug 2. "Mismatch" became "Resume overstated"</h3>
+  <p>I re-ran her LinkedIn score part by part (read-only, nothing saved):</p>
+  <div class="calc"><div>Skills<strong>0 / 50</strong></div><div>Experience<strong>14 / 20</strong></div><div>Role<strong>0 / 15</strong></div><div>Certificates<strong>5 / 10</strong></div><div>Location<strong>5 / 5</strong></div><div>Total<strong>24</strong></div></div>
+  <p>The job asks for 2 years. With the old year rule (earliest start year to today) she counted as 4 years and got 20 experience points, total <b>30</b>. With yesterday's correct rule (months actually worked) she is 1.6 years, 14 points, total <b>24</b>. The resume-versus-LinkedIn conflict check only runs when the LinkedIn total is 30 or more, so at 24 it was skipped, no conflicts were found, and the verdict fell back to the score gap: 92 against 24 = "Resume overstated", verified 44.</p>
+  <div class="note"><b>The real flaw:</b> the conflict check is switched on by the LinkedIn fit score. The weaker the LinkedIn profile, the more a conflict check is needed, yet that is exactly when it is skipped. <b>Fix:</b> run the conflict check for every candidate's top jobs by resume score (same cap of 5 calls), independent of the LinkedIn fit. Her verdict returns to Mismatch with the reasons shown on the claim check.</div>
+  <p class="muted">Also seen: the experience line saved "Cascading Style Sheets (CSS), Communication and +1 skill" as a role description; it is the role's skill list and will be stored as skills for that role.</p>
 </div></section>
 
 <section class="band"><div class="wrap">
-  <h2>What the org holds today (checked 03-12-2026)</h2>
-  <p class="lead">Every screen above can be built from data that is already filled in. The gaps are the hiring-process records, which nobody has created yet.</p>
-  <div class="scroll"><table class="stack">
-    <thead><tr><th>Object</th><th>Records</th><th>Well filled</th><th>Rarely or never filled</th><th>Used on screen</th></tr></thead>
+  <h2>What the org data told us</h2>
+  <div class="scroll"><table class="t stack">
+    <thead><tr><th>Finding</th><th>Number</th><th>What the desk does with it</th></tr></thead>
     <tbody>
-      <tr><td>Job = Opportunity (Resourcing)</td><td class="n">21 (20 open)</td><td>Client 21, skills 20, role 20, qualifications 20, JD text 20, location 19, experience 21, priority 21, positions 21</td><td>Start date 2, duration 4, budget 6, job type 7, domain 0, end client 0, JD number 0; 19 of 20 sit in stage "Discovery"</td><td>Jobs, Job page</td></tr>
-      <tr><td>Job Description record</td><td class="n">20</td><td>Linked to 20 jobs, skills, responsibilities, seniority</td><td>Not shown anywhere today</td><td>Job page (responsibilities)</td></tr>
-      <tr><td>Candidate = Account (Candidates)</td><td class="n">51</td><td>Designation 47, location 47, phone 46, years 45, current employer 44, email 43</td><td>Notice period 0, LinkedIn link 20, LinkedIn fetched 1</td><td>Leaderboard, report</td></tr>
-      <tr><td>Skills / certifications / projects</td><td class="n">461 / 64 / 68</td><td>Feed the rule score</td><td></td><td>Report checks</td></tr>
-      <tr><td>Job Match</td><td class="n">841</td><td>Score, matched and missing skills on every row; 204 with AI strengths and gaps</td><td>Every candidate is matched to every job: 728 rows score under 50</td><td>Leaderboard, report</td></tr>
-      <tr><td>Presented Candidate</td><td class="n">0</td><td>12 statuses: Identified → Presented → Interview → Selected → Joined</td><td>Never used yet</td><td>Pipeline strip, buttons</td></tr>
-      <tr><td>Interview</td><td class="n">0</td><td></td><td>Never used yet</td><td>Schedule interview</td></tr>
+      <tr><td>Every candidate is matched to every job</td><td class="n">841 matches, 728 under 50</td><td>Hide under-50 matches everywhere by default; they are counted, not listed</td></tr>
+      <tr><td>Open jobs with nobody at 70+</td><td class="n">9 of 20</td><td>These become "Uncovered" on the cover board and "add resumes" cards on Today</td></tr>
+      <tr><td>Jobs still in stage Discovery</td><td class="n">19 of 20</td><td>Job status is derived from activity instead of the manual stage</td></tr>
+      <tr><td>Positions needed is filled on every job</td><td class="n">21 of 21</td><td>Makes "cover" measurable: needed against ready</td></tr>
+      <tr><td>Presented Candidate and Interview records</td><td class="n">0 and 0</td><td>The buttons on Today create them, so the pipeline fills from day one</td></tr>
+      <tr><td>Candidates with a LinkedIn link / fetched</td><td class="n">20 / 1</td><td>"Verify first" cards ask for a link or a fetch only for people who fit</td></tr>
+      <tr><td>Notice period filled</td><td class="n">0 of 51</td><td>Asked on the "Log call result" form, shown on the claim check</td></tr>
     </tbody></table></div>
-  <div class="note"><b>Consequence for the design:</b> the leaderboard shows 50+ by default (113 of 841 matches), with "show all" for the rest; jobs get a short job number (QJ-0021) because none exists today; the pipeline will start empty and fill as recruiters press Shortlist and Present.</div>
 </div></section>
 
 <section class="band tint"><div class="wrap">
-  <h2>Srimathi's LinkedIn fetch: saved, with one bug</h2>
-  <div class="scroll"><table class="stack">
-    <thead><tr><th>Item</th><th>Saved on the record</th><th>Status</th></tr></thead>
-    <tbody>
-      <tr><td>Headline, location</td><td>Salesforce Administrator · Chennai, Tamil Nadu, India</td><td><span class="chip good">OK</span></td></tr>
-      <tr><td>Experience</td><td>Salesforce Administrator, Quadrobay Technologies, May 2022 – Nov 2023 (counts as 1.6 years)</td><td><span class="chip good">OK</span></td></tr>
-      <tr><td>Education</td><td>BSc Mathematics, Sona College; Modern Metric Hr Sec School</td><td><span class="chip good">OK</span></td></tr>
-      <tr><td>Certifications (new)</td><td>Platform Developer I (Sep 2022), Associate (May 2023), Administrator (Aug 2022)</td><td><span class="chip good">OK, 3 of 3</span></td></tr>
-      <tr><td>Skills</td><td>9 real skills (HTML, CSS, Salesforce Lightning, Visualforce …) followed by 59 lines of LinkedIn's page footer ("Privacy &amp; Terms", the language list)</td><td><span class="chip miss">Bug</span></td></tr>
-      <tr><td>Projects, About</td><td>Empty: none read (her profile may have none; to confirm on LinkedIn)</td><td><span class="chip part">Check</span></td></tr>
-      <tr><td>Score</td><td>LinkedIn 24, verified 44, verdict changed from Mismatch to "Resume overstated"</td><td><span class="chip miss">Review</span></td></tr>
-    </tbody></table></div>
-  <ul>
-    <li><b>Skills bug:</b> on your own profile the skills page has no endorsement lines, so the 1.1.3 reader keeps reading into the page footer. Fix: stop at the footer and drop lines that are links or languages. Small extension fix, then fetch again.</li>
-    <li><b>Verdict flip:</b> the resume-vs-LinkedIn contradiction check only runs when the LinkedIn quick fit is 30 or more. Her LinkedIn scores 24, so the check was skipped and the earlier "Mismatch" (different job title, degree, college) was lost. Fix: always run the contradiction check (one AI call), even when the LinkedIn fit is low.</li>
-  </ul>
-</div></section>
-
-<section class="band"><div class="wrap">
   <h2>How it is built</h2>
   <ul>
-    <li><b>One new tab, "Q Recruiter"</b>, one Lightning web component with a left menu and screens that swap in place (Back always works). The Qbay upload theme (c/qbayTheme) for all of it. No Lightning record pages are changed.</li>
-    <li><b>One score, one verdict.</b> Show Final score only. Strong 70+, Partial 50–69, Not recommended under 50. LinkedIn becomes one line: consistent, overstated, mismatch or not checked. The four raw scores move into a "How this score was made" fold.</li>
-    <li><b>Skill view</b> from the stored matched and missing skills: matched = full bar, partial = half, missing = short orange bar. No new AI cost.</li>
-    <li><b>Add candidates</b> reuses the intake upload (resume drop creates the candidate and runs matching). "+ New job" reuses the JD upload. Paste-text intake is a later extra.</li>
-    <li><b>Process buttons</b> write the records that already exist: Shortlist and Present create a Presented Candidate row, Schedule interview creates an Interview, Select / Join update the status. The hiring checklist ticks itself from these, so the overdue noise goes away.</li>
-    <li><b>Kept as is:</b> matching engine, LinkedIn fetch, Chatter and checklist data. Nightly matching stays off. Access through the System Administrator and Qbay Admin profiles only.</li>
+    <li><b>Decision rules</b> in one Apex class, each rule small and switchable in custom metadata (so the lead can turn a card type off without a deploy). No AI calls beyond today's matching and LinkedIn checks.</li>
+    <li><b>Fit and proof</b> come from fields we already have: Final score for fit; LinkedIn verdict for proof (consistent = proven, overstated/mismatch = conflict, none = not checked). A recruiter's call result can confirm or clear a conflict.</li>
+    <li><b>Cover</b> = positions needed (Resource Needed) against Presented Candidate statuses and proven 70+ people.</li>
+    <li><b>One LWC tab</b> in the Qbay theme, three places, search, breadcrumb, browser Back works (page state in the URL). The current Match Center keeps running until the lead signs off. No Lightning record pages change, nightly matching stays off, access through System Administrator and Qbay Admin only.</li>
+    <li><b>Measured:</b> decisions done per day, days from job received to first person presented, and share of people verified before they reach the client, shown to the lead on the Jobs page.</li>
   </ul>
   <div class="phase">
-    <div><b>P0 · Fixes</b><br>LinkedIn skills footer bug; always run the contradiction check; job numbers on open jobs.<small>0.5 day</small></div>
-    <div><b>P1 · Shell, Dashboard, Jobs</b><br>Tab, left menu, dashboard numbers and to-do list, job cards with search.<small>2 days</small></div>
-    <div><b>P2 · Job page</b><br>Header, resume drop for this job, pipeline strip, leaderboard with 50+ filter.<small>2 days</small></div>
-    <div><b>P3 · Candidate report</b><br>Summary, skill bars, checks, process buttons writing Presented Candidate and Interview.<small>2.5 days</small></div>
-    <div><b>P4 · Analytics</b><br>Verdict split, jobs by best score, funnel.<small>1 day</small></div>
-    <div><b>P5 · Test and hand over</b><br>Apex tests, validation, a one-page quick guide, demo; deploy only on go-ahead.<small>1 day</small></div>
+    <div><b>P0 · Srimathi fixes</b><br>Skills reader stops at the list end plus Apex guard; conflict check no longer gated by LinkedIn fit; role skills parsed.<small>1 day, can start now</small></div>
+    <div><b>P1 · Rules engine</b><br>Decision rules, derived job status, cover numbers, under-50 filter, tests.<small>2.5 days</small></div>
+    <div><b>P2 · Today</b><br>Desk shell, search, breadcrumb, decision queue with actions writing real records.<small>2 days</small></div>
+    <div><b>P3 · Jobs</b><br>Cover board and the fit and proof map with list view.<small>2 days</small></div>
+    <div><b>P4 · People</b><br>Claim check, call result form (adds notice period), "better fit" jobs.<small>2 days</small></div>
+    <div><b>P5 · Prove it</b><br>Validation, one-page guide, a 15-minute walk-through with two recruiters; deploy only on go-ahead.<small>1 day</small></div>
   </div>
-  <p class="muted" style="margin-top:10px">Backups: a dated, versioned backup commit before each phase, as for every build since 30-11.</p>
+  <p class="muted" style="margin-top:10px">About 10.5 working days. A dated, versioned backup before each phase.</p>
 </div></section>
 
-<section class="band tint"><div class="wrap">
+<section class="band"><div class="wrap">
   <h2>Five choices for the project lead</h2>
-  <ol class="dec">
-    <li><b>Name and place:</b> new tab "Q Recruiter" beside Match Center during testing, then Match Center is removed from the Q Sales app. <span class="muted">(suggested)</span></li>
-    <li><b>Verdict bands:</b> Strong 70+, Partial 50–69, Not recommended under 50, as used in the sample. <span class="muted">(suggested)</span></li>
-    <li><b>Skill bars:</b> matched / partial / missing from today's data at no cost, or a true per-skill percentage from AI at about one extra AI call per candidate per job. <span class="muted">(suggest the free version first)</span></li>
-    <li><b>Process buttons in the first release:</b> yes, so the pipeline starts filling from day one. <span class="muted">(suggested)</span></li>
-    <li><b>Job numbers:</b> add an auto-number "QJ-0001" to Resourcing opportunities. <span class="muted">(suggested; the sample's "QITR2627/000009" style is also possible)</span></li>
+  <ol>
+    <li><b>Name:</b> "Hiring Desk" as a new tab beside Match Center while testing, then it replaces Match Center.</li>
+    <li><b>Ready to present</b> means fit 70+ and LinkedIn consistent, or fit 70+ and a logged call that confirms the claims.</li>
+    <li><b>Under-50 matches:</b> hide them on screen only (suggested), or also stop creating them in matching to save storage and noise.</li>
+    <li><b>Job status:</b> show the derived status only (suggested), or also move the Opportunity stage automatically.</li>
+    <li><b>Today cards for the whole team or per recruiter:</b> per recruiter once jobs have an owner; whole team until then (suggested).</li>
   </ol>
 </div></section>
 
