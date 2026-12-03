@@ -5,49 +5,73 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Talent Studio — prototype and plan</title>
 <style>
+/* Colours and surfaces follow the Qbay Talent Hub theme (lwc/qbayTheme): mostly white and grey, plum only for the main
+   action and the current choice, the four logo colours once as the thin strip on top of each panel. */
 :root{
-  --plum:#6B2F48;--plum-d:#4e2034;--plum-l:#f4ecf0;--teal:#2FA98F;--teal-l:#e6f6f2;--orange:#EB672C;--orange-l:#fdeee6;
-  --yellow:#FBB741;--yellow-l:#fff6e3;--ink:#22191d;--ink2:#5c5057;--line:#e7e0e3;--bg:#f7f5f6;--card:#fff;--red:#c8423b;--red-l:#fbeaea;
+  --plum:#6b2f48;--plum-d:#55243a;--plum-l:#f6eef2;--teal:#2f9e80;--teal-l:#e5f5f0;--orange:#eb672c;--orange-l:#fdeee6;
+  --yellow:#f2a516;--yellow-l:#fef5e2;--ink:#1f1d22;--ink2:#6f6c74;--line:#e9e8ec;--bg:#f7f7f8;--card:#fff;--red:#c23934;--red-l:#fdecec;
+  --strip:linear-gradient(90deg,#43b697 0 25%,#eb672c 25% 50%,#fbb741 50% 75%,#6b2f48 75% 100%);
+  --shadow:0 1px 2px rgba(36,33,42,.06),0 6px 18px rgba(107,47,72,.06);
 }
 *{box-sizing:border-box}
-body{margin:0;font:14px/1.45 "Segoe UI",system-ui,-apple-system,sans-serif;color:var(--ink);background:var(--bg)}
+body{margin:0;font:14px/1.45 "Salesforce Sans","Segoe UI",system-ui,-apple-system,sans-serif;color:var(--ink);background:var(--bg)}
 button{font:inherit;cursor:pointer}
-.app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
-/* rail */
-.rail{background:var(--plum-d);color:#f3e9ee;display:flex;flex-direction:column;padding:14px 10px;gap:4px;position:sticky;top:0;height:100vh}
-.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 16px}
-.logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--orange),var(--yellow));display:grid;place-items:center;font-weight:800;color:var(--plum-d)}
-.brand b{display:block;font-size:15px}.brand small{opacity:.7;font-size:11px}
-.navbtn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:none;color:inherit;padding:9px 10px;border-radius:10px;opacity:.85}
-.navbtn:hover{background:rgba(255,255,255,.08);opacity:1}
-.navbtn.on{background:#fff;color:var(--plum-d);opacity:1;font-weight:600}
-.navbtn .ic{width:22px;text-align:center;font-size:15px}
-.navbtn .cnt{margin-left:auto;font-size:11px;background:rgba(255,255,255,.18);padding:1px 7px;border-radius:9px}
-.navbtn.on .cnt{background:var(--plum-l)}
-.navbtn.new{border:1px dashed rgba(255,255,255,.4);margin:6px 0}
-.railsep{height:1px;background:rgba(255,255,255,.12);margin:8px 4px}
-.railfoot{margin-top:auto;font-size:11px;opacity:.65;padding:8px}
+.app{display:grid;grid-template-columns:76px 1fr;min-height:100vh;transition:grid-template-columns .2s}
+.app.wide{grid-template-columns:232px 1fr}
+/* rail: white like the Talent Hub panels, icons in soft tiles, plum only for the current place */
+.rail{background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;padding:16px 12px 12px;gap:3px;position:sticky;top:0;height:100vh;overflow-y:auto;overflow-x:hidden}
+.rail:before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:var(--strip)}
+.brand{display:flex;align-items:center;gap:10px;padding:2px 2px 12px}
+.logo{flex:none;width:40px;height:40px;border-radius:12px;background:var(--plum);display:grid;place-items:center;font-weight:800;color:#fff;font-size:17px;position:relative;overflow:hidden}
+.logo:after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--strip)}
+.brand b{display:block;font-size:15px;font-weight:800;letter-spacing:-.01em}.brand small{color:var(--ink2);font-size:11px}
+.navbtn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:none;color:var(--ink);padding:5px;border-radius:12px;position:relative;white-space:nowrap}
+.navbtn .ic{flex:none;width:40px;height:40px;border-radius:11px;display:grid;place-items:center;font-size:17px;background:var(--bg);border:1px solid var(--line);color:var(--plum);transition:.15s}
+.navbtn:hover .ic{border-color:var(--plum);background:var(--plum-l)}
+.navbtn.on .ic{background:var(--plum);border-color:var(--plum);color:#fff;box-shadow:0 0 0 4px var(--plum-l)}
+.navbtn.on{font-weight:700;color:var(--plum)}
+.navbtn .cnt{position:absolute;left:34px;top:1px;min-width:18px;height:18px;font-size:10px;font-weight:700;background:var(--orange);color:#fff;border-radius:9px;display:grid;place-items:center;padding:0 5px;border:2px solid #fff}
+.navbtn .cnt:empty{display:none}
+.navbtn.new .ic{border:1.5px dashed var(--plum)}
+.navbtn .t{display:none}
+.wide .navbtn .t{display:inline}
+.railsep{height:1px;background:var(--line);margin:8px 4px}
+.railfoot{margin-top:auto;font-size:11px;color:var(--ink2);padding:8px 4px;display:none}
+.wide .railfoot,.wide .brand>div:not(.logo){display:block}
+.brand>div:not(.logo){display:none}
+.expand{border:1px solid var(--line);background:var(--bg);border-radius:10px;color:var(--ink2);height:30px;margin:6px 5px 0;font-size:13px}
+.expand:hover{color:var(--plum);border-color:var(--plum)}
+/* hover card: full name + what the place is for */
+.tip{position:fixed;z-index:50;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(31,29,34,.16);padding:11px 13px 10px;width:260px;pointer-events:none;opacity:0;transform:translateX(-4px);transition:opacity .12s,transform .12s;overflow:hidden}
+.tip:before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:var(--strip)}
+.tip.on{opacity:1;transform:none}
+.tip b{display:block;font-size:13.5px;color:var(--plum);margin-bottom:2px}
+.tip span{font-size:12.5px;color:var(--ink2);line-height:1.4}
+.tip em{display:block;font-style:normal;font-size:11px;color:var(--ink2);margin-top:6px;padding-top:6px;border-top:1px solid var(--line)}
+.tip:after{content:"";position:absolute;left:-6px;top:18px;width:10px;height:10px;background:#fff;border-left:1px solid var(--line);border-bottom:1px solid var(--line);transform:rotate(45deg)}
 /* top */
 .top{display:flex;align-items:center;gap:14px;padding:12px 22px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
-.top h1{font-size:18px;margin:0}
-.scope{display:flex;background:var(--bg);border-radius:10px;padding:3px}
-.scope button{border:0;background:none;padding:5px 14px;border-radius:8px;color:var(--ink2)}
-.scope button.on{background:#fff;color:var(--plum);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.top h1{font-size:18px;margin:0;font-weight:800;letter-spacing:-.01em}
+.scope{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px}
+.scope button{border:0;background:none;padding:5px 14px;border-radius:999px;color:var(--ink2);font-size:13px;font-weight:600}
+.scope button.on{background:#fff;color:var(--plum);box-shadow:0 1px 3px rgba(31,29,34,.15)}
 .search{flex:1;max-width:380px;border:1px solid var(--line);border-radius:10px;padding:7px 12px;background:var(--bg)}
 .avatar{margin-left:auto;width:34px;height:34px;border-radius:50%;background:var(--teal);color:#fff;display:grid;place-items:center;font-weight:700}
 .planbtn{border:1px solid var(--plum);color:var(--plum);background:#fff;border-radius:9px;padding:6px 12px}
 main{padding:20px 22px 60px}
 /* common */
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
-.card h3{margin:0 0 10px;font-size:14px;display:flex;align-items:center;gap:8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 18px 16px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.card:before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:var(--strip)}
+.card .card{box-shadow:none}.card .card:before{display:none}
+.card h3{margin:0 0 10px;font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px}
 .card h3 .sub{font-weight:400;color:var(--ink2);font-size:12px;margin-left:auto}
 .muted{color:var(--ink2)}.small{font-size:12px}
-.pill{display:inline-block;padding:1px 8px;border-radius:9px;font-size:11px;font-weight:600;white-space:nowrap}
-.p-teal{background:var(--teal-l);color:#1d7a66}.p-orange{background:var(--orange-l);color:#b4481a}.p-yellow{background:var(--yellow-l);color:#9a6a0d}
-.p-plum{background:var(--plum-l);color:var(--plum)}.p-red{background:var(--red-l);color:var(--red)}.p-grey{background:#eee;color:#555}
-.btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:6px 12px}
-.btn:hover{border-color:var(--plum)}
-.btn.pri{background:var(--plum);color:#fff;border-color:var(--plum)}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.p-teal{background:var(--teal-l);color:var(--teal)}.p-orange{background:var(--orange-l);color:#b4481a}.p-yellow{background:var(--yellow-l);color:#8a5a00}
+.p-plum{background:var(--plum-l);color:var(--plum)}.p-red{background:var(--red-l);color:var(--red)}.p-grey{background:var(--bg);color:var(--ink2);border:1px solid var(--line)}
+.btn{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 15px;color:var(--plum);font-weight:600;font-size:13px}
+.btn:hover{border-color:var(--plum);background:var(--plum-l)}
+.btn.pri{background:var(--plum);color:#fff;border-color:var(--plum)}.btn.pri:hover{background:var(--plum-d)}
 .btn.teal{background:var(--teal);color:#fff;border-color:var(--teal)}
 .btn.warn{background:var(--orange);color:#fff;border-color:var(--orange)}
 .btn.sm{padding:3px 9px;font-size:12px}
@@ -68,9 +92,9 @@ label.f{display:block;font-size:11px;color:var(--ink2);text-transform:uppercase;
 .span3{grid-column:span 3}.span2{grid-column:span 2}.span4{grid-column:span 4}.span6{grid-column:span 6}
 .big{font-size:28px;font-weight:700}
 .flow{display:flex;gap:4px;margin-top:6px}
-.flow div{flex:1;text-align:center;padding:8px 2px;border-radius:8px;background:var(--plum-l);font-size:11px;cursor:pointer}
+.flow div{flex:1;text-align:center;padding:8px 2px;border-radius:10px;background:var(--plum-l);font-size:11px;cursor:pointer;border:1px solid transparent}.flow div:hover{border-color:var(--plum)}
 .flow div b{display:block;font-size:18px;color:var(--plum)}
-.flow div.zero{background:#f2f0f1;color:#999}.flow div.zero b{color:#bbb}
+.flow div.zero{background:var(--bg);color:#aaa;border-color:var(--line)}.flow div.zero b{color:#c8c6cc}
 /* jobs workspace */
 .jobs{display:grid;grid-template-columns:270px 1fr;gap:14px;align-items:start}
 .joblist{max-height:calc(100vh - 120px);overflow:auto;padding:8px}
@@ -115,7 +139,7 @@ label.f{display:block;font-size:11px;color:var(--ink2);text-transform:uppercase;
 .modal{background:#fff;border-radius:16px;max-width:560px;width:100%;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
 .modal.wide{max-width:1000px}
 .modal h2{margin:0 0 6px;font-size:18px}
-.clientbar{background:linear-gradient(90deg,var(--plum),#8a3d5d);color:#fff;border-radius:12px;padding:14px 16px;margin:-6px -6px 14px}
+.clientbar{background:var(--bg);border:1px solid var(--line);color:var(--ink);border-radius:12px;padding:14px 16px;margin:-6px -6px 14px;position:relative;overflow:hidden}.clientbar:before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:var(--strip)}
 .dec{display:flex;gap:6px;margin-top:8px}
 .dec button{flex:1;border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 4px;font-size:12px}
 .dec button.on.i{background:var(--teal);color:#fff;border-color:var(--teal)}
@@ -128,18 +152,20 @@ label.f{display:block;font-size:11px;color:var(--ink2);text-transform:uppercase;
 .tl div:before{content:"";position:absolute;left:-20px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--plum)}
 .hbar{display:flex;align-items:center;gap:8px;margin:6px 0}.hbar span:first-child{width:150px;font-size:12px}.hbar .bar{flex:1}
 /* rail groups, ask bar, shortcuts */
-.grp{font-size:10px;text-transform:uppercase;letter-spacing:.08em;opacity:.55;padding:10px 10px 2px}
-.rail{overflow:auto}
-.askbar{flex:1;max-width:560px;display:flex;align-items:center;gap:8px;border:1.5px solid var(--plum);border-radius:12px;padding:3px 10px;background:linear-gradient(90deg,#fff,var(--plum-l))}
-.askbar span{color:var(--orange);font-size:16px}.askbar input{border:0;background:none;padding:5px 0}.askbar input:focus{outline:none}
+.grp{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--ink2);padding:10px 4px 3px;white-space:nowrap;display:none}
+.wide .grp{display:block}
+.grpline{height:1px;background:var(--line);margin:7px 8px}.wide .grpline{display:none}
+
+.askbar{flex:1;max-width:560px;display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:3px 6px 3px 14px;background:#fff}.askbar:focus-within{border-color:var(--plum);box-shadow:0 0 0 3px var(--plum-l)}
+.askbar span{color:var(--ink2);font-size:16px}.askbar input{border:0;background:none;padding:5px 0}.askbar input:focus{outline:none}
 kbd{font:11px monospace;border:1px solid var(--line);border-radius:5px;padding:1px 5px;background:#fff;color:var(--ink2)}
 .quick{display:flex;gap:4px;margin-left:auto}.quick button{border:0;background:none;color:var(--ink2);font-size:16px;display:flex;flex-direction:column;align-items:center;padding:2px 6px;border-radius:8px}.quick button:hover{background:var(--bg);color:var(--plum)}.quick small{font-size:10px}
 .avatar{margin-left:4px}
 /* drop zone */
-.strip{border:2px dashed #cdbcc4;border-radius:18px;padding:34px 20px;text-align:center;background:repeating-linear-gradient(135deg,#fff 0 14px,#fbf8f9 14px 28px);transition:.2s}
+.strip{border:1.5px dashed #cfcdd4;border-radius:14px;padding:30px 20px;text-align:center;background:var(--bg);transition:.2s}
 .strip.over{border-color:var(--teal);background:var(--teal-l)}
 .strip .big{font-size:22px}
-.seg{display:inline-flex;background:var(--bg);border-radius:10px;padding:3px;gap:2px}.seg button{border:0;background:none;padding:5px 12px;border-radius:8px;color:var(--ink2)}.seg button.on{background:#fff;color:var(--plum);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.seg{display:inline-flex;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px}.seg button{border:0;background:none;padding:5px 14px;border-radius:999px;color:var(--ink2);font-weight:600;font-size:13px}.seg button.on{background:#fff;color:var(--plum);box-shadow:0 1px 3px rgba(31,29,34,.15)}
 .fcard{display:grid;grid-template-columns:38px 1fr auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;background:#fff}
 .ficon{width:38px;height:44px;border-radius:6px;display:grid;place-items:center;font-size:11px;font-weight:700;color:#fff}
 .prog{height:4px;border-radius:3px;background:#eee;overflow:hidden;margin-top:5px}.prog i{display:block;height:100%;background:var(--teal);transition:width .6s}
@@ -155,10 +181,10 @@ kbd{font:11px monospace;border:1px solid var(--line);border-radius:5px;padding:1
 .ch{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:13px}
 .ch.Upload{background:var(--plum)}.ch.Email{background:#3b7dd8}.ch.WhatsApp{background:#25a361}
 /* ask */
-.askhero{background:linear-gradient(135deg,var(--plum-d),var(--plum) 60%,#8a3d5d);color:#fff;border-radius:18px;padding:22px}
-.askhero input{font-size:16px;padding:11px 14px;border-radius:12px;border:0}
-.chip{display:inline-block;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:20px;padding:3px 11px;margin:6px 6px 0 0;font-size:12px;cursor:pointer;background:rgba(255,255,255,.06)}
-.chip:hover{background:rgba(255,255,255,.18)}
+.askhero{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px 20px 16px;box-shadow:var(--shadow);position:relative;overflow:hidden}.askhero:before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:var(--strip)}
+.askhero input{font-size:15px;padding:10px 14px;border-radius:999px;border:1px solid var(--line)}
+.chip{display:inline-block;border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:8px 12px;margin:8px 8px 0 0;font-size:12.5px;cursor:pointer;background:#fff}.chip:before{content:"→ ";color:var(--ink2)}
+.chip:hover{border-color:var(--plum);color:var(--plum)}
 .pcard{border:1px solid var(--line);border-radius:14px;padding:12px;background:#fff;display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:start;margin-bottom:8px}
 .ava{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;background:var(--teal)}
 .answer{font-size:40px;font-weight:800;color:var(--plum)}
@@ -167,31 +193,33 @@ details.how{margin-top:10px;font-size:12px;color:var(--ink2)}
 .plan h2{color:var(--plum);margin:26px 0 8px;font-size:18px}
 .plan p,.plan li{max-width:900px}
 .tag{font-size:11px;color:var(--ink2);border:1px solid var(--line);padding:0 6px;border-radius:6px}
-@media (max-width:1000px){.app{grid-template-columns:64px 1fr}.navbtn span.t,.brand div,.navbtn .cnt,.railfoot{display:none}.jobs{grid-template-columns:1fr}.passport{grid-template-columns:repeat(2,1fr)}.pulse{grid-template-columns:1fr}.pulse>*{grid-column:span 1!important}}
+@media (max-width:1000px){.app.wide{grid-template-columns:76px 1fr}.wide .navbtn .t,.wide .brand>div:not(.logo),.wide .railfoot,.wide .grp{display:none}.jobs{grid-template-columns:1fr}.passport{grid-template-columns:repeat(2,1fr)}.pulse{grid-template-columns:1fr}.pulse>*{grid-column:span 1!important}}
 </style>
 </head>
 <body>
 <div class="app">
   <nav class="rail" aria-label="Talent Studio">
     <div class="brand"><div class="logo">Q</div><div><b>Talent Studio</b><small>was "Match Center"</small></div></div>
-    <button class="navbtn" data-v="pulse"><span class="ic">◎</span><span class="t">Pulse</span></button>
-    <div class="grp">Bring in</div>
-    <button class="navbtn new" data-v="drop"><span class="ic">⇪</span><span class="t">Drop zone</span></button>
-    <button class="navbtn" data-v="inbox"><span class="ic">✉</span><span class="t">Intake inbox</span><span class="cnt" id="cInbox"></span></button>
-    <div class="grp">Work the jobs</div>
-    <button class="navbtn" data-v="jobs"><span class="ic">▤</span><span class="t">Jobs</span><span class="cnt" id="cJobs"></span></button>
-    <button class="navbtn" data-v="newjd"><span class="ic">＋</span><span class="t">New JD</span></button>
-    <button class="navbtn" data-v="lineups"><span class="ic">⇶</span><span class="t">Client lineups</span><span class="cnt" id="cLine"></span></button>
-    <button class="navbtn" data-v="hold"><span class="ic">⏸</span><span class="t">Hold room</span><span class="cnt" id="cHold"></span></button>
-    <button class="navbtn" data-v="interviews"><span class="ic">◷</span><span class="t">Interviews</span></button>
-    <div class="grp">Find</div>
-    <button class="navbtn" data-v="ask"><span class="ic">✦</span><span class="t">Magic Search</span></button>
-    <button class="navbtn" data-v="pool"><span class="ic">☺</span><span class="t">Talent pool</span></button>
+    <button class="navbtn" data-v="pulse" data-tip="Your day at a glance: where your jobs are, client replies, holds, interviews and new intake." data-ex="Start here every morning."><span class="ic">◎</span><span class="t">Pulse</span></button>
+    <div class="grp">Bring in</div><div class="grpline"></div>
+    <button class="navbtn new" data-v="drop" data-tip="Upload resumes and job descriptions as files or pasted text. Auto-detect tells them apart." data-ex="Was: Qbay Home › Upload Resume or JD"><span class="ic">⇪</span><span class="t">Drop zone</span></button>
+    <button class="navbtn" data-v="inbox" data-tip="Everything received by upload, email and WhatsApp, and the items that are waiting for you." data-ex="Was: Qbay Home › Intake inbox"><span class="ic">✉</span><span class="t">Intake inbox</span><span class="cnt" id="cInbox"></span></button>
+    <div class="grp">Work the jobs</div><div class="grpline"></div>
+    <button class="navbtn" data-v="jobs" data-tip="Open any job (JD) and do everything from its record page here: stage, hold, details, matches, interviews, files, activity." data-ex="Was: the Opportunity record page"><span class="ic">▤</span><span class="t">Jobs</span><span class="cnt" id="cJobs"></span></button>
+    <button class="navbtn" data-v="newjd" data-tip="Paste or upload a JD, check what was read, see duplicates and who already fits, then create the job." data-ex="New in Talent Studio"><span class="ic">＋</span><span class="t">New JD</span></button>
+    <button class="navbtn" data-v="lineups" data-tip="Present several candidates for one JD side by side, send them to the client and track each reply." data-ex="New in Talent Studio"><span class="ic">⇶</span><span class="t">Client lineups</span><span class="cnt" id="cLine"></span></button>
+    <button class="navbtn" data-v="hold" data-tip="Jobs on hold: why they are paused, for how long, when to check again and good people waiting." data-ex="New in Talent Studio"><span class="ic">⏸</span><span class="t">Hold room</span><span class="cnt" id="cHold"></span></button>
+    <button class="navbtn" data-v="interviews" data-tip="All interviews across your jobs." data-ex="Was: Match Center › Interviews"><span class="ic">◷</span><span class="t">Interviews</span></button>
+    <div class="grp">Find</div><div class="grpline"></div>
+    <button class="navbtn" data-v="ask" data-tip="Find people by skills, or ask any question about your records. Also in the bar at the top of every page." data-ex="Was: Qbay Home › Magic Search"><span class="ic">✦</span><span class="t">Magic Search</span></button>
+    <button class="navbtn" data-v="pool" data-tip="Every candidate with their best job and whether their LinkedIn backs up the resume." data-ex="Was: Match Center › Best-fit candidates"><span class="ic">☺</span><span class="t">Talent pool</span></button>
     <div class="railsep"></div>
-    <button class="navbtn" data-v="auto"><span class="ic">⚙</span><span class="t">Automations</span></button>
-    <button class="navbtn" data-v="plan"><span class="ic">✎</span><span class="t">Design &amp; plan</span></button>
+    <button class="navbtn" data-v="auto" data-tip="Scoring and AI status. Read-only: schedules stay with the admin." data-ex="Was: Match Center › Automations"><span class="ic">⚙</span><span class="t">Automations</span></button>
+    <button class="navbtn" data-v="plan" data-tip="What this design changes, where each old feature went, and the build plan." data-ex="About this prototype"><span class="ic">✎</span><span class="t">Design &amp; plan</span></button>
+    <button class="expand" id="expand" title="Show names next to the icons">»</button>
     <div class="railfoot">Prototype only. Sample data. Nothing here touches Salesforce.</div>
   </nav>
+  <div class="tip" id="tip" role="tooltip"><b></b><span></span><em></em></div>
   <div>
     <header class="top">
       <h1 id="title">Pulse</h1>
@@ -255,6 +283,16 @@ $('#mask').addEventListener('click',e=>{if(e.target.id==='mask')closeModal()});
 
 function go(v,extra){state.v=v;Object.assign(state,extra||{});render()}
 document.querySelectorAll('.navbtn').forEach(b=>b.onclick=()=>go(b.dataset.v));
+/* rail: hover (or keyboard focus) shows the full name and what the place is for */
+(function(){const tip=$('#tip');
+  function show(b){const r=b.getBoundingClientRect();tip.querySelector('b').textContent=b.querySelector('.t').textContent;tip.querySelector('span').textContent=b.dataset.tip;tip.querySelector('em').textContent=b.dataset.ex||'';
+    tip.style.left=(r.right+12)+'px';tip.style.top=Math.max(8,Math.min(r.top-6,innerHeight-tip.offsetHeight-8))+'px';tip.classList.add('on')}
+  function hide(){tip.classList.remove('on')}
+  document.querySelectorAll('.navbtn').forEach(b=>{b.setAttribute('aria-label',b.querySelector('.t').textContent+'. '+b.dataset.tip);
+    b.addEventListener('mouseenter',()=>show(b));b.addEventListener('mouseleave',hide);b.addEventListener('focus',()=>show(b));b.addEventListener('blur',hide);b.addEventListener('click',hide)});
+  $('.rail').addEventListener('scroll',hide);
+  $('#expand').onclick=()=>{const w=$('.app').classList.toggle('wide');$('#expand').textContent=w?'« Hide names':'»';$('#expand').title=w?'Icons only':'Show names next to the icons'};
+})();
 document.querySelectorAll('.scope button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.scope button').forEach(x=>x.classList.toggle('on',x===b));toast(b.dataset.s==='team'?'Showing the whole team':'Showing jobs you own')});
 
 function render(){
@@ -406,7 +444,7 @@ function clientCards(j,ids,interactive){
     ${interactive?`<div class="dec" data-id="${id}"><button class="i" onclick="dec(this,'i')">Interview</button><button class="w" onclick="dec(this,'w')">Keep warm</button><button class="x" onclick="dec(this,'x')">Not a fit</button></div><input placeholder="Comment for the recruiter (optional)" style="margin-top:6px" id="cm_${id}">`:''}</div>`}).join('');
 }
 function previewClient(){const j=J();const ids=curIds();
-  openModal(`<div class="clientbar"><div class="small" style="opacity:.8">Qbay shortlist for ${esc(j.client)}</div><h2 style="color:#fff">${esc(j.name)} · ${ids.length} candidates</h2><div class="small" style="opacity:.85">Please reply by 07-12-2026. Mark each person, then press Send my decisions.</div></div>
+  openModal(`<div class="clientbar"><div class="small" style="opacity:.8">Qbay shortlist for ${esc(j.client)}</div><h2>${esc(j.name)} · ${ids.length} candidates</h2><div class="small" style="opacity:.85">Please reply by 07-12-2026. Mark each person, then press Send my decisions.</div></div>
   <div class="grid" style="grid-template-columns:repeat(${Math.min(ids.length,3)},1fr)">${clientCards(j,ids,true)}</div>
   <div class="row" style="margin-top:14px"><button class="btn pri" onclick="clientSubmit()">Send my decisions</button><button class="btn" onclick="closeModal()">Close preview</button><span class="small muted">This is the page the client opens from the link (Candidate Portal site). In the prototype you can act as the client.</span></div>`,true)}
 function dec(b,k){b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))}
@@ -593,10 +631,10 @@ function vAsk(){const q=state.q||'';const scope=state.scope||'Candidates';
   let res='';
   if(q){const isData=/^(how many|count|interviews|clients|opportunit|jobs created)/i.test(q);
    res=isData?askData(q):askPeople(q,scope)}
-  return `<div class="askhero"><div class="small" style="opacity:.8">Magic Search · one box for people and for questions about your data</div>
+  return `<div class="askhero"><div class="small muted">Magic Search · one box for people and for questions about your data</div>
    <div class="row" style="margin-top:10px;flex-wrap:nowrap"><input id="askq" value="${esc(q)}" placeholder="Describe the person you need, or ask a question…" onkeydown="if(event.key==='Enter'){state.q=this.value.trim();render()}">
-   <select style="width:150px;border:0;border-radius:12px;padding:11px" onchange="state.scope=this.value;render()">${['Candidates','Employees','Contractors'].map(s=>`<option ${s===scope?'selected':''}>${s}</option>`).join('')}</select>
-   <button class="btn warn" style="padding:11px 18px;border-radius:12px" onclick="state.q=$('#askq').value.trim();render()">Ask</button></div>
+   <select style="width:150px;border-radius:999px;padding:10px 12px" onchange="state.scope=this.value;render()">${['Candidates','Employees','Contractors'].map(s=>`<option ${s===scope?'selected':''}>${s}</option>`).join('')}</select>
+   <button class="btn pri" style="padding:10px 20px" onclick="state.q=$('#askq').value.trim();render()">Ask</button></div>
    <div>${ASK_EX.map(e=>`<span class="chip" onclick="state.q='${e.replace(/'/g,"\\'")}';render()">${esc(e)}</span>`).join('')}</div></div>
    <div style="margin-top:14px">${res||'<p class="muted">Try one of the examples above. You can also type in the bar at the top of any page and press Enter.</p>'}</div>`}
 function askPeople(q,scope){const w=q.toLowerCase();const yrs=parseFloat((w.match(/(\d+)\s*\+?\s*y/)||[])[1]||0);
