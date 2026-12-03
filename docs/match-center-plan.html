@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qbay Match Center plan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: engineering datasheet for a decision: conclusion first, exact panels, calm text.
+   IDEA: one component, three places; every area of work is a tile that opens its own panel.
+   PICTURE: three shipped-looking Lightning screens: the tab, a candidate page, a client page.
+   COLOUR and TYPE: cobalt title strip, white, black, pale cobalt zones; Space Grotesk + Inter. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#111318,#e8ebf5);--mute:light-dark(#555b6e,#9aa3bd);--zone:light-dark(#eef2ff,#141a2e);--line:light-dark(#d6dcf0,#252d48);--co:#1240e0;--coi:light-dark(#1240e0,#7f9bff);--card:light-dark(#ffffff,#10152a);--ok:light-dark(#0a7a45,#4fd394);--okb:light-dark(#e3f6ec,#12301f);--wa:light-dark(#8a5a00,#f5c04e);--wab:light-dark(#fff3d6,#33270b);--ba:light-dark(#b3261e,#ff8a80);--bab:light-dark(#fde7e6,#3a1414);--nb:light-dark(#eef0f5,#1c2238)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;text-wrap:balance;margin:0}
+h1{font-size:clamp(30px,4.4vw,46px);font-weight:600}h2{font-size:26px;font-weight:600;margin-bottom:14px}h3{font-size:17px;font-weight:600}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.strip{background:var(--co);color:#fff}.strip p{color:#dfe6ff;max-width:72ch;margin:12px 0 0}
+.zone{background:var(--zone)}
+.scroll{overflow-x:auto;display:flex;gap:18px;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);font-size:14px;white-space:nowrap}.scroll a{flex:none;color:var(--coi);text-decoration:none;font-weight:500}
+@media(min-width:900px){.scroll{position:sticky;top:0;background:var(--bg);z-index:5}}
+html{scroll-padding-top:72px}
+.lead{margin:-6px 0 16px;color:var(--mute);max-width:80ch}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:16px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.panel p{margin:6px 0 0;color:var(--mute)}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--co);color:#fff}
+.small{font-size:13px;color:var(--mute)}
+.mock{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card);font-size:13px;box-shadow:0 18px 40px -24px rgba(18,64,224,.45)}
+.sfbar{display:flex;align-items:center;gap:16px;padding:8px 14px;background:light-dark(#fff,#0f1426);border-bottom:1px solid var(--line);overflow-x:auto;white-space:nowrap}
+.sfbar b{font-family:"Space Grotesk";font-size:16px}.sfbar span{color:var(--mute)}.sfbar .on{color:var(--coi);font-weight:600;border-bottom:3px solid var(--co);padding-bottom:4px}
+.rec{display:flex;gap:12px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.av{width:42px;height:42px;border-radius:999px;background:var(--co);color:#fff;font-family:"Space Grotesk";font-weight:600;display:grid;place-items:center;flex:none}
+.rec .meta{flex:1;min-width:180px}.rec b{font-family:"Space Grotesk";font-size:17px}
+.body{padding:14px;display:flex;flex-direction:column;gap:12px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chip{border:1px solid var(--line);border-radius:999px;padding:4px 10px;background:var(--card)}.chip.on{border-color:var(--co);color:var(--coi);font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px}
+.t{background:var(--zone);border-radius:9px;padding:9px 10px 8px;position:relative;border:2px solid transparent}
+.t.on{background:var(--card);border-color:var(--co)}
+.t .n{font-family:"Space Grotesk";font-size:20px;font-weight:600;display:block;line-height:1.2}
+.t .l{color:var(--mute);font-size:12px;display:block}
+.t .s{font-size:11px;display:block;margin-top:2px}
+.t i{position:absolute;top:6px;right:7px;font-style:normal;font-size:10px;font-weight:700;color:#fff;background:var(--co);border-radius:999px;min-width:17px;height:17px;padding:0 4px;text-align:center;line-height:17px}
+.box{border:1px solid var(--line);border-radius:9px;padding:10px 12px}
+.ph{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}.ph b{font-family:"Space Grotesk";font-size:15px}
+.split{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:12px}
+table{width:100%;border-collapse:collapse}
+.mt th{font-size:12px;color:var(--mute);font-weight:500;text-align:left;padding:5px 4px;border-bottom:1px solid var(--line)}
+.mt td{padding:7px 4px;border-bottom:1px solid var(--line);white-space:nowrap}
+.n{text-align:right;font-variant-numeric:tabular-nums}
+.fin{font-weight:700;color:var(--coi)}
+.p{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.ok{background:var(--okb);color:var(--ok)}.wa{background:var(--wab);color:var(--wa)}.ba{background:var(--bab);color:var(--ba)}.nt{background:var(--nb);color:var(--mute)}
+.sel td{background:var(--zone)}
+.btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.btn{border:1px solid var(--co);color:var(--coi);border-radius:6px;padding:3px 9px;font-weight:600;font-size:12px;background:var(--card);white-space:nowrap}.btn.pri{background:var(--co);color:#fff}
+.ck{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}.ck:last-child{border:0}
+.ck .x{width:16px;height:16px;border-radius:4px;border:2px solid var(--line);flex:none}.ck .x.d{background:var(--co);border-color:var(--co)}
+.ck .w{flex:1;min-width:130px}.ck .who{font-size:11px;color:var(--mute)}
+.post{border-bottom:1px solid var(--line);padding:7px 0;line-height:1.45}.post:last-child{border:0}
+.bar{height:6px;border-radius:999px;background:var(--nb);overflow:hidden;margin-top:5px}.bar span{display:block;height:100%;background:var(--co)}
+@media(max-width:1000px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}.split{grid-template-columns:1fr}}
+@media(max-width:520px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.mock{font-size:12px}}
+.spec td,.spec th{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left}.spec th{font-size:13px;color:var(--mute);font-weight:500}
+.spec td:first-child{font-weight:600}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px}
+.flow .panel{border-top:4px solid var(--co);border-radius:0 0 10px 10px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:500;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band strip"><div class="wrap">
+  <h1>Match Center: one component, every view is a tile</h1>
+  <p>One Lightning component, qbayMatchCenter, shows everything: scores, Candidate 360, Chatter and checklist actions. Each area is a tile; clicking a tile opens its panel right below. The same component sits on the Match Center tab, on every candidate page and on every client account page, and changes its tiles to fit where it is opened. Plan for QbayDev, 03-12-2026.</p>
+</div></header>
+
+<nav class="scroll"><a href="#how">How it works</a><a href="#tab">Match Center tab</a><a href="#candidate">On a candidate</a><a href="#client">On a client account</a><a href="#tiles">Tile list</a><a href="#rules">One-place rules</a><a href="#steps">Build steps</a><a href="#linkedin">LinkedIn test</a></nav>
+
+<section class="band" id="how"><div class="wrap">
+  <h2>How it works</h2>
+  <div class="flow">
+    <div class="panel"><span class="tag">Tab</span><h3 style="margin-top:8px">Q Sales → Match Center</h3><p>The recruiter's home for matching: tiles for all jobs and candidates, the best-fit table, review queue, Chatter mentions and checklist steps due today.</p></div>
+    <div class="panel"><span class="tag">Candidate page</span><h3 style="margin-top:8px">Candidate 360</h3><p>Open any candidate Account and Match Center appears at the top in candidate mode: their jobs, scores, LinkedIn check, pipeline, interviews, documents, Chatter and checklist, each as a tile.</p></div>
+    <div class="panel"><span class="tag">Client page</span><h3 style="margin-top:8px">Client 360</h3><p>Open a client Account and it shows client mode: open jobs, matched and presented candidates, client interviews, selections, Chatter and the job checklist.</p></div>
+  </div>
+  <div class="panel" style="margin-top:16px"><h3>Tile rules, the same in every mode</h3><p>Every tile shows one number and one short status line. Clicking it opens its panel under the tiles and highlights the tile; clicking again closes it. Only one panel is open at a time, so the page never becomes a long scroll. The last opened tile is remembered per user. A small badge on a tile means something needs action (an @mention, an overdue step, a Mismatch).</p></div>
+</div></section>
+
+<section class="band zone" id="tab"><div class="wrap">
+  <h2>1. Match Center tab</h2>
+  <p class="lead">Opened from the Q Sales nav bar. The "Best-fit candidates" tile is open. Rows are the real QbayDev matches for the Software Test Engineer test job.</p>
+  <div class="mock" role="img" aria-label="Mock-up of the Match Center tab">
+    <div class="sfbar"><b>Q Sales</b><span>Qbay Home</span><span>Accounts</span><span>Opportunities</span><span class="on">Match Center</span><span>Job Description</span><span>Reports</span></div>
+    <div class="body">
+      <div class="filters"><span class="chip on">Job: Software Test Engineer ▾</span><span class="chip">All recruiters ▾</span><span class="chip">Search candidate or client</span><span style="flex:1"></span><span class="btn">Re-score job</span></div>
+      <div class="tiles">
+        <div class="t"><span class="n">20</span><span class="l">Open jobs</span><span class="s small">3 without a 70+</span></div>
+        <div class="t on"><span class="n">47</span><span class="l">Best-fit candidates</span><span class="s small">2 strong 70+</span></div>
+        <div class="t"><span class="n">1 / 7</span><span class="l">LinkedIn verified</span><span class="s small">of 50+ candidates</span></div>
+        <div class="t"><i>1</i><span class="n" style="color:var(--wa)">1</span><span class="l">Needs review</span><span class="s small">Mismatch</span></div>
+        <div class="t"><i>2</i><span class="n">6</span><span class="l">Checklist due</span><span class="s small">2 overdue</span></div>
+        <div class="t"><i>2</i><span class="n">2</span><span class="l">Chatter</span><span class="s small">@mentions for you</span></div>
+        <div class="t"><span class="n">0</span><span class="l">Interviews</span><span class="s small">next 7 days</span></div>
+        <div class="t"><span class="n" style="color:var(--wa);font-size:16px">Paused</span><span class="l">Automations</span><span class="s small">12 AI calls · ≈₹11</span></div>
+      </div>
+      <div class="box">
+        <div class="ph"><b>Best-fit candidates</b><span style="flex:1"></span><span class="chip on">50+</span><span class="chip">Unverified</span><span class="chip">Conflicts</span></div>
+        <div style="overflow-x:auto"><table class="mt">
+          <tr><th>#</th><th>Candidate</th><th class="n">Resume</th><th class="n">LinkedIn</th><th class="n">Final</th><th>Verdict</th><th>Stage</th><th>Checklist</th><th></th></tr>
+          <tr class="sel"><td>1</td><td>Srimathi Saravanan</td><td class="n">92</td><td class="n">25</td><td class="n fin">25</td><td><span class="p ba">Mismatch</span></td><td>Identified</td><td>4/9</td><td><span class="btn">Open 360</span></td></tr>
+          <tr><td>2</td><td>Mithra</td><td class="n">78</td><td class="n">–</td><td class="n fin">78</td><td><span class="p nt">Unverified</span></td><td>Identified</td><td>1/9</td><td><span class="btn">Open 360</span></td></tr>
+          <tr><td>3</td><td>Aarav Sharma</td><td class="n">66</td><td class="n">–</td><td class="n fin">66</td><td><span class="p nt">Unverified</span></td><td>Identified</td><td>1/9</td><td><span class="btn">Open 360</span></td></tr>
+          <tr><td>4</td><td>Vishnu</td><td class="n">65</td><td class="n">–</td><td class="n fin">65</td><td><span class="p nt">Unverified</span></td><td>Identified</td><td>1/9</td><td><span class="btn">Open 360</span></td></tr>
+        </table></div>
+        <p class="small" style="margin:8px 0 0">"Open 360" swaps the screen to that candidate's 360 (the same view as on their record page), with a Back button to this list.</p>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="candidate"><div class="wrap">
+  <h2>2. Candidate 360 on the candidate page</h2>
+  <p class="lead">Opened on Srimathi Saravanan's Account. Two panels are drawn open here to show them; on screen only one opens at a time.</p>
+  <div class="mock" role="img" aria-label="Mock-up of Candidate 360 on a candidate Account page">
+    <div class="sfbar"><b>Q Sales</b><span>Accounts</span><span class="on">Srimathi Saravanan</span><span>Opportunities</span><span>Match Center</span></div>
+    <div class="rec">
+      <div class="av">SS</div>
+      <div class="meta"><b>Srimathi Saravanan</b><div class="small">Resume: Software Test Engineer · 3 yrs · Chennai &nbsp;|&nbsp; LinkedIn: Salesforce Administrator</div></div>
+      <span class="p nt">Identified</span><span class="btn">Call</span><span class="btn">Email</span><span class="btn">WhatsApp</span><span class="btn pri">Next step: Screening call</span>
+    </div>
+    <div class="body">
+      <div class="tiles">
+        <div class="t"><span class="n">1</span><span class="l">Jobs matched</span><span class="s small">best Final 25</span></div>
+        <div class="t"><i>!</i><span class="n" style="color:var(--ba);font-size:16px">Mismatch</span><span class="l">LinkedIn check</span><span class="s small">captured 02-12</span></div>
+        <div class="t"><span class="n" style="font-size:16px">Identified</span><span class="l">Pipeline</span><span class="s small">not presented</span></div>
+        <div class="t on"><span class="n">4 / 9</span><span class="l">Checklist</span><div class="bar"><span style="width:44%"></span></div></div>
+        <div class="t"><i>1</i><span class="n">3</span><span class="l">Chatter</span><span class="s small">1 @mention</span></div>
+        <div class="t"><span class="n">0</span><span class="l">Interviews</span><span class="s small">none booked</span></div>
+        <div class="t"><span class="n">2</span><span class="l">Documents</span><span class="s small">resume, photo</span></div>
+        <div class="t"><span class="n">5</span><span class="l">Activity</span><span class="s small">last: email 28-11</span></div>
+      </div>
+      <div class="split">
+        <div class="box">
+          <div class="ph"><b>Checklist · Software Test Engineer</b><span style="flex:1"></span><span class="chip on">This job ▾</span></div>
+          <div class="ck"><span class="x d"></span><span class="w">Resume received <span class="who">· auto · 27-11</span></span></div>
+          <div class="ck"><span class="x d"></span><span class="w">Candidate consent for LinkedIn <span class="who">· recruiter · 02-12</span></span></div>
+          <div class="ck"><span class="x d"></span><span class="w">LinkedIn checked <span class="who">· auto · 02-12</span></span><span class="btn">Fetch again</span></div>
+          <div class="ck"><span class="x d"></span><span class="w">Score reviewed <span class="who">· recruiter · Mismatch noted</span></span></div>
+          <div class="ck"><span class="x"></span><span class="w">Screening call <span class="p wa">due today</span></span><span class="btn pri">Log call</span></div>
+          <div class="ck"><span class="x"></span><span class="w">Internal interview</span><span class="btn">Schedule</span></div>
+          <div class="ck"><span class="x"></span><span class="w">Present to client</span><span class="btn">Present</span></div>
+          <div class="ck"><span class="x"></span><span class="w">Client interview</span><span class="btn">Book</span></div>
+          <div class="ck"><span class="x"></span><span class="w">Offer and joining documents</span><span class="btn">Send checklist</span></div>
+        </div>
+        <div class="box">
+          <div class="ph"><b>Chatter</b><span class="p nt">same feed as the record</span></div>
+          <div class="box small" style="padding:8px 10px">Share an update, @mention a teammate…</div>
+          <div class="post"><b>Match Center</b> <span class="small">· 02-12 10:52</span><br>LinkedIn checked: Mismatch. Resume 92, LinkedIn 25. Degree and college differ.</div>
+          <div class="post"><b>Hiring manager</b> <span class="small">· 02-12 11:30</span><br>@Recruiter resume looks like sample data, please confirm on the call.</div>
+          <div class="post"><b>Match Center</b> <span class="small">· 27-11</span><br>Matched to Software Test Engineer.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band zone" id="client"><div class="wrap">
+  <h2>3. Client 360 on a client account page</h2>
+  <p class="lead">Opened on a client Account (Direct customer, Indirect customer and similar record types). Numbers below are illustrative; the "Open jobs" tile is open.</p>
+  <div class="mock" role="img" aria-label="Mock-up of Client 360 on a client Account page">
+    <div class="sfbar"><b>Q Sales</b><span class="on">Sample client</span><span>Opportunities</span><span>Match Center</span></div>
+    <div class="rec">
+      <div class="av">SC</div>
+      <div class="meta"><b>Sample client</b><div class="small">Direct customer · Chennai · account owner: you</div></div>
+      <span class="btn">New job</span><span class="btn pri">Send shortlist</span>
+    </div>
+    <div class="body">
+      <div class="tiles">
+        <div class="t on"><span class="n">4</span><span class="l">Open jobs</span><span class="s small">1 without a 70+</span></div>
+        <div class="t"><span class="n">38</span><span class="l">Candidates matched</span><span class="s small">across 4 jobs</span></div>
+        <div class="t"><span class="n">6</span><span class="l">Strong 70+</span><span class="s small">4 LinkedIn-verified</span></div>
+        <div class="t"><span class="n">5</span><span class="l">Presented</span><span class="s small">2 awaiting feedback</span></div>
+        <div class="t"><span class="n">3</span><span class="l">Client interviews</span><span class="s small">next 7 days</span></div>
+        <div class="t"><span class="n">1 / 0</span><span class="l">Selected / joined</span><span class="s small">this quarter</span></div>
+        <div class="t"><i>3</i><span class="n">5 / 8</span><span class="l">Job checklist</span><div class="bar"><span style="width:62%"></span></div></div>
+        <div class="t"><span class="n">4</span><span class="l">Chatter</span><span class="s small">last: 01-12</span></div>
+      </div>
+      <div class="box">
+        <div class="ph"><b>Open jobs</b></div>
+        <div style="overflow-x:auto"><table class="mt">
+          <tr><th>Job</th><th class="n">Matched</th><th class="n">Strong 70+</th><th class="n">Presented</th><th>Best candidate</th><th>Job checklist</th><th></th></tr>
+          <tr><td>Salesforce Developer</td><td class="n">14</td><td class="n">3</td><td class="n">2</td><td>Final 84 · Consistent</td><td>Shortlist sent</td><td><span class="btn">Open</span></td></tr>
+          <tr><td>QA Engineer</td><td class="n">11</td><td class="n">2</td><td class="n">2</td><td>Final 76 · Unverified</td><td>Interviews booked</td><td><span class="btn">Open</span></td></tr>
+          <tr><td>Business Analyst</td><td class="n">9</td><td class="n">1</td><td class="n">1</td><td>Final 71 · Consistent</td><td>Feedback due</td><td><span class="btn">Open</span></td></tr>
+          <tr><td>Data Engineer</td><td class="n">4</td><td class="n" style="color:var(--wa)">0</td><td class="n">0</td><td>Final 58 · LinkedIn stronger</td><td>Matching run</td><td><span class="btn">Open</span></td></tr>
+        </table></div>
+        <p class="small" style="margin:8px 0 0">"Open" shows that job's candidates in the same component (the tab view filtered to the job), with Back to the client.</p>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="tiles"><div class="wrap">
+  <h2>Every tile and what its panel does</h2>
+  <h3 style="margin:6px 0 8px">Candidate mode (candidate Account page, or "Open 360" from the tab)</h3>
+  <table class="spec stack">
+    <thead><tr><th>Tile</th><th>Number on the tile</th><th>Panel when clicked</th><th>Data</th></tr></thead>
+    <tbody>
+      <tr><td>Jobs matched</td><td>Jobs this person matched, best Final score</td><td>Every job with Resume, LinkedIn, Final, verdict, reasons and missing skills; Re-score</td><td>Job_Match__c</td></tr>
+      <tr><td>LinkedIn check</td><td>Verdict and capture date</td><td>Fetch LinkedIn / Fetch again, consent tick, what LinkedIn shows vs the resume, daily limit</td><td>Account LinkedIn fields, extension (replaces the LinkedIn card)</td></tr>
+      <tr><td>Pipeline</td><td>Current stage</td><td>Stage per job with dates: Identified → Presented → Client interview → Selected → Joined; Present to client</td><td>Presented_Candidate__c (existing status flow untouched)</td></tr>
+      <tr><td>Checklist</td><td>Steps done of 9, progress bar</td><td>The 9 steps for the chosen job, who and when; buttons run the step's action</td><td>New Hiring_Checklist_Item__c</td></tr>
+      <tr><td>Chatter</td><td>Posts, @mentions for you</td><td>The record's Chatter feed: post, @mention, reply, like</td><td>Chatter on the Account (ConnectApi)</td></tr>
+      <tr><td>Interviews</td><td>Booked interviews</td><td>Internal and client interviews with result; Schedule</td><td>Interview__c</td></tr>
+      <tr><td>Documents</td><td>Files on the record</td><td>Resume preview, upload, joining documents received</td><td>Files (ContentDocumentLink)</td></tr>
+      <tr><td>Activity</td><td>Calls, emails, WhatsApp, last date</td><td>Timeline; Log call, Send email</td><td>Task / Event, email and WhatsApp intake</td></tr>
+    </tbody>
+  </table>
+  <h3 style="margin:22px 0 8px">Client mode (client Account page)</h3>
+  <table class="spec stack">
+    <thead><tr><th>Tile</th><th>Number on the tile</th><th>Panel when clicked</th><th>Data</th></tr></thead>
+    <tbody>
+      <tr><td>Open jobs</td><td>Open jobs, how many lack a 70+</td><td>Jobs with matched, strong, presented, best candidate; Open job</td><td>Opportunity (AccountId = client), Job_Match__c</td></tr>
+      <tr><td>Candidates matched</td><td>Distinct candidates across the client's jobs</td><td>Best-fit table across all the client's jobs</td><td>Job_Match__c</td></tr>
+      <tr><td>Strong 70+</td><td>Final 70 or more, how many verified</td><td>Shortlist; tick candidates and Send shortlist</td><td>Final score</td></tr>
+      <tr><td>Presented</td><td>Presented, awaiting feedback</td><td>Presented candidates with client feedback and dates</td><td>Presented_Candidate__c</td></tr>
+      <tr><td>Client interviews</td><td>Next 7 days</td><td>Interview calendar for this client</td><td>Presented_Candidate__c, Interview__c</td></tr>
+      <tr><td>Selected / joined</td><td>This quarter</td><td>Selections, joining dates, joining checklist status</td><td>Presented_Candidate__c</td></tr>
+      <tr><td>Job checklist</td><td>Steps done for open jobs</td><td>8 steps per job: JD received, skills and budget confirmed, matching run, shortlist sent, interviews booked, feedback received, offer, joined</td><td>New Hiring_Checklist_Item__c (job level)</td></tr>
+      <tr><td>Chatter</td><td>Posts on the client</td><td>The client Account's Chatter feed</td><td>Chatter (ConnectApi)</td></tr>
+    </tbody>
+  </table>
+  <p class="small">Tab mode tiles: Open jobs, Best-fit candidates, LinkedIn verified, Needs review, Checklist due (steps due or overdue for your candidates), Chatter (@mentions for you on candidates and clients), Interviews, Automations (nightly matching on/off, AI calls and ₹ today, scoring errors, Waiting for AI).</p>
+</div></section>
+
+<section class="band zone" id="rules"><div class="wrap">
+  <h2>One-place rules</h2>
+  <div class="grid3">
+    <div class="panel"><h3>One component</h3><p>qbayMatchCenter is the only place scores, 360, Chatter and checklists are shown. It reads where it is placed (tab, candidate record, client record) and picks its tiles; no separate cards to keep in step.</p></div>
+    <div class="panel"><h3>One score</h3><p>Final_Score__c on Job_Match__c (Verified score if LinkedIn was checked, otherwise the resume score). Tiles, tables, reports and list views all use it.</p></div>
+    <div class="panel"><h3>One feed, one checklist</h3><p>The Chatter tile uses the record's own feed, so nothing is duplicated. Checklist steps are records, so the tab, the candidate page and the client page show the same ticks.</p></div>
+    <div class="panel"><h3>Record pages get simpler</h3><p>On the candidate page Match Center replaces the LinkedIn card and the Candidate Tracker summary at the top; on the job page it replaces the Candidate Matches tab. Details, related lists and the existing Chatter tab stay until you decide.</p></div>
+    <div class="panel"><h3>Matching itself unchanged</h3><p>JobMatchJob, LinkedInScoreJob, the extension and the Presented Candidate status flow keep working as they are; the component only reads them and calls their existing actions.</p></div>
+    <div class="panel"><h3>Fast on every page</h3><p>Tiles load from one Apex call with counts only; a panel's rows load when its tile is clicked, so record pages stay quick.</p></div>
+  </div>
+</div></section>
+
+<section class="band" id="steps"><div class="wrap">
+  <h2>Build steps</h2>
+  <table class="spec stack">
+    <thead><tr><th>Step</th><th>What</th><th>Touches existing parts?</th><th>Size</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>Final_Score__c, Hiring_Checklist_Item__c and the step list (custom metadata), MatchCenterController (tiles, panels, Chatter through ConnectApi) with tests</td><td>New only; profile access for new fields on Admin and Qbay Admin</td><td>2 days</td></tr>
+      <tr><td>2</td><td>Component shell: tile row, one-panel-open behaviour, mode detection, Back navigation</td><td>New only</td><td>1.5 days</td></tr>
+      <tr><td>3</td><td>Tab mode: all 8 tiles and panels, Match Center tab in Q Sales</td><td>New tab added to the Q Sales app</td><td>2 days</td></tr>
+      <tr><td>4</td><td>Candidate mode: 8 tiles incl. LinkedIn fetch, checklist actions and auto-ticks, Chatter posting</td><td>New only; reuses LinkedInFetchController and the extension</td><td>3 days</td></tr>
+      <tr><td>5</td><td>Client mode: 8 tiles incl. job checklist and Send shortlist</td><td>New only</td><td>2 days</td></tr>
+      <tr><td>6</td><td>Place the component on the candidate page, client page and job page; remove the LinkedIn card and Candidate Matches tab there</td><td>Yes: Account_Record_Page1, Account_Record_Page and the job page. Needs your approval</td><td>0.5 day</td></tr>
+      <tr><td>7</td><td>Test with recruiters, validate, deploy on your go-ahead</td><td>–</td><td>1 day</td></tr>
+    </tbody>
+  </table>
+  <p class="small">About 12 development days. The old card and tab stay on the record pages until step 6 is approved, so nothing breaks while the component is built.</p>
+</div></section>
+
+<section class="band zone" id="linkedin"><div class="wrap">
+  <h2>LinkedIn fetch on Srimathi Saravanan: status</h2>
+  <div class="grid3">
+    <div class="panel"><h3>Working</h3><p>Reader 2.0 saved her headline (Salesforce Administrator), her Quadrobay experience and both education entries. Mismatch, LinkedIn 25 and Final 25 are correct for a sample testing resume against a Salesforce admin profile.</p></div>
+    <div class="panel"><h3>Still to confirm</h3><p>Only 1 of her 9 skills was saved on 02-12, before the skills-page fix. After reloading extension 1.1.1, one Fetch again should save all 9; the verdict should stay Mismatch.</p></div>
+  </div>
+</div></section>
+</body>
+</html>
