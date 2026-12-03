@@ -323,8 +323,7 @@
                         </template>
                     </div>
                     <template lwc:if={nightlyOff}>
-                        <p class="qb-muted note">Nightly matching is paused. An admin switches it on from Developer Console:
-                            System.schedule('Qbay nightly matching', '0 0 2 * * ?', new JobMatchNightly());</p>
+                        <p class="qb-muted note">Nightly matching is paused on purpose. Matching still runs when a job is created or re-scored.</p>
                     </template>
                     <template lwc:if={hasErrorRows}>
                         <div class="qb-section-title sub">Matches the AI could not score</div>

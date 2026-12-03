@@ -1,6 +1,6 @@
 # Match Center (03-12-2026)
 
-Metadata-API kit for the Match Center build. Validated check-only in QbayDev as `0Afe1000002T6C9CAK`
+Metadata-API kit for the Match Center build. Validated check-only in QbayDev as `0Afe1000002T2gRCAS`
 (MatchCenterControllerTest 5/5, MatchCenterController 87% covered). **Not deployed.**
 
 Contents: MatchCenterController (+ test), qbayMatchCenter LWC, Job_Match__c Final_Score__c / Reviewed_On__c /
@@ -9,7 +9,7 @@ Q_Sales app (adds the Match Center tab after Opportunities), Admin and Qbay Admi
 
 Deploy after go-ahead (quick deploy while the validation is fresh, about 10 days):
 
-    sf project deploy quick --job-id 0Afe1000002T6C9CAK -o QbayDevJobdes
+    sf project deploy quick --job-id 0Afe1000002T2gRCAS -o QbayDevJobdes
 
 or again in full:
 
