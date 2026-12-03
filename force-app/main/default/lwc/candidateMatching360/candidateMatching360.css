@@ -393,3 +393,21 @@
         flex-wrap: wrap;
     }
 }
+
+/* v22: tiles jump to their card */
+.cm360-kpi {
+    font: inherit;
+    text-align: left;
+    color: inherit;
+    cursor: pointer;
+}
+.cm360-kpi:focus-visible {
+    outline: 2px solid var(--cm-teal-200);
+}
+.cm360-card {
+    scroll-margin-top: 9.5rem;
+}
+.cm360-card.is-flash {
+    border-color: var(--cm-teal-500);
+    box-shadow: 0 0 0 3px var(--cm-teal-100);
+}

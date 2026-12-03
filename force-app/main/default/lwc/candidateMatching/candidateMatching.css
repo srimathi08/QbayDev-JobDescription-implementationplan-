@@ -763,3 +763,13 @@ tr.is-past td {
         grid-template-columns: 1fr;
     }
 }
+.cm-stage.pop-right .cm-stage-pop {
+    left: 0;
+    right: auto;
+    transform: none;
+}
+.cm-pool-help {
+    margin: -0.2rem 0 0.8rem;
+    font-size: 0.8rem;
+    max-width: 60rem;
+}

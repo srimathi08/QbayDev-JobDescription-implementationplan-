@@ -295,7 +295,29 @@
                 <!-- ============ interviews ============ -->
                 <template lwc:if={isInterviews}>
                     <section class="cm-card">
-                        <div class="cm-card-title">Interviews <span class="cm-muted">past 30 days and next 60 days</span></div>
+                        <div class="cm-card-title">Ready to interview <span class="cm-muted">people presented to the client, and strong 70+ matches, with no interview booked yet</span>
+                            <button class="cm-btn cm-btn-main cm-btn-sm cm-right" onclick={bookInterview}>Book an interview</button>
+                        </div>
+                        <template lwc:if={hasReadyToInterview}>
+                            <table class="cm-table">
+                                <thead><tr><th>Candidate</th><th>Job</th><th>Why now</th><th>Score</th><th></th></tr></thead>
+                                <tbody>
+                                    <template for:each={readyToInterview} for:item="r">
+                                        <tr key={r.key}>
+                                            <td><button class="cm-link" data-id={r.candidateId} onclick={open360}>{r.candidateName}</button></td>
+                                            <td><button class="cm-link" data-job={r.jobId} data-tab="interviews" onclick={openJobFromRow}>{r.jobName}</button></td>
+                                            <td class="cm-muted">{r.reason}</td>
+                                            <td class="cm-score">{r.scoreText}</td>
+                                            <td><button class="cm-btn cm-btn-sm" data-id={r.candidateId} data-job={r.jobId} onclick={bookInterview}>Book interview</button></td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </template>
+                        <template lwc:else><div class="cm-empty">Nobody is waiting for an interview. Use “Book an interview” to book one for any candidate and job.</div></template>
+                    </section>
+                    <section class="cm-card">
+                        <div class="cm-card-title">Booked interviews <span class="cm-muted">past 30 days and next 60 days</span></div>
                         <template lwc:if={hasInterviewRows}>
                             <table class="cm-table">
                                 <thead><tr><th>When</th><th>Candidate</th><th>Job</th><th>Stage</th><th>Round · mode · interviewer</th></tr></thead>
@@ -312,7 +334,7 @@
                                 </tbody>
                             </table>
                         </template>
-                        <template lwc:else><div class="cm-empty">No interviews in this period.</div></template>
+                        <template lwc:else><div class="cm-empty">No interviews booked in this period yet. Book one from “Ready to interview” above, or from a job’s Interviews tab.</div></template>
                     </section>
                 </template>
 
@@ -356,7 +378,8 @@
                 <!-- ============ talent pool ============ -->
                 <template lwc:if={isPool}>
                     <section class="cm-card">
-                        <div class="cm-card-title">Talent pool <span class="cm-muted">best job for each person with a 50+ match</span></div>
+                        <div class="cm-card-title">Talent pool <span class="cm-muted">your bench: every candidate who fits at least one open job (50+), shown once, with their best job</span></div>
+                        <p class="cm-muted cm-pool-help">Use it to see who you already have before sourcing new resumes: sort by best score, open the 360 to check the person, and put them in a lineup. “Matched to” tells you how many open jobs the same person fits.</p>
                         <template lwc:if={hasPoolRows}>
                             <table class="cm-table">
                                 <thead><tr><th>Candidate</th><th>Experience</th><th>Location</th><th>Best job</th><th>Final</th><th>LinkedIn</th><th>Matched to</th></tr></thead>

@@ -46,14 +46,15 @@
                 <template lwc:if={ready}>
                     <div class="cm360-kpis">
                         <template for:each={kpis} for:item="k">
-                            <div key={k.key} class="cm360-kpi"><b>{k.value}</b><span>{k.label}</span></div>
+                            <button key={k.key} class="cm360-kpi" data-target={k.target} onclick={goCard}><b>{k.value}</b><span>{k.label}</span></button>
                         </template>
                     </div>
 
                     <div class="cm360-grid">
                         <!-- ============ job fit ============ -->
-                        <section class="cm-card cm360-card is-wide">
-                            <div class="cm-card-title"><lightning-icon icon-name="utility:target" size="xx-small"></lightning-icon> Job fit <span class="cm360-count">{counts.matches}</span></div>
+                        <section class="cm-card cm360-card is-wide" data-card="fit">
+                            <div class="cm-card-title"><lightning-icon icon-name="utility:target" size="xx-small"></lightning-icon> Job fit <span class="cm360-count">{counts.matches}</span> <span class="cm-muted">{fitTitleNote}</span>
+                                <template lwc:if={fitToggleLabel}><button class="cm-btn cm-btn-sm cm-right" onclick={toggleFit}>{fitToggleLabel}</button></template></div>
                             <template lwc:if={hasMatches}>
                                 <div class="cm360-matches">
                                     <template for:each={matchRows} for:item="m">
@@ -85,7 +86,7 @@
                                     </template>
                                 </div>
                             </template>
-                            <template lwc:else><div class="cm-empty">Not matched to any job yet.</div></template>
+                            <template lwc:else><div class="cm-empty">{fitEmpty}</div></template>
                         </section>
 
                         <!-- ============ about ============ -->
@@ -136,7 +137,7 @@
                         </section>
 
                         <!-- ============ skills ============ -->
-                        <section class="cm-card cm360-card">
+                        <section class="cm-card cm360-card" data-card="skills">
                             <div class="cm-card-title"><lightning-icon icon-name="utility:magicwand" size="xx-small"></lightning-icon> Skills <span class="cm360-count">{counts.skills}</span></div>
                             <template lwc:if={hasSkills}>
                                 <div class="cm360-skills">
@@ -159,7 +160,7 @@
                         </section>
 
                         <!-- ============ certifications ============ -->
-                        <section class="cm-card cm360-card">
+                        <section class="cm-card cm360-card" data-card="certs">
                             <div class="cm-card-title"><lightning-icon icon-name="utility:ribbon" size="xx-small"></lightning-icon> Certifications <span class="cm360-count">{counts.certs}</span></div>
                             <template lwc:if={hasCerts}>
                                 <template for:each={certifications} for:item="c">
@@ -177,7 +178,7 @@
                         </section>
 
                         <!-- ============ projects ============ -->
-                        <section class="cm-card cm360-card is-wide">
+                        <section class="cm-card cm360-card is-wide" data-card="projects">
                             <div class="cm-card-title"><lightning-icon icon-name="utility:builder" size="xx-small"></lightning-icon> Projects <span class="cm360-count">{counts.projects}</span></div>
                             <template lwc:if={hasProjects}>
                                 <div class="cm360-projects">
@@ -200,7 +201,7 @@
                         </section>
 
                         <!-- ============ presented ============ -->
-                        <section class="cm-card cm360-card">
+                        <section class="cm-card cm360-card" data-card="presented">
                             <div class="cm-card-title"><lightning-icon icon-name="utility:groups" size="xx-small"></lightning-icon> Presented to clients <span class="cm360-count">{counts.presented}</span></div>
                             <template lwc:if={hasPresented}>
                                 <template for:each={presented} for:item="p">
@@ -219,7 +220,7 @@
                         </section>
 
                         <!-- ============ interviews ============ -->
-                        <section class="cm-card cm360-card">
+                        <section class="cm-card cm360-card" data-card="interviews">
                             <div class="cm-card-title"><lightning-icon icon-name="utility:event" size="xx-small"></lightning-icon> Interviews <span class="cm360-count">{counts.interviews}</span></div>
                             <template lwc:if={hasInterviews}>
                                 <template for:each={interviews} for:item="i">

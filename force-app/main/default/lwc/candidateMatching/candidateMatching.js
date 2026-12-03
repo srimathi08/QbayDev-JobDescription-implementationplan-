@@ -2,6 +2,7 @@ import { LightningElement, wire } from 'lwc';
 import { NavigationMixin } from 'lightning/navigation';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import { loadStyle } from 'lightning/platformResourceLoader';
+import { encodeDefaultFieldValues } from 'lightning/pageReferenceUtils';
 import { getRecord, getFieldValue } from 'lightning/uiRecordApi';
 import USER_ID from '@salesforce/user/Id';
 import FIRST_NAME from '@salesforce/schema/User.FirstName';
@@ -261,7 +262,7 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
             if (!this.overview) tasks.push(getOverview({ mine }).then((o) => (this.overview = o)));
             if (['jobs', 'lineups', 'overview'].includes(p) && !this.jobs) tasks.push(getJobs({ mine }).then((j) => (this.jobs = j)));
             if (p === 'overview' && !this.feed) tasks.push(getFeed({ mine }).then((f) => (this.feed = f)).catch(() => (this.feed = [])));
-            if (p === 'lineups' && !this.presented) tasks.push(getPresented({ mine }).then((x) => (this.presented = x)));
+            if ((p === 'lineups' || p === 'interviews') && !this.presented) tasks.push(getPresented({ mine }).then((x) => (this.presented = x)));
             if (p === 'interviews' && !this.interviews) tasks.push(getInterviews({ mine }).then((x) => (this.interviews = x)));
             if ((p === 'linkedin' || p === 'pool') && !this.matchRows) {
                 tasks.push(getMatches({ contextId: null, jobId: null, filter: 'shortlist' }).then((x) => (this.matchRows = x)));
@@ -345,7 +346,7 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
                 jobs,
                 hasJobs: jobs.length > 0,
                 more: (s.jobs || []).length > 8 ? (s.jobs.length - 8) + ' more' : '',
-                cls: 'cm-stage' + (s.count ? '' : ' is-zero') + (i >= n - 3 ? ' pop-left' : ''),
+                cls: 'cm-stage' + (s.count ? '' : ' is-zero') + (i < 3 ? ' pop-right' : i >= n - 3 ? ' pop-left' : ''),
                 style: 'height:' + Math.max(6, Math.round((s.count / max) * 64)) + 'px'
             };
         });
@@ -581,6 +582,37 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
     }
     get hasInterviewRows() {
         return this.interviewRows.length > 0;
+    }
+    /** Presented people (still with the client) and strong matches, with no interview booked for that job yet. */
+    get readyToInterview() {
+        const booked = new Set((this.interviews || []).map((i) => i.candidateId + ':' + i.jobId));
+        const out = [];
+        const seen = new Set();
+        const add = (r, reason, score) => {
+            const k = r.candidateId + ':' + r.jobId;
+            if (!r.candidateId || !r.jobId || booked.has(k) || seen.has(k)) return;
+            seen.add(k);
+            out.push({ key: k, candidateId: r.candidateId, candidateName: r.candidateName, jobId: r.jobId, jobName: r.jobName, reason, scoreText: num(score) });
+        };
+        (this.presented || [])
+            .filter((p) => !['Rejected', 'Withdrawn', 'Screening Rejected', 'Joined'].includes(p.status))
+            .forEach((p) => add(p, 'Presented ' + fmtDate(p.onDate) + ' · ' + (p.status || 'Presented'), null));
+        ((this.overview && this.overview.topMatches) || []).forEach((t) => add(t, 'Strong match, not presented yet', t.score));
+        return out;
+    }
+    get hasReadyToInterview() {
+        return this.readyToInterview.length > 0;
+    }
+    bookInterview(event) {
+        const d = event.currentTarget.dataset;
+        const defaults = {};
+        if (d.id) defaults.Candidate_Name__c = d.id;
+        if (d.job) defaults.Opportunity__c = d.job;
+        this[NavigationMixin.Navigate]({
+            type: 'standard__objectPage',
+            attributes: { objectApiName: 'Interview__c', actionName: 'new' },
+            state: { defaultFieldValues: encodeDefaultFieldValues(defaults), navigationLocation: 'RELATED_LIST' }
+        });
     }
 
     // ------------------------------------------------------------------ LinkedIn check and talent pool

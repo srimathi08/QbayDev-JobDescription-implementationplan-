@@ -260,6 +260,12 @@ export default class CandidateMatchingJob extends NavigationMixin(LightningEleme
             this.matchFilter = d.filter;
             this.classicView = false;
         }
+        // bring the chosen section into view (it sits below the header and stage path)
+        // eslint-disable-next-line @lwc/lwc/no-async-operation
+        setTimeout(() => {
+            const el = this.template.querySelector('.cm-tabs');
+            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 0);
     }
 
     // ------------------------------------------------------------------ ranked matches

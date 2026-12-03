@@ -54,6 +54,7 @@ export default class CandidateMatching360 extends NavigationMixin(LightningEleme
     set candidateId(v) {
         if (v === this._candidateId) return;
         this._candidateId = v;
+        this.fitAll = false;
         this.load();
     }
 
@@ -129,19 +130,55 @@ export default class CandidateMatching360 extends NavigationMixin(LightningEleme
         const d = this.d;
         const open = (d.matches || []).filter((m) => m.openJob && m.finalScore >= ELIGIBLE).length;
         return [
-            { key: 'a', label: 'Open jobs at 50+', value: open },
-            { key: 'b', label: 'Skills', value: (d.skills || []).length },
-            { key: 'c', label: 'Certifications', value: (d.certifications || []).length },
-            { key: 'd', label: 'Projects', value: (d.projects || []).length },
-            { key: 'e', label: 'Presented', value: (d.presented || []).length },
-            { key: 'f', label: 'Interviews', value: (d.interviews || []).length }
+            { key: 'a', label: 'Open jobs at 50+', value: open, target: 'fit' },
+            { key: 'b', label: 'Skills', value: (d.skills || []).length, target: 'skills' },
+            { key: 'c', label: 'Certifications', value: (d.certifications || []).length, target: 'certs' },
+            { key: 'd', label: 'Projects', value: (d.projects || []).length, target: 'projects' },
+            { key: 'e', label: 'Presented', value: (d.presented || []).length, target: 'presented' },
+            { key: 'f', label: 'Interviews', value: (d.interviews || []).length, target: 'interviews' }
         ];
+    }
+    goCard(event) {
+        const target = event.currentTarget.dataset.target;
+        if (target === 'fit') this.fitAll = false;
+        const el = this.template.querySelector('[data-card="' + target + '"]');
+        if (!el) return;
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        el.classList.add('is-flash');
+        // eslint-disable-next-line @lwc/lwc/no-async-operation
+        setTimeout(() => el.classList.remove('is-flash'), 1200);
+    }
+
+    // ------------------------------------------------------------------ job fit: good fits first
+
+    fitAll = false;
+    get fitSource() {
+        const all = this.d.matches || [];
+        if (this.fitAll) return all;
+        return all.filter((m) => m.openJob && m.finalScore !== null && m.finalScore !== undefined && m.finalScore >= ELIGIBLE);
+    }
+    get fitHidden() {
+        return (this.d.matches || []).length - this.fitSource.length;
+    }
+    get fitToggleLabel() {
+        if (this.fitAll) return 'Good fits only';
+        return this.fitHidden ? 'Show all ' + (this.d.matches || []).length : '';
+    }
+    get fitTitleNote() {
+        return this.fitAll ? 'every job scored, including closed jobs and low scores' : 'open jobs where the score is 50 or more';
+    }
+    toggleFit() {
+        this.fitAll = !this.fitAll;
+    }
+    get fitEmpty() {
+        if (!(this.d.matches || []).length) return 'Not matched to any job yet.';
+        return 'No open job scores 50 or more for this person. ' + this.fitHidden + ' lower or closed matches are hidden.';
     }
 
     // ------------------------------------------------------------------ cards
 
     get matchRows() {
-        return (this.d.matches || []).map((m) => ({
+        return this.fitSource.map((m) => ({
             ...m,
             key: m.id,
             ring: ringStyle(m.finalScore),
@@ -234,7 +271,7 @@ export default class CandidateMatching360 extends NavigationMixin(LightningEleme
     get counts() {
         const d = this.d;
         return {
-            matches: (d.matches || []).length,
+            matches: this.fitSource.length,
             exp: (d.experienceLines || []).filter((l) => l.status !== 'linkedin').length,
             skills: (d.skills || []).length,
             certs: (d.certifications || []).length,
