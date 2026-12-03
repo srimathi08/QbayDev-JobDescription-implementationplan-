@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Original_Date_Time__c</fullName>
+    <description>First booked time, kept when the interview is rescheduled. Set automatically.</description>
+    <inlineHelpText>The first time this interview was booked for. Filled in automatically on the first reschedule.</inlineHelpText>
+    <label>Original Date Time</label>
+    <required>false</required>
+    <trackHistory>false</trackHistory>
+    <trackTrending>false</trackTrending>
+    <type>DateTime</type>
+</CustomField>

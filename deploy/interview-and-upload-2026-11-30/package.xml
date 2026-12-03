@@ -1,0 +1,63 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<Package xmlns="http://soap.sforce.com/2006/04/metadata">
+    <types>
+        <members>IntakeController</members>
+        <members>IntakeUploadLockTest</members>
+        <members>InterviewService</members>
+        <members>InterviewServiceTest</members>
+        <members>OpportunityFlexSummaryControllerTest</members>
+        <members>OpportunityMatchHelper</members>
+        <members>OpportunityMatchHelperTest</members>
+        <name>ApexClass</name>
+    </types>
+    <types>
+        <members>InterviewTrigger</members>
+        <name>ApexTrigger</name>
+    </types>
+    <types>
+        <members>Interview__c.Interview_Stage__c</members>
+        <members>Interview__c.Original_Date_Time__c</members>
+        <members>Interview__c.Reschedule_Count__c</members>
+        <members>Interview__c.Reschedule_Reason__c</members>
+        <members>Interview__c.Rescheduled_By__c</members>
+        <members>Interview__c.Stage_Reason__c</members>
+        <members>Presented_Candidate__c.Client_Interview_Result__c</members>
+        <name>CustomField</name>
+    </types>
+    <types>
+        <members>Presented_Candidate_Auto_Update_Status</members>
+        <name>Flow</name>
+    </types>
+    <types>
+        <members>Interview__c-Interview Layout</members>
+        <name>Layout</name>
+    </types>
+    <types>
+        <members>intakeUploader</members>
+        <members>opportunityMatches</members>
+        <name>LightningComponentBundle</name>
+    </types>
+    <types>
+        <members>Interview__c.Internal_Interview</members>
+        <name>RecordType</name>
+    </types>
+    <types>
+        <members>Interview__c.Candidate_Job_And_Time_Required</members>
+        <members>Interview__c.End_Time_After_Start_Time</members>
+        <members>Interview__c.Interview_Time_In_Future</members>
+        <members>Interview__c.Rating_Required_To_Complete</members>
+        <members>Interview__c.Reschedule_Reason_Required</members>
+        <members>Interview__c.Round_And_Mode_Required</members>
+        <members>Interview__c.Stage_Reason_Required</members>
+        <members>Presented_Candidate__c.Client_Result_Required</members>
+        <members>Presented_Candidate__c.Joining_Date_Required</members>
+        <name>ValidationRule</name>
+    </types>
+    <types>
+        <members>Admin</members>
+        <members>Qbay Admin</members>
+        <name>Profile</name>
+    </types>
+    <version>68.0</version>
+</Package>
+

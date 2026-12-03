@@ -4,6 +4,7 @@
     <description>Candidate matching stage 2: a short 0-100 fit score with strengths and gaps, for the top candidates of a job only. Inputs are compact summaries to keep tokens low.</description>
     <developerName>Qbay_Job_Fit</developerName>
     <masterLabel>Qbay Job Fit</masterLabel>
+    <overridable>false</overridable>
     <templateVersions>
         <content>Rate how well the candidate fits the job, from 0 to 100.
 
@@ -31,6 +32,7 @@ Return ONLY this JSON, no code fences:
             <referenceName>Input:candidate</referenceName>
             <required>true</required>
         </inputs>
+        <isCitationEnabled>false</isCitationEnabled>
         <primaryModel>sfdc_ai__DefaultOpenAIGPT4OmniMini</primaryModel>
         <status>Published</status>
         <versionIdentifier>ZMPj0Xg0dayy6tngciqqkBHSOcctacxTsXtp72k+Ojo=_1</versionIdentifier>
@@ -67,6 +69,7 @@ Return ONLY this JSON, no code fences:
             <referenceName>Input:candidate</referenceName>
             <required>true</required>
         </inputs>
+        <isCitationEnabled>false</isCitationEnabled>
         <primaryModel>sfdc_ai__DefaultOpenAIGPT4OmniMini</primaryModel>
         <status>Published</status>
         <versionIdentifier>ZMPj0Xg0dayy6tngciqqkBHSOcctacxTsXtp72k+Ojo=_2</versionIdentifier>

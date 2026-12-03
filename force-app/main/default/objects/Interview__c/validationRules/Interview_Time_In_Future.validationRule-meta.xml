@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Interview_Time_In_Future</fullName>
+    <active>true</active>
+    <description>30-11-2026: a booked or moved interview must be in the future (completed or no-show interviews can be recorded with a past time).</description>
+    <errorConditionFormula>AND(OR(ISNEW(), ISCHANGED(Scheduled_Date_Time__c)), NOT(ISBLANK(Scheduled_Date_Time__c)), Scheduled_Date_Time__c &lt; NOW(), OR(ISBLANK(TEXT(Interview_Stage__c)), ISPICKVAL(Interview_Stage__c, 'Interview Scheduled'), ISPICKVAL(Interview_Stage__c, 'Confirmed'), ISPICKVAL(Interview_Stage__c, 'Rescheduled'), ISPICKVAL(Interview_Stage__c, 'Reschedule Requested')))</errorConditionFormula>
+    <errorDisplayField>Scheduled_Date_Time__c</errorDisplayField>
+    <errorMessage>The interview time must be in the future.</errorMessage>
+</ValidationRule>

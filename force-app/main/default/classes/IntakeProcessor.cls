@@ -47,6 +47,8 @@ public without sharing class IntakeProcessor implements Queueable, Database.Allo
     public class NeedsCompanyException extends Exception {}
 
     public static final String CHANNEL_UI = 'UI Upload';
+    /** Start of the message when a resume with a name but no contact details matched a candidate by name. */
+    public static final String NAME_DUPLICATE_PREFIX = 'Duplicate: ';
     public static final String TEXT_COPY_SUFFIX = ' (text copy)';
     private transient IntakeFinalizer fin;
     @TestVisible private static Id lastTextCopyFor;
@@ -80,6 +82,19 @@ public without sharing class IntakeProcessor implements Queueable, Database.Allo
                 // keep what the earlier upload was, so a JD duplicate is shown as a JD (never "attach resume")
                 svc.Requested_Type__c = earlier.Requested_Type__c;
                 svc.Detected_Type__c = earlier.Detected_Type__c;
+            }
+            // Qbay Home only (30-11-2026, UP-20): the earlier result was a match on the NAME only (no contact details in
+            // the file). Keep that result and its AI data, so the recruiter still gets "Different person? Add contact
+            // details" instead of a dead end. Email and WhatsApp keep the plain message.
+            Map<String, Object> earlierFields = earlier.getPopulatedFieldsAsMap();
+            String earlierMessage = earlierFields.containsKey('Status_Message__c') ? earlier.Status_Message__c : null;
+            String earlierAi = earlierFields.containsKey('AI_Response__c') ? earlier.AI_Response__c : null;
+            if (svc.Source_Channel__c == CHANNEL_UI && String.isNotBlank(earlierAi)
+                    && earlierMessage != null && earlierMessage.startsWith(NAME_DUPLICATE_PREFIX)) {
+                finish(svc, 'Duplicate', earlierMessage + ' (This file was already uploaded on '
+                    + earlier.CreatedDate.format('dd MMM yyyy HH:mm') + '. If it is a different person, add their contact details.)',
+                    earlierAi);
+                return;
             }
             finish(svc, 'Duplicate', 'This exact file was already uploaded on '
                 + earlier.CreatedDate.format('dd MMM yyyy HH:mm') + '. No new records were created.', null);
@@ -148,6 +163,11 @@ public without sharing class IntakeProcessor implements Queueable, Database.Allo
             }
         } catch (Exception e) {
             UtilityClass.createElog(e, 'IntakeProcessor', 'generate');
+            // a password-protected PDF can never be read: say so and do not retry it (30-11-2026)
+            if (lockedAndUnread(file, null)) {
+                finish(svc, 'Rejected', IntakeFileCheck.lockedMessage(svc.Name), null);
+                return;
+            }
             finish(svc, 'Failed', 'The AI service could not read the file: ' + e.getMessage(), null);
             return;
         }
@@ -159,7 +179,8 @@ public without sharing class IntakeProcessor implements Queueable, Database.Allo
         if (auto) {
             if (type == null) {
                 svc.Detected_Type__c = 'Other';
-                finish(svc, 'Rejected', 'This file does not look like a resume or a job description. Nothing was created.', rawJson);
+                finish(svc, 'Rejected', lockedAndUnread(file, rawJson) ? IntakeFileCheck.lockedMessage(svc.Name)
+                    : 'This file does not look like a resume or a job description. Nothing was created.', rawJson);
                 return;
             }
             svc.Requested_Type__c = type;
@@ -200,6 +221,11 @@ public without sharing class IntakeProcessor implements Queueable, Database.Allo
             finish(svc, STATUS_NEEDS_REVIEW, pd.getMessage(), rawJson);
         } catch (NeedsCompanyException nc) {
             Database.rollback(sp);
+            if (lockedAndUnread(file, rawJson)) {
+                // nothing could be read from a password-protected PDF: do not ask for a client name
+                finish(svc, 'Rejected', IntakeFileCheck.lockedMessage(svc.Name), rawJson);
+                return;
+            }
             // JD without a company: Qbay Home asks the recruiter for the client name (no new AI call)
             svc.Detected_Type__c = 'Job Description';
             svc.Requested_Type__c = IntakeController.TYPE_JD;
@@ -221,7 +247,7 @@ public without sharing class IntakeProcessor implements Queueable, Database.Allo
             Database.rollback(sp);
             svc.Detected_Type__c = rej.getMessage() == JobDescriptionCreationController.NOT_A_JD_MESSAGE
                 ? 'Other' : detectedTypeFrom(rawJson);
-            finish(svc, 'Rejected', rej.getMessage(), rawJson);
+            finish(svc, 'Rejected', lockedAndUnread(file, rawJson) ? IntakeFileCheck.lockedMessage(svc.Name) : rej.getMessage(), rawJson);
         } catch (Exception e) {
             Database.rollback(sp);
             UtilityClass.createElog(e, 'IntakeProcessor', 'execute');
@@ -275,6 +301,20 @@ public without sharing class IntakeProcessor implements Queueable, Database.Allo
     }
 
     // ---------------- helpers ----------------
+
+    /**
+     * True for a password-protected PDF from which the AI extracted nothing (30-11-2026).
+     * A PDF that only restricts printing/copying is readable: when the AI found any candidate or job data,
+     * the normal result is kept.
+     */
+    @TestVisible
+    private static Boolean lockedAndUnread(ContentVersion file, String rawJson) {
+        if (String.isNotBlank(rawJson)
+                && (hasAnyCandidateData(rawJson) || JobDescriptionCreationController.hasJobContent(rawJson))) {
+            return false;
+        }
+        return IntakeFileCheck.isLockedPdf(file);
+    }
     public static String reviewMessage(String name) {
         return 'Found the name "' + name + '" but no email, phone number or LinkedIn profile in this file '
             + '(they may be inside an image). Type at least one of them and click Continue to create the candidate.';
@@ -338,7 +378,8 @@ public without sharing class IntakeProcessor implements Queueable, Database.Allo
         if (String.isBlank(svc.File_Checksum__c)) return null;
         List<Service__c> prev = String.isBlank(svc.Requested_Type__c)
             ? [
-                SELECT Id, CreatedDate, Account__c, Opportunity__c, Job_Description__c, Requested_Type__c, Detected_Type__c
+                SELECT Id, CreatedDate, Account__c, Opportunity__c, Job_Description__c, Requested_Type__c, Detected_Type__c,
+                       Status_Message__c, AI_Response__c
                 FROM Service__c
                 WHERE File_Checksum__c = :svc.File_Checksum__c
                   AND Requested_Type__c != null
@@ -347,7 +388,8 @@ public without sharing class IntakeProcessor implements Queueable, Database.Allo
                 ORDER BY CreatedDate ASC LIMIT 1
             ]
             : [
-                SELECT Id, CreatedDate, Account__c, Opportunity__c, Job_Description__c, Requested_Type__c, Detected_Type__c
+                SELECT Id, CreatedDate, Account__c, Opportunity__c, Job_Description__c, Requested_Type__c, Detected_Type__c,
+                       Status_Message__c, AI_Response__c
                 FROM Service__c
                 WHERE File_Checksum__c = :svc.File_Checksum__c
                   AND Requested_Type__c = :svc.Requested_Type__c

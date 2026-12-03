@@ -273,6 +273,9 @@ inputParams.put('Input:Candidate_Projects', projectsVal);
         interview.Scheduled_Date_Time__c = (Datetime)interviewData.get('Scheduled_Date_Time__c');
         interview.Opportunity__c = (Id)interviewData.get('Opportunity__c');
         interview.Job_Description__c = (String)interviewData.get('Job_Description__c');
+        // 30-11-2026: round and mode are required on new interviews; this old entry point uses safe defaults
+        interview.Interview_Round__c = interviewData.containsKey('Interview_Round__c') ? (String) interviewData.get('Interview_Round__c') : 'Screening';
+        interview.Interview_Mode__c = interviewData.containsKey('Interview_Mode__c') ? (String) interviewData.get('Interview_Mode__c') : 'Online';
         insert interview;
     }
 
@@ -296,6 +299,8 @@ inputParams.put('Input:Candidate_Projects', projectsVal);
             interview.Candidate_Name__c = candidateId;
             interview.Opportunity__c = opportunityId;
             interview.Job_Description__c = jobDescription;
+            interview.Interview_Round__c = 'Screening'; // 30-11-2026: required on new interviews
+            interview.Interview_Mode__c = 'Online';
 
             insert interview;
             System.debug('✅ Interview inserted successfully: ' + interview.Id);

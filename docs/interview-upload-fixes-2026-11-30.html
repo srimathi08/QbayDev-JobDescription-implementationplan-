@@ -1,0 +1,133 @@
+<title>Interview and Upload Fixes</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column; validation strip, resolved-issues table, metadata table, then what is left and how to deploy */
+:root{
+  --bg:#f6f7f9; --surface:#ffffff; --fg:#1b2330; --muted:#5a6677; --line:#d9dee6;
+  --accent:#0a66a8; --accent-soft:#e3eef8;
+  --good:#1f7a4d; --good-soft:#e2f3ea; --warn:#9a6200; --warn-soft:#fbf0dc; --bad:#b3261e; --bad-soft:#fbe5e3; --new:#5a3ea8; --new-soft:#ece6fb;
+  --display:"IBM Plex Sans Condensed","Arial Narrow",Arial,sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12161c; --surface:#1a2029; --fg:#e4e8ee; --muted:#9aa5b4; --line:#2e3744; --accent:#6cb4ee; --accent-soft:#1c3247;
+  --good:#6fd3a0; --good-soft:#173328; --warn:#f0c068; --warn-soft:#3a2e17; --bad:#f2948d; --bad-soft:#3d1f1d; --new:#b9a6f5; --new-soft:#2a2346; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12161c; --surface:#1a2029; --fg:#e4e8ee; --muted:#9aa5b4; --line:#2e3744; --accent:#6cb4ee; --accent-soft:#1c3247;
+  --good:#6fd3a0; --good-soft:#173328; --warn:#f0c068; --warn-soft:#3a2e17; --bad:#f2948d; --bad-soft:#3d1f1d; --new:#b9a6f5; --new-soft:#2a2346; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.6}
+.wrap{max-width:960px;margin:0 auto;padding-block:40px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:38px}
+header{display:flex;flex-direction:column;gap:10px;border-bottom:2px solid var(--fg);padding-bottom:20px}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h1{font-family:var(--display);font-size:clamp(30px,5vw,40px);line-height:1.1;margin:0;text-wrap:balance}
+h2{font-family:var(--display);font-size:23px;margin:0;text-wrap:balance}
+p{margin:0;max-width:72ch}
+section{display:flex;flex-direction:column;gap:14px}
+.note{font-size:13.5px;color:var(--muted)}
+code{font-family:var(--mono);font-size:.85em;background:var(--accent-soft);padding:1px 5px;border-radius:3px;word-break:break-word}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.fact{background:var(--surface);border:1px solid var(--line);padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.fact b{font-family:var(--display);font-size:24px;font-variant-numeric:tabular-nums}
+.fact span{font-size:13px;color:var(--muted)}
+.tbl{overflow-x:auto;border:1px solid var(--line);background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:720px;font-size:13.5px}
+th,td{text-align:left;vertical-align:top;padding:8px 11px;border-bottom:1px solid var(--line)}
+th{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;background:var(--bg)}
+tr:last-child td{border-bottom:0}
+td code{white-space:nowrap}
+.pill{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.ok{background:var(--good-soft);color:var(--good)}.open{background:var(--warn-soft);color:var(--warn)}.bug{background:var(--bad-soft);color:var(--bad)}.new{background:var(--new-soft);color:var(--new)}
+ol,ul{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px;max-width:74ch}
+.box{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+pre{font-family:var(--mono);font-size:12.5px;background:var(--surface);border:1px solid var(--line);padding:12px 14px;margin:0;overflow-x:auto}
+a{color:var(--accent)}
+</style>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">QbayDev sandbox · Qbay Home upload and interview process · 30 Nov 2026</div>
+  <h1>Interview and Upload Fixes</h1>
+  <p>Fixes for the Qbay Home (LWC) upload and the interview process only. Email and WhatsApp code was not changed. <b>Deployed to the QbayDev sandbox on 30 Nov 2026</b> (deployment <code>0Afe1000002RsJKCA0</code>, 32/32 components) and checked live with a rolled-back test: status fix, new stage default, duplicate and past-time blocks, reschedule history and the locked-PDF upload message all work.</p>
+</header>
+
+<section>
+  <h2>Validation result</h2>
+  <div class="facts">
+    <div class="fact"><b>Passed</b><span>Validation ID <code>0Afe1000002RrTiCAK</code></span></div>
+    <div class="fact"><b>31</b><span>components in the org (32 deployed, permission set removed afterwards)</span></div>
+    <div class="fact"><b>97 / 97</b><span>Apex tests passed (8 test classes)</span></div>
+    <div class="fact"><b>89-100%</b><span>coverage: InterviewService 94%, InterviewTrigger 100%, IntakeController 89%, OpportunityMatchHelper 97%</span></div>
+  </div>
+</section>
+
+<section>
+  <h2>Issues and their status</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>#</th><th>Issue</th><th>Source</th><th>Status</th><th>How</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>Exact-match experience filter; "3-5 years" read as 35</td><td>Issues document, point 1</td><td><span class="pill ok">Already fixed 27-11</span></td><td>New engine reads ranges ("3-5" = 3 to 5) and scores experience instead of skipping people.</td></tr>
+      <tr><td>2</td><td>Availability filter leaves out "Available in 1 Month" candidates</td><td>Issues document, point 2</td><td><span class="pill open">Still open</span></td><td>Matching change, outside this round (upload and interview only). Ready to do on request.</td></tr>
+      <tr><td>3</td><td>AI error silently gives score 0</td><td>Issues document, point 3</td><td><span class="pill ok">Already fixed 27-11</span></td><td>Error is saved on the match; the rule score is kept.</td></tr>
+      <tr><td>4</td><td><code>insert</code> creates duplicate match rows</td><td>Issues document, point 4</td><td><span class="pill ok">Already fixed 27-11</span></td><td>One row per job and candidate (Match_Key__c). 29 old rows hidden, waiting for OK to delete.</td></tr>
+      <tr><td>5</td><td>Candidate name before every skill in the AI input</td><td>Issues document, point 5</td><td><span class="pill ok">Already fixed 27-11</span></td><td>Only skill names are sent.</td></tr>
+      <tr><td>6</td><td>Locked (password-protected) PDF on Qbay Home upload shows a technical AI error</td><td>Screenshot 1</td><td><span class="pill new">Fixed, validated</span></td><td>PDFs up to 1 MB are checked at upload: badge "Password-protected", red message "… is password-protected, so it cannot be read. Open it, remove the password … and upload it again." Nothing is queued and no AI is used. Larger PDFs are rejected with the same reason after the AI step by Anantha's <code>IntakeFileCheck</code> (in the sandbox since 30-11, 4:21 PM).</td></tr>
+      <tr><td>7</td><td>Client interview status always resets to "Client Interview Scheduled"</td><td>Matching and interview review</td><td><span class="pill new">Fixed, validated</span></td><td>Flow now sets it only when the date is entered or changed while the status is blank, Identified or Presented. Test confirms Completed, Selected and Joined are kept.</td></tr>
+      <tr><td>8</td><td>No "No Show", "Rescheduled" or "Cancelled" interview stage</td><td>Review, scenario 1 and 2</td><td><span class="pill new">Fixed, validated</span></td><td>New stages: Confirmed, Reschedule Requested, Rescheduled, No Show, Cancelled. Client result "No Show".</td></tr>
+      <tr><td>9</td><td>Rescheduling loses the original time and reason</td><td>Review, scenario 2</td><td><span class="pill new">Fixed, validated</span></td><td>Original time and count kept automatically; reason and "Rescheduled By" required when the time changes; stage becomes Rescheduled.</td></tr>
+      <tr><td>10</td><td>No interview validation (past dates, missing round or mode, no reasons, no rating)</td><td>Review</td><td><span class="pill new">Fixed, validated</span></td><td>7 validation rules on Interview__c, 2 on Presented_Candidate__c.</td></tr>
+      <tr><td>11</td><td>Duplicate interviews and double bookings allowed</td><td>Review</td><td><span class="pill new">Fixed, validated</span></td><td>Blocked: second open interview for the same candidate, job and round; candidate or interviewer booked within 1 hour; blacklisted candidate.</td></tr>
+      <tr><td>12</td><td>Schedule form on the match screen leaves round and mode blank</td><td>Review</td><td><span class="pill new">Fixed, validated</span></td><td>Form asks for round and mode; rule errors are shown in plain words.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2>Metadata list</h2>
+  <p class="note">Also saved as <code>docs/changes-2026-11-30-interview-upload.csv</code>. The validated package is saved in <code>deploy/interview-and-upload-2026-11-30</code>.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Type</th><th>API name</th><th>Change</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td>ApexClass</td><td><code>IntakeController</code></td><td>Changed</td><td>Locked PDF check at Qbay Home upload</td></tr>
+      <tr><td>ApexClass</td><td><code>IntakeUploadLockTest</code></td><td>New</td><td>Tests for the upload check</td></tr>
+      <tr><td>LWC</td><td><code>intakeUploader</code></td><td>Changed</td><td>Password-protected badge and message</td></tr>
+      <tr><td>ApexClass</td><td><code>InterviewService</code></td><td>New</td><td>Defaults, reschedule history, duplicate, double-booking and blacklist checks</td></tr>
+      <tr><td>ApexTrigger</td><td><code>InterviewTrigger</code></td><td>New</td><td>Runs InterviewService before save</td></tr>
+      <tr><td>ApexClass</td><td><code>InterviewServiceTest</code></td><td>New</td><td>Tests for interview rules and the flow fix</td></tr>
+      <tr><td>ApexClass</td><td><code>OpportunityMatchHelper</code></td><td>Changed</td><td>Old interview methods fill round and mode</td></tr>
+      <tr><td>ApexClass</td><td><code>OpportunityFlexSummaryControllerTest</code>, <code>OpportunityMatchHelperTest</code></td><td>Changed</td><td>Test interviews include the now-required fields</td></tr>
+      <tr><td>LWC</td><td><code>opportunityMatches</code></td><td>Changed</td><td>Round and mode on the schedule form; clear errors</td></tr>
+      <tr><td>Flow</td><td><code>Presented_Candidate_Auto_Update_Status</code></td><td>Changed</td><td>Status bug fix</td></tr>
+      <tr><td>CustomField</td><td><code>Interview__c.Interview_Stage__c</code></td><td>Changed</td><td>5 new stages</td></tr>
+      <tr><td>CustomField</td><td><code>Interview__c.Original_Date_Time__c</code>, <code>Reschedule_Count__c</code>, <code>Reschedule_Reason__c</code>, <code>Rescheduled_By__c</code>, <code>Stage_Reason__c</code></td><td>New</td><td>Reschedule history and stage reason</td></tr>
+      <tr><td>RecordType</td><td><code>Interview__c.Internal_Interview</code></td><td>Changed</td><td>New picklist values enabled</td></tr>
+      <tr><td>ValidationRule</td><td><code>Interview__c</code>: Candidate_Job_And_Time_Required, Round_And_Mode_Required, Interview_Time_In_Future, End_Time_After_Start_Time, Stage_Reason_Required, Rating_Required_To_Complete, Reschedule_Reason_Required</td><td>New</td><td>Interview validations</td></tr>
+      <tr><td>CustomField</td><td><code>Presented_Candidate__c.Client_Interview_Result__c</code></td><td>Changed</td><td>New value No Show</td></tr>
+      <tr><td>ValidationRule</td><td><code>Presented_Candidate__c</code>: Client_Result_Required, Joining_Date_Required</td><td>New</td><td>Client round validations</td></tr>
+      <tr><td>Layout</td><td><code>Interview__c-Interview Layout</code></td><td>Changed</td><td>Section "Outcome and Reschedule"</td></tr>
+      <tr><td>Profile</td><td><code>Admin</code> (System Administrator), <code>Qbay Admin</code></td><td>Field access only</td><td>Access to the 5 new fields. No permission set is used (the one created first was removed on request).</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2>Things to know</h2>
+  <ul>
+    <li><b>Teammates' sandbox changes kept.</b> Sathish (30-11, pasted-text upload) and Anantha (30-11, <code>IntakeFileCheck</code>) changed <code>IntakeController</code>, <code>IntakeProcessor</code> and <code>intakeUploader</code> after this morning's retrieval. My changes were applied on top of their latest versions. <code>IntakeProcessor</code> was not changed.</li>
+    <li><b>Restricted PDFs.</b> A PDF that only blocks printing or copying looks the same as a locked one. On upload it is now stopped with the same advice (save it as a new PDF). Email and WhatsApp keep Anantha's behaviour, which reads such files first.</li>
+    <li><b>Field access.</b> Given through the System Administrator and Qbay Admin profiles, which cover every user in this org. If another profile is used later, give it read access to the 5 new fields (edit on Stage Reason, Reschedule Reason, Rescheduled By), otherwise its users cannot fill the required reason fields.</li>
+    <li><b>Not in this round (need your decisions):</b> no-show ranking penalty, candidate confirmation and reschedule messages, attendance task after the interview, availability issue 2, linking the internal interview to the client presentation.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>To deploy (after your go-ahead)</h2>
+  <div class="box">
+    <p>Quick deploy of the validated package (valid for 10 days, if nothing in it changes in the org meanwhile):</p>
+<pre>sf project deploy quick --job-id 0Afe1000002RrTiCAK --target-org QbayDevJobdes</pre>
+    <p>Done on 30 Nov 2026 (deployment <code>0Afe1000002RsJKCA0</code>). The permission set from that deployment was then deleted; field access comes from the two profiles. To test by hand: upload a password-protected PDF on Qbay Home, and use "Schedule interview" on a job's match screen.</p>
+  </div>
+</section>
+</div>

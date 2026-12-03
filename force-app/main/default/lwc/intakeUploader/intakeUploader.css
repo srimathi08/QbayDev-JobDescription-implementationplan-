@@ -94,6 +94,23 @@
 .drop-help {
     flex: 1 1 18rem;
 }
+.text-zone {
+    border: 1px solid var(--qb-line);
+    border-radius: var(--qb-radius);
+    background: var(--qb-canvas);
+    padding: 0.9rem 1.1rem;
+    margin-top: 0.5rem;
+}
+.text-client {
+    margin-bottom: 0.5rem;
+}
+.text-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-top: 0.65rem;
+}
 .spinner-box {
     height: 3rem;
 }

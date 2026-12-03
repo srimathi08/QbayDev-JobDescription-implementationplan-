@@ -1,0 +1,234 @@
+<title>LinkedIn Recruiter Licence and Data</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column; licence tiers table, cost scenarios, then three "where the data lives" panels and a field-level map into Qbay Salesforce */
+:root{
+  --bg:#f6f7f9; --surface:#ffffff; --fg:#1b2330; --muted:#5a6677; --line:#d9dee6;
+  --accent:#0a66a8; --accent-soft:#e3eef8;
+  --good:#1f7a4d; --good-soft:#e2f3ea; --warn:#9a6200; --warn-soft:#fbf0dc; --bad:#b3261e; --bad-soft:#fbe5e3;
+  --display:"IBM Plex Sans Condensed","Arial Narrow",Arial,sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12161c; --surface:#1a2029; --fg:#e4e8ee; --muted:#9aa5b4; --line:#2e3744;
+  --accent:#6cb4ee; --accent-soft:#1c3247;
+  --good:#6fd3a0; --good-soft:#173328; --warn:#f0c068; --warn-soft:#3a2e17; --bad:#f2948d; --bad-soft:#3d1f1d; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12161c; --surface:#1a2029; --fg:#e4e8ee; --muted:#9aa5b4; --line:#2e3744;
+  --accent:#6cb4ee; --accent-soft:#1c3247;
+  --good:#6fd3a0; --good-soft:#173328; --warn:#f0c068; --warn-soft:#3a2e17; --bad:#f2948d; --bad-soft:#3d1f1d; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15.5px;line-height:1.6}
+.wrap{max-width:920px;margin:0 auto;padding-block:40px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:42px}
+header{display:flex;flex-direction:column;gap:10px;border-bottom:2px solid var(--fg);padding-bottom:20px}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h1{font-family:var(--display);font-size:clamp(30px,5vw,42px);line-height:1.1;margin:0;text-wrap:balance}
+h2{font-family:var(--display);font-size:24px;margin:0;text-wrap:balance;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+h2 .n{font-family:var(--mono);font-size:13px;color:var(--accent);font-weight:500}
+h3{font-size:16px;margin:0}
+p{margin:0;max-width:70ch}
+section{display:flex;flex-direction:column;gap:14px}
+.lede{font-size:17px}
+.note{font-size:13.5px;color:var(--muted)}
+code{font-family:var(--mono);font-size:.86em;background:var(--accent-soft);padding:1px 5px;border-radius:3px;word-break:break-word}
+.answer{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);padding:18px 20px;display:flex;flex-direction:column;gap:10px}
+.answer strong{color:var(--accent)}
+.tbl{overflow-x:auto;border:1px solid var(--line);background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:720px;font-size:13.5px}
+th,td{text-align:left;vertical-align:top;padding:9px 11px;border-bottom:1px solid var(--line)}
+th{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;background:var(--bg)}
+tr:last-child td{border-bottom:0}
+td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.y{color:var(--good);font-weight:600}.n{color:var(--bad);font-weight:600}.m{color:var(--warn);font-weight:600}
+.pill{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.good{background:var(--good-soft);color:var(--good)}.warn{background:var(--warn-soft);color:var(--warn)}.bad{background:var(--bad-soft);color:var(--bad)}
+.zones{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.zone{background:var(--surface);border:1px solid var(--line);padding:14px 16px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.zone .k{font-family:var(--mono);font-size:12px;letter-spacing:.04em;color:var(--accent)}
+.zone ul{font-size:14px}
+ol,ul{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:5px;max-width:72ch}
+.flow{overflow-x:auto;background:var(--surface);border:1px solid var(--line);padding:16px}
+.sources{font-size:13px;color:var(--muted)}
+.sources a{word-break:break-word}
+a{color:var(--accent)}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">QbayDev · Candidate matching · Licence review · 30 Nov 2026</div>
+  <h1>LinkedIn Recruiter Licence and Data</h1>
+  <p class="lede">What each LinkedIn Recruiter licence costs, what data Qbay can actually get from LinkedIn once it pays and integrates, and how much of that data can reach Salesforce and the job match score.</p>
+  <p class="note">LinkedIn does not publish Recruiter prices. All prices here are estimates from review sites and buyer reports in 2025-2026, and they vary. Data rules come from LinkedIn's own help pages and developer documentation. A quote from LinkedIn sales is the only firm figure.</p>
+</header>
+
+<section>
+  <h2><span class="n">Answer</span>Short version</h2>
+  <div class="answer">
+    <p><strong>A licence gives recruiters full LinkedIn profiles to look at, search and message. It does not give Salesforce the skills and experience data.</strong> When LinkedIn Recruiter is connected to an ATS (Recruiter System Connect, RSC), the export to the ATS carries only name, headline, current title, current employer, location, member ID and profile URL. Skills, work history, education and certifications are not exported.</p>
+    <p><strong>Cost:</strong> the licence that suits a staffing company like Qbay (Recruiter Professional Services) is roughly <b>US$6,000-10,000 per recruiter per year</b>, plus 18% GST in India. RSC is included with that licence, but only works with ATSs that LinkedIn has certified. Qbay's own Salesforce org is not one of them. Using RSC would mean also licensing a certified ATS such as Bullhorn for Salesforce, or Qbay becoming a LinkedIn partner, which is a large development and certification project.</p>
+    <p><strong>For the match score</strong>, even a paid licence leaves us with the same answer: the skills and experience still come from LinkedIn's per-profile PDF, imported into Salesforce. What the licence adds is a far better way to <em>find and contact</em> candidates.</p>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section>
+  <h2><span class="n">1</span>Licence options and cost</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Licence</th><th>Who it is for</th><th>Estimated price</th><th>InMails per seat per month</th><th>Search</th><th>ATS link (RSC)</th></tr></thead>
+    <tbody>
+      <tr><td><b>Recruiter Lite</b></td><td>One recruiter or a small team hiring occasionally</td><td class="num">About US$170 per month (about US$1,680 per year)<br>India: about ₹8,260 per month (about ₹1 lakh per year)</td><td class="num">30</td><td>Your 3rd-degree network, 20+ filters</td><td class="n">No</td></tr>
+      <tr><td><b>Recruiter Professional Services (RPS)</b></td><td>Staffing and recruitment agencies. <b>This is Qbay's fit.</b></td><td class="num">About US$6,000-10,000 per seat per year</td><td class="num">100 (RPS+: 140)</td><td>All LinkedIn members, 40+ filters</td><td class="y">Yes, with a certified ATS</td></tr>
+      <tr><td><b>Recruiter Corporate</b></td><td>Companies hiring for themselves</td><td class="num">About US$8,000-13,000 per seat per year, minimum 3 seats, annual auto-renew</td><td class="num">150</td><td>All LinkedIn members, 40+ filters</td><td class="y">Yes, with a certified ATS</td></tr>
+    </tbody>
+  </table></div>
+  <ul>
+    <li><b>India billing:</b> from 1 April 2026 LinkedIn sells in India through an India-based entity. GST is added as a separate line, and a PAN is required for purchases above ₹2 lakh.</li>
+    <li><b>Add-ons that raise the price:</b> extra InMail packs, Talent Insights (market data), and Recruiter-linked job slots.</li>
+    <li><b>Negotiation:</b> buyers report 15-30% off list for multi-year or multi-seat deals.</li>
+  </ul>
+
+  <h3>What it could cost Qbay (rough planning figures)</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Scenario</th><th>LinkedIn per year</th><th>Plus GST 18%</th><th>Other costs</th></tr></thead>
+    <tbody>
+      <tr><td>2 recruiters on Recruiter Lite (no ATS link)</td><td class="num">About US$3,400-6,500 *</td><td class="num">About US$4,000-7,700</td><td>None. Profiles still imported with Save to PDF.</td></tr>
+      <tr><td>2 recruiters on RPS</td><td class="num">About US$12,000-20,000</td><td class="num">About US$14,000-23,600</td><td>RSC needs a certified ATS (see section 4)</td></tr>
+      <tr><td>3 recruiters on Recruiter Corporate</td><td class="num">About US$24,000-39,000</td><td class="num">About US$28,000-46,000</td><td>Same ATS question</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">* Recruiter Lite is reported at about US$170 per seat per month for one seat and up to about US$270 per seat per month for 2-5 seats. Convert to rupees at the rate on the day of the quote.</p>
+</section>
+
+<!-- ============================================================ -->
+<section>
+  <h2><span class="n">2</span>What data Qbay gets, and where it can live</h2>
+  <p>This is the most important part. LinkedIn data sits in three different places, with different rules for each.</p>
+  <div class="zones">
+    <div class="zone"><span class="k">A · INSIDE LINKEDIN RECRUITER</span><h3>See and search, not take away</h3>
+      <ul>
+        <li>Full profiles of all members: headline, every position with dates, skills, education, certifications, summary</li>
+        <li>Search by skill, title, years of experience, location, company, school, "open to work"</li>
+        <li>InMail messages to any member</li>
+        <li>Projects, pipelines, notes and tags shared by the team</li>
+      </ul>
+      <p class="note">Stays in LinkedIn. Recruiters can look at it all, but there is no bulk download or API that hands this to Salesforce.</p></div>
+    <div class="zone"><span class="k">B · RSC EXPORT TO THE ATS</span><h3>A short "stub" record per candidate</h3>
+      <ul>
+        <li>First and last name</li>
+        <li>Headline</li>
+        <li>Current title and current employer</li>
+        <li>Location</li>
+        <li>LinkedIn member ID and public profile URL</li>
+      </ul>
+      <p class="note">One click per candidate, and only when the member's privacy settings allow data to leave LinkedIn. No skills, work history, education, email or phone.</p></div>
+    <div class="zone"><span class="k">C · RSC VIEWS AND SYNC</span><h3>Shown in place, synced back to LinkedIn</h3>
+      <ul>
+        <li>LinkedIn profile shown inside the ATS record (live display, not stored)</li>
+        <li>InMail history (LinkedIn says only the first message shows) and Recruiter notes, when the contract enables them</li>
+        <li>"In ATS" badge and "Rediscovered candidates" in Recruiter</li>
+        <li>The ATS sends its candidates, applications and jobs, including history, to LinkedIn</li>
+      </ul>
+      <p class="note">Data from the ATS is stored by LinkedIn in US data centres, with LinkedIn acting as processor.</p></div>
+  </div>
+
+  <h3>Data you cannot get, even with a paid licence</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Data</th><th>Why not</th><th>How to get it instead</th></tr></thead>
+    <tbody>
+      <tr><td>Full skills list, work history, education into Salesforce</td><td>Not in the RSC export; no API gives it</td><td>Per-profile Save to PDF, imported into Salesforce</td></tr>
+      <tr><td>Email and phone number</td><td>Not shared by LinkedIn</td><td>The candidate's resume or their reply to an InMail</td></tr>
+      <tr><td>Bulk download of search results</td><td>Not offered, and forbidden by the terms</td><td>Add candidates to a Recruiter project and export one at a time</td></tr>
+      <tr><td>Members who keep their data inside LinkedIn</td><td>Their privacy setting blocks export</td><td>Ask the candidate for their LinkedIn PDF or resume</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ============================================================ -->
+<section>
+  <h2><span class="n">3</span>How it fits Qbay's Salesforce and match score</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>LinkedIn field</th><th>Comes from</th><th>Qbay Salesforce field</th><th>Match score part it helps</th></tr></thead>
+    <tbody>
+      <tr><td>First and last name</td><td>RSC export</td><td><code>Account.Name</code></td><td>None (identity)</td></tr>
+      <tr><td>Public profile URL</td><td>RSC export</td><td><code>Account.LinkedIn__c</code></td><td>None (duplicate check, PDF check)</td></tr>
+      <tr><td>Member ID</td><td>RSC export</td><td>New <code>LinkedIn_Member_Id__c</code></td><td>None (link back to Recruiter)</td></tr>
+      <tr><td>Current title</td><td>RSC export</td><td><code>Account.Designation__c</code></td><td>Role, 15 points</td></tr>
+      <tr><td>Current employer</td><td>RSC export</td><td><code>Account.Current_Organization__c</code></td><td>None (profile check)</td></tr>
+      <tr><td>Location</td><td>RSC export</td><td><code>Account.Current_Location__c</code></td><td>Location, 5 points</td></tr>
+      <tr><td>Skills, positions with dates, certifications</td><td><b>Save to PDF only</b></td><td><code>LinkedIn_Profile__c</code> (planned)</td><td>Skills 50, experience 20, certifications 10 points</td></tr>
+    </tbody>
+  </table></div>
+  <p>So the RSC export alone can feed at most 20 of the 100 quick-fit points. The 80 points that matter most need the LinkedIn PDF import we designed, whether or not Qbay buys a licence.</p>
+</section>
+
+<!-- ============================================================ -->
+<section>
+  <h2><span class="n">4</span>Connecting LinkedIn Recruiter to Qbay's Salesforce</h2>
+  <p>RSC is included with RPS and Recruiter Corporate, but LinkedIn only switches it on for ATSs that have built and certified the integration. There are three ways forward.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Option</th><th>What it involves</th><th>Cost and effort</th><th>Verdict</th></tr></thead>
+    <tbody>
+      <tr><td><b>1. Licence only, no ATS link</b></td><td>Recruiters use Recruiter to find and message candidates, then download each candidate's PDF and import it with our planned LinkedIn card</td><td>Licence only. The import is about 10 days of Salesforce work.</td><td><span class="pill good">Recommended if buying</span></td></tr>
+      <tr><td><b>2. Move recruiting to a certified Salesforce-based ATS</b></td><td>LinkedIn lists Bullhorn for Salesforce and Bullhorn Jobscience. Qbay's candidate, job, intake and matching build would have to move or be connected to it.</td><td>Bullhorn licence (quote needed) plus migration and re-building matching</td><td><span class="pill warn">Large change</span></td></tr>
+      <tr><td><b>3. Qbay becomes a LinkedIn integration partner</b></td><td>Apply to LinkedIn, get allowlisted, build 5 development modules on LinkedIn's Middleware Platform (jobs, applications and stages are required), pass certification</td><td>Several months of development and testing, LinkedIn's approval not guaranteed, and the result is still only the stub export</td><td><span class="pill bad">Not worth it</span></td></tr>
+    </tbody>
+  </table></div>
+  <div class="flow">
+<pre class="mermaid">
+flowchart LR
+  A[Recruiter searches in LinkedIn Recruiter] --> B[Finds candidate, sends InMail]
+  B --> C{Integration}
+  C -->|Option 1: no RSC| D[Save to PDF on the profile]
+  D --> E[LinkedIn card in Salesforce<br/>imports skills, positions, certs]
+  C -->|Option 2 or 3: RSC| F[1-click export: name, headline,<br/>title, employer, location, URL]
+  F --> G[ATS stub record]
+  G --> D
+  E --> H[JobMatchEngine: skills 50, experience 20,<br/>role 15, certs 10, location 5]
+</pre>
+  </div>
+  <p class="note">Even with RSC, the arrow from the stub record back to Save to PDF is needed, because the stub has no skills or experience.</p>
+</section>
+
+<!-- ============================================================ -->
+<section>
+  <h2><span class="n">5</span>Questions to ask LinkedIn sales before buying</h2>
+  <ol>
+    <li>Price in rupees for 2 and for 3 seats of Recruiter Professional Services, 1-year and 2-year, with GST shown.</li>
+    <li>Can a company's own Salesforce org (not a listed ATS partner) use Recruiter System Connect? If not, which Salesforce-based ATS partners are certified in India?</li>
+    <li>Does our licence agreement allow recruiters to use Save to PDF and keep that PDF and its data in our own system? For how long?</li>
+    <li>Which RSC features are in the contract: profile export, InMail history, notes, "In ATS" indicator?</li>
+    <li>What happens to our candidate data held by LinkedIn if we stop the licence?</li>
+  </ol>
+</section>
+
+<!-- ============================================================ -->
+<section>
+  <h2><span class="n">6</span>Recommendation</h2>
+  <ul>
+    <li><b>Build the free LinkedIn PDF import first.</b> It is needed in every option and delivers the skills and experience for the match score.</li>
+    <li><b>Buy a licence only for sourcing.</b> If recruiters need to find more candidates and message them, start with Recruiter Lite for 1-2 recruiters, and move to RPS when volume justifies it.</li>
+    <li><b>Do not plan around RSC</b> for Qbay's own Salesforce org unless LinkedIn confirms in writing that it can be enabled. Even then it only adds the short stub record.</li>
+  </ul>
+</section>
+
+<section class="sources">
+  <h3>Sources</h3>
+  <ul>
+    <li><a href="https://www.linkedin.com/help/linkedin/answer/a417251">LinkedIn Help: InMail allowances by Recruiter product</a></li>
+    <li><a href="https://www.pin.com/blog/linkedin-recruiter-pricing-2026/">Pin: LinkedIn Recruiter pricing 2026</a>, <a href="https://100hires.com/linkedin-recruiter-cost.html">100Hires: LinkedIn Recruiter cost</a>, <a href="https://www.testgorilla.com/blog/linkedin-recruiter-pricing/">TestGorilla: LinkedIn Recruiter pricing</a>, <a href="https://www.goperfect.com/blog/linkedin-recruiter-pricing-plans-and-costs-for-hiring-teams-in-2026">Perfect: plans and costs 2026</a></li>
+    <li><a href="https://internshala.com/blog/employer-linkedin-recruiter-lite-cost/">Internshala: Recruiter Lite cost in India</a>, <a href="https://cutshort.io/blog/hiring/naukri-resdex-linkedin-and-recruitment-agency-pricing-and-trends-in-india">Cutshort: recruitment pricing in India</a></li>
+    <li><a href="https://www.linkedin.com/help/linkedin/answer/a1456938">LinkedIn Help: India billing entity and GST</a>, <a href="https://business.linkedin.com/hire/recruiter/pricing">LinkedIn Recruiter pricing page</a></li>
+    <li><a href="https://www.linkedin.com/help/recruiter/answer/a414459">LinkedIn Help: Export candidates to your ATS with RSC</a> (exported fields)</li>
+    <li><a href="https://www.linkedin.com/help/recruiter/answer/a414395">LinkedIn Help: RSC FAQ</a>, <a href="https://www.linkedin.com/help/recruiter/answer/a414363">LinkedIn Help: Recruiter System Connect</a></li>
+    <li><a href="https://learn.microsoft.com/en-us/linkedin/talent/recruiter-system-connect/rsc-faq">LinkedIn developer docs: RSC FAQ</a>, <a href="https://learn.microsoft.com/en-gb/linkedin/talent/recruiter-system-connect/required-fields">RSC required fields</a>, <a href="https://learn.microsoft.com/en-us/linkedin/talent/recruiter-system-connect/retrieve-exported-candidates?view=li-lts-2025-10">Exported candidates</a></li>
+    <li><a href="https://business.linkedin.com/content/dam/me/business/en-us/talent-solutions/resources/pdfs/rsc-data-security.pdf">LinkedIn: RSC data security</a>, <a href="https://business.linkedin.com/talent-solutions/product-update/recruiting-and-candidate-search-tool/data-security">supported ATS list</a></li>
+    <li><a href="https://business.LinkedIn.com/content/dam/me/business/en-us/talent-solutions-lodestone/body/pdf/ats-integrations-activation-oraclerecruiting.pdf">LinkedIn: RSC activation guide (RPS or Corporate required)</a></li>
+    <li><a href="https://www.bullhorn.com/customer-blog/bullhorn-salesforce-integration-linkedin/">Bullhorn: Bullhorn for Salesforce and LinkedIn</a></li>
+  </ul>
+</section>
+
+</div>

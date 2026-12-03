@@ -1,0 +1,270 @@
+<title>Matching and Interview Review</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column. Health check results first, then each scenario as problem -> today -> proposed, then validation rules and build plan */
+:root{
+  --bg:#f6f7f9; --surface:#ffffff; --fg:#1b2330; --muted:#5a6677; --line:#d9dee6;
+  --accent:#0a66a8; --accent-soft:#e3eef8;
+  --good:#1f7a4d; --good-soft:#e2f3ea; --warn:#9a6200; --warn-soft:#fbf0dc; --bad:#b3261e; --bad-soft:#fbe5e3;
+  --display:"IBM Plex Sans Condensed","Arial Narrow",Arial,sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12161c; --surface:#1a2029; --fg:#e4e8ee; --muted:#9aa5b4; --line:#2e3744;
+  --accent:#6cb4ee; --accent-soft:#1c3247;
+  --good:#6fd3a0; --good-soft:#173328; --warn:#f0c068; --warn-soft:#3a2e17; --bad:#f2948d; --bad-soft:#3d1f1d; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12161c; --surface:#1a2029; --fg:#e4e8ee; --muted:#9aa5b4; --line:#2e3744;
+  --accent:#6cb4ee; --accent-soft:#1c3247;
+  --good:#6fd3a0; --good-soft:#173328; --warn:#f0c068; --warn-soft:#3a2e17; --bad:#f2948d; --bad-soft:#3d1f1d; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15.5px;line-height:1.6}
+.wrap{max-width:920px;margin:0 auto;padding-block:40px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:42px}
+header{display:flex;flex-direction:column;gap:10px;border-bottom:2px solid var(--fg);padding-bottom:20px}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h1{font-family:var(--display);font-size:clamp(30px,5vw,42px);line-height:1.1;margin:0;text-wrap:balance}
+h2{font-family:var(--display);font-size:24px;margin:0;text-wrap:balance;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+h2 .n{font-family:var(--mono);font-size:13px;color:var(--accent);font-weight:500}
+h3{font-size:16.5px;margin:0;text-wrap:balance}
+p{margin:0;max-width:70ch}
+section{display:flex;flex-direction:column;gap:14px}
+.lede{font-size:17px}
+.note{font-size:13.5px;color:var(--muted)}
+code{font-family:var(--mono);font-size:.86em;background:var(--accent-soft);padding:1px 5px;border-radius:3px;word-break:break-word}
+ol,ul{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:5px;max-width:72ch}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.fact{background:var(--surface);border:1px solid var(--line);padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.fact b{font-family:var(--display);font-size:26px;font-variant-numeric:tabular-nums}
+.fact span{font-size:13px;color:var(--muted)}
+.tbl{overflow-x:auto;border:1px solid var(--line);background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:700px;font-size:13.5px}
+th,td{text-align:left;vertical-align:top;padding:9px 11px;border-bottom:1px solid var(--line)}
+th{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;background:var(--bg)}
+tr:last-child td{border-bottom:0}
+.pill{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.ok{background:var(--good-soft);color:var(--good)}.gap{background:var(--warn-soft);color:var(--warn)}.bug{background:var(--bad-soft);color:var(--bad)}
+.scen{background:var(--surface);border:1px solid var(--line);display:flex;flex-direction:column}
+.scen-q{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
+.scen-q .k{font-family:var(--mono);font-size:12px;color:var(--accent);letter-spacing:.04em}
+.scen-b{padding:16px 18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px 22px}
+.scen-b>div{display:flex;flex-direction:column;gap:6px;min-width:0}
+.scen-b h4{font-size:12.5px;margin:0;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.verdict{padding:12px 18px;border-top:1px solid var(--line);font-size:14.5px;background:var(--bg)}
+.flow{overflow-x:auto;background:var(--surface);border:1px solid var(--line);padding:16px}
+.callout{background:var(--bad-soft);border:1px solid var(--line);border-left:4px solid var(--bad);padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+a{color:var(--accent)}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">QbayDev sandbox · Candidate matching and interviews · Review 30 Nov 2026</div>
+  <h1>Matching and Interview Review</h1>
+  <p class="lede">Is candidate matching working correctly, are the validations in place, and what happens when a top candidate misses an interview or cannot attend on the scheduled day. Each scenario is traced through the real code and flows in the sandbox, with a proposed solution.</p>
+  <p class="note">How this was checked: matching and intake Apex tests run in the sandbox; live match data queried; interview flows read from the retrieved metadata; the interview status flow tested in the sandbox inside a transaction that was rolled back, so no data was changed.</p>
+</header>
+
+<!-- ============================================================ -->
+<section>
+  <h2><span class="n">1</span>Matching health check</h2>
+  <div class="facts">
+    <div class="fact"><b>32 / 32</b><span>matching and intake tests passed</span></div>
+    <div class="fact"><b>93%</b><span>code coverage of JobMatchEngine (Job 97%, Controller 98%)</span></div>
+    <div class="fact"><b>16</b><span>jobs scored, 36-72 match rows each</span></div>
+    <div class="fact"><b>0</b><span>scores outside 0-100, 0 stuck "Waiting for AI", 0 errors</span></div>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>Check</th><th>Result</th><th>Detail</th></tr></thead>
+    <tbody>
+      <tr><td>Quick fit scoring (skills 50, experience 20, role 15, certifications 10, location 5)</td><td><span class="pill ok">Working</span></td><td>Tests confirm the right person ranks first, synonyms (LWC, AWS) and experience ranges are read correctly.</td></tr>
+      <tr><td>AI fit only for top 10 per job, skipped when nothing changed</td><td><span class="pill ok">Working</span></td><td>Tests confirm one AI call per changed match; errors are saved on the row.</td></tr>
+      <tr><td>One row per job and candidate</td><td><span class="pill ok">Working</span></td><td>Match key prevents duplicates. 29 old rows without a key are hidden from the screen (still waiting for approval to delete).</td></tr>
+      <tr><td>New resume re-scores the candidate for open jobs</td><td><span class="pill ok">Working</span></td><td>Reverse matching runs after every completed resume intake.</td></tr>
+      <tr><td>Candidate edited by hand (skills, experience)</td><td><span class="pill gap">Gap</span></td><td>No re-score happens until someone clicks Re-score on the job, because the nightly refresh is paused. Scores can be out of date.</td></tr>
+      <tr><td>Blacklisted or "Not Available" candidates</td><td><span class="pill gap">Gap</span></td><td>They are left out of new scoring, but their <b>old match rows still show on the job's match screen</b> with their old score. <code>JobMatchController.getMatches</code> does not filter them.</td></tr>
+      <tr><td>Availability data</td><td><span class="pill gap">Gap</span></td><td>All 44 people in the pool have Availability blank and Status Active, so the availability filter has no effect yet.</td></tr>
+      <tr><td>Interview history used in ranking</td><td><span class="pill bug">Missing</span></td><td>Matching never reads Interview__c or Presented_Candidate__c. Rejected, no-show or already-placed candidates rank exactly as before. See scenario 1.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ============================================================ -->
+<section>
+  <h2><span class="n">2</span>Interview scheduling as it works today</h2>
+  <div class="flow">
+<pre class="mermaid">
+flowchart LR
+  A[Job match screen<br/>opportunityMatches] -->|Schedule interview| B[Interview__c<br/>candidate, job, interviewer, date]
+  B --> C[Flow: Interview Name Update]
+  D[Presented_Candidate__c<br/>entered separately] --> E[Flow: Auto Update Status<br/>date filled = Client Interview Scheduled]
+  D --> F[Flow: Follow-up task<br/>for recruiter, next day]
+  D --> G[Flow: email 2 hours before<br/>to 3 internal users]
+  B -. no link .- D
+  B -. not read .- H[JobMatchEngine]
+</pre>
+  </div>
+  <ul>
+    <li><b>Interview__c</b> (internal interview) and <b>Presented_Candidate__c</b> (client interview) are separate and not linked automatically.</li>
+    <li>The "Schedule interview" form on the match screen saves candidate, job, interviewer and date only. Stage, round and mode stay blank. Nobody is notified; there is no calendar invite or message to the candidate.</li>
+    <li>No validation rules exist on Interview__c, Presented_Candidate__c or Feedback__c.</li>
+    <li>The sandbox has no interview or presented-candidate records yet, so this is from code and flow tests.</li>
+  </ul>
+
+  <div class="callout">
+    <h3>Bug found: interview status can never move past "Client Interview Scheduled"</h3>
+    <p>The flow <code>Presented Candidate – Auto Update Status</code> runs on every save and sets Status to "Client Interview Scheduled" whenever the interview date is filled. Tested in the sandbox (rolled back):</p>
+    <ul>
+      <li>Status set to <i>Client Interview Completed</i> → saved as <b>Client Interview Scheduled</b></li>
+      <li>Status set to <i>Rejected</i> with result <i>Rejected</i> → saved as <b>Client Interview Scheduled</b></li>
+    </ul>
+    <p>So Completed, Selected, Joined, Rejected and Withdrawn can never be recorded while a date exists. Fix: only set the status when the date is newly entered or changed and the status is still Identified or Presented.</p>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section>
+  <h2><span class="n">3</span>The two scenarios</h2>
+
+  <div class="scen">
+    <div class="scen-q"><span class="k">SCENARIO 1</span><h3>We schedule an interview with the top candidate and they do not attend. Will they still be the top match next time?</h3></div>
+    <div class="scen-b">
+      <div><h4>Today</h4><ul>
+        <li><b>Yes, nothing changes.</b> The score is built only from skills, experience, role, certifications and location.</li>
+        <li>There is no "No Show" value anywhere: not in Interview Stage, Presented Candidate Status or Client Interview Result.</li>
+        <li>The candidate stays at the top for this job, and appears at the top for every similar job, with no warning to the next recruiter.</li>
+        <li>Because of the status bug, even the interview outcome cannot be recorded correctly.</li>
+      </ul></div>
+      <div><h4>Proposed</h4><ul>
+        <li><b>Record it.</b> Add "No Show", "Rescheduled" and "Cancelled" to the interview stage and results. One hour after the interview time, if the stage is still Scheduled, a Flow creates a task "Mark attendance: attended or no-show".</li>
+        <li><b>Keep the fit score honest, adjust the ranking.</b> The match score still says how well the profile fits. A separate <b>Reliability</b> adjustment changes the order:
+          <ul>
+            <li>1 no-show in the last 90 days: ranked 10 points lower, badge "1 no-show"</li>
+            <li>2 no-shows: 25 points lower, badge in red</li>
+            <li>3 or more: moved to "Needs review"; recruiter decides</li>
+          </ul></li>
+        <li><b>Excused no-show:</b> recruiter can mark a genuine reason (illness, emergency). No penalty.</li>
+        <li><b>Same job:</b> candidates who already had an interview for this job move to an "In pipeline" tab with their latest result, so the top list shows only new options.</li>
+        <li>Penalties expire after 90 days.</li>
+      </ul></div>
+    </div>
+    <div class="verdict"><b>Result:</b> a no-show candidate no longer sits silently at the top. Recruiters see why they moved down and can override it.</div>
+  </div>
+
+  <div class="scen">
+    <div class="scen-q"><span class="k">SCENARIO 2</span><h3>The candidate cannot attend on the scheduled day. What should happen?</h3></div>
+    <div class="scen-b">
+      <div><h4>Today</h4><ul>
+        <li>No reschedule process. The recruiter edits the date by hand, and the original date and reason are lost.</li>
+        <li>The candidate is never told about the interview by the system, so cannot easily say they can't come.</li>
+        <li>The 2-hour reminder only goes to 3 internal users, not to the candidate. It only starts when the status changes to Scheduled, so a changed date should be re-tested.</li>
+        <li>Nothing tells a genuine reschedule apart from a no-show.</li>
+      </ul></div>
+      <div><h4>Proposed</h4><ul>
+        <li><b>Day-before confirmation:</b> a scheduled Flow sends the candidate an email and WhatsApp message: "Confirm" or "I can't attend". No answer by 10 am on the day → task for the recruiter.</li>
+        <li><b>"I can't attend" link:</b> opens a Candidate Portal page asking for a reason and 2-3 preferred slots. The interview becomes "Reschedule Requested" and the recruiter gets a task.</li>
+        <li><b>Reschedule on the same record:</b> new fields keep the original date, the number of reschedules, the reason and who asked (candidate or client). Confirmations and the 2-hour reminder go out again for the new time.</li>
+        <li><b>Fair rules:</b>
+          <ul>
+            <li>Candidate tells us 4+ hours before: no penalty</li>
+            <li>Less than 4 hours, or not at all: counts as a no-show (scenario 1)</li>
+            <li>Client reschedules: never counts against the candidate</li>
+            <li>More than 2 candidate reschedules for one interview: recruiter must approve the next one</li>
+          </ul></li>
+      </ul></div>
+    </div>
+    <div class="verdict"><b>Result:</b> candidates can reschedule properly, recruiters keep the history, and only real no-shows affect ranking.</div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section>
+  <h2><span class="n">4</span>Proposed interview lifecycle</h2>
+  <div class="flow">
+<pre class="mermaid">
+stateDiagram-v2
+  [*] --> Scheduled: Schedule from match screen
+  Scheduled --> Confirmed: Candidate confirms (day before)
+  Scheduled --> RescheduleRequested: Candidate "I can't attend"
+  Confirmed --> RescheduleRequested: Candidate "I can't attend"
+  RescheduleRequested --> Scheduled: Recruiter sets new time (count +1)
+  Scheduled --> NoShow: Not attended
+  Confirmed --> NoShow: Not attended
+  Confirmed --> Completed: Attended
+  Scheduled --> Completed: Attended
+  Completed --> Shortlisted
+  Completed --> Rejected
+  Completed --> OnHold
+  Scheduled --> Cancelled: Client or recruiter cancels
+  NoShow --> Scheduled: Recruiter gives another chance
+</pre>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section>
+  <h2><span class="n">5</span>Validations to add</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Object</th><th>Rule</th><th>Message to the user</th><th>Type</th></tr></thead>
+    <tbody>
+      <tr><td>Interview__c</td><td>Date and time required, and in the future when created or changed</td><td>Interview time must be in the future.</td><td>Validation rule</td></tr>
+      <tr><td>Interview__c</td><td>Candidate and job required</td><td>Choose the candidate and the job.</td><td>Validation rule</td></tr>
+      <tr><td>Interview__c</td><td>End time after start time (or remove the separate Start/End time fields)</td><td>End time must be after start time.</td><td>Validation rule</td></tr>
+      <tr><td>Interview__c</td><td>Stage defaults to Scheduled; round and mode required</td><td>Choose the interview round and mode.</td><td>Default + rule</td></tr>
+      <tr><td>Interview__c</td><td>No second open interview for the same candidate, job and round</td><td>This candidate already has a Technical Round 1 for this job on 3 Dec 10:00.</td><td>Before-save Flow or Apex</td></tr>
+      <tr><td>Interview__c</td><td>No double booking of the candidate or interviewer within 1 hour</td><td>The interviewer already has an interview at 10:30.</td><td>Before-save Flow or Apex</td></tr>
+      <tr><td>Interview__c</td><td>Reason required for Rejected, On Hold, No Show, Cancelled, Reschedule Requested</td><td>Add the reason.</td><td>Validation rule</td></tr>
+      <tr><td>Interview__c</td><td>Rating and feedback required when Completed</td><td>Add the rating before completing.</td><td>Validation rule</td></tr>
+      <tr><td>Interview__c</td><td>Reschedule reason required when the date changes after creation</td><td>Say why the interview is moved.</td><td>Validation rule</td></tr>
+      <tr><td>Interview__c</td><td>Warning when the candidate is Blacklisted or Not Available</td><td>This candidate is marked Not Available.</td><td>Match screen check</td></tr>
+      <tr><td>Presented_Candidate__c</td><td>Fix Auto Update Status flow (bug above)</td><td>-</td><td>Flow fix</td></tr>
+      <tr><td>Presented_Candidate__c</td><td>Joining date required when Joined; result required when Completed</td><td>Add the joining date.</td><td>Validation rule</td></tr>
+      <tr><td>Presented_Candidate__c</td><td>Add "No Show" to Client Interview Result</td><td>-</td><td>Picklist</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ============================================================ -->
+<section>
+  <h2><span class="n">6</span>Matching fixes to add</h2>
+  <ol>
+    <li><b>Hide or grey out ineligible people</b> on the match screen: Blacklisted, Not Available, already Joined elsewhere.</li>
+    <li><b>Interview awareness:</b> show the latest interview result per candidate on the match screen and an "In pipeline" tab per job.</li>
+    <li><b>Reliability adjustment</b> from no-shows (scenario 1), with an "Excused" override and 90-day expiry.</li>
+    <li><b>Re-score on manual edits:</b> when skills, experience, designation or availability change on the candidate, queue reverse matching (same job as after a resume upload).</li>
+    <li><b>Keep availability current:</b> set "Not Available" automatically when a candidate is Selected or Joined; back to available when the project ends.</li>
+  </ol>
+</section>
+
+<!-- ============================================================ -->
+<section>
+  <h2><span class="n">7</span>Build plan</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Step</th><th>What</th><th>Days</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>Fix the status flow bug; add picklist values (No Show, Rescheduled, Reschedule Requested, Cancelled, Confirmed)</td><td>0.5</td></tr>
+      <tr><td>2</td><td>Reschedule fields (original date, count, reason, requested by) and the validation rules above</td><td>1.5</td></tr>
+      <tr><td>3</td><td>Duplicate and double-booking check</td><td>1</td></tr>
+      <tr><td>4</td><td>Flows: confirmation message, "mark attendance" task, reschedule request page on the Candidate Portal</td><td>2.5</td></tr>
+      <tr><td>5</td><td>Matching: eligibility filter, interview status on the match screen, reliability adjustment, re-score on edits</td><td>2.5</td></tr>
+      <tr><td>6</td><td>Tests, validation, test steps</td><td>1.5</td></tr>
+      <tr><td></td><td><b>Total</b></td><td><b>9.5</b></td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Step 1 is small and fixes a real bug, so it can go first on its own. Nothing is built yet; deployment only after approval.</p>
+</section>
+
+<section>
+  <h2>Decisions needed</h2>
+  <ol>
+    <li>Penalty sizes and expiry: 10 / 25 points and 90 days, or other values.</li>
+    <li>Notice period that counts as a genuine reschedule (proposed 4 hours).</li>
+    <li>Maximum candidate reschedules per interview before approval (proposed 2).</li>
+    <li>Should the candidate get interview messages on email, WhatsApp or both.</li>
+    <li>Should Interview__c and Presented_Candidate__c be linked automatically (internal round passed → presented to client).</li>
+  </ol>
+</section>
+
+</div>

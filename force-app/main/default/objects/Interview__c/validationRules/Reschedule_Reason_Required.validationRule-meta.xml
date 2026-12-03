@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Reschedule_Reason_Required</fullName>
+    <active>true</active>
+    <description>30-11-2026: moving an interview needs a new reason and who asked for it.</description>
+    <errorConditionFormula>AND(NOT(ISNEW()), ISCHANGED(Scheduled_Date_Time__c), NOT(ISBLANK(PRIORVALUE(Scheduled_Date_Time__c))), OR(ISBLANK(Reschedule_Reason__c), NOT(ISCHANGED(Reschedule_Reason__c)), ISBLANK(TEXT(Rescheduled_By__c))))</errorConditionFormula>
+    <errorDisplayField>Reschedule_Reason__c</errorDisplayField>
+    <errorMessage>Say why the interview is moved and who asked for it (Rescheduled By).</errorMessage>
+</ValidationRule>

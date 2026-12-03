@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Candidate_Job_And_Time_Required</fullName>
+    <active>true</active>
+    <description>30-11-2026: an interview needs the candidate, the job and the time.</description>
+    <errorConditionFormula>OR(ISBLANK(Candidate_Name__c), ISBLANK(Opportunity__c), ISBLANK(Scheduled_Date_Time__c))</errorConditionFormula>
+    <errorMessage>Choose the candidate, the job and the interview date and time.</errorMessage>
+</ValidationRule>

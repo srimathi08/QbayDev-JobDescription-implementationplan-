@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomFieldTranslation xmlns="http://soap.sforce.com/2006/04/metadata">
+    <label><!-- Match Status --></label>
+    <name>Match_Status__c</name>
+    <picklistValues>
+        <masterLabel>AI Scored</masterLabel>
+        <translation><!-- AI Scored --></translation>
+    </picklistValues>
+    <picklistValues>
+        <masterLabel>Error</masterLabel>
+        <translation><!-- Error --></translation>
+    </picklistValues>
+    <picklistValues>
+        <masterLabel>Scored</masterLabel>
+        <translation><!-- Scored --></translation>
+    </picklistValues>
+    <picklistValues>
+        <masterLabel>Waiting for AI</masterLabel>
+        <translation><!-- Waiting for AI --></translation>
+    </picklistValues>
+</CustomFieldTranslation>

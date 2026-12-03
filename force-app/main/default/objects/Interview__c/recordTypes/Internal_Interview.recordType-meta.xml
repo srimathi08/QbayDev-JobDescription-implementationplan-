@@ -40,6 +40,14 @@
     <picklistValues>
         <picklist>Interview_Stage__c</picklist>
         <values>
+            <fullName>Cancelled</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Confirmed</fullName>
+            <default>false</default>
+        </values>
+        <values>
             <fullName>Interview Completed</fullName>
             <default>false</default>
         </values>
@@ -48,11 +56,23 @@
             <default>false</default>
         </values>
         <values>
+            <fullName>No Show</fullName>
+            <default>false</default>
+        </values>
+        <values>
             <fullName>On Hold</fullName>
             <default>false</default>
         </values>
         <values>
             <fullName>Rejected</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Reschedule Requested</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Rescheduled</fullName>
             <default>false</default>
         </values>
         <values>
@@ -80,6 +100,21 @@
         </values>
         <values>
             <fullName>5</fullName>
+            <default>false</default>
+        </values>
+    </picklistValues>
+    <picklistValues>
+        <picklist>Rescheduled_By__c</picklist>
+        <values>
+            <fullName>Candidate</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Client</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Recruiter</fullName>
             <default>false</default>
         </values>
     </picklistValues>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Round_And_Mode_Required</fullName>
+    <active>true</active>
+    <description>30-11-2026: round and mode are needed when an interview is booked or moved.</description>
+    <errorConditionFormula>AND(OR(ISNEW(), ISCHANGED(Scheduled_Date_Time__c)), OR(ISBLANK(TEXT(Interview_Round__c)), ISBLANK(TEXT(Interview_Mode__c))))</errorConditionFormula>
+    <errorMessage>Choose the interview round and the mode (Online or In Person).</errorMessage>
+</ValidationRule>

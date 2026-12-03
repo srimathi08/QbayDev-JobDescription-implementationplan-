@@ -1,0 +1,438 @@
+<title>Qbay Candidate Journey</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: sticky control bar; a horizontal "track" of 9 stage stations (wraps on phones); detail panel for the selected stage; scenario player beneath */
+:root{
+  --bg:#f4f6f8; --surface:#ffffff; --surface2:#eef2f6; --fg:#18212c; --muted:#5b6776; --line:#d6dde6;
+  --accent:#0a66a8; --accent-soft:#e1edf8;
+  --sys:#0a66a8; --sys-soft:#e1edf8;
+  --rec:#0f7a72; --rec-soft:#ddf2ef;
+  --cand:#a35c00; --cand-soft:#fbeedb;
+  --cli:#6b3fa0; --cli-soft:#efe7f8;
+  --ok:#1f7a4d; --ok-soft:#e2f3ea; --gap:#9a6200; --gap-soft:#fbf0dc; --bug:#b3261e; --bug-soft:#fbe5e3; --new:#5a3ea8; --new-soft:#ece6fb;
+  --display:"IBM Plex Sans Condensed","Arial Narrow",Arial,sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#11151b; --surface:#19202a; --surface2:#212a36; --fg:#e4e8ee; --muted:#9aa5b4; --line:#2e3845;
+  --accent:#6cb4ee; --accent-soft:#1c3247;
+  --sys:#6cb4ee; --sys-soft:#1c3247; --rec:#5fd1c4; --rec-soft:#15322f; --cand:#f0b35f; --cand-soft:#3a2b16; --cli:#c4a2ef; --cli-soft:#2c2140;
+  --ok:#6fd3a0; --ok-soft:#173328; --gap:#f0c068; --gap-soft:#3a2e17; --bug:#f2948d; --bug-soft:#3d1f1d; --new:#b9a6f5; --new-soft:#2a2346; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#11151b; --surface:#19202a; --surface2:#212a36; --fg:#e4e8ee; --muted:#9aa5b4; --line:#2e3845;
+  --accent:#6cb4ee; --accent-soft:#1c3247;
+  --sys:#6cb4ee; --sys-soft:#1c3247; --rec:#5fd1c4; --rec-soft:#15322f; --cand:#f0b35f; --cand-soft:#3a2b16; --cli:#c4a2ef; --cli-soft:#2c2140;
+  --ok:#6fd3a0; --ok-soft:#173328; --gap:#f0c068; --gap-soft:#3a2e17; --bug:#f2948d; --bug-soft:#3d1f1d; --new:#b9a6f5; --new-soft:#2a2346; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.55}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+.wrap{max-width:1180px;margin:0 auto;padding-block:28px 70px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:26px}
+header{display:flex;flex-direction:column;gap:8px}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h1{font-family:var(--display);font-size:clamp(28px,4.4vw,40px);line-height:1.1;margin:0;text-wrap:balance}
+h2{font-family:var(--display);font-size:22px;margin:0;text-wrap:balance}
+h3{font-size:15px;margin:0}
+p{margin:0;max-width:75ch}
+.lede{font-size:16.5px;color:var(--fg)}
+.muted{color:var(--muted)}
+code{font-family:var(--mono);font-size:.84em;background:var(--surface2);padding:1px 5px;border-radius:3px;word-break:break-word}
+
+/* controls */
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{font:inherit;font-size:13.5px;border:0;background:transparent;color:var(--fg);padding:6px 12px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--surface);font-weight:600}
+.seg button:focus-visible,.stn:focus-visible,.btn:focus-visible,.chan button:focus-visible,.scn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12.5px;color:var(--muted);align-items:center}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+
+/* track */
+.track{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:8px;position:relative}
+.stn{font:inherit;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 10px 12px;cursor:pointer;display:flex;flex-direction:column;gap:6px;position:relative;min-width:0;color:var(--fg);transition:transform .15s ease,border-color .15s ease}
+.stn:hover{border-color:var(--accent)}
+.stn[aria-current="step"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}
+.stn.play{transform:translateY(-3px);border-color:var(--accent)}
+.stn .num{font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+.stn .t{font-family:var(--display);font-size:15.5px;line-height:1.15}
+.stn .who{display:flex;gap:4px;flex-wrap:wrap}
+.stn .flags{display:flex;gap:4px;flex-wrap:wrap;margin-top:auto}
+.who span{font-size:10.5px;font-weight:600;padding:1px 6px;border-radius:999px}
+.w-sys{background:var(--sys-soft);color:var(--sys)}.w-rec{background:var(--rec-soft);color:var(--rec)}.w-cand{background:var(--cand-soft);color:var(--cand)}.w-cli{background:var(--cli-soft);color:var(--cli)}
+.f{font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:4px}
+.f-ok{background:var(--ok-soft);color:var(--ok)}.f-gap{background:var(--gap-soft);color:var(--gap)}.f-bug{background:var(--bug-soft);color:var(--bug)}.f-new{background:var(--new-soft);color:var(--new)}
+.stn::after{content:"";position:absolute;right:-8px;top:50%;width:8px;height:2px;background:var(--line)}
+.stn:last-child::after{display:none}
+@media (max-width:980px){.track{grid-template-columns:repeat(3,minmax(0,1fr))}.stn::after{display:none}}
+@media (max-width:520px){.track{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* detail */
+.detail{background:var(--surface);border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column}
+.d-head{padding:18px 20px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.d-head .row{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.d-body{padding:18px 20px;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:22px}
+@media (max-width:820px){.d-body{grid-template-columns:minmax(0,1fr)}}
+.col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.blk{display:flex;flex-direction:column;gap:8px}
+.blk h4{margin:0;font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+ol.steps{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;counter-reset:s}
+ol.steps li{counter-increment:s;display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;align-items:start}
+ol.steps li::before{content:counter(s);width:24px;height:24px;border-radius:50%;background:var(--surface2);color:var(--fg);font-family:var(--mono);font-size:12px;display:grid;place-items:center}
+ol.steps li.new::before{background:var(--new-soft);color:var(--new)}
+ol.steps li.new{color:var(--fg)}
+.tagnew{font-size:10.5px;font-weight:700;color:var(--new);background:var(--new-soft);padding:1px 6px;border-radius:4px;margin-left:6px;vertical-align:1px}
+.pieces{display:flex;flex-wrap:wrap;gap:6px}
+.pieces code{background:var(--accent-soft)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:2px 9px;background:var(--surface2)}
+.issue{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:start;font-size:14px}
+.issues{display:flex;flex-direction:column;gap:8px}
+.chan{display:flex;gap:6px;flex-wrap:wrap}
+.chan button{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--fg);padding:5px 12px;cursor:pointer}
+.chan button[aria-pressed="true"]{background:var(--sys-soft);border-color:var(--sys);color:var(--sys);font-weight:600}
+.nav{display:flex;justify-content:space-between;gap:10px;padding:12px 20px;border-top:1px solid var(--line)}
+.btn{font:inherit;font-size:13.5px;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:8px;padding:6px 14px;cursor:pointer}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--surface);font-weight:600}
+.btn:disabled{opacity:.45;cursor:default}
+
+/* scenario player */
+.player{background:var(--surface);border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column}
+.p-head{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.scns{display:flex;flex-wrap:wrap;gap:8px}
+.scn{font:inherit;font-size:13px;text-align:left;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:8px;padding:7px 11px;cursor:pointer;display:flex;gap:6px;align-items:center}
+.scn[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);font-weight:600}
+.p-body{padding:16px 20px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+@media (max-width:820px){.p-body{grid-template-columns:minmax(0,1fr)}}
+.tl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:0}
+.tl li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;padding-bottom:12px;position:relative;cursor:pointer}
+.tl li::before{content:"";width:12px;height:12px;border-radius:50%;border:2px solid var(--line);background:var(--surface);margin:4px 0 0 4px;z-index:1}
+.tl li::after{content:"";position:absolute;left:10px;top:18px;bottom:0;width:2px;background:var(--line)}
+.tl li:last-child::after{display:none}
+.tl li.done::before{background:var(--accent);border-color:var(--accent)}
+.tl li.cur::before{background:var(--surface);border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.tl li .lbl{font-size:13.5px}
+.tl li.cur .lbl{font-weight:600}
+.tl .st{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.card{border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;background:var(--surface2);min-height:180px}
+.card .tone{align-self:flex-start}
+.p-nav{display:flex;gap:8px;flex-wrap:wrap}
+.out{font-size:13.5px;padding:8px 10px;border-radius:6px}
+.out.ok{background:var(--ok-soft);color:var(--ok)}.out.gap{background:var(--gap-soft);color:var(--gap)}.out.bug{background:var(--bug-soft);color:var(--bug)}.out.new{background:var(--new-soft);color:var(--new)}
+footer{font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+@media (prefers-reduced-motion: reduce){.stn{transition:none}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">QbayDev · Candidate matching · End-to-end process · 30 Nov 2026</div>
+    <h1>Qbay Candidate Journey</h1>
+    <p class="lede">From the moment a resume arrives on WhatsApp, email or the Qbay Home upload, to the interview result and joining. Click any stage to see what happens, who does it, which Salesforce parts run, and what is working, missing or broken. Switch to <b>With improvements</b> to see the proposed process, or play a scenario below.</p>
+  </header>
+
+  <div class="bar" role="region" aria-label="View controls">
+    <div class="seg" role="group" aria-label="Process view">
+      <button type="button" id="v-today" aria-pressed="true">Today</button>
+      <button type="button" id="v-prop" aria-pressed="false">With improvements</button>
+    </div>
+    <div class="legend" aria-label="Legend">
+      <span><span class="dot" style="background:var(--sys)"></span>Salesforce</span>
+      <span><span class="dot" style="background:var(--rec)"></span>Recruiter</span>
+      <span><span class="dot" style="background:var(--cand)"></span>Candidate</span>
+      <span><span class="dot" style="background:var(--cli)"></span>Client</span>
+      <span><span class="f f-ok">OK</span> working</span>
+      <span><span class="f f-gap">GAP</span> missing</span>
+      <span><span class="f f-bug">BUG</span> broken</span>
+      <span><span class="f f-new">NEW</span> proposed</span>
+    </div>
+  </div>
+
+  <nav class="track" id="track" aria-label="Process stages"></nav>
+
+  <section class="detail" id="detail" aria-live="polite"></section>
+
+  <section class="player" aria-label="Scenario player">
+    <div class="p-head">
+      <h2>Play a scenario</h2>
+      <p class="muted">Pick what happens to a candidate and step through it. The stage it is in lights up above.</p>
+      <div class="scns" id="scns" role="group" aria-label="Scenarios"></div>
+    </div>
+    <div class="p-body">
+      <ol class="tl" id="tl"></ol>
+      <div class="card" id="pcard"></div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Built from the sandbox metadata retrieved on 30 Nov 2026, the matching test run (32 of 32 passed) and a rolled-back test of the interview status flow. "With improvements" shows proposals that are not built yet.</span>
+    <span>Related pages: <a href="https://claude.ai/artifact/3j6h9cmbBaQxNP4qjANsFa">Matching and Interview Review</a> · <a href="https://claude.ai/artifact/5kNfdNE6n9aDQjnBV5oC8c">LinkedIn Data Strategy</a></span>
+  </footer>
+</div>
+
+<script>
+(function(){
+const STAGES = [
+ { id:'arrive', t:'Resume arrives', who:['rec','cand'], flags:['ok'], pflags:['ok'],
+   sum:'A resume reaches Qbay through one of three channels. Each file becomes one intake record (Service__c) so every channel follows the same pipeline.',
+   channels:{
+     whatsapp:{label:'WhatsApp', steps:[
+       'A Qbay team member sends the PDF or Word resume to the Qbay WhatsApp Business number.',
+       'WhatsAppWebhook checks the Meta signature and that the sender’s phone belongs to an active @quadrobay.com user.',
+       'The same message ID is never processed twice. The file is downloaded and saved as a Service__c (channel WhatsApp).',
+       'A platform event (WhatsApp_Intake_Event__e) hands the work to a licensed internal user and starts IntakeRouter.',
+       'The sender gets a WhatsApp reply with the result.'],
+       pieces:['WhatsAppWebhook','WhatsAppUtils','WhatsApp_Intake_Event__e','Service__c']},
+     email:{label:'Email', steps:[
+       'The resume is emailed (or forwarded) to the Qbay intake email address.',
+       'parseEmail saves one Service__c per usable attachment (PDF, DOCX), including files inside forwarded emails.',
+       'Logos, inline images and calendar invites are ignored. Unsupported files get a Rejected record that says why.',
+       'A resume pasted as long email text is also picked up.',
+       'IntakeRouter starts. Failed email intakes are retried every hour.'],
+       pieces:['parseEmail (Email Service)','IntakeRouter.RetryJob','Intake_Setting__mdt','Service__c']},
+     upload:{label:'Qbay Home upload', steps:[
+       'The recruiter opens Qbay Home, "Make a Choice", and drops one or many files.',
+       'They choose Resume, Job Description or Auto.',
+       'IntakeController.submitUploadedFiles creates one Service__c per file; files of one upload run one after another.',
+       'The Intake inbox shows each file’s status live, with Retry and Review actions.'],
+       pieces:['candidatePdfUpload','intakeUploader','intakeInbox','IntakeController']}
+   },
+   issues:[['ok','Same pipeline for all three channels'],['ok','Duplicate WhatsApp messages and repeated uploads are ignored'],['gap','Candidates cannot send their own resume on WhatsApp: only Qbay staff numbers are accepted when the internal-only setting is on']],
+   prop:['Candidate Portal upload link for candidates who apply directly']
+ },
+ { id:'check', t:'Intake checks', who:['sys'], flags:['ok'], pflags:['ok'],
+   sum:'Before any AI is used, Salesforce checks whether this exact file was seen before and what kind of document it is.',
+   steps:[
+     'Same file already processed (checksum match): status Duplicate, linked to the earlier result, no AI call.',
+     'Same file already waiting for review, or already attached to a candidate: Duplicate.',
+     'Email and WhatsApp: the Intake_Document_Classifier prompt decides Resume, Job Description or Other.',
+     'Other (not a resume or JD): Rejected with a clear message.',
+     'Resume: hand over to IntakeProcessor.'],
+   pieces:['IntakeRouter','IntakeProcessor','Intake_Document_Classifier (prompt)','File_Checksum__c'],
+   statuses:['New','Queued','Processing','Completed','Duplicate','Needs Review','Rejected','Failed'],
+   issues:[['ok','Every intake ends in exactly one clear status'],['ok','Duplicates cost no AI tokens']],
+   prop:[]
+ },
+ { id:'create', t:'AI reads resume, candidate saved', who:['sys','rec'], flags:['ok'], pflags:['ok','new'],
+   sum:'Einstein reads the resume and Salesforce creates or updates the candidate with skills, projects and certifications.',
+   steps:[
+     'The Candidate_CreationFile prompt reads the file and returns name, contacts, skills, projects, certifications, education.',
+     'Word files the AI cannot read are converted to a text copy and read again.',
+     'Minimum data: a name plus email, phone or LinkedIn. Missing: Qbay Home uploads go to Needs Review for the recruiter; email and WhatsApp are Rejected.',
+     'Existing candidate check in order: email, phone, LinkedIn URL, name + date of birth. A match updates the existing candidate instead of creating a new one.',
+     'Saved: Account (record type Candidates), Employee_Skill__c, Certification__c, Project_Experience__c, and the resume file.'],
+   pieces:['CandidateCreationPrompt','CandidateCreationController','Account (Candidates)','Employee_Skill__c','Certification__c','Project_Experience__c'],
+   issues:[['ok','No duplicate candidates for the same person'],['ok','Recruiter can complete missing contact details in the inbox']],
+   prop:['Automatic LinkedIn PDF request to the candidate through the Candidate Portal (with reminders)','LinkedIn data saved in LinkedIn_Profile__c and added to matching']
+ },
+ { id:'match', t:'Matching runs', who:['sys'], flags:['ok','gap'], pflags:['ok','new'],
+   sum:'Every candidate is scored against every open job: a free rule score for all, and an AI check for the best 10 per job.',
+   steps:[
+     'New or updated candidate: scored against open jobs from the last 90 days (reverse matching).',
+     'New job description: every candidate is scored against it.',
+     'Quick fit 0-100: skills 50, experience 20, role 15, certifications 10, location 5. Matched and missing skills are saved.',
+     'AI fit (Qbay_Job_Fit prompt) only for the top 10 per job with quick fit 30 or more, and only when the job or candidate changed.',
+     'Match score = average of quick fit and AI fit. One Job_Match__c row per job and candidate.'],
+   pieces:['JobMatchJob','JobMatchEngine','Qbay_Job_Fit (prompt)','Job_Match__c','JobMatchNightly (paused)'],
+   issues:[['ok','32 of 32 matching and intake tests pass'],['ok','No scores outside 0-100, nothing stuck'],['gap','Editing a candidate by hand does not re-score them; nightly refresh is paused'],['gap','Pool rule excludes Blacklist and Not Available, but all 44 people have availability blank']],
+   prop:['Re-score automatically when skills, experience, designation or availability change','LinkedIn skills and a separate LinkedIn fit','Reliability adjustment for no-shows (ranking only, recruiter can excuse)']
+ },
+ { id:'screen', t:'Recruiter reviews matches', who:['rec'], flags:['ok','gap'], pflags:['ok','new'],
+   sum:'On each job (Opportunity) the match screen lists candidates by score with the reasons, so the recruiter can pick who to interview.',
+   steps:[
+     'Open the job and the opportunityMatches card.',
+     'Default filter shows Good fit (50+). Green 70+, amber 50+.',
+     'Each row shows score, quick fit, AI fit, matched and missing skills, and the explanation.',
+     'Re-score button scores everyone again (AI only where something changed).',
+     'Schedule interview button opens the interview form for that candidate.'],
+   pieces:['opportunityMatches (LWC)','JobMatchController'],
+   issues:[['gap','Old rows of Blacklisted or Not Available people still show with their old score'],['gap','No sign that a candidate was already interviewed, rejected or placed']],
+   prop:['Hide or grey out ineligible people','"In pipeline" tab per job with each candidate’s latest interview result','Badges: "1 no-show", "Rescheduled 2x", "LinkedIn imported"']
+ },
+ { id:'schedule', t:'Interview scheduled', who:['rec','cand'], flags:['gap'], pflags:['new'],
+   sum:'The recruiter books an internal interview from the match screen.',
+   steps:[
+     'Schedule interview form: candidate, job and job description filled in; recruiter adds interviewer and date-time.',
+     'Interview__c is saved and named by a flow.'],
+   pieces:['Interview__c','Interview Name Update (flow)'],
+   issues:[['gap','No validation rules: past dates, missing round or mode, double bookings are all accepted'],['gap','Stage, round and mode are left blank by the form'],['gap','Candidate and interviewer are not notified; no calendar invite']],
+   prop:['Validation: future date, round and mode required, no duplicate open interview, no double booking','Candidate gets email and WhatsApp with time, mode and a Confirm / I can’t attend link','Calendar invite to the interviewer']
+ },
+ { id:'day', t:'Interview day', who:['cand','rec'], flags:['gap'], pflags:['new'],
+   sum:'The candidate attends, or cannot attend, or does not turn up.',
+   steps:[
+     'The interview happens; the interviewer records the outcome.'],
+   pieces:['Interview__c'],
+   issues:[['gap','No "No Show", "Rescheduled" or "Cancelled" status exists'],['gap','Rescheduling means overwriting the date: the original time and the reason are lost'],['gap','A no-show has no effect: the candidate stays top for this and every similar job']],
+   prop:['Day-before confirmation; no answer by 10 am creates a recruiter task','"I can’t attend": reason and preferred slots on the Candidate Portal, status Reschedule Requested','Reschedule keeps original time, count, reason and who asked','4+ hours notice: no penalty. Later or none: counts as no-show. Client reschedules never count','One hour after the slot, a task asks the recruiter to mark Attended or No-show']
+ },
+ { id:'outcome', t:'Feedback and client round', who:['rec','cli'], flags:['bug'], pflags:['ok','new'],
+   sum:'Internal feedback is recorded, and good candidates are presented to the client for their interview.',
+   steps:[
+     'Feedback__c: technical, communication and job knowledge ratings, strengths, weaknesses, recommended yes or no.',
+     'Interview stage: Shortlisted, Rejected, On Hold or Completed.',
+     'Presented_Candidate__c is created for the client: Identified, Presented, Client Interview Scheduled, Completed, Selected, Joined.',
+     'Flows create a next-day follow-up task and email 3 internal users 2 hours before the client interview.'],
+   pieces:['Feedback__c','Presented_Candidate__c','Auto Update Status (flow)','Follow-Up Task (flow)','Interview Alert (flow)'],
+   issues:[['bug','Auto Update Status flow resets Status to "Client Interview Scheduled" on every save while a date is set. Completed, Selected, Joined and Rejected cannot be saved (confirmed in the sandbox).'],['gap','Internal interview and client presentation are not linked'],['gap','No "No Show" client result; the 2-hour reminder goes to staff only, not the candidate']],
+   prop:['Fix the flow: set the status only when the date is newly entered and the status is Identified or Presented','Rating required to complete; reason required for Rejected or On Hold','Passing the internal round creates the Presented Candidate record automatically','Client results feed the match screen’s pipeline tab']
+ },
+ { id:'offer', t:'Offer and joining', who:['rec','cand'], flags:['ok','gap'], pflags:['ok','new'],
+   sum:'Selected candidates receive an offer letter, accept it online, complete onboarding and become employees.',
+   steps:[
+     'Offer details on the Candidate__c (offer and onboarding) record; Preview Offer Letter flow builds the PDF.',
+     'The candidate accepts through a secure link (token and IP recorded).',
+     'Onboarding form link is sent; the candidate submits personal and statutory details.',
+     'Convert Candidate to Contact creates the employee; appointment and NDA letters are emailed.'],
+   pieces:['Candidate__c','OfferLetterController','OfferLetterAcceptanceController','OnboardingFormController','CandidateConversionService'],
+   issues:[['ok','Offer acceptance and onboarding are online'],['gap','Candidate__c is not linked to the matching candidate Account, so details are typed again'],['gap','Joining does not set the candidate to Not Available, so they keep appearing in matches']],
+   prop:['"Selected" creates the Candidate__c offer record from the Account automatically','Joined sets availability to Not Available and closes their other open matches']
+ }
+];
+
+const SCEN = [
+ {id:'happy', label:'Happy path', icon:'✔', steps:[
+  ['arrive','Email','A recruiter forwards Priya’s resume to the intake email. One Service__c is saved.','ok'],
+  ['check','Classified as Resume','New file, the classifier says Resume.','ok'],
+  ['create','Candidate created','Name, email, 12 skills, 3 projects saved on a new Candidates Account.','ok'],
+  ['match','Scored for 14 open jobs','Quick fit for all jobs, AI fit for the jobs where she is in the top 10. Best: Salesforce Developer, 84.','ok'],
+  ['screen','Recruiter shortlists','She is first on the Salesforce Developer match screen.','ok'],
+  ['schedule','Interview booked','Technical Round 1 on Tuesday 11:00.','ok'],
+  ['day','Attends','Interview completed.','ok'],
+  ['outcome','Client selects her','Today the Presented Candidate status cannot be saved as Selected because of the flow bug; with the fix it moves to Selected.','bug'],
+  ['offer','Offer accepted, joins','Offer accepted online, onboarding done, converted to employee.','ok']]},
+ {id:'dup', label:'Same resume sent twice', icon:'⧉', steps:[
+  ['arrive','WhatsApp','The same PDF is sent again a week later.','ok'],
+  ['check','Duplicate','Checksum matches the earlier file: status Duplicate, linked to the existing candidate. No AI cost, no new candidate.','ok']]},
+ {id:'notcv', label:'Not a resume', icon:'✖', steps:[
+  ['arrive','Email','An invoice PDF is attached to an email.','ok'],
+  ['check','Rejected','The classifier says Other. Status Rejected: "This file does not look like a resume or a job description."','ok']]},
+ {id:'nocontact', label:'Resume without contact details', icon:'?', steps:[
+  ['arrive','Qbay Home upload','Recruiter uploads a resume with a name but no email, phone or LinkedIn.','ok'],
+  ['check','Resume','Passes the checks.','ok'],
+  ['create','Needs Review','Nothing is created yet. The recruiter adds an email or phone in the inbox, then the candidate is saved. (Sent by email or WhatsApp, the same file is Rejected instead.)','gap']]},
+ {id:'noshow', label:'Top candidate does not attend', icon:'⏱', steps:[
+  ['match','Top match','Arjun is the top match (86) for Senior Java Developer.','ok'],
+  ['schedule','Interview booked','Thursday 15:00.','ok'],
+  ['day','Does not turn up','Today: nothing records it. Proposed: an hour later a task asks the recruiter to mark No-show.','gap'],
+  ['match','Next similar job','Today: Arjun is still ranked first everywhere, no warning. Proposed: his ranking drops 10 points for 90 days with a "1 no-show" badge, unless the recruiter marks it excused.','new'],
+  ['screen','Next recruiter','Proposed: sees the badge and the history before booking him again.','new']]},
+ {id:'resched', label:'Candidate cannot attend on the day', icon:'↻', steps:[
+  ['schedule','Interview booked','Monday 10:00. Proposed: candidate gets a message with Confirm / I can’t attend.','new'],
+  ['day','Cannot attend','Today: candidate calls the recruiter, who overwrites the date; the original time and reason are lost. Proposed: candidate taps "I can’t attend" on Sunday, gives a reason and two slots.','gap'],
+  ['schedule','Rescheduled','Proposed: recruiter picks Tuesday 14:00. Original time, reason and count (1) are kept; new confirmation sent. More than 4 hours notice, so no penalty.','new'],
+  ['day','Attends','Interview completed on Tuesday.','ok']]},
+ {id:'reject', label:'Client rejects after interview', icon:'✗', steps:[
+  ['outcome','Client interview','Client interview on Friday. Presented Candidate is Client Interview Scheduled.','ok'],
+  ['outcome','Rejected','Today: the recruiter sets Rejected, but the flow resets it to Client Interview Scheduled on save (bug). Proposed: Rejected is saved with a required reason.','bug'],
+  ['screen','Match screen','Proposed: the candidate shows "Client rejected" in this job’s pipeline tab and stays available for other jobs.','new']]}
+];
+
+const WHO = {sys:['Salesforce','w-sys'],rec:['Recruiter','w-rec'],cand:['Candidate','w-cand'],cli:['Client','w-cli']};
+const FLAG = {ok:['OK','f-ok'],gap:['GAP','f-gap'],bug:['BUG','f-bug'],new:['NEW','f-new']};
+let view = 'today', cur = 0, chan = 'whatsapp', scn = null, sIdx = 0;
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function renderTrack(){
+  $('track').innerHTML = STAGES.map((s,i) => {
+    const flags = (view === 'today' ? s.flags : s.pflags).map(f => `<span class="f ${FLAG[f][1]}">${FLAG[f][0]}</span>`).join('');
+    const who = s.who.map(w => `<span class="${WHO[w][1]}">${WHO[w][0]}</span>`).join('');
+    const playing = scn && scn.steps[sIdx] && scn.steps[sIdx][0] === s.id;
+    return `<button type="button" class="stn${playing ? ' play' : ''}" data-i="${i}" ${i === cur ? 'aria-current="step"' : ''}>
+      <span class="num">${String(i+1).padStart(2,'0')}</span><span class="t">${esc(s.t)}</span>
+      <span class="who">${who}</span><span class="flags">${flags}</span></button>`;
+  }).join('');
+}
+
+function renderDetail(){
+  const s = STAGES[cur];
+  let steps = s.steps || [], pieces = s.pieces || [];
+  let chanHtml = '';
+  if (s.channels){
+    const c = s.channels[chan];
+    steps = c.steps; pieces = c.pieces;
+    chanHtml = `<div class="chan" role="group" aria-label="Channel">${Object.entries(s.channels).map(([k,v]) =>
+      `<button type="button" data-ch="${k}" aria-pressed="${k === chan}">${esc(v.label)}</button>`).join('')}</div>`;
+  }
+  const stepItems = steps.map(t => `<li><span>${esc(t)}</span></li>`).join('')
+    + (view === 'prop' ? s.prop.map(t => `<li class="new"><span>${esc(t)}<span class="tagnew">NEW</span></span></li>`).join('') : '');
+  const issues = s.issues.filter(x => view === 'today' || x[0] !== 'bug').map(x =>
+    `<div class="issue"><span class="f ${FLAG[x[0]][1]}">${FLAG[x[0]][0]}</span><span>${esc(x[1])}</span></div>`).join('')
+    + (view === 'prop' && s.issues.some(x => x[0] === 'bug') ? `<div class="issue"><span class="f f-new">FIX</span><span>${esc(s.issues.find(x => x[0]==='bug')[1].split('.')[0])}: fixed in the improved process.</span></div>` : '');
+  const who = s.who.map(w => `<span class="${WHO[w][1]}">${WHO[w][0]}</span>`).join('');
+  $('detail').innerHTML = `
+    <div class="d-head">
+      <div class="row"><span class="eyebrow">Stage ${cur+1} of ${STAGES.length}</span><span class="who">${who}</span></div>
+      <h2>${esc(s.t)}</h2>
+      <p>${esc(s.sum)}</p>
+      ${chanHtml}
+    </div>
+    <div class="d-body">
+      <div class="col">
+        <div class="blk"><h4>What happens${view === 'prop' ? ' (with improvements)' : ''}</h4><ol class="steps">${stepItems}</ol></div>
+        ${s.statuses ? `<div class="blk"><h4>Intake statuses</h4><div class="chips">${s.statuses.map(x => `<span class="chip">${esc(x)}</span>`).join('')}</div></div>` : ''}
+      </div>
+      <div class="col">
+        <div class="blk"><h4>${view === 'today' ? 'Working, missing, broken' : 'After the improvements'}</h4><div class="issues">${issues}</div></div>
+        <div class="blk"><h4>Salesforce parts</h4><div class="pieces">${pieces.map(p => `<code>${esc(p)}</code>`).join('')}</div></div>
+      </div>
+    </div>
+    <div class="nav">
+      <button type="button" class="btn" id="prev" ${cur === 0 ? 'disabled' : ''}>← ${cur > 0 ? esc(STAGES[cur-1].t) : 'Previous'}</button>
+      <button type="button" class="btn pri" id="next" ${cur === STAGES.length-1 ? 'disabled' : ''}>${cur < STAGES.length-1 ? esc(STAGES[cur+1].t) : 'Next'} →</button>
+    </div>`;
+}
+
+function renderScenarios(){
+  $('scns').innerHTML = SCEN.map(x => `<button type="button" class="scn" data-s="${x.id}" aria-pressed="${scn && scn.id === x.id}"><span aria-hidden="true">${x.icon}</span>${esc(x.label)}</button>`).join('');
+  if (!scn){
+    $('tl').innerHTML = '';
+    $('pcard').innerHTML = `<h3>Choose a scenario</h3><p class="muted">Each scenario follows one candidate through the stages and shows what happens today, what is missing, and what the improved process does.</p>`;
+    return;
+  }
+  $('tl').innerHTML = scn.steps.map((st,i) => {
+    const stage = STAGES.find(s => s.id === st[0]);
+    return `<li class="${i < sIdx ? 'done' : i === sIdx ? 'cur' : ''}" data-k="${i}"><span></span><span><span class="st">${esc(stage.t)}</span><br><span class="lbl">${esc(st[1])}</span></span></li>`;
+  }).join('');
+  const st = scn.steps[sIdx];
+  const label = {ok:'Works today',gap:'Gap today',bug:'Bug today',new:'Proposed'}[st[3]];
+  $('pcard').innerHTML = `
+    <span class="f ${FLAG[st[3]][1]} tone">${label}</span>
+    <h3>${esc(st[1])}</h3>
+    <p>${esc(st[2])}</p>
+    <div class="p-nav" style="margin-top:auto">
+      <button type="button" class="btn" id="sp" ${sIdx === 0 ? 'disabled' : ''}>← Back</button>
+      <button type="button" class="btn pri" id="sn" ${sIdx === scn.steps.length-1 ? 'disabled' : ''}>Next step →</button>
+      <button type="button" class="btn" id="so">Open this stage</button>
+    </div>`;
+}
+
+function render(){ renderTrack(); renderDetail(); renderScenarios(); }
+
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('button, li[data-k]');
+  if (!t) return;
+  if (t.dataset.i !== undefined){ cur = +t.dataset.i; render(); $('detail').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block:'nearest'}); return; }
+  if (t.dataset.ch){ chan = t.dataset.ch; renderDetail(); return; }
+  if (t.dataset.s){ scn = SCEN.find(x => x.id === t.dataset.s); sIdx = 0; cur = STAGES.findIndex(s => s.id === scn.steps[0][0]); render(); return; }
+  if (t.dataset.k !== undefined){ sIdx = +t.dataset.k; cur = STAGES.findIndex(s => s.id === scn.steps[sIdx][0]); render(); return; }
+  switch (t.id){
+    case 'v-today': view = 'today'; $('v-today').setAttribute('aria-pressed','true'); $('v-prop').setAttribute('aria-pressed','false'); render(); break;
+    case 'v-prop': view = 'prop'; $('v-prop').setAttribute('aria-pressed','true'); $('v-today').setAttribute('aria-pressed','false'); render(); break;
+    case 'prev': if (cur > 0){ cur--; render(); } break;
+    case 'next': if (cur < STAGES.length-1){ cur++; render(); } break;
+    case 'sp': if (sIdx > 0){ sIdx--; cur = STAGES.findIndex(s => s.id === scn.steps[sIdx][0]); render(); } break;
+    case 'sn': if (sIdx < scn.steps.length-1){ sIdx++; cur = STAGES.findIndex(s => s.id === scn.steps[sIdx][0]); render(); } break;
+    case 'so': $('detail').scrollIntoView({behavior:'smooth', block:'start'}); break;
+  }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.target.closest('input,textarea')) return;
+  if (e.key === 'ArrowRight' && cur < STAGES.length-1){ cur++; render(); }
+  if (e.key === 'ArrowLeft' && cur > 0){ cur--; render(); }
+});
+render();
+})();
+</script>

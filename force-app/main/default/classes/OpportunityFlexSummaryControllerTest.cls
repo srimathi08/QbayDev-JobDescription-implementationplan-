@@ -25,7 +25,10 @@ public class OpportunityFlexSummaryControllerTest {
         Interview__c interview = new Interview__c(
             Opportunity__c = opp.Id,
             Candidate_Name__c = accIdHelper(),
-            Interview_Stage__c = 'Shortlisted'
+            Interview_Stage__c = 'Shortlisted',
+            Interview_Round__c = 'Technical Round 1',
+            Interview_Mode__c = 'Online',
+            Scheduled_Date_Time__c = DateTime.now().addDays(1)
         );
         insert interview;
 
@@ -103,7 +106,10 @@ public class OpportunityFlexSummaryControllerTest {
             Opportunity__c = opp.Id,
             Candidate_Name__c = accIdHelper(),
             Interview_Stage__c = 'Shortlisted',
-            Interviewer_Name__c = accIdHelper()
+            Interviewer_Name__c = accIdHelper(),
+            Interview_Round__c = 'Technical Round 1',
+            Interview_Mode__c = 'Online',
+            Scheduled_Date_Time__c = DateTime.now().addDays(1)
         );
         insert intv;
 

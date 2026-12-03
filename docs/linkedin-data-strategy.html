@@ -1,0 +1,400 @@
+<title>LinkedIn Data Strategy for Matching</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column. Decision first, then each solution as a block (how it works, data, advantages, limits), then the data matrix, roadmap and costs */
+:root{
+  --bg:#f6f7f9; --surface:#ffffff; --fg:#1b2330; --muted:#5a6677; --line:#d9dee6;
+  --accent:#0a66a8; --accent-soft:#e3eef8;
+  --free:#1f7a4d; --free-soft:#e2f3ea; --paid:#6b3fa0; --paid-soft:#efe7f8;
+  --warn:#9a6200; --warn-soft:#fbf0dc; --bad:#b3261e; --bad-soft:#fbe5e3;
+  --display:"IBM Plex Sans Condensed","Arial Narrow",Arial,sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12161c; --surface:#1a2029; --fg:#e4e8ee; --muted:#9aa5b4; --line:#2e3744;
+  --accent:#6cb4ee; --accent-soft:#1c3247;
+  --free:#6fd3a0; --free-soft:#173328; --paid:#c4a2ef; --paid-soft:#2c2140;
+  --warn:#f0c068; --warn-soft:#3a2e17; --bad:#f2948d; --bad-soft:#3d1f1d; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12161c; --surface:#1a2029; --fg:#e4e8ee; --muted:#9aa5b4; --line:#2e3744;
+  --accent:#6cb4ee; --accent-soft:#1c3247;
+  --free:#6fd3a0; --free-soft:#173328; --paid:#c4a2ef; --paid-soft:#2c2140;
+  --warn:#f0c068; --warn-soft:#3a2e17; --bad:#f2948d; --bad-soft:#3d1f1d; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15.5px;line-height:1.6}
+.wrap{max-width:940px;margin:0 auto;padding-block:40px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:44px}
+header{display:flex;flex-direction:column;gap:10px;border-bottom:2px solid var(--fg);padding-bottom:20px}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h1{font-family:var(--display);font-size:clamp(30px,5vw,42px);line-height:1.1;margin:0;text-wrap:balance}
+h2{font-family:var(--display);font-size:25px;margin:0;text-wrap:balance}
+h3{font-size:17px;margin:0;text-wrap:balance}
+h4{font-size:13px;margin:0;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+p{margin:0;max-width:70ch}
+section{display:flex;flex-direction:column;gap:16px}
+.lede{font-size:17px}
+.note{font-size:13.5px;color:var(--muted)}
+code{font-family:var(--mono);font-size:.86em;background:var(--accent-soft);padding:1px 5px;border-radius:3px;word-break:break-word}
+ol,ul{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:5px;max-width:72ch}
+.decide{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.dcard{background:var(--surface);border:1px solid var(--line);padding:18px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.dcard.free{border-top:5px solid var(--free)}
+.dcard.paid{border-top:5px solid var(--paid)}
+.tag{font-family:var(--mono);font-size:12px;letter-spacing:.06em;font-weight:500}
+.tag.free{color:var(--free)}.tag.paid{color:var(--paid)}
+.big{font-family:var(--display);font-size:22px;line-height:1.2}
+.sol{background:var(--surface);border:1px solid var(--line);display:flex;flex-direction:column}
+.sol-h{display:flex;gap:12px;align-items:flex-start;padding:16px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.sol-h .id{font-family:var(--mono);font-size:13px;font-weight:500;padding:3px 8px;border-radius:4px;flex:none}
+.id.free{background:var(--free-soft);color:var(--free)}.id.paid{background:var(--paid-soft);color:var(--paid)}.id.no{background:var(--bad-soft);color:var(--bad)}
+.sol-h div{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.sol-b{padding:16px 18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px 22px}
+.sol-b>div{display:flex;flex-direction:column;gap:6px;min-width:0}
+.sol-b ul{font-size:14px}
+.facts{display:flex;gap:8px 18px;flex-wrap:wrap;font-size:13.5px;color:var(--muted);padding:0 18px 16px}
+.facts b{color:var(--fg);font-weight:600}
+.pill{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.pill.free{background:var(--free-soft);color:var(--free)}.pill.paid{background:var(--paid-soft);color:var(--paid)}.pill.warn{background:var(--warn-soft);color:var(--warn)}.pill.bad{background:var(--bad-soft);color:var(--bad)}
+.tbl{overflow-x:auto;border:1px solid var(--line);background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:780px;font-size:13.5px}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;background:var(--bg)}
+tr:last-child td{border-bottom:0}
+td.c{text-align:center;white-space:nowrap}
+.y{color:var(--free);font-weight:700}.n{color:var(--bad);font-weight:700}.p{color:var(--warn);font-weight:700}
+td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.flow{overflow-x:auto;background:var(--surface);border:1px solid var(--line);padding:16px}
+.phases{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.phase{background:var(--surface);border:1px solid var(--line);padding:14px 16px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.phase .k{font-family:var(--mono);font-size:12px;color:var(--accent)}
+a{color:var(--accent)}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">QbayDev · Candidate matching · Recommendation · 30 Nov 2026</div>
+  <h1>LinkedIn Data Strategy for Matching</h1>
+  <p class="lede">The best ways for Qbay to bring LinkedIn data into Salesforce for job description matching, without paying and with paying. For each solution: how it works, exactly which LinkedIn data it gives, the advantages, and the limits.</p>
+  <p class="note">This page brings together the earlier reviews: the <a href="https://claude.ai/artifact/MV5LXiQacMgJHJ1DMY6T1A">matching analysis</a>, the <a href="https://claude.ai/artifact/U9qMfxYdPmBikELzacAXbq">import guide</a>, the <a href="https://claude.ai/artifact/TSGYfyjHMND3zJRwBaL3ey">extension review</a> and the <a href="https://claude.ai/artifact/PEG11v1KeS2pMUrx4j9ZwK">licence review</a>. Licence prices are public estimates; only LinkedIn sales can quote.</p>
+</header>
+
+<!-- ============================================================ -->
+<section>
+  <h2>The recommendation</h2>
+  <div class="decide">
+    <div class="dcard free">
+      <span class="tag free">WITHOUT PAYING · BUILD THIS FIRST</span>
+      <div class="big">Automated candidate self-service, with a recruiter fallback</div>
+      <p>Salesforce automatically asks each candidate for their own LinkedIn PDF (or LinkedIn data export) through the Candidate Portal, reads it with Einstein, and re-scores them against every open job. Recruiters do nothing, except a one-click PDF for shortlisted candidates who never reply.</p>
+      <p><b>Data:</b> headline, location, every position with dates and descriptions, total experience, skills (top skills plus skills named in the profile; full list from the data export), certifications, education, languages, summary.</p>
+      <p><b>Cost:</b> ₹0 licence. About 14 developer days.</p>
+    </div>
+    <div class="dcard paid">
+      <span class="tag paid">WITH PAYING · ADD WHEN SOURCING NEEDS IT</span>
+      <div class="big">LinkedIn Recruiter licence for finding candidates, same PDF import for the data</div>
+      <p>Buy LinkedIn Recruiter (start with Recruiter Lite, move to Recruiter Professional Services as volume grows) so recruiters can search all of LinkedIn and send InMails. New candidates found there flow into the same free import, so their full profile reaches the match score.</p>
+      <p><b>Extra data:</b> access to millions of profiles to search and message, "open to work" signals, InMail replies. No extra data goes into Salesforce automatically: LinkedIn's own ATS connector only exports name, headline, current title, employer, location and URL.</p>
+      <p><b>Cost:</b> about ₹1 lakh per recruiter per year (Lite) to about US$6,000-10,000 per recruiter per year (RPS), plus 18% GST.</p>
+    </div>
+  </div>
+  <p><b>Do not use</b> scraping, browser extensions that read LinkedIn pages, or robots that click Save to PDF. They break LinkedIn's rules, get recruiters' accounts restricted, and send candidate data to third parties (details in solution X below).</p>
+</section>
+
+<!-- ============================================================ -->
+<section>
+  <h2>How the recommended setup works end to end</h2>
+  <div class="flow">
+<pre class="mermaid">
+flowchart TD
+  S1[Resume arrives by email, WhatsApp or upload] --> S2[Candidate Account created<br/>LinkedIn__c from the resume]
+  P1[Paid: recruiter finds candidate<br/>in LinkedIn Recruiter] --> S2
+  S2 --> F1[Flow sends the candidate a secure<br/>Candidate Portal link by email and WhatsApp]
+  F1 --> C1[Candidate: LinkedIn > More > Save to PDF<br/>or Get a copy of your data]
+  C1 --> U[Candidate uploads on the portal<br/>and ticks consent]
+  F1 -->|no upload after 2 and 5 days| R[Automatic reminders]
+  R -->|still nothing and candidate shortlisted| RF[Recruiter fallback:<br/>one-click Save to PDF on the LinkedIn card]
+  U --> I[Intake: Einstein reads the PDF once<br/>or Apex reads the CSV files]
+  RF --> I
+  I --> V{URL in file = LinkedIn__c?}
+  V -->|no| X[Rejected, nothing saved]
+  V -->|yes| L[LinkedIn_Profile__c]
+  L --> M[JobMatchEngine re-scores the candidate<br/>for all open jobs]
+  M --> O[Match screen: Match score, Resume fit,<br/>LinkedIn fit, Profile check]
+</pre>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section>
+  <h2>Free solutions in detail</h2>
+
+  <div class="sol">
+    <div class="sol-h"><span class="id free">F1</span><div><h3>Automated candidate self-service (recommended core)</h3><p class="note">Zero recruiter work. Uses the Candidate Portal site that is already live in the org.</p></div><span class="pill free">Recommended</span></div>
+    <div class="sol-b">
+      <div><h4>How it works</h4><ul>
+        <li>Record-triggered Flow on the candidate Account: when <code>LinkedIn__c</code> is filled and no LinkedIn data exists, send email and WhatsApp with a personal portal link.</li>
+        <li>Portal page shows 3 picture steps (open profile, More, Save to PDF), an upload box and a consent checkbox.</li>
+        <li>Upload creates a <code>Service__c</code> intake of type <i>LinkedIn Profile</i>; the same import as F2 runs.</li>
+        <li>Scheduled Flow sends reminders after 2 and 5 days, then marks the request "No response".</li>
+        <li>Email and WhatsApp replies with the PDF attached are recognised and imported too.</li>
+      </ul></div>
+      <div><h4>Data extracted</h4><ul>
+        <li>Profile URL (identity check), name, headline, location</li>
+        <li>Every position: title, company, start and end month, location, description</li>
+        <li>Total experience in years, worked out from the dates</li>
+        <li>Top 3 skills plus every skill named in the summary and job descriptions</li>
+        <li>Certifications, education, languages, summary; honours and publications when listed</li>
+      </ul></div>
+      <div><h4>Advantages</h4><ul>
+        <li>Fully automatic for Qbay; no recruiter time</li>
+        <li>Free and fully within LinkedIn's rules: the candidate shares their own data</li>
+        <li>Consent is captured at the same moment (India's DPDP Act)</li>
+        <li>Covers every candidate, not only shortlisted ones</li>
+        <li>Fresh data: the candidate's profile is usually newer than their resume</li>
+      </ul></div>
+      <div><h4>Limits</h4><ul>
+        <li>Depends on candidates replying; some won't</li>
+        <li>The PDF lists only 3 "top skills"; the rest come from the text</li>
+        <li>Needs portal access for candidates (guest upload link or portal login)</li>
+      </ul></div>
+    </div>
+    <div class="facts"><span><b>Cost:</b> ₹0</span><span><b>Build:</b> about 4 days on top of F2</span><span><b>AI use:</b> 1 Einstein call per profile</span><span><b>Recruiter time:</b> none</span></div>
+  </div>
+
+  <div class="sol">
+    <div class="sol-h"><span class="id free">F2</span><div><h3>LinkedIn PDF import engine and recruiter fallback</h3><p class="note">The engine every other solution uses. Also gives recruiters a one-click card for shortlisted candidates who don't reply.</p></div><span class="pill free">Required</span></div>
+    <div class="sol-b">
+      <div><h4>How it works</h4><ul>
+        <li>LinkedIn Profile card on the Candidate page opens the stored URL; the recruiter clicks More, Save to PDF and drops the file on the card.</li>
+        <li>Einstein prompt <code>LinkedIn_Profile_Extract</code> reads the PDF into JSON.</li>
+        <li>Apex checks that the URL in the PDF equals <code>LinkedIn__c</code>, works out experience years, builds the profile check, saves <code>LinkedIn_Profile__c</code>.</li>
+        <li><code>JobMatchEngine</code> adds LinkedIn skills to the candidate and calculates a separate LinkedIn fit.</li>
+      </ul></div>
+      <div><h4>Data extracted</h4><ul><li>Same as F1 (the same PDF)</li></ul>
+        <h4 style="margin-top:8px">Match score effect</h4><ul>
+        <li>Skills (50 points) and certifications (10) gain LinkedIn skills</li>
+        <li>Experience (20) uses LinkedIn years when the resume has none</li>
+        <li>Role (15) uses the current LinkedIn title when the resume has none</li>
+        <li>New: LinkedIn fit score and Profile check (resume vs LinkedIn differences)</li>
+      </ul></div>
+      <div><h4>Advantages</h4><ul>
+        <li>Works for any candidate with a URL, even if they never reply</li>
+        <li>Wrong-person files are rejected before anything is saved</li>
+        <li>Re-uploading the same profile costs no AI tokens</li>
+        <li>Reuses the existing intake, error handling and retry</li>
+      </ul></div>
+      <div><h4>Limits</h4><ul>
+        <li>About 1 minute of recruiter time per candidate when used as fallback</li>
+        <li>Desktop browser only (not the LinkedIn mobile app)</li>
+        <li>Profiles hidden from the recruiter's network may show less detail</li>
+      </ul></div>
+    </div>
+    <div class="facts"><span><b>Cost:</b> ₹0</span><span><b>Build:</b> about 8 days</span><span><b>AI use:</b> 1 Einstein call per profile</span></div>
+  </div>
+
+  <div class="sol">
+    <div class="sol-h"><span class="id free">F3</span><div><h3>LinkedIn data export (CSV files) from the candidate</h3><p class="note">The richest free source. Optional upload choice on the same portal page.</p></div><span class="pill free">Optional add-on</span></div>
+    <div class="sol-b">
+      <div><h4>How it works</h4><ul>
+        <li>Candidate goes to LinkedIn Settings, Data privacy, Get a copy of your data, and picks the profile files.</li>
+        <li>LinkedIn emails a download link (minutes for a small export, up to about a day for a full one).</li>
+        <li>Candidate uploads the ZIP or CSV files on the portal; plain Apex reads them. No AI call.</li>
+      </ul></div>
+      <div><h4>Data extracted (typical files)</h4><ul>
+        <li><code>Profile.csv</code>: name, headline, summary, location, industry</li>
+        <li><code>Positions.csv</code>: every position with dates and description</li>
+        <li><code>Skills.csv</code>: the <b>full</b> skills list, not only the top 3</li>
+        <li><code>Certifications.csv</code>, <code>Education.csv</code>, <code>Languages.csv</code></li>
+        <li><code>Projects.csv</code>, <code>Courses.csv</code>, <code>Honors.csv</code>, recommendations and endorsements received</li>
+        <li>Email address and phone the member gave LinkedIn</li>
+      </ul></div>
+      <div><h4>Advantages</h4><ul>
+        <li>Complete, structured data, best for the 50-point skills score</li>
+        <li>Exact, no AI reading errors, no AI cost</li>
+        <li>Projects and courses help freshers with little work history</li>
+      </ul></div>
+      <div><h4>Limits</h4><ul>
+        <li>More steps for the candidate, and a wait for LinkedIn's email</li>
+        <li>File names and columns are set by LinkedIn and can change</li>
+        <li>No profile URL inside some files, so identity is checked by email instead</li>
+      </ul></div>
+    </div>
+    <div class="facts"><span><b>Cost:</b> ₹0</span><span><b>Build:</b> about 2 days</span><span><b>AI use:</b> none</span></div>
+  </div>
+
+  <div class="sol">
+    <div class="sol-h"><span class="id free">F4</span><div><h3>"Sign in with LinkedIn" on the portal</h3><p class="note">LinkedIn's free official login. Proves who the candidate is; gives no career data.</p></div><span class="pill warn">Identity only</span></div>
+    <div class="sol-b">
+      <div><h4>Data extracted</h4><ul><li>Name, email (verified by LinkedIn), profile photo, LinkedIn member ID</li><li>Not skills, positions, education or the profile URL</li></ul></div>
+      <div><h4>Advantages</h4><ul><li>Free, official API</li><li>Confirms the uploader owns the LinkedIn account (email match)</li><li>Candidates log in to the portal without a new password</li></ul></div>
+      <div><h4>Limits</h4><ul><li>Adds nothing to the match score by itself</li><li>Needs a LinkedIn developer app and a Salesforce auth provider for the portal (the org's two existing LinkedIn auth providers are for other uses and need checking)</li></ul></div>
+    </div>
+    <div class="facts"><span><b>Cost:</b> ₹0</span><span><b>Build:</b> about 1-2 days</span></div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section>
+  <h2>Paid solutions in detail</h2>
+
+  <div class="sol">
+    <div class="sol-h"><span class="id paid">P1</span><div><h3>LinkedIn Recruiter Lite + the free import</h3><p class="note">Best value paid option for a small team.</p></div><span class="pill paid">Recommended if paying</span></div>
+    <div class="sol-b">
+      <div><h4>How it works</h4><ul>
+        <li>1-2 recruiters get Recruiter Lite.</li>
+        <li>They search, find candidates who are not in Salesforce yet, and send InMails.</li>
+        <li>Interested candidates are added to Salesforce; F1 asks them for their LinkedIn PDF, or the recruiter uses the F2 card.</li>
+      </ul></div>
+      <div><h4>Data you get</h4><ul>
+        <li>In LinkedIn: full profiles within your 3rd-degree network, search filters, 30 InMails per month per seat</li>
+        <li>In Salesforce: the same PDF data as F1/F2</li>
+      </ul></div>
+      <div><h4>Advantages</h4><ul>
+        <li>Find new candidates, not only enrich existing ones</li>
+        <li>Low cost, monthly billing possible, no ATS change</li>
+        <li>Fully within LinkedIn's rules</li>
+      </ul></div>
+      <div><h4>Limits</h4><ul>
+        <li>No ATS connector (RSC)</li>
+        <li>Search limited to the 3rd-degree network</li>
+        <li>Data into Salesforce still comes from the PDF</li>
+      </ul></div>
+    </div>
+    <div class="facts"><span><b>Cost:</b> about ₹8,000-9,200 per recruiter per month + GST (about US$170)</span><span><b>Build:</b> none extra</span></div>
+  </div>
+
+  <div class="sol">
+    <div class="sol-h"><span class="id paid">P2</span><div><h3>Recruiter Professional Services (RPS) + the free import</h3><p class="note">LinkedIn's licence for staffing agencies. Upgrade path from P1.</p></div><span class="pill paid">When volume grows</span></div>
+    <div class="sol-b">
+      <div><h4>Data you get</h4><ul>
+        <li>In LinkedIn: search across all LinkedIn members with advanced filters, 100 InMails per month per seat (RPS+ 140), shared projects and notes</li>
+        <li>In Salesforce: the same PDF data as F1/F2</li>
+      </ul></div>
+      <div><h4>Advantages</h4><ul>
+        <li>Largest candidate pool, best for hard-to-fill IT roles</li>
+        <li>Team collaboration inside Recruiter</li>
+        <li>Eligible for LinkedIn's ATS connector if Qbay later uses a certified ATS</li>
+      </ul></div>
+      <div><h4>Limits</h4><ul>
+        <li>Expensive; annual contract</li>
+        <li>The ATS connector does not work with Qbay's own Salesforce org today</li>
+      </ul></div>
+    </div>
+    <div class="facts"><span><b>Cost:</b> about US$6,000-10,000 per recruiter per year + 18% GST</span><span><b>Build:</b> none extra</span></div>
+  </div>
+
+  <div class="sol">
+    <div class="sol-h"><span class="id paid">P3</span><div><h3>RPS + Recruiter System Connect through a certified Salesforce ATS</h3><p class="note">LinkedIn's official ATS integration. Only via certified partners such as Bullhorn for Salesforce.</p></div><span class="pill warn">Not recommended now</span></div>
+    <div class="sol-b">
+      <div><h4>Data you get in the ATS</h4><ul>
+        <li>One-click export: first and last name, headline, current title, current employer, location, member ID, profile URL (only if the member's privacy allows)</li>
+        <li>LinkedIn profile shown inside the ATS record, InMail history (first message) and Recruiter notes, "In ATS" badges in Recruiter</li>
+        <li>Not exported: skills, work history, education, certifications, email, phone</li>
+      </ul></div>
+      <div><h4>Advantages</h4><ul>
+        <li>Official, deep link between Recruiter and the ATS</li>
+        <li>Recruiters see who is already in the database while searching</li>
+      </ul></div>
+      <div><h4>Limits</h4><ul>
+        <li>Requires moving Qbay's recruiting to a certified ATS or becoming a LinkedIn partner (months of work, approval not guaranteed)</li>
+        <li>Still no skills or experience for matching, so F2 is needed anyway</li>
+        <li>Qbay's ATS data is synced to LinkedIn's US data centres</li>
+      </ul></div>
+    </div>
+    <div class="facts"><span><b>Cost:</b> RPS seats + ATS licence + migration</span><span><b>Match score gain over P2:</b> about 20 of 100 points (role, location) at most</span></div>
+  </div>
+
+  <div class="sol">
+    <div class="sol-h"><span class="id no">X</span><div><h3>Not recommended: scraping extensions, contact finders, robots</h3><p class="note">LinkedBridge Pro, Surfe, Apollo, Lusha, Kaspr, hireEZ and similar, or RPA bots clicking Save to PDF.</p></div><span class="pill bad">Avoid</span></div>
+    <div class="sol-b">
+      <div><h4>Why not</h4><ul>
+        <li>LinkedIn forbids tools that read or automate its pages and checks browsers for thousands of known extensions; recruiter accounts get restricted</li>
+        <li>Candidate data passes through third-party servers (DPDP Act risk); Kaspr was fined €240,000 in France for scraping</li>
+        <li>Most give email and phone, not skills; the ones that give skills are small, unproven tools</li>
+        <li>Break without warning when LinkedIn changes its pages</li>
+      </ul></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section>
+  <h2>Exactly which LinkedIn data each solution gives Salesforce</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>LinkedIn data</th><th>Match score use</th><th>F1/F2 PDF</th><th>F3 data export</th><th>F4 sign-in</th><th>P1/P2 licence (view only)</th><th>P3 RSC export</th></tr></thead>
+    <tbody>
+      <tr><td>Name</td><td>Identity</td><td class="c y">Yes</td><td class="c y">Yes</td><td class="c y">Yes</td><td class="c p">View</td><td class="c y">Yes</td></tr>
+      <tr><td>Profile URL</td><td>Identity check</td><td class="c y">Yes</td><td class="c p">Some files</td><td class="c n">No</td><td class="c p">View</td><td class="c y">Yes</td></tr>
+      <tr><td>Headline</td><td>AI fit</td><td class="c y">Yes</td><td class="c y">Yes</td><td class="c n">No</td><td class="c p">View</td><td class="c y">Yes</td></tr>
+      <tr><td>Location</td><td>Location, 5</td><td class="c y">Yes</td><td class="c y">Yes</td><td class="c n">No</td><td class="c p">View</td><td class="c y">Yes</td></tr>
+      <tr><td>Current title and employer</td><td>Role, 15</td><td class="c y">Yes</td><td class="c y">Yes</td><td class="c n">No</td><td class="c p">View</td><td class="c y">Yes</td></tr>
+      <tr><td>All positions with dates and descriptions</td><td>Experience, 20</td><td class="c y">Yes</td><td class="c y">Yes</td><td class="c n">No</td><td class="c p">View</td><td class="c n">No</td></tr>
+      <tr><td>Total years of experience</td><td>Experience, 20</td><td class="c y">Worked out</td><td class="c y">Worked out</td><td class="c n">No</td><td class="c p">View</td><td class="c n">No</td></tr>
+      <tr><td>Skills</td><td>Skills, 50</td><td class="c p">Top 3 + text</td><td class="c y">Full list</td><td class="c n">No</td><td class="c p">View</td><td class="c n">No</td></tr>
+      <tr><td>Certifications</td><td>Certifications, 10</td><td class="c y">Yes</td><td class="c y">Yes</td><td class="c n">No</td><td class="c p">View</td><td class="c n">No</td></tr>
+      <tr><td>Education</td><td>AI fit</td><td class="c y">Yes</td><td class="c y">Yes</td><td class="c n">No</td><td class="c p">View</td><td class="c n">No</td></tr>
+      <tr><td>Summary</td><td>Skills text, AI fit</td><td class="c y">Yes</td><td class="c y">Yes</td><td class="c n">No</td><td class="c p">View</td><td class="c n">No</td></tr>
+      <tr><td>Languages</td><td>Display</td><td class="c y">Yes</td><td class="c y">Yes</td><td class="c n">No</td><td class="c p">View</td><td class="c n">No</td></tr>
+      <tr><td>Projects, courses, honours</td><td>Skills text (freshers)</td><td class="c p">Honours only</td><td class="c y">Yes</td><td class="c n">No</td><td class="c p">View</td><td class="c n">No</td></tr>
+      <tr><td>Recommendations, endorsements</td><td>Display</td><td class="c n">No</td><td class="c y">Yes</td><td class="c n">No</td><td class="c p">View</td><td class="c n">No</td></tr>
+      <tr><td>Email</td><td>Contact, duplicate check</td><td class="c p">If shown</td><td class="c y">Yes</td><td class="c y">Yes</td><td class="c n">No</td><td class="c n">No</td></tr>
+      <tr><td>Phone</td><td>Contact</td><td class="c n">No</td><td class="c y">If given</td><td class="c n">No</td><td class="c n">No</td><td class="c n">No</td></tr>
+      <tr><td>Open to work, InMail replies</td><td>Availability</td><td class="c n">No</td><td class="c n">No</td><td class="c n">No</td><td class="c y">In LinkedIn</td><td class="c p">First InMail</td></tr>
+      <tr><td>New candidates not yet in Salesforce</td><td>Bigger pool</td><td class="c n">No</td><td class="c n">No</td><td class="c n">No</td><td class="c y">Yes</td><td class="c y">Yes</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">"View" means a recruiter can see it inside LinkedIn Recruiter, but the licence does not send it to Salesforce. It reaches Salesforce through the PDF import.</p>
+</section>
+
+<!-- ============================================================ -->
+<section>
+  <h2>Cost and effort side by side</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Solution</th><th>Licence cost per year</th><th>Build</th><th>Recruiter time</th><th>Match data quality</th><th>LinkedIn rules</th></tr></thead>
+    <tbody>
+      <tr><td><b>F1 + F2 + F3</b> (free recommendation)</td><td class="num">₹0</td><td class="num">About 14 days</td><td>None (fallback only)</td><td>High (full list with F3)</td><td><span class="pill free">Allowed</span></td></tr>
+      <tr><td><b>F4</b> sign-in</td><td class="num">₹0</td><td class="num">1-2 days</td><td>None</td><td>Identity only</td><td><span class="pill free">Allowed</span></td></tr>
+      <tr><td><b>P1</b> Recruiter Lite, 2 seats</td><td class="num">About ₹2 lakh + GST</td><td class="num">0 extra</td><td>Sourcing time</td><td>Same as free, more candidates</td><td><span class="pill free">Allowed</span></td></tr>
+      <tr><td><b>P2</b> RPS, 2 seats</td><td class="num">About US$12,000-20,000 + GST</td><td class="num">0 extra</td><td>Sourcing time</td><td>Same as free, largest pool</td><td><span class="pill free">Allowed</span></td></tr>
+      <tr><td><b>P3</b> RPS + RSC via certified ATS</td><td class="num">RPS + ATS licence</td><td class="num">Months</td><td>Sourcing time</td><td>Adds 20 points of data at most</td><td><span class="pill free">Allowed</span></td></tr>
+      <tr><td><b>X</b> scraping tools</td><td class="num">Free to ₹lakhs</td><td class="num">Mapping work</td><td>Low</td><td>Varies</td><td><span class="pill bad">Not allowed</span></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ============================================================ -->
+<section>
+  <h2>Roadmap</h2>
+  <div class="phases">
+    <div class="phase"><span class="k">PHASE 1 · FREE · ABOUT 3 WEEKS</span><h3>Import engine and self-service</h3><ul>
+      <li><code>LinkedIn_Profile__c</code>, prompt, importer, LinkedIn card (F2)</li>
+      <li>Portal upload page, request and reminder Flows (F1)</li>
+      <li>Data export CSV reader (F3)</li>
+      <li>LinkedIn fit and Profile check on the match screen</li>
+      <li>Request sent to the 14 candidates who already have a URL</li></ul></div>
+    <div class="phase"><span class="k">PHASE 2 · FREE · 1 WEEK</span><h3>Polish and measure</h3><ul>
+      <li>"Sign in with LinkedIn" on the portal (F4)</li>
+      <li>Dashboard: requested, uploaded, imported, no response</li>
+      <li>Check whether LinkedIn fit improves shortlists; decide if it joins the main score</li></ul></div>
+    <div class="phase"><span class="k">PHASE 3 · PAID · WHEN NEEDED</span><h3>Sourcing licence</h3><ul>
+      <li>Recruiter Lite for 1-2 recruiters (P1)</li>
+      <li>Move to RPS when monthly sourcing volume justifies it (P2)</li>
+      <li>Revisit RSC (P3) only if Qbay ever moves to a certified ATS</li></ul></div>
+  </div>
+</section>
+
+<section>
+  <h2>Decisions needed from management</h2>
+  <ol>
+    <li>Approve Phase 1 (free solution, about 3 weeks of build).</li>
+    <li>Consent wording and how long LinkedIn data is kept (suggested 12 months).</li>
+    <li>Whether candidates get a guest upload link or a portal login.</li>
+    <li>Show LinkedIn fit as its own column first, or blend it into the match score.</li>
+    <li>Whether to request a LinkedIn Recruiter quote now (P1 or P2), or after Phase 1 results.</li>
+  </ol>
+</section>
+
+</div>

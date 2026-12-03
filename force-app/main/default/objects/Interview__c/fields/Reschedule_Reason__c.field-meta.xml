@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Reschedule_Reason__c</fullName>
+    <description>Why the interview time was last changed. Required when the time changes.</description>
+    <inlineHelpText>Say why the interview is moved, for example: candidate unwell, client panel not available.</inlineHelpText>
+    <label>Reschedule Reason</label>
+    <required>false</required>
+    <trackHistory>false</trackHistory>
+    <trackTrending>false</trackTrending>
+    <type>TextArea</type>
+</CustomField>

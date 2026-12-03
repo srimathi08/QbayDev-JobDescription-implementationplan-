@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomMetadata xmlns="http://soap.sforce.com/2006/04/metadata" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+    <label>Default</label>
+    <protected>false</protected>
+    <values>
+        <field>Accent_Colour__c</field>
+        <value xsi:type="xsd:string">#EA6630</value>
+    </values>
+    <values>
+        <field>Company_Name__c</field>
+        <value xsi:type="xsd:string">Quadrobay</value>
+    </values>
+    <values>
+        <field>Footer_Text__c</field>
+        <value xsi:nil="true"/>
+    </values>
+    <values>
+        <field>Help_Text__c</field>
+        <value xsi:nil="true"/>
+    </values>
+    <values>
+        <field>Logo_URL__c</field>
+        <value xsi:type="xsd:string">https://innovation-dream-9744--qbaydev.sandbox.file.force.com/sfc/dist/version/download/?oid=00De1000001Y01w&amp;ids=068e1000002bPW9&amp;d=%2Fa%2Fe10000014DXZ%2FAmZdzV3rc.T4OOJ1Df_qClrIJgPJieY4kaDG4oZ0C64&amp;asPdf=false</value>
+    </values>
+    <values>
+        <field>Sign_Off__c</field>
+        <value xsi:type="xsd:string">Quadrobay Recruitment Team</value>
+    </values>
+</CustomMetadata>

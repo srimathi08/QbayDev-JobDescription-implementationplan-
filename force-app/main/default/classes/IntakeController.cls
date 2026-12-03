@@ -47,6 +47,7 @@ public with sharing class IntakeController {
     public class UploadSettings {
         @AuraEnabled public Integer maxFiles;
         @AuraEnabled public Integer maxFileMb;
+        @AuraEnabled public Integer minBodyLength;
         @AuraEnabled public Id userId;
     }
 
@@ -154,11 +155,13 @@ public with sharing class IntakeController {
         UploadSettings st = new UploadSettings();
         st.maxFiles = DEFAULT_MAX_FILES;
         st.maxFileMb = DEFAULT_MAX_FILE_MB;
+        st.minBodyLength = 300;
         st.userId = UserInfo.getUserId();
         Intake_Setting__mdt rec = Intake_Setting__mdt.getInstance('Default');
         if (rec != null) {
             if (rec.Max_Files_Per_Upload__c != null && rec.Max_Files_Per_Upload__c > 0) st.maxFiles = rec.Max_Files_Per_Upload__c.intValue();
             if (rec.Max_Upload_File_MB__c != null && rec.Max_Upload_File_MB__c > 0) st.maxFileMb = rec.Max_Upload_File_MB__c.intValue();
+            if (rec.Min_Body_Length__c != null && rec.Min_Body_Length__c >= 0) st.minBodyLength = rec.Min_Body_Length__c.intValue();
         }
         return st;
     }
@@ -280,6 +283,30 @@ public with sharing class IntakeController {
         return out;
     }
 
+    /** Badge text for a password-protected file in the upload list (intakeUploader shows its own toast for it). */
+    public static final String LOCKED_PROBLEM = 'Password-protected';
+    /** Largest PDF read on the upload screen: the 6 MB synchronous heap must hold the file and its Base64 text. */
+    @TestVisible static final Integer MAX_LOCK_CHECK_BYTES = 1000000;
+
+    /**
+     * 30-11-2026, Qbay Home upload only: a PDF with an encryption entry is stopped at upload with a clear message.
+     * Uses IntakeFileCheck (also used after AI failures for every channel). Larger PDFs are not read here; if they
+     * cannot be opened, IntakeProcessor still rejects them with the same reason after the AI step.
+     */
+    @TestVisible
+    static Boolean isLockedUpload(ContentVersion cv) {
+        if (cv == null || cv.ContentSize == null || cv.ContentSize > MAX_LOCK_CHECK_BYTES) return false;
+        if (cv.FileExtension == null || !cv.FileExtension.equalsIgnoreCase('pdf')) return false;
+        if (Limits.getLimitHeapSize() - Limits.getHeapSize() < cv.ContentSize * 4) return false;
+        return IntakeFileCheck.isLockedPdf(cv);
+    }
+
+    @TestVisible
+    static String lockedUploadMessage(String fileName) {
+        return '"' + fileName + '" ' + IntakeFileCheck.LOCKED_MARKER + ' it cannot be read. Open it, remove the password '
+            + '(or save it as a new PDF without a password, or use the Word file) and upload it again. Nothing was created.';
+    }
+
     /** Name, type, size and the upload checks of files the current user just uploaded. */
     @AuraEnabled
     public static List<UploadedFile> getUploadedFileDetails(List<Id> contentDocumentIds) {
@@ -288,7 +315,7 @@ public with sharing class IntakeController {
         UploadSettings cfg = getUploadSettings();
         Map<Id, ContentVersion> byDoc = new Map<Id, ContentVersion>();
         for (ContentVersion cv : [
-            SELECT ContentDocumentId, Title, FileExtension, ContentSize, OwnerId, Checksum
+            SELECT Id, ContentDocumentId, Title, FileExtension, ContentSize, OwnerId, Checksum
             FROM ContentVersion
             WHERE ContentDocumentId IN :contentDocumentIds AND IsLatest = true AND OwnerId = :UserInfo.getUserId()
         ]) {
@@ -316,6 +343,10 @@ public with sharing class IntakeController {
                 f.problem = 'Empty file';
             } else if (cv.ContentSize > cfg.maxFileMb * 1024 * 1024) {
                 f.problem = 'Larger than ' + cfg.maxFileMb + ' MB';
+            } else if (isLockedUpload(cv)) {
+                // 30-11-2026: password-protected PDF, told at upload instead of after the AI fails
+                f.problem = LOCKED_PROBLEM;
+                f.pendingMessage = lockedUploadMessage(f.fileName);
             } else if (pending.containsKey(cv.Checksum)) {
                 Service__c earlier = pending.get(cv.Checksum);
                 f.problem = earlier.Status__c == 'Needs Review' ? 'Already waiting in Needs Review' : 'Already being processed';
@@ -420,6 +451,8 @@ public with sharing class IntakeController {
                 reason = '"' + fileName + '" is empty. Nothing was created.';
             } else if (cv.ContentSize > cfg.maxFileMb * 1024 * 1024) {
                 reason = '"' + fileName + '" is larger than ' + cfg.maxFileMb + ' MB. Please upload a smaller file. Nothing was created.';
+            } else if (isLockedUpload(cv)) {
+                reason = lockedUploadMessage(fileName);
             } else if (pending.containsKey(cv.Checksum)) {
                 reason = pendingText(pending.get(cv.Checksum)) + ' Nothing was created.';
             } else if (onCandidate.containsKey(cv.Checksum)) {
@@ -483,6 +516,76 @@ public with sharing class IntakeController {
     }
 
     // =====================================================================
+    /**
+     * Submits pasted resume or job description text from the Qbay Home uploader.
+     * Converts the text to PDF via parseEmail.bodyAsPdf() and queues it through IntakeProcessor.
+     */
+    @AuraEnabled
+    public static List<IntakeStatus> submitPastedText(String textContent, String requestedType,
+            String batchKey, String clientName) {
+        if (requestedType != TYPE_AUTO && requestedType != TYPE_RESUME && requestedType != TYPE_JD) {
+            throw error('Unknown upload type.');
+        }
+        if (String.isBlank(batchKey)) throw error('Missing upload key. Please refresh the page and try again.');
+
+        UploadSettings cfg = getUploadSettings();
+        String trimmed = textContent == null ? '' : textContent.trim();
+        if (trimmed.length() < cfg.minBodyLength) {
+            throw error('Please paste at least ' + cfg.minBodyLength + ' characters of a resume or job description.');
+        }
+
+        String batch = batchKey.left(64);
+        List<Service__c> existing = [SELECT Id FROM Service__c WHERE Upload_Batch__c = :batch ORDER BY CreatedDate ASC, Name ASC];
+        if (!existing.isEmpty()) {
+            List<Id> ids = new List<Id>();
+            for (Service__c e : existing) ids.add(e.Id);
+            return getStatus(ids);
+        }
+
+        String client = String.isBlank(clientName) ? null : clientName.normalizeSpace().left(255);
+        String checksum = parseEmail.textChecksum(trimmed);
+        Map<String, Service__c> pending = pendingSameFiles(new Set<String>{ checksum }, new Set<Id>());
+        String reason = pending.containsKey(checksum)
+            ? pendingText(pending.get(checksum)) + ' Nothing was created.'
+            : null;
+
+        String title = 'Pasted Text - ' + Datetime.now().format('dd MMM yyyy HH:mm');
+        Blob pdf = reason == null ? parseEmail.bodyAsPdf(title, trimmed) : null;
+        String fileName = pdf != null ? 'PastedText.pdf' : 'PastedText.txt';
+
+        Service__c serv = new Service__c(
+            Name = fileName,
+            Source_Channel__c = CHANNEL_UI,
+            Requested_Type__c = requestedType == TYPE_AUTO ? null : requestedType,
+            Status__c = reason == null ? 'Queued' : 'Rejected',
+            Status_Message__c = reason,
+            Request_Key__c = (batch + '-0').left(255),
+            Upload_Batch__c = reason == null ? batch : null,
+            File_Checksum__c = reason == null ? checksum : null,
+            Email_Body__c = trimmed.left(131000),
+            Client_Name__c = requestedType == TYPE_RESUME ? null : client
+        );
+
+        Savepoint sp = Database.setSavepoint();
+        try {
+            insert serv;
+            if (reason == null) {
+                insert new ContentVersion(
+                    Title = 'PastedText',
+                    PathOnClient = fileName,
+                    VersionData = pdf != null ? pdf : Blob.valueOf(trimmed),
+                    FirstPublishLocationId = serv.Id
+                );
+                System.enqueueJob(new IntakeProcessor(serv.Id));
+            }
+        } catch (Exception e) {
+            Database.rollback(sp);
+            UtilityClass.createElog(e, 'IntakeController', 'submitPastedText');
+            throw error('Text submission failed: ' + e.getMessage());
+        }
+        return getStatus(new List<Id>{ serv.Id });
+    }
+
     // Intake inbox
     // =====================================================================
 

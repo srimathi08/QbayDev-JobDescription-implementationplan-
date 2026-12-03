@@ -4,7 +4,7 @@
             <span class="qb-head-icon"><lightning-icon icon-name="utility:upload" size="x-small"></lightning-icon></span>
             <div>
                 <div class="qb-title">{cardTitle}</div>
-                <div class="qb-sub">PDF or DOCX · up to {maxFileMb} MB each · up to {maxFiles} files at a time</div>
+                <div class="qb-sub">PDF, DOCX or pasted text (≥ {minBodyLength} chars) · up to {maxFileMb} MB each</div>
             </div>
             <template lwc:if={showTodayButton}>
                 <div class="qb-head-actions">
@@ -36,14 +36,38 @@
             <li class={stepFilesClass}>
                 <span class="step-dot">2</span>
                 <div class="step-body">
-                    <div class="step-title">Add files</div>
-                    <template lwc:if={ready}>
-                        <div class="drop-zone">
-                            <lightning-file-upload label={fileLabel} variant="label-hidden" name="intakeFiles" accept={acceptedFormats}
-                                record-id={userId} multiple disabled={isBusy} onuploadfinished={handleUploadFinished}>
-                            </lightning-file-upload>
-                            <div class="qb-muted drop-help">One file is processed straight away. Several files wait in a review list until you click Start processing. The same file, even renamed, is never added twice for a candidate.</div>
+                    <div class="step-row">
+                        <div class="step-title">Add files or text</div>
+                        <div class="qb-segment" role="radiogroup" aria-label="Input mode">
+                            <button class={fileModeBtnClass} data-mode="file" onclick={handleModeClick} disabled={isBusy} role="radio">Upload files</button>
+                            <button class={textModeBtnClass} data-mode="text" onclick={handleModeClick} disabled={isBusy} role="radio">Paste text</button>
                         </div>
+                    </div>
+                    <template lwc:if={ready}>
+                        <template lwc:if={isFileMode}>
+                            <div class="drop-zone">
+                                <lightning-file-upload label={fileLabel} variant="label-hidden" name="intakeFiles" accept={acceptedFormats}
+                                    record-id={userId} multiple disabled={isBusy} onuploadfinished={handleUploadFinished}>
+                                </lightning-file-upload>
+                                <div class="qb-muted drop-help">One file is processed straight away. Several files wait in a review list until you click Start processing. The same file, even renamed, is never added twice for a candidate.</div>
+                            </div>
+                        </template>
+                        <template lwc:else>
+                            <div class="text-zone">
+                                <template lwc:if={showClientInput}>
+                                    <lightning-input label="Client name (optional for Job Description)" placeholder="e.g. Infosys"
+                                        value={pastedClientName} onchange={handleClientNameChange} disabled={isBusy} class="text-client">
+                                    </lightning-input>
+                                </template>
+                                <lightning-textarea label="Paste resume or job description text" placeholder="Paste the full resume or job description text here..."
+                                    value={pastedText} onchange={handleTextChange} disabled={isBusy} rows="7">
+                                </lightning-textarea>
+                                <div class="text-footer">
+                                    <span class="qb-muted">{pastedLength} / {minBodyLength} characters minimum</span>
+                                    <lightning-button variant="brand" label="Process text" disabled={textSubmitDisabled} onclick={handleSubmitText}></lightning-button>
+                                </div>
+                            </div>
+                        </template>
                     </template>
                     <template lwc:else>
                         <div class="slds-is-relative spinner-box"><lightning-spinner alternative-text="Loading" size="small"></lightning-spinner></div>

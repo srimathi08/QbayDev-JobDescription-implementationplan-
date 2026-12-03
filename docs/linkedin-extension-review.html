@@ -1,0 +1,201 @@
+<title>LinkedIn Extension Review</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column; a scorecard grid of tool groups, then one detail table per group, then the recommendation */
+:root{
+  --bg:#f6f7f9; --surface:#ffffff; --fg:#1b2330; --muted:#5a6677; --line:#d9dee6;
+  --accent:#0a66a8; --accent-soft:#e3eef8;
+  --good:#1f7a4d; --good-soft:#e2f3ea; --warn:#9a6200; --warn-soft:#fbf0dc; --bad:#b3261e; --bad-soft:#fbe5e3;
+  --display:"IBM Plex Sans Condensed","Arial Narrow",Arial,sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12161c; --surface:#1a2029; --fg:#e4e8ee; --muted:#9aa5b4; --line:#2e3744;
+  --accent:#6cb4ee; --accent-soft:#1c3247;
+  --good:#6fd3a0; --good-soft:#173328; --warn:#f0c068; --warn-soft:#3a2e17; --bad:#f2948d; --bad-soft:#3d1f1d; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12161c; --surface:#1a2029; --fg:#e4e8ee; --muted:#9aa5b4; --line:#2e3744;
+  --accent:#6cb4ee; --accent-soft:#1c3247;
+  --good:#6fd3a0; --good-soft:#173328; --warn:#f0c068; --warn-soft:#3a2e17; --bad:#f2948d; --bad-soft:#3d1f1d; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15.5px;line-height:1.6}
+.wrap{max-width:920px;margin:0 auto;padding-block:40px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:42px}
+header{display:flex;flex-direction:column;gap:10px;border-bottom:2px solid var(--fg);padding-bottom:20px}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h1{font-family:var(--display);font-size:clamp(30px,5vw,42px);line-height:1.1;margin:0;text-wrap:balance}
+h2{font-family:var(--display);font-size:24px;margin:0;text-wrap:balance;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+h2 .n{font-family:var(--mono);font-size:13px;color:var(--accent);font-weight:500}
+h3{font-size:16px;margin:0}
+p{margin:0;max-width:70ch}
+section{display:flex;flex-direction:column;gap:14px}
+.lede{font-size:17px}
+.note{font-size:13.5px;color:var(--muted)}
+code{font-family:var(--mono);font-size:.86em;background:var(--accent-soft);padding:1px 5px;border-radius:3px;word-break:break-word}
+.answer{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);padding:18px 20px;display:flex;flex-direction:column;gap:10px}
+.answer strong{color:var(--accent)}
+.tbl{overflow-x:auto;border:1px solid var(--line);background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:760px;font-size:13.5px}
+th,td{text-align:left;vertical-align:top;padding:9px 11px;border-bottom:1px solid var(--line)}
+th{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;background:var(--bg)}
+tr:last-child td{border-bottom:0}
+td b{font-weight:600}
+.pill{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.good{background:var(--good-soft);color:var(--good)}
+.warn{background:var(--warn-soft);color:var(--warn)}
+.bad{background:var(--bad-soft);color:var(--bad)}
+.y{color:var(--good);font-weight:600}.n{color:var(--bad);font-weight:600}.m{color:var(--warn);font-weight:600}
+.criteria{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.criteria div{background:var(--surface);border:1px solid var(--line);padding:12px 14px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.criteria b{font-family:var(--display);font-size:16px}
+.criteria span{font-size:13.5px;color:var(--muted)}
+ol,ul{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px;max-width:72ch}
+.rec{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.rec div{background:var(--surface);border:1px solid var(--line);padding:14px 16px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.rec .k{font-family:var(--mono);font-size:12px;letter-spacing:.04em}
+.sources{font-size:13px;color:var(--muted)}
+.sources a{word-break:break-word}
+a{color:var(--accent)}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">QbayDev · Candidate matching · Market review · 30 Nov 2026</div>
+  <h1>LinkedIn Extension Review</h1>
+  <p class="lede">Every kind of Chrome extension or tool that can take a candidate's LinkedIn URL and put their details into Salesforce, checked against what Qbay needs: skills and experience in the Candidate record, at low or no cost, without putting recruiters' LinkedIn accounts or candidate data at risk.</p>
+  <p class="note">Prices are from public listings and review sites in 2026. Many vendors do not publish prices, and sources disagree, so treat every figure as approximate and confirm with the vendor.</p>
+</header>
+
+<section>
+  <h2><span class="n">Answer</span>Short version</h2>
+  <div class="answer">
+    <p><strong>No extension is free, safe and able to fill Qbay's Candidate records with skills and experience.</strong> The tools fall into five groups. Only LinkedIn's own paid products are allowed by LinkedIn. Every other extension works by reading the LinkedIn page in the recruiter's browser, which LinkedIn's rules forbid and which LinkedIn now actively checks for.</p>
+    <p>The tool that comes closest in features is <b>LinkedBridge Pro</b>: it reads up to 10 positions and 20 skills and saves them to Salesforce. It is still a page reader, from a small developer, with no public price. The free-plan contact finders (Apollo, Lusha, Kaspr and others) mostly give email and phone, not skills, and one of them was fined €240,000 for scraping.</p>
+    <p><strong>Recommendation:</strong> keep the free <a href="https://claude.ai/artifact/U9qMfxYdPmBikELzacAXbq">Save to PDF import</a>. If management wants a paid, fully automatic route, the only safe one is <b>LinkedIn Recruiter with Recruiter System Connect</b>, which needs an ATS that LinkedIn supports.</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">1</span>What each tool was checked against</h2>
+  <div class="criteria">
+    <div><b>Right data</b><span>Skills, positions with dates, certifications and education, not only email and phone.</span></div>
+    <div><b>Into our Salesforce</b><span>Writes to Account (record type Candidates) and our skill records, or can be mapped there.</span></div>
+    <div><b>Cost</b><span>Free plan, and what the paid plan costs per recruiter.</span></div>
+    <div><b>Allowed by LinkedIn</b><span>Approved by LinkedIn, or a page reader that risks the recruiter's account.</span></div>
+    <div><b>Candidate data stays with Qbay</b><span>Whether profiles pass through the vendor's servers (India's DPDP Act).</span></div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">2</span>Scorecard by group</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Group</th><th>Examples</th><th>Skills and experience</th><th>Into Qbay Candidates</th><th>Cost</th><th>Allowed by LinkedIn</th><th>Verdict</th></tr></thead>
+    <tbody>
+      <tr><td><b>A. LinkedIn's own products</b></td><td>LinkedIn Recruiter + Recruiter System Connect; Sales Navigator Advanced Plus</td><td class="y">Yes (Recruiter)</td><td class="m">Only through a supported ATS</td><td>High, custom quotes</td><td class="y">Yes</td><td><span class="pill good">Only safe automatic route</span></td></tr>
+      <tr><td><b>B. LinkedIn-to-Salesforce extensions</b></td><td>LinkedBridge Pro, CRM Integration with LinkedIn for Salesforce, Surfe, Nioleads, Linkport</td><td class="m">LinkedBridge Pro: yes. Others: name, title, company</td><td class="m">Leads or Contacts; needs mapping</td><td>Free trial, then about $40-90 per user per month</td><td class="n">No, page readers</td><td><span class="pill bad">Risky</span></td></tr>
+      <tr><td><b>C. Contact finders</b></td><td>Apollo, Lusha, ContactOut, Kaspr, Wiza</td><td class="n">Mostly no</td><td class="m">Leads or Contacts</td><td>Small free credits, then about $37-65 per user per month</td><td class="n">No, page readers</td><td><span class="pill bad">Wrong data, risky</span></td></tr>
+      <tr><td><b>D. Recruiting sourcing platforms</b></td><td>hireEZ, SeekOut, Gem</td><td class="y">Yes</td><td class="n">Into their own platform; Salesforce link not confirmed</td><td>Very high, about $3,600 to $30,000 per seat per year</td><td class="n">No, page readers</td><td><span class="pill bad">Too costly, risky</span></td></tr>
+      <tr><td><b>E. Other ATS importers</b></td><td>Recruit CRM, Zoho Recruit (LinkMatch), Tribepad and others</td><td class="y">Yes</td><td class="n">Only into their own ATS, not Salesforce</td><td>Needs that ATS's licence</td><td class="n">No, page readers</td><td><span class="pill bad">Not usable</span></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2><span class="n">A</span>LinkedIn's own products</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Tool</th><th>What it gives</th><th>How it reaches Salesforce</th><th>Cost</th><th>Fit for Qbay</th></tr></thead>
+    <tbody>
+      <tr><td><b>LinkedIn Recruiter + Recruiter System Connect (RSC)</b></td><td>Full profiles, InMail history and notes, shown inside the ATS and in Recruiter</td><td>Only through ATSs that LinkedIn supports. The list includes Bullhorn for Salesforce and Bullhorn Jobscience (both built on Salesforce). A custom Salesforce org like ours is not on the list.</td><td>Recruiter licence, roughly $10,000+ per seat per year (estimate). RSC itself is included with the licence.</td><td><span class="pill warn">Possible but expensive.</span> Ask LinkedIn whether our org can connect, or consider Bullhorn for Salesforce.</td></tr>
+      <tr><td><b>Sales Navigator Advanced Plus, CRM sync</b></td><td>Account and contact data for selling</td><td>Native Salesforce sync of Leads, Contacts and Accounts</td><td>Custom quote, reported 10-seat minimum</td><td><span class="pill bad">No.</span> Built for sales leads, not candidate skills. LinkedIn sells Recruiter, not Sales Navigator, for hiring.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2><span class="n">B</span>LinkedIn-to-Salesforce extensions</h2>
+  <p>These read the LinkedIn page open in the recruiter's browser and create a Salesforce record. That is exactly what LinkedIn's rules forbid.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Extension</th><th>Data it reads</th><th>Salesforce</th><th>Cost</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td><b>LinkedBridge Pro</b> (S-Cube)</td><td>Up to 10 positions with dates, up to 20 skills, education, certifications, languages</td><td>Saves to Salesforce with a duplicate check</td><td>Not published</td><td>Closest match on data. Small developer, little public track record. Can call Apollo, Hunter or Clearbit for emails, which sends data to more vendors.</td></tr>
+      <tr><td><b>CRM Integration with LinkedIn for Salesforce</b></td><td>Contact details</td><td>Leads and Contacts</td><td>Not confirmed</td><td>Last updated January 2025.</td></tr>
+      <tr><td><b>Surfe</b></td><td>Name, title, company, contact details</td><td>Leads and Contacts</td><td>First 20 leads free, then about $39-89 per user per month</td><td>Sales tool. No skills or experience.</td></tr>
+      <tr><td><b>Nioleads</b>, <b>Linkport</b> (Klenty)</td><td>Contact details</td><td>Leads and Contacts</td><td>Free trial or paid</td><td>Sales prospecting tools.</td></tr>
+      <tr><td><b>Candidate Radar</b></td><td>Profile match, resume parsing</td><td>Salesforce Leads</td><td>n/a</td><td>Built for one recruiting company's own org, version 0.1.0. Not a product we can use.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Every tool in this group would still need Qbay-side work: converting the Lead or Contact it creates into a Candidate Account, and its skills into skill records, before matching can use them.</p>
+</section>
+
+<section>
+  <h2><span class="n">C</span>Contact finders</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Tool</th><th>Free plan</th><th>Paid from</th><th>Salesforce</th><th>Watch out</th></tr></thead>
+    <tbody>
+      <tr><td><b>Apollo</b></td><td>About 900 credits a year</td><td>About $49 per user per month (annual)</td><td>Yes</td><td>LinkedIn removed Apollo's company page in March 2025 amid scraping concerns; later restored.</td></tr>
+      <tr><td><b>Lusha</b></td><td>About 40 credits a month</td><td>About $37 per user per month (annual)</td><td>Yes</td><td>A phone number costs 5 credits.</td></tr>
+      <tr><td><b>ContactOut</b></td><td>Small daily allowance</td><td>Paid plans with monthly caps</td><td>Yes</td><td>Marketed to recruiters too.</td></tr>
+      <tr><td><b>Kaspr</b></td><td>15 emails and 5 phones a month</td><td>About $49 per user per month</td><td>Yes</td><td>Fined €240,000 by France's data protection authority (CNIL) in December 2024 for scraping LinkedIn contact details.</td></tr>
+      <tr><td><b>Wiza</b></td><td>About 20 emails and 5 phones</td><td>Paid</td><td>Yes</td><td></td></tr>
+    </tbody>
+  </table></div>
+  <p>These find a person's email and phone number. They do not give the skills and experience that the job match score needs, and Qbay already gets contact details from the resume.</p>
+</section>
+
+<section>
+  <h2><span class="n">D</span>and <span class="n">E</span> Recruiting platforms and other ATS importers</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Tool</th><th>What it does</th><th>Cost</th><th>Why it does not fit</th></tr></thead>
+    <tbody>
+      <tr><td><b>hireEZ</b></td><td>Captures LinkedIn profiles into the hireEZ platform</td><td>Not published; one source cites about $494 per month</td><td>Data goes to hireEZ, not to our Salesforce</td></tr>
+      <tr><td><b>SeekOut</b></td><td>Talent search and sourcing</td><td>About $10,000-30,000 per seat per year (estimate)</td><td>Cost; no confirmed Salesforce link</td></tr>
+      <tr><td><b>Gem</b></td><td>Adds LinkedIn candidates and pushes them to an ATS</td><td>About $3,600-4,000 per user per year (estimate)</td><td>Works with ATSs like Greenhouse; no confirmed Salesforce link</td></tr>
+      <tr><td><b>Recruit CRM, Zoho Recruit LinkMatch, Tribepad and others</b></td><td>Import a LinkedIn profile into that vendor's ATS</td><td>That ATS's licence (LinkMatch needs Zoho Enterprise)</td><td>Only work with their own ATS. Using them means moving off Qbay's Salesforce recruiting.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2><span class="n">3</span>Risks that apply to every page-reading extension</h2>
+  <ul>
+    <li><b>Recruiter accounts:</b> LinkedIn's help centre says accounts using scraping or automation extensions can be restricted or shut down, and LinkedIn pages check visitors' browsers for thousands of known extensions.</li>
+    <li><b>Candidate data leaves Qbay:</b> most of these tools send the profile to the vendor's servers first. Under India's DPDP Act, Qbay is responsible for that transfer.</li>
+    <li><b>Access to our org:</b> an extension connected to Salesforce holds a login to the QbayDev org. Each one needs an IT and security review.</li>
+    <li><b>Regulators:</b> scraping is being enforced against. The Kaspr fine was for collecting contact details that LinkedIn members had chosen to hide.</li>
+    <li><b>Breakage:</b> page readers stop working when LinkedIn changes its pages, with no warning.</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="n">4</span>Recommendation</h2>
+  <div class="rec">
+    <div><span class="k" style="color:var(--good)">USE NOW · FREE</span><h3>LinkedIn Profile Import (Save to PDF)</h3><p>Recruiter or candidate supplies LinkedIn's own PDF; Salesforce reads it with one Einstein call and feeds the match score. About 10 build days, no licence costs, no account risk.</p></div>
+    <div><span class="k" style="color:var(--warn)">IF BUDGET ALLOWS</span><h3>LinkedIn Recruiter + RSC</h3><p>Ask LinkedIn sales whether our Salesforce org can connect, or whether it needs a supported ATS such as Bullhorn for Salesforce. Get a quote per recruiter seat.</p></div>
+    <div><span class="k" style="color:var(--bad)">AVOID</span><h3>Groups B to E</h3><p>If management still wants a trial, test LinkedBridge Pro only after legal and IT review, on a separate LinkedIn account, with test candidates. Never on a recruiter's main account.</p></div>
+  </div>
+</section>
+
+<section class="sources">
+  <h3>Sources</h3>
+  <ul>
+    <li><a href="https://www.linkedin.com/help/linkedin/answer/a1341387">LinkedIn Help: Prohibited software and extensions</a></li>
+    <li><a href="https://www.bleepingcomputer.com/news/security/linkedin-secretely-scans-for-6-000-plus-chrome-extensions-collects-data">BleepingComputer: LinkedIn scans for 6,000+ Chrome extensions</a></li>
+    <li><a href="https://business.linkedin.com/talent-solutions/product-update/recruiting-and-candidate-search-tool/data-security">LinkedIn: Recruiter System Connect supported ATSs</a></li>
+    <li><a href="https://www.bullhorn.com/customer-blog/bullhorn-salesforce-integration-linkedin/">Bullhorn: connecting Bullhorn for Salesforce to LinkedIn</a></li>
+    <li><a href="https://business.linkedin.com/sell/sales-navigator/compare-plans">LinkedIn Sales Navigator plans</a> and <a href="https://pipeline.zoominfo.com/sales/linkedin-sales-navigator-pricing">ZoomInfo pricing overview</a></li>
+    <li><a href="https://chromewebstore.google.com/detail/ekdgjcehjoajhnpcogkkakmkecibdimb">LinkedBridge Pro listing</a> and <a href="https://scubedevelopmentteam.github.io/privacy/linkedbridge-privacy.html">privacy page</a></li>
+    <li><a href="https://chromewebstore.google.com/detail/crm-integration-with-link/fpieanbcbflkkhljicblgbmndgblndgh">CRM Integration with LinkedIn for Salesforce listing</a></li>
+    <li><a href="https://chromewebstore.google.com/detail/fahhgpffkipicpjlahmopimpmkfhljgk">Candidate Radar listing</a></li>
+    <li><a href="https://www.g2.com/products/surfe/pricing">G2: Surfe pricing</a>, <a href="https://intercom.help/surfe/en/articles/8368189-what-is-included-in-the-free-surfe-plan">Surfe free plan</a></li>
+    <li><a href="https://addtocrm.com/alternatives/contactout">addtocrm: ContactOut alternatives</a>, <a href="https://resources.rework.com/tools/sales-intelligence/best-contactout-alternatives">Rework: ContactOut alternatives</a>, <a href="https://www.apollo.io/insights/apollo-vs-kaspr">Apollo vs Kaspr</a></li>
+    <li><a href="https://www.cnil.fr/en/data-scraping-kaspr-fined-eu240000">CNIL: Kaspr fined €240,000</a></li>
+    <li><a href="https://martech.org/a-pair-of-lead-gen-providers-have-disappeared-from-linkedin/">MarTech: lead gen providers removed from LinkedIn</a>, <a href="https://www.leadgenius.com/resources/linkedins-b2b-data-crackdown-what-changed-by-2026">LeadGenius: what changed by 2026</a></li>
+    <li><a href="https://www.g2.com/products/hiretual-hiretual/pricing">G2: hireEZ pricing</a>, <a href="https://www.g2.com/compare/linkedin-recruiter-vs-seekout-vs-gem">G2: LinkedIn Recruiter vs SeekOut vs Gem</a></li>
+    <li><a href="https://help.recruitcrm.io/en/articles/2997767-recruit-crm-chrome-extension">Recruit CRM extension</a>, <a href="https://marketplace.zoho.com/recruit/linkmatch-for-zoho-recruit">LinkMatch for Zoho Recruit</a>, <a href="https://learn.tribepad.com/en/support/ats-linkedin-importer">Tribepad LinkedIn importer</a></li>
+  </ul>
+</section>
+
+</div>

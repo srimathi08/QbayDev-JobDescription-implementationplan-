@@ -458,4 +458,37 @@ private class IntakeControllerTest {
         Assert.areEqual('', IntakeController.extensionOf('noext'));
         Assert.areEqual('A.B', IntakeController.titleOf('A.B.PDF'));
     }
+
+    @IsTest
+    static void pastedTextCreatesCandidateAndEnforcesMinLength() {
+        IntakeController.UploadSettings cfg = IntakeController.getUploadSettings();
+        Assert.isTrue(cfg.minBodyLength >= 300);
+
+        try {
+            IntakeController.submitPastedText('Too short', 'Resume', 'paste-short', null);
+            Assert.fail('Expected AuraHandledException for short pasted text');
+        } catch (AuraHandledException e) {
+            Assert.isTrue(e.getMessage().contains('at least'), e.getMessage());
+        }
+
+        String resumeText = 'Kiran Nair Senior Salesforce Developer Bengaluru kiran.nair@example.com +91 98765 55555 '
+            + '6 years experience in Apex, LWC, Flows, Integrations, Sales Cloud and Service Cloud implementations. '.repeat(3);
+        CandidateCreationPrompt.mockResponse = IntakeTestData.resumeJson('Kiran Nair', 'kiran.nair@example.com', '+91 98765 55555');
+
+        Test.startTest();
+        List<IntakeController.IntakeStatus> submitted = IntakeController.submitPastedText(resumeText, 'Resume', 'paste-ok-1', null);
+        Assert.areEqual(1, submitted.size());
+        Assert.areEqual('Queued', submitted[0].status);
+        // Same text submitted while still queued is rejected as already being processed
+        List<IntakeController.IntakeStatus> dupQueued = IntakeController.submitPastedText(resumeText, 'Resume', 'paste-dup-queued', null);
+        Assert.areEqual('Rejected', dupQueued[0].status);
+        Test.stopTest();
+
+        Service__c done = load(submitted[0].serviceId);
+        Assert.areEqual('Completed', done.Status__c, done.Status_Message__c);
+        Assert.isNotNull(done.Account__c);
+        // Batch idempotency returns the completed intake
+        List<IntakeController.IntakeStatus> idem = IntakeController.submitPastedText(resumeText, 'Resume', 'paste-ok-1', null);
+        Assert.areEqual(submitted[0].serviceId, idem[0].serviceId);
+    }
 }

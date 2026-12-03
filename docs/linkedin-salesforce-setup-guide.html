@@ -1,0 +1,246 @@
+<title>LinkedIn Sign-In Setup Guide</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column; answer first, then the two setups as numbered procedures (real sequences), then design, data and decisions */
+:root{
+  --bg:#f6f7f9; --surface:#ffffff; --fg:#1b2330; --muted:#5a6677; --line:#d9dee6; --code:#eef2f6;
+  --accent:#0a66a8; --accent-soft:#e3eef8;
+  --good:#1f7a4d; --good-soft:#e2f3ea; --warn:#9a6200; --warn-soft:#fbf0dc; --bad:#b3261e; --bad-soft:#fbe5e3;
+  --display:"IBM Plex Sans Condensed","Arial Narrow",Arial,sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12161c; --surface:#1a2029; --fg:#e4e8ee; --muted:#9aa5b4; --line:#2e3744; --code:#151b23; --accent:#6cb4ee; --accent-soft:#1c3247;
+  --good:#6fd3a0; --good-soft:#173328; --warn:#f0c068; --warn-soft:#3a2e17; --bad:#f2948d; --bad-soft:#3d1f1d; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12161c; --surface:#1a2029; --fg:#e4e8ee; --muted:#9aa5b4; --line:#2e3744; --code:#151b23; --accent:#6cb4ee; --accent-soft:#1c3247;
+  --good:#6fd3a0; --good-soft:#173328; --warn:#f0c068; --warn-soft:#3a2e17; --bad:#f2948d; --bad-soft:#3d1f1d; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15.5px;line-height:1.6}
+.wrap{max-width:900px;margin:0 auto;padding-block:40px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:42px}
+header{display:flex;flex-direction:column;gap:10px;border-bottom:2px solid var(--fg);padding-bottom:20px}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h1{font-family:var(--display);font-size:clamp(30px,5vw,42px);line-height:1.1;margin:0;text-wrap:balance}
+h2{font-family:var(--display);font-size:24px;margin:0;text-wrap:balance;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+h2 .n{font-family:var(--mono);font-size:13px;color:var(--accent);font-weight:500}
+h3{font-size:16.5px;margin:0;text-wrap:balance}
+p{margin:0;max-width:70ch}
+section{display:flex;flex-direction:column;gap:14px}
+.lede{font-size:17px}
+.note{font-size:13.5px;color:var(--muted)}
+code{font-family:var(--mono);font-size:.85em;background:var(--accent-soft);padding:1px 5px;border-radius:3px;word-break:break-word}
+pre{font-family:var(--mono);font-size:12.8px;line-height:1.55;background:var(--code);border:1px solid var(--line);padding:12px 14px;margin:0;overflow-x:auto;white-space:pre}
+.answer{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);padding:18px 20px;display:flex;flex-direction:column;gap:10px}
+.answer strong{color:var(--accent)}
+.warnbox{background:var(--warn-soft);border:1px solid var(--line);border-left:4px solid var(--warn);padding:12px 16px;font-size:14px;display:flex;flex-direction:column;gap:6px}
+.tbl{overflow-x:auto;border:1px solid var(--line);background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:680px;font-size:13.5px}
+th,td{text-align:left;vertical-align:top;padding:9px 11px;border-bottom:1px solid var(--line)}
+th{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;background:var(--bg)}
+tr:last-child td{border-bottom:0}
+td code{white-space:nowrap}
+.pill{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.ok{background:var(--good-soft);color:var(--good)}.mid{background:var(--warn-soft);color:var(--warn)}.no{background:var(--bad-soft);color:var(--bad)}
+ol.proc{margin:0;padding:0;list-style:none;counter-reset:p;display:flex;flex-direction:column;gap:12px}
+ol.proc>li{counter-increment:p;display:grid;grid-template-columns:32px minmax(0,1fr);gap:12px;background:var(--surface);border:1px solid var(--line);padding:14px 16px}
+ol.proc>li::before{content:counter(p);width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--surface);font-family:var(--display);display:grid;place-items:center}
+ol.proc>li>div{display:flex;flex-direction:column;gap:6px;min-width:0}
+ul{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:5px;max-width:72ch}
+.flow{overflow-x:auto;background:var(--surface);border:1px solid var(--line);padding:16px}
+.sources{font-size:13px;color:var(--muted)}
+.sources a{word-break:break-word}
+a{color:var(--accent)}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">QbayDev · Candidate Portal · LinkedIn integration guide · 30 Nov 2026</div>
+  <h1>LinkedIn Sign-In Setup Guide</h1>
+  <p class="lede">How to create a LinkedIn developer app, connect it to Salesforce with an Auth. Provider (and, where needed, an External Credential and Named Credential), what it costs, what data it really gives, and how Qbay should use it for candidate matching.</p>
+</header>
+
+<!-- ============================================================ -->
+<section>
+  <h2><span class="n">Answer</span>Is it free, and what do we get?</h2>
+  <div class="answer">
+    <p><strong>Yes, the integration is free</strong>: a LinkedIn developer app with the product <i>Sign In with LinkedIn using OpenID Connect</i> costs nothing, and the Salesforce side uses standard setup (Auth. Provider, External and Named Credentials) with no extra licence.</p>
+    <p><strong>But it only returns the person who signs in, and only basic details</strong>: their LinkedIn member ID, name, profile photo and email. It cannot read any other member's profile, and it never returns skills, work history, education or certifications. So it does <em>not</em> fetch candidate data from a stored LinkedIn URL.</p>
+    <p><strong>Best use for Qbay</strong>: put "Sign in with LinkedIn" on the Candidate Portal. The candidate proves who they are with their own LinkedIn account, Salesforce links them to their candidate record by email, and the portal then asks for their LinkedIn PDF (the free import already designed) for the skills and experience used in matching.</p>
+    <p><strong>No Connected App is needed.</strong> A Connected App (now an External Client App) is for outside systems calling <em>into</em> Salesforce. Here Salesforce calls <em>out</em> to LinkedIn, which needs an Auth. Provider, and an External Credential with a Named Credential only if Apex calls LinkedIn's API.</p>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section>
+  <h2><span class="n">1</span>What LinkedIn gives free, and what it does not</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>LinkedIn product</th><th>Access</th><th>Cost</th><th>Data or action</th><th>Useful for Qbay</th></tr></thead>
+    <tbody>
+      <tr><td><b>Sign In with LinkedIn using OpenID Connect</b></td><td>Self-serve, added instantly</td><td>Free</td><td>Scopes <code>openid profile email</code>: member ID (<code>sub</code>), full name, first and last name, photo, email, email verified, locale</td><td><span class="pill ok">Yes</span> candidate sign-in and identity link</td></tr>
+      <tr><td><b>Share on LinkedIn</b></td><td>Self-serve</td><td>Free</td><td>Scope <code>w_member_social</code>: post on the signed-in member's own feed</td><td><span class="pill mid">Maybe</span> a recruiter shares a job opening from Salesforce</td></tr>
+      <tr><td>Profile API (full profiles, skills, positions)</td><td>Partners only</td><td>Not available</td><td>Full profile of other members</td><td><span class="pill no">No</span></td></tr>
+      <tr><td>Recruiter System Connect, Apply Connect</td><td>Certified ATS partners with a Recruiter contract</td><td>Paid</td><td>Recruiter and ATS sync</td><td><span class="pill no">No</span> (see the licence review)</td></tr>
+      <tr><td>Community Management API (post as the Qbay company page)</td><td>Application and approval</td><td>Free if approved</td><td>Company page posts</td><td><span class="pill mid">Later</span></td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">LinkedIn's own documentation says this sign-in does not verify a person's identity and must not be presented as identity verification. Treat it as "the candidate signed in with this LinkedIn account".</p>
+</section>
+
+<!-- ============================================================ -->
+<section>
+  <h2><span class="n">2</span>How the pieces fit</h2>
+  <div class="flow">
+<pre class="mermaid">
+flowchart LR
+  C[Candidate on the Qbay Candidate Portal] -->|Sign in with LinkedIn| AP[Salesforce Auth. Provider<br/>LinkedIn OpenID Connect]
+  AP -->|login and consent| LI[LinkedIn OAuth<br/>developer app: Client ID and Secret]
+  LI -->|code, then token + ID token| AP
+  AP --> RH[Apex Registration Handler<br/>match candidate by email]
+  RH --> ACC[Candidate Account<br/>LinkedIn member ID, verified email, photo]
+  ACC --> PDF[Portal asks for the LinkedIn PDF<br/>free import feeds matching]
+  NC[Optional: External Credential + Named Credential<br/>callout:LinkedIn_API] -.-> API[api.linkedin.com<br/>/v2/userinfo, share posts]
+</pre>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>Salesforce piece</th><th>Needed?</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>Auth. Provider</td><td><span class="pill ok">Yes</span></td><td>Holds the LinkedIn Client ID and Secret and runs the OAuth login.</td></tr>
+      <tr><td>Registration Handler (Apex)</td><td><span class="pill ok">Yes</span></td><td>Decides which portal user and candidate the LinkedIn login belongs to.</td></tr>
+      <tr><td>Experience Cloud login page setting</td><td><span class="pill ok">Yes</span></td><td>Shows the "LinkedIn" button on the Candidate Portal.</td></tr>
+      <tr><td>External Credential + Named Credential</td><td><span class="pill mid">Only for API calls</span></td><td>Lets Apex call LinkedIn (for example share a job post) without storing tokens in code.</td></tr>
+      <tr><td>Connected App / External Client App</td><td><span class="pill no">No</span></td><td>Only for systems that call into Salesforce. Since Spring '26 new Connected Apps cannot be created by default; External Client Apps replace them.</td></tr>
+      <tr><td>Permission set</td><td><span class="pill no">No</span></td><td>External Credential access is given on the System Administrator profile (and the portal profile), per Qbay's rule.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ============================================================ -->
+<section>
+  <h2><span class="n">3</span>Create the LinkedIn developer app</h2>
+  <div class="warnbox"><b>Before you start:</b> LinkedIn requires every developer app to be linked to a LinkedIn <b>company page</b>, and a page admin must verify the app. Use the official Quadrobay page (or create one). The person creating the app should be a page admin or able to reach one.</div>
+  <ol class="proc">
+    <li><div><h3>Open the developer portal</h3><p>Go to <code>https://www.linkedin.com/developers/apps</code>, sign in with the LinkedIn account that will own the app (a company account, not a personal one that may leave), and click <b>Create app</b>.</p></div></li>
+    <li><div><h3>Fill in the app details</h3><ul>
+      <li><b>App name:</b> e.g. <code>Qbay Candidate Portal</code></li>
+      <li><b>LinkedIn Page:</b> the Quadrobay company page</li>
+      <li><b>Privacy policy URL:</b> Quadrobay's privacy policy page (required for candidate data)</li>
+      <li><b>App logo:</b> square company logo</li>
+      <li>Accept the API Terms of Use and click <b>Create app</b>.</li></ul></div></li>
+    <li><div><h3>Verify the app with the company page</h3><p>In the app, open <b>Settings</b>, click <b>Verify</b> next to the company page and send the generated link to a page admin. The admin opens it and approves. Until then some products cannot be added.</p></div></li>
+    <li><div><h3>Add the free products</h3><p>Open the <b>Products</b> tab and click <b>Request access</b> on <b>Sign In with LinkedIn using OpenID Connect</b> (added at once). Optional: <b>Share on LinkedIn</b> if recruiters will post jobs from Salesforce. Do not request partner products.</p></div></li>
+    <li><div><h3>Copy the keys</h3><p>Open the <b>Auth</b> tab. Copy the <b>Client ID</b> and <b>Primary Client Secret</b>. Keep the secret only in Salesforce setup (Auth. Provider), never in custom labels, code or the GitHub repo (the repo is public).</p></div></li>
+    <li><div><h3>Add the redirect URLs (after step 4.3)</h3><p>Still on the <b>Auth</b> tab, under <b>Authorized redirect URLs for your app</b>, add every callback URL Salesforce shows for the Auth. Provider: the standard one and the Candidate Portal one (see 4.3). They must match exactly, including <code>https</code> and the path.</p></div></li>
+    <li><div><h3>Check the scopes</h3><p>Under <b>OAuth 2.0 scopes</b> on the Auth tab you should now see <code>openid</code>, <code>profile</code>, <code>email</code> (and <code>w_member_social</code> if Share was added).</p></div></li>
+  </ol>
+</section>
+
+<!-- ============================================================ -->
+<section>
+  <h2><span class="n">4</span>Set up Salesforce</h2>
+  <ol class="proc">
+    <li><div><h3>Registration Handler (Apex, built first)</h3><p>A class implementing <code>Auth.RegistrationHandler</code>. On sign-in it receives the LinkedIn details (<code>Auth.UserData</code>: identifier, email, first and last name, photo). It finds the candidate Account by email, creates or reuses the candidate's portal user, and stores the LinkedIn member ID and "signed in with LinkedIn on" date. If no candidate has that email, it creates a new candidate in Needs Review for a recruiter.</p>
+<pre>public class LinkedInPortalRegHandler implements Auth.RegistrationHandler {
+    public User createUser(Id portalId, Auth.UserData d) {
+        // 1. find candidate Account (RT Candidates) by d.email
+        // 2. find or create its Contact and Customer Community user (CandidatePortal profile)
+        // 3. save d.identifier as LinkedIn member ID on the Account
+        return portalUser;
+    }
+    public void updateUser(Id userId, Id portalId, Auth.UserData d) {
+        // refresh name, photo and "last LinkedIn sign-in" on the candidate
+    }
+}</pre></div></li>
+    <li><div><h3>Auth. Provider</h3><p>Setup → <b>Auth. Providers</b> → <b>New</b>. Use type <b>Open ID Connect</b> so the endpoints match LinkedIn's current OpenID setup:</p>
+      <div class="tbl"><table style="min-width:520px">
+        <thead><tr><th>Field</th><th>Value</th></tr></thead>
+        <tbody>
+          <tr><td>Provider Type</td><td>Open ID Connect</td></tr>
+          <tr><td>Name / URL Suffix</td><td><code>LinkedIn_Candidate</code></td></tr>
+          <tr><td>Consumer Key / Secret</td><td>Client ID / Client Secret from LinkedIn (step 3.5)</td></tr>
+          <tr><td>Authorize Endpoint URL</td><td><code>https://www.linkedin.com/oauth/v2/authorization</code></td></tr>
+          <tr><td>Token Endpoint URL</td><td><code>https://www.linkedin.com/oauth/v2/accessToken</code></td></tr>
+          <tr><td>User Info Endpoint URL</td><td><code>https://api.linkedin.com/v2/userinfo</code></td></tr>
+          <tr><td>Default Scopes</td><td><code>openid profile email</code></td></tr>
+          <tr><td>Send client credentials in header</td><td>Off (LinkedIn expects them in the request body)</td></tr>
+          <tr><td>Registration Handler</td><td><code>LinkedInPortalRegHandler</code></td></tr>
+          <tr><td>Execute Registration As</td><td>A dedicated admin integration user</td></tr>
+        </tbody>
+      </table></div>
+      <p class="note">The org already has two LinkedIn Auth. Providers ("LinkedIn Ads for MI" and "LinkedIn Snap Data Cloud"). They belong to Marketing Intelligence and Data Cloud connectors; do not reuse or change them.</p></div></li>
+    <li><div><h3>Copy the callback URLs to LinkedIn</h3><p>After saving, the Auth. Provider page lists <b>Callback URL</b> and, per Experience Cloud site, a site callback such as <code>https://&lt;candidate-portal-domain&gt;/CandidatePortal/services/authcallback/LinkedIn_Candidate</code>. Add each one to the LinkedIn app's redirect URLs (step 3.6). Use the <b>Test-Only Initialization URL</b> to try a login before going live.</p></div></li>
+    <li><div><h3>Show the button on the Candidate Portal</h3><p>Setup → Digital Experiences → <b>CandidatePortal</b> → Workspaces → Administration → <b>Login &amp; Registration</b>: tick <b>LinkedIn_Candidate</b> under Login Page Setup, and allow external user registration with the CandidatePortal profile. Publish the site.</p></div></li>
+    <li><div><h3>Optional: External Credential + Named Credential (for API calls)</h3><p>Only if Apex must call LinkedIn, for example to share a job post or re-read the signed-in member's details.</p><ul>
+      <li>Setup → <b>Named Credentials</b> → <b>External Credentials</b> → New: Label <code>LinkedIn</code>, Authentication Protocol <b>OAuth 2.0</b>, Flow <b>Browser Flow</b>, Identity Provider = the Auth. Provider above, Scope <code>openid profile email</code> (add <code>w_member_social</code> for sharing).</li>
+      <li>Add a <b>Principal</b>: <b>Per User</b> (each recruiter connects their own LinkedIn; needed for "share as me") or <b>Named Principal</b> (one company LinkedIn account).</li>
+      <li><b>Named Credential</b> → New: Label <code>LinkedIn API</code>, Name <code>LinkedIn_API</code>, URL <code>https://api.linkedin.com</code>, External Credential <code>LinkedIn</code>, tick <b>Generate Authorization Header</b>.</li>
+      <li>Give access to the principal on the <b>System Administrator profile</b> (Enhanced Profile → External Credential Principal Access), not with a permission set.</li>
+      <li>Each user then authenticates once: Settings → <b>External Credentials</b> → Allow Access.</li></ul>
+<pre>HttpRequest req = new HttpRequest();
+req.setEndpoint('callout:LinkedIn_API/v2/userinfo');
+req.setMethod('GET');
+HttpResponse res = new Http().send(req);
+// {"sub":"...","name":"...","given_name":"...","family_name":"...","picture":"...","email":"...","email_verified":true}</pre>
+      <p class="note">LinkedIn access tokens last about 60 days. Without partner-approved refresh tokens, users re-authenticate when one expires; plan a reminder.</p></div></li>
+    <li><div><h3>Connected App: not needed</h3><p>Nothing outside Salesforce calls into Qbay's org here, so no Connected App or External Client App is created. Since Spring '26, Salesforce restricts creating new Connected Apps and recommends External Client Apps if one is ever needed.</p></div></li>
+  </ol>
+</section>
+
+<!-- ============================================================ -->
+<section>
+  <h2><span class="n">5</span>Data saved in Salesforce</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>LinkedIn field</th><th>Salesforce field</th><th>Used for</th></tr></thead>
+    <tbody>
+      <tr><td><code>sub</code> (member ID)</td><td>New <code>Account.LinkedIn_Member_Id__c</code> (unique)</td><td>Same LinkedIn account never linked to two candidates</td></tr>
+      <tr><td><code>email</code>, <code>email_verified</code></td><td><code>Account.Personal_Email__c</code> if blank; new <code>LinkedIn_Email_Verified__c</code></td><td>Matching the candidate; duplicate check</td></tr>
+      <tr><td><code>name</code>, <code>given_name</code>, <code>family_name</code></td><td>Contact first and last name (only if blank)</td><td>Portal user</td></tr>
+      <tr><td><code>picture</code></td><td>New <code>Account.LinkedIn_Photo_URL__c</code></td><td>Candidate card</td></tr>
+      <tr><td>Sign-in date</td><td>New <code>Account.LinkedIn_Signed_In_On__c</code></td><td>"LinkedIn connected" badge on the match screen</td></tr>
+      <tr><td>Skills, positions, certifications</td><td><code>LinkedIn_Profile__c</code> from the PDF import</td><td>Match score (not from sign-in)</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Field access for new fields goes on the System Administrator and Qbay Admin profiles (and read access on the CandidatePortal profile), not a permission set.</p>
+</section>
+
+<!-- ============================================================ -->
+<section>
+  <h2><span class="n">6</span>Proposed solution and effort</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Step</th><th>Work</th><th>Who</th><th>Days</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>Create and verify the LinkedIn app, add Sign In product, share keys securely</td><td>Quadrobay LinkedIn page admin + developer</td><td>0.5</td></tr>
+      <tr><td>2</td><td>Registration Handler, new Account fields, profile field access, tests</td><td>Developer</td><td>2</td></tr>
+      <tr><td>3</td><td>Auth. Provider, portal login settings, redirect URLs, test login</td><td>Admin</td><td>0.5</td></tr>
+      <tr><td>4</td><td>Portal page: "Sign in with LinkedIn", then upload LinkedIn PDF (free import)</td><td>Developer</td><td>Part of the LinkedIn import build</td></tr>
+      <tr><td>5</td><td>Optional: Named Credential and "Share job on LinkedIn" button for recruiters</td><td>Developer</td><td>1.5</td></tr>
+    </tbody>
+  </table></div>
+  <ul>
+    <li><b>Total for sign-in:</b> about 3 days, no licence cost.</li>
+    <li><b>What it improves:</b> trusted link between a candidate and their LinkedIn account, verified email, fewer duplicate candidates, and a smooth path to the LinkedIn PDF upload that feeds matching.</li>
+    <li><b>What it does not do:</b> read profiles of candidates who have not signed in, or fetch skills automatically from a URL.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Decisions needed</h2>
+  <ul>
+    <li>Which LinkedIn account and company page own the app (should be a company-controlled account).</li>
+    <li>Candidate Portal access: portal login with LinkedIn, or a guest upload link (sign-in then only proves identity).</li>
+    <li>Whether recruiters want "Share job on LinkedIn" (needs the optional Named Credential).</li>
+    <li>Consent text shown at sign-in and how long LinkedIn details are kept.</li>
+  </ul>
+</section>
+
+<section class="sources">
+  <h3>Sources</h3>
+  <ul>
+    <li><a href="https://learn.microsoft.com/en-us/linkedin/consumer/integrations/self-serve/sign-in-with-linkedin-v2">LinkedIn: Sign In with LinkedIn using OpenID Connect</a> (scopes, userinfo endpoint, identity note)</li>
+    <li><a href="https://developer.salesforce.com/docs/data/data-cloud-int/guide/c360-a-linkedin-cred.html">Salesforce: External Credentials for the LinkedIn connector</a> (External Credential with Browser Flow and Named Credential pattern)</li>
+    <li><a href="https://developer.salesforce.com/docs/platform/pkg1-dev/guide/connected-apps.html">Salesforce: Connected Apps</a> and <a href="https://www.salesforce.com/blog/spring-26-release-architect-highlights/">Spring '26 architect highlights</a> (Connected App creation restricted, External Client Apps recommended)</li>
+  </ul>
+</section>
+</div>

@@ -117,7 +117,9 @@ public class OpportunityMatchHelperTest {
             Interviewer_Name__c = interviewer.Id,
             Scheduled_Date_Time__c = System.now().addDays(1),
             Opportunity__c = opp.Id,
-            Job_Description__c = 'Developer Interview'
+            Job_Description__c = 'Developer Interview',
+            Interview_Round__c = 'Technical Round 1',
+            Interview_Mode__c = 'Online'
         );
         insert interview;
 

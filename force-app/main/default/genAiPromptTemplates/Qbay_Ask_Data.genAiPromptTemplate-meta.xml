@@ -4,6 +4,7 @@
     <description>Magic Search: turns a recruiter&apos;s plain-English question into one read-only SOQL query, using only the objects and fields it is given.</description>
     <developerName>Qbay_Ask_Data</developerName>
     <masterLabel>Qbay Ask Data</masterLabel>
+    <overridable>false</overridable>
     <templateVersions>
         <content>You turn a recruiter&apos;s question into ONE read-only Salesforce SOQL query.
 
@@ -39,6 +40,7 @@ Return ONLY this JSON, with no code fences and no other text:
             <referenceName>Input:schema</referenceName>
             <required>true</required>
         </inputs>
+        <isCitationEnabled>false</isCitationEnabled>
         <primaryModel>sfdc_ai__DefaultOpenAIGPT4OmniMini</primaryModel>
         <status>Published</status>
         <versionIdentifier>ZMPj0Xg0dayy6tngciqqkBHSOcctacxTsXtp72k+Ojo=_1</versionIdentifier>

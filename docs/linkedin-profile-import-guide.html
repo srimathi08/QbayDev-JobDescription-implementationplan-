@@ -1,0 +1,647 @@
+<title>LinkedIn Profile Import Guide</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column; each recruiter step pairs an explanation with a drawn screen; build section is code-first */
+:root{
+  --bg:#f6f7f9; --surface:#ffffff; --fg:#1b2330; --muted:#5a6677; --line:#d9dee6;
+  --accent:#0a66a8; --accent-soft:#e3eef8;
+  --good:#1f7a4d; --good-soft:#e2f3ea; --warn:#9a6200; --warn-soft:#fbf0dc; --bad:#b3261e; --bad-soft:#fbe5e3;
+  --code-bg:#f0f3f7;
+  /* drawn screens keep a light, app-like look in both themes */
+  --s-bg:#f3f3f3; --s-card:#ffffff; --s-fg:#181818; --s-muted:#666b73; --s-line:#dcdcdc; --s-sf:#0176d3; --s-sf-soft:#eaf4fe;
+  --s-hl:#ffd54a; --s-ok:#2e844a; --s-ok-soft:#e6f4ea; --s-err:#ba0517; --s-err-soft:#fdecec; --s-pdf:#fafafa;
+  --display:"IBM Plex Sans Condensed","Arial Narrow",Arial,sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12161c; --surface:#1a2029; --fg:#e4e8ee; --muted:#9aa5b4; --line:#2e3744;
+  --accent:#6cb4ee; --accent-soft:#1c3247; --code-bg:#151b23;
+  --good:#6fd3a0; --good-soft:#173328; --warn:#f0c068; --warn-soft:#3a2e17; --bad:#f2948d; --bad-soft:#3d1f1d; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12161c; --surface:#1a2029; --fg:#e4e8ee; --muted:#9aa5b4; --line:#2e3744;
+  --accent:#6cb4ee; --accent-soft:#1c3247; --code-bg:#151b23;
+  --good:#6fd3a0; --good-soft:#173328; --warn:#f0c068; --warn-soft:#3a2e17; --bad:#f2948d; --bad-soft:#3d1f1d; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15.5px;line-height:1.6}
+.wrap{max-width:900px;margin:0 auto;padding-block:40px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:44px}
+header{display:flex;flex-direction:column;gap:10px;border-bottom:2px solid var(--fg);padding-bottom:20px}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h1{font-family:var(--display);font-size:clamp(30px,5vw,42px);line-height:1.1;margin:0;text-wrap:balance}
+h2{font-family:var(--display);font-size:25px;margin:0;text-wrap:balance}
+h3{font-size:17px;margin:0;text-wrap:balance}
+p{margin:0;max-width:70ch}
+section{display:flex;flex-direction:column;gap:16px}
+.lede{font-size:17px}
+.note{font-size:13.5px;color:var(--muted)}
+code{font-family:var(--mono);font-size:.86em;background:var(--accent-soft);padding:1px 5px;border-radius:3px;word-break:break-word}
+pre.code{font-family:var(--mono);font-size:12.8px;line-height:1.55;background:var(--code-bg);border:1px solid var(--line);padding:14px 16px;margin:0;overflow-x:auto;white-space:pre}
+pre.code .c{color:var(--muted)}
+ol,ul{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px;max-width:72ch}
+.banner{background:var(--warn-soft);color:var(--fg);border:1px solid var(--line);border-left:4px solid var(--warn);padding:12px 16px;font-size:14px}
+.tag{font-family:var(--mono);font-size:12px;color:var(--accent);letter-spacing:.04em}
+.tbl{overflow-x:auto;border:1px solid var(--line);background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:620px;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:9px 12px;border-bottom:1px solid var(--line)}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;background:var(--bg)}
+tr:last-child td{border-bottom:0}
+td code{white-space:nowrap}
+.flow{overflow-x:auto;background:var(--surface);border:1px solid var(--line);padding:16px}
+
+/* recruiter steps */
+.steps{display:flex;flex-direction:column;gap:36px}
+.step{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.step-head{display:flex;gap:14px;align-items:flex-start}
+.num{flex:none;width:34px;height:34px;border-radius:50%;background:var(--accent);color:var(--bg);font-family:var(--display);font-size:18px;display:grid;place-items:center}
+.step-head div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.cap{font-size:12.5px;color:var(--muted);font-style:italic}
+
+/* drawn screens */
+.screen{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--s-bg);color:var(--s-fg);font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.4;max-width:100%}
+.chrome{display:flex;align-items:center;gap:8px;padding:7px 10px;background:#e4e6ea;border-bottom:1px solid var(--s-line)}
+.dots{display:flex;gap:5px}.dots i{width:9px;height:9px;border-radius:50%;background:#c4c7cc;display:block}
+.url{flex:1;min-width:0;background:var(--s-card);border-radius:12px;padding:3px 10px;font-size:12px;color:var(--s-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.s-body{padding:14px;display:flex;flex-direction:column;gap:12px}
+.sfbar{background:var(--s-sf);color:#fff;padding:8px 12px;font-weight:bold;font-size:13px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.sfbar span{font-weight:normal;opacity:.9}
+.card{background:var(--s-card);border:1px solid var(--s-line);border-radius:6px;padding:12px;display:flex;flex-direction:column;gap:9px}
+.card-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-weight:bold;font-size:14px}
+.row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.kv{display:grid;grid-template-columns:130px minmax(0,1fr);gap:4px 10px;font-size:12.5px}
+.kv b{color:var(--s-muted);font-weight:normal}
+.btn{display:inline-block;border:1px solid var(--s-sf);color:var(--s-sf);background:var(--s-card);border-radius:4px;padding:5px 12px;font-size:12.5px;font-weight:bold;white-space:nowrap}
+.btn.pri{background:var(--s-sf);color:#fff}
+.btn.grey{border-color:#888;color:#444}
+.drop{border:2px dashed #9bb8d6;background:var(--s-sf-soft);border-radius:6px;padding:16px;text-align:center;color:#2b4b6b;font-size:12.5px}
+.chip{display:inline-block;background:#eef1f5;border:1px solid #d5dbe3;border-radius:12px;padding:2px 9px;font-size:11.5px;margin:2px 3px 2px 0}
+.chip.new{background:var(--s-ok-soft);border-color:#9fd3b0;color:var(--s-ok)}
+.st{display:inline-block;border-radius:10px;padding:2px 9px;font-size:11.5px;font-weight:bold}
+.st.ok{background:var(--s-ok-soft);color:var(--s-ok)}
+.st.err{background:var(--s-err-soft);color:var(--s-err)}
+.st.run{background:var(--s-sf-soft);color:var(--s-sf)}
+.st.none{background:#eee;color:#555}
+.hl{outline:3px solid var(--s-hl);outline-offset:2px;border-radius:4px}
+.pin{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#d93025;color:#fff;font-size:11px;font-weight:bold;flex:none;vertical-align:middle}
+.err-box{background:var(--s-err-soft);border:1px solid #f0b4b4;color:var(--s-err);border-radius:4px;padding:8px 10px;font-size:12.5px}
+.ok-box{background:var(--s-ok-soft);border:1px solid #a8d8b5;color:var(--s-ok);border-radius:4px;padding:8px 10px;font-size:12.5px}
+.bar{height:6px;background:#e3e7ec;border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;background:var(--s-sf)}
+
+/* simplified LinkedIn profile drawing (neutral, no logo) */
+.li-top{display:flex;gap:10px;align-items:center;background:var(--s-card);border-bottom:1px solid var(--s-line);padding:8px 12px;font-size:12px;color:var(--s-muted);flex-wrap:wrap}
+.li-top .box{width:22px;height:22px;border-radius:4px;background:#5b6470}
+.li-top .search{flex:1;min-width:120px;background:#eef1f4;border-radius:4px;padding:4px 8px}
+.li-card{background:var(--s-card);border:1px solid var(--s-line);border-radius:8px;overflow:visible;position:relative}
+.li-cover{height:60px;background:#b9c3cf;border-radius:8px 8px 0 0}
+.li-av{width:72px;height:72px;border-radius:50%;background:#8792a0;border:3px solid var(--s-card);margin:-40px 0 0 16px}
+.li-info{padding:6px 16px 14px;display:flex;flex-direction:column;gap:3px}
+.li-name{font-size:18px;font-weight:bold}
+.li-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;position:relative}
+.li-b{border:1px solid #5b6470;color:#3d4450;border-radius:14px;padding:4px 13px;font-weight:bold;font-size:12.5px;background:var(--s-card)}
+.li-b.f{background:#3d4450;color:#fff;border-color:#3d4450}
+.menu{position:absolute;top:34px;left:150px;width:210px;background:var(--s-card);border:1px solid var(--s-line);border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.18);padding:4px 0;z-index:2}
+.menu div{padding:7px 12px;font-size:12.5px;color:#333}
+.menu div.on{background:#fff6cc;font-weight:bold}
+.li-space{height:110px}
+
+/* PDF drawing */
+.pdf{background:var(--s-pdf);display:grid;grid-template-columns:minmax(150px,34%) minmax(0,1fr);border:1px solid var(--s-line);border-radius:4px;font-size:11.5px;min-width:560px}
+.pdf-l{background:#e9ecef;padding:14px;display:flex;flex-direction:column;gap:10px}
+.pdf-r{padding:14px 16px;display:flex;flex-direction:column;gap:8px;background:var(--s-card)}
+.pdf h5{margin:0;font-size:12.5px;color:#222}
+.pdf .t{font-size:17px;font-weight:bold}
+.pdf .g{color:#666}
+.ann{display:flex;gap:6px;align-items:flex-start}
+.pdf-wrap{overflow-x:auto}
+
+/* match screen table */
+.mt{width:100%;border-collapse:collapse;font-size:12px;min-width:620px;background:var(--s-card)}
+.mt th{background:#f3f3f3;color:#444;font-size:11px;text-transform:uppercase;letter-spacing:.04em;padding:7px 8px;border-bottom:1px solid var(--s-line);text-align:left}
+.mt td{padding:7px 8px;border-bottom:1px solid #eee;vertical-align:top;color:var(--s-fg)}
+.mt-wrap{overflow-x:auto}
+.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px 16px;font-size:13.5px}
+.legend div{display:flex;gap:8px;align-items:flex-start}
+a{color:var(--accent)}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">QbayDev · Candidate matching · Implementation guide · 30 Nov 2026</div>
+  <h1>LinkedIn Profile Import Guide</h1>
+  <p class="lede">How a recruiter turns a candidate's stored LinkedIn URL into structured data in Salesforce using LinkedIn's own <em>Save to PDF</em>, and exactly what we build so that data feeds the job match score.</p>
+  <div class="banner"><b>About the pictures:</b> the screens below are drawings of the planned feature, made for this guide. The Salesforce screens do not exist yet, and the LinkedIn screens are simplified drawings of LinkedIn's desktop profile page, not screenshots. The sample candidate is the sandbox test record <i>Kavya Ramesh</i>; the profile details are made up.</div>
+</header>
+
+<!-- ============================================================ -->
+<section>
+  <h2>The whole flow on one page</h2>
+  <div class="flow">
+<pre class="mermaid">
+sequenceDiagram
+  actor R as Recruiter
+  participant SF as Salesforce candidate page
+  participant LI as LinkedIn (recruiter's own login)
+  participant IN as Intake (Service__c + IntakeProcessor)
+  participant AI as Einstein prompt LinkedIn_Profile_Extract
+  participant LP as LinkedIn_Profile__c
+  participant M as JobMatchEngine / Job_Match__c
+  R->>SF: Click "Open LinkedIn profile"
+  SF->>LI: Opens Account.LinkedIn__c in a new tab
+  R->>LI: More > Save to PDF
+  LI-->>R: Profile.pdf downloaded
+  R->>SF: Drop Profile.pdf on the LinkedIn card
+  SF->>IN: Service__c (Requested_Type = LinkedIn Profile, Account__c set)
+  IN->>AI: Input:File = the PDF
+  AI-->>IN: JSON: url, headline, positions, skills, certs, education
+  IN->>IN: Check PDF URL = Account.LinkedIn__c
+  IN->>LP: Upsert one row per candidate
+  IN->>M: JobMatchJob.enqueueCandidates(account)
+  M-->>SF: Match screen shows LinkedIn fit + profile check
+</pre>
+  </div>
+  <p class="note">Every step on LinkedIn is done by the recruiter, by hand, inside their own LinkedIn login. Salesforce never calls LinkedIn. That is what keeps this within LinkedIn's rules.</p>
+</section>
+
+<!-- ============================================================ -->
+<section>
+  <h2>Part 1 · What the recruiter does</h2>
+  <div class="steps">
+
+    <!-- STEP 1 -->
+    <div class="step">
+      <div class="step-head"><span class="num">1</span><div>
+        <h3>Open the candidate and click "Open LinkedIn profile"</h3>
+        <p>A new <b>LinkedIn Profile</b> card sits on the Candidate record page (Account record type Candidates). It reads <code>Account.LinkedIn__c</code>, cleans the URL with <code>AiJson.normalizeUrl</code>, and shows whether a profile has been imported yet.</p>
+      </div></div>
+      <div class="screen" role="img" aria-label="Drawing of the Salesforce candidate page with the new LinkedIn Profile card">
+        <div class="chrome"><span class="dots"><i></i><i></i><i></i></span><span class="url">innovation-dream-9744--qbaydev.sandbox.lightning.force.com/lightning/r/Account/001.../view</span></div>
+        <div class="sfbar">Kavya Ramesh <span>Candidate · Salesforce Developer · Chennai</span></div>
+        <div class="s-body">
+          <div class="row2">
+            <div class="card">
+              <div class="card-h">Details</div>
+              <div class="kv"><b>Designation</b><span>Salesforce Developer</span><b>Experience</b><span>3 years</span><b>Email</b><span>kavya.r@example.com</span><b>LinkedIn</b><span>linkedin.com/in/kavya-ramesh-e2e</span></div>
+            </div>
+            <div class="card hl">
+              <div class="card-h">LinkedIn Profile <span class="st none">Not imported</span></div>
+              <div class="kv"><b>Profile URL</b><span>https://www.linkedin.com/in/kavya-ramesh-e2e</span></div>
+              <div><span class="pin">1</span> <span class="btn pri">Open LinkedIn profile ↗</span></div>
+              <div class="drop">Drop the LinkedIn PDF here, or <u>upload a file</u><br><span style="color:#5d7690">PDF only · up to 10 MB</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="cap">Drawing: Salesforce candidate page, new LinkedIn Profile card on the right.</p>
+    </div>
+
+    <!-- STEP 2 -->
+    <div class="step">
+      <div class="step-head"><span class="num">2</span><div>
+        <h3>On LinkedIn, click <b>More</b>, then <b>Save to PDF</b></h3>
+        <p>The profile opens in a new browser tab, using the recruiter's own LinkedIn login. Under the person's name and headline, the recruiter clicks the <b>More</b> button and picks <b>Save to PDF</b>. This works in a desktop browser. It is not in the LinkedIn mobile app.</p>
+      </div></div>
+      <div class="screen" role="img" aria-label="Simplified drawing of a LinkedIn profile with the More menu open and Save to PDF highlighted">
+        <div class="chrome"><span class="dots"><i></i><i></i><i></i></span><span class="url">https://www.linkedin.com/in/kavya-ramesh-e2e/</span></div>
+        <div class="li-top"><span class="box"></span><span class="search">Search</span><span>Home</span><span>My Network</span><span>Jobs</span><span>Messaging</span></div>
+        <div class="s-body">
+          <div class="li-card">
+            <div class="li-cover"></div>
+            <div class="li-av"></div>
+            <div class="li-info">
+              <div class="li-name">Kavya Ramesh</div>
+              <div>Salesforce Developer | LWC · Apex · Service Cloud</div>
+              <div style="color:#666">Chennai, Tamil Nadu, India · Contact info</div>
+              <div class="li-btns">
+                <span class="li-b f">Message</span><span class="li-b">Connect</span><span class="li-b hl"><span class="pin">2</span> More</span>
+                <div class="menu">
+                  <div>Send profile in a message</div>
+                  <div class="on">⤓ Save to PDF</div>
+                  <div>Request a recommendation</div>
+                  <div>About this profile</div>
+                </div>
+              </div>
+              <div class="li-space"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="cap">Simplified drawing of LinkedIn's desktop profile page. Labels and menu order on the real page may differ slightly.</p>
+    </div>
+
+    <!-- STEP 3 -->
+    <div class="step">
+      <div class="step-head"><span class="num">3</span><div>
+        <h3>LinkedIn downloads <code>Profile.pdf</code></h3>
+        <p>LinkedIn builds the PDF itself and the browser saves it, normally as <code>Profile.pdf</code> in Downloads. It always has the same two-column layout. The numbered pins show where each part lands in Salesforce.</p>
+      </div></div>
+      <div class="pdf-wrap">
+      <div class="pdf" role="img" aria-label="Drawing of the LinkedIn Save to PDF layout with numbered parts">
+        <div class="pdf-l">
+          <div><h5>Contact</h5><div>kavya.r@example.com</div><div class="ann"><span class="pin">A</span><span>www.linkedin.com/in/kavya-ramesh-e2e (LinkedIn)</span></div></div>
+          <div class="ann"><span class="pin">B</span><div><h5>Top Skills</h5><div>Lightning Web Components<br>Apex<br>Salesforce Service Cloud</div></div></div>
+          <div><h5>Languages</h5><div>English · Tamil</div></div>
+          <div class="ann"><span class="pin">C</span><div><h5>Certifications</h5><div>Salesforce Certified Platform Developer I<br>Salesforce Certified Administrator</div></div></div>
+        </div>
+        <div class="pdf-r">
+          <div class="ann"><span class="pin">D</span><div><div class="t">Kavya Ramesh</div><div>Salesforce Developer | LWC · Apex · Service Cloud</div><div class="g">Chennai, Tamil Nadu, India</div></div></div>
+          <div><h5>Summary</h5><div class="g">Salesforce developer building Service Cloud apps with LWC and Apex, integrations with REST APIs...</div></div>
+          <div class="ann"><span class="pin">E</span><div><h5>Experience</h5>
+            <div><b>Acme Cloud Services</b><br>Salesforce Developer<br><span class="g">March 2023 - Present (1 year 9 months) · Chennai</span><br><span class="g">Built LWC case console, Apex triggers, REST integration with billing...</span></div>
+            <div style="margin-top:6px"><b>Bright Tech Solutions</b><br>Junior Salesforce Developer<br><span class="g">June 2021 - February 2023 (1 year 9 months)</span></div>
+          </div></div>
+          <div class="ann"><span class="pin">F</span><div><h5>Education</h5><div>Anna University<br><span class="g">Bachelor of Engineering, Computer Science · (2017 - 2021)</span></div></div></div>
+          <div class="g" style="text-align:center;font-size:10px">Page 1 of 2</div>
+        </div>
+      </div>
+      </div>
+      <div class="legend">
+        <div><span class="pin">A</span><span>Profile URL, used to prove the PDF belongs to this candidate → <code>Profile_URL__c</code></span></div>
+        <div><span class="pin">B</span><span>Top skills (LinkedIn prints only the top 3) → <code>Skills__c</code></span></div>
+        <div><span class="pin">C</span><span>Certifications → <code>Certifications__c</code></span></div>
+        <div><span class="pin">D</span><span>Name, headline, location → <code>Headline__c</code>, <code>Location__c</code></span></div>
+        <div><span class="pin">E</span><span>Every position with dates; skills named in the descriptions are added to <code>Skills__c</code>; dates give <code>Total_Experience_Years__c</code></span></div>
+        <div><span class="pin">F</span><span>Education → <code>Education__c</code></span></div>
+      </div>
+      <p class="note"><b>Know this limit:</b> the PDF lists only the 3 top skills. Most skills come from the experience descriptions and the summary, which the prompt reads. For the full skills list, the candidate can send LinkedIn's data export (<code>Skills.csv</code>), covered in Part 3.</p>
+    </div>
+
+    <!-- STEP 4 -->
+    <div class="step">
+      <div class="step-head"><span class="num">4</span><div>
+        <h3>Drop the PDF on the LinkedIn card in Salesforce</h3>
+        <p>Back on the candidate tab, the recruiter drags <code>Profile.pdf</code> onto the card. The card creates an intake record (<code>Service__c</code>, type <i>LinkedIn Profile</i>, linked to this Account) and shows its progress, the same way Qbay Home uploads do today.</p>
+      </div></div>
+      <div class="screen" role="img" aria-label="Drawing of the LinkedIn card while the PDF is being read">
+        <div class="chrome"><span class="dots"><i></i><i></i><i></i></span><span class="url">.../lightning/r/Account/001.../view</span></div>
+        <div class="s-body">
+          <div class="card">
+            <div class="card-h">LinkedIn Profile <span class="st run">Reading profile…</span></div>
+            <div style="display:flex;gap:10px;align-items:center;font-size:12.5px"><span>📄 Profile.pdf · 184 KB</span></div>
+            <div class="bar"><i style="width:60%"></i></div>
+            <div style="font-size:12px;color:#555">Intake INT-000412 · Step 2 of 3: Einstein is reading the PDF. This usually takes 20 to 40 seconds. You can leave this page.</div>
+          </div>
+        </div>
+      </div>
+      <p class="cap">Drawing: card while the intake runs in the background (Queueable, same as resume uploads).</p>
+    </div>
+
+    <!-- STEP 5 -->
+    <div class="step">
+      <div class="step-head"><span class="num">5</span><div>
+        <h3>See what was imported</h3>
+        <p>When the intake finishes, the card shows the imported data. Skills that are on LinkedIn but not on the resume are marked <span class="st ok" style="font-size:11px">new</span>. The <b>Profile check</b> lists where the resume and LinkedIn disagree, so the recruiter can ask the candidate.</p>
+      </div></div>
+      <div class="screen" role="img" aria-label="Drawing of the LinkedIn card after a successful import">
+        <div class="chrome"><span class="dots"><i></i><i></i><i></i></span><span class="url">.../lightning/r/Account/001.../view</span></div>
+        <div class="s-body">
+          <div class="card">
+            <div class="card-h">LinkedIn Profile <span class="st ok">Imported 30 Nov 2026</span></div>
+            <div class="ok-box">Profile URL in the PDF matches this candidate. 9 skills, 2 positions, 2 certifications imported. Matching is updating for 14 open jobs.</div>
+            <div class="kv"><b>Headline</b><span>Salesforce Developer | LWC · Apex · Service Cloud</span><b>LinkedIn experience</b><span>3.5 years (from position dates)</span><b>Current role</b><span>Salesforce Developer, Acme Cloud Services</span><b>Location</b><span>Chennai, Tamil Nadu, India</span></div>
+            <div><b style="font-size:12px;color:#666">Skills</b><br>
+              <span class="chip">Lightning Web Components</span><span class="chip">Apex</span><span class="chip">Salesforce Service Cloud</span><span class="chip new">REST API</span><span class="chip new">Flows</span><span class="chip new">Git</span><span class="chip">SOQL</span><span class="chip new">Experience Cloud</span><span class="chip">JavaScript</span></div>
+            <div><b style="font-size:12px;color:#666">Profile check</b>
+              <ul style="margin:4px 0 0;padding-left:18px;font-size:12.5px;gap:2px">
+                <li>Experience: resume says 3 years, LinkedIn dates add up to 3.5 years. OK (within 2 years).</li>
+                <li style="color:#9a6200">Current company: resume says <i>Bright Tech Solutions</i>, LinkedIn says <i>Acme Cloud Services</i> since March 2023. Resume may be old.</li>
+              </ul></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap"><span class="btn">View PDF</span><span class="btn">Replace with newer PDF</span><span class="btn grey">Remove LinkedIn data</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="cap">Drawing: card after import. "Remove LinkedIn data" deletes the LinkedIn_Profile__c row and the PDF, for consent withdrawal.</p>
+    </div>
+
+    <!-- STEP 6 -->
+    <div class="step">
+      <div class="step-head"><span class="num">6</span><div>
+        <h3>If the PDF belongs to someone else, nothing is saved</h3>
+        <p>The URL printed in the PDF is compared with the candidate's stored URL. A wrong file is stopped before any data is written.</p>
+      </div></div>
+      <div class="screen" role="img" aria-label="Drawing of the LinkedIn card showing a profile mismatch error">
+        <div class="s-body">
+          <div class="card">
+            <div class="card-h">LinkedIn Profile <span class="st err">Rejected</span></div>
+            <div class="err-box">This PDF is the LinkedIn profile <b>linkedin.com/in/rahul-sharma</b>, but this candidate's LinkedIn is <b>linkedin.com/in/kavya-ramesh-e2e</b>. Nothing was saved. Download the PDF from the right profile, or correct the LinkedIn field first.</div>
+            <div class="drop">Drop the LinkedIn PDF here, or <u>upload a file</u></div>
+          </div>
+        </div>
+      </div>
+      <p class="cap">Drawing: mismatch. If the candidate has no LinkedIn URL yet, the card asks "Save linkedin.com/in/… as this candidate's LinkedIn?" instead.</p>
+    </div>
+
+    <!-- STEP 7 -->
+    <div class="step">
+      <div class="step-head"><span class="num">7</span><div>
+        <h3>The job's match screen shows the LinkedIn fit</h3>
+        <p>On the Opportunity (job) page, the existing <b>opportunityMatches</b> screen gets two new columns: <b>LinkedIn fit</b> (the same 0-100 rules run on the LinkedIn data alone) and <b>Profile check</b>. The main score now also uses LinkedIn skills, so a candidate with an old resume is no longer ranked too low.</p>
+      </div></div>
+      <div class="screen" role="img" aria-label="Drawing of the job match screen with LinkedIn fit and profile check columns">
+        <div class="sfbar">Senior Salesforce Developer (LWC) <span>Job · 3-5 years · Chennai</span></div>
+        <div class="s-body">
+          <div class="card" style="padding:0;overflow:hidden">
+            <div class="mt-wrap"><table class="mt">
+              <thead><tr><th>Candidate</th><th>Match score</th><th>Resume fit</th><th class="hl">LinkedIn fit</th><th>AI fit</th><th class="hl">Profile check</th></tr></thead>
+              <tbody>
+                <tr><td><b>Kavya Ramesh</b><br><span style="color:#666">LinkedIn imported 30 Nov</span></td><td><b>81</b></td><td>66</td><td>84</td><td>86</td><td><span class="st" style="background:#fbf0dc;color:#9a6200">1 difference</span></td></tr>
+                <tr><td><b>Arjun Menon</b><br><span style="color:#666">LinkedIn imported 12 Oct</span></td><td><b>74</b></td><td>72</td><td>70</td><td>76</td><td><span class="st ok">Consistent</span></td></tr>
+                <tr><td><b>Priya Natarajan</b><br><span style="color:#666">No LinkedIn import</span></td><td><b>58</b></td><td>58</td><td style="color:#999">-</td><td>-</td><td style="color:#999">-</td></tr>
+              </tbody>
+            </table></div>
+          </div>
+        </div>
+      </div>
+      <p class="cap">Drawing: match screen. Numbers are examples. "Resume fit" is today's quick fit; the match score formula is a decision for management (Part 4).</p>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section>
+  <h2>Part 2 · What we build in Salesforce</h2>
+  <p>Everything reuses the intake pipeline that already reads resumes (<code>Service__c</code> → <code>ServiceIntakeTrigger</code> → <code>IntakeProcessor</code> → Einstein prompt with <code>Input:File</code>). The new pieces are listed below, in build order.</p>
+
+  <div class="tbl"><table>
+    <thead><tr><th>#</th><th>Component</th><th>Type</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td><code>LinkedIn_Profile__c</code></td><td>Custom object</td><td>One row per candidate with the imported data</td></tr>
+      <tr><td>2</td><td><code>Service__c.Requested_Type__c</code>, <code>Detected_Type__c</code></td><td>Picklist value</td><td>Add <i>LinkedIn Profile</i></td></tr>
+      <tr><td>3</td><td><code>Job_Match__c.LinkedIn_Fit_Score__c</code>, <code>Profile_Check__c</code></td><td>Fields</td><td>LinkedIn-only score and the differences note</td></tr>
+      <tr><td>4</td><td><code>LinkedIn_Profile_Extract</code></td><td>Prompt template</td><td>Reads the PDF and returns JSON</td></tr>
+      <tr><td>5</td><td><code>LinkedInProfilePrompt</code></td><td>Apex</td><td>Calls the prompt (copy of <code>CandidateCreationPrompt.generate</code>)</td></tr>
+      <tr><td>6</td><td><code>LinkedInProfileImporter</code></td><td>Apex</td><td>URL check, experience years, upsert, profile check</td></tr>
+      <tr><td>7</td><td><code>IntakeProcessor</code></td><td>Apex change</td><td>New branch for type <i>LinkedIn Profile</i></td></tr>
+      <tr><td>8</td><td><code>LinkedInProfileController</code></td><td>Apex</td><td>Card data, upload submit, remove data</td></tr>
+      <tr><td>9</td><td><code>linkedinProfileCard</code></td><td>LWC</td><td>The card on the Candidate page (steps 1, 4, 5, 6)</td></tr>
+      <tr><td>10</td><td><code>JobMatchEngine</code>, <code>JobMatchController</code>, <code>opportunityMatches</code></td><td>Apex + LWC change</td><td>Use LinkedIn data, LinkedIn fit, new columns</td></tr>
+      <tr><td>11</td><td><code>LinkedIn_Import</code> permission set</td><td>Permission set</td><td>Object and field access for recruiters</td></tr>
+      <tr><td>12</td><td>Tests</td><td>Apex tests</td><td>Mocked prompt answers, 75%+ coverage</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>2.1 Object <code>LinkedIn_Profile__c</code></h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Field</th><th>Type</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td><code>Candidate__c</code></td><td>Master-Detail(Account)</td><td>Deleted with the candidate</td></tr>
+      <tr><td><code>Candidate_Key__c</code></td><td>Text(18), Unique, External Id</td><td>Account Id, so there is only ever one row per candidate</td></tr>
+      <tr><td><code>Profile_URL__c</code></td><td>URL(255)</td><td>Normalised URL read from the PDF</td></tr>
+      <tr><td><code>Headline__c</code></td><td>Text(255)</td><td></td></tr>
+      <tr><td><code>Location__c</code></td><td>Text(255)</td><td></td></tr>
+      <tr><td><code>Current_Title__c</code>, <code>Current_Company__c</code></td><td>Text(255)</td><td>From the position with no end date</td></tr>
+      <tr><td><code>Total_Experience_Years__c</code></td><td>Number(4,1)</td><td>Worked out in Apex from position dates, overlaps counted once</td></tr>
+      <tr><td><code>Skills__c</code></td><td>Long Text(5000)</td><td>Comma-separated</td></tr>
+      <tr><td><code>Certifications__c</code></td><td>Long Text(3000)</td><td></td></tr>
+      <tr><td><code>Positions_JSON__c</code></td><td>Long Text(32000)</td><td>Title, company, start, end, description per position</td></tr>
+      <tr><td><code>Education__c</code></td><td>Long Text(3000)</td><td></td></tr>
+      <tr><td><code>Summary__c</code></td><td>Long Text(5000)</td><td></td></tr>
+      <tr><td><code>Profile_Check__c</code></td><td>Long Text(2000)</td><td>Resume vs LinkedIn differences</td></tr>
+      <tr><td><code>Source__c</code></td><td>Picklist</td><td>Recruiter PDF, Candidate PDF, Data export</td></tr>
+      <tr><td><code>Imported_On__c</code></td><td>Date/Time</td><td>Shown on the match screen; older than 180 days = refresh</td></tr>
+      <tr><td><code>Consent_Given__c</code></td><td>Checkbox</td><td>Required before import (decision in Part 4)</td></tr>
+      <tr><td><code>Source_Service__c</code></td><td>Lookup(Service__c)</td><td>The intake that created it</td></tr>
+      <tr><td><code>Content_Hash__c</code></td><td>Text(64)</td><td>SHA-256 of the extracted text; same hash = no re-scoring</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>2.2 Prompt template <code>LinkedIn_Profile_Extract</code></h3>
+  <p>Same set-up as <code>Candidate_CreationFile</code>: Flex template, one input <code>Input:File</code> of type <code>SOBJECT://ContentDocument</code>, model <code>sfdc_ai__DefaultOpenAIGPT4OmniMini</code>. Prompt text:</p>
+<pre class="code">You are reading a PDF that LinkedIn created with "Save to PDF".
+Extract the data exactly as written. Do not guess, do not add skills that are not in the file.
+
+DOCUMENT CHECK (do this first)
+- If the file is not a LinkedIn profile PDF (no "linkedin.com/in/" address in the Contact part),
+  return only {"documentType":"Other"}.
+
+RULES
+- profileUrl: the linkedin.com/in/... address from the Contact part.
+- skills: the "Top Skills" list, plus every technology, product, tool or method named in the
+  Summary and in the Experience descriptions. One item per skill, no duplicates, max 60.
+- positions: every Experience entry. start and end as "YYYY-MM". end = "" when it says Present.
+  When a company has several titles, make one position per title.
+- Dates like "March 2023 - Present (1 year 9 months)": use the month names, ignore the brackets.
+- certifications, education: as listed.
+- Return ONLY valid JSON, no code fences.
+
+{"documentType":"LinkedIn Profile","profileUrl":"","name":"","headline":"","location":"",
+ "summary":"","skills":[],"certifications":[],
+ "positions":[{"title":"","company":"","start":"","end":"","location":"","description":""}],
+ "education":[{"school":"","degree":"","field":"","startYear":"","endYear":""}]}
+
+{!$Input:File}</pre>
+
+  <h3>2.3 <code>IntakeProcessor</code>: one new branch</h3>
+  <p>The upload creates <code>Service__c</code> with <code>Requested_Type__c = 'LinkedIn Profile'</code> and <code>Account__c</code> already set. The existing duplicate-file checks (step 1 to 1c) keep working. In step 2, before the resume path:</p>
+<pre class="code"><span class="c">// IntakeController: public static final String TYPE_LINKEDIN = 'LinkedIn Profile';</span>
+if (type == IntakeController.TYPE_LINKEDIN) {
+    try {
+        rawJson = LinkedInProfilePrompt.generate(file.ContentDocumentId);   <span class="c">// 1 Einstein call</span>
+    } catch (Exception e) {
+        UtilityClass.createElog(e, 'IntakeProcessor', 'linkedin');
+        finish(svc, 'Failed', 'The AI service could not read the LinkedIn PDF: ' + e.getMessage(), null);
+        return;
+    }
+    Savepoint sp = Database.setSavepoint();
+    try {
+        LinkedInProfileImporter.Result r =
+            LinkedInProfileImporter.process(rawJson, svc.Account__c, file.ContentDocumentId, svc.Id, 'Recruiter PDF');
+        svc.Detected_Type__c = IntakeController.TYPE_LINKEDIN;
+        finish(svc, 'Completed', r.summary, rawJson);
+        if (r.changed) JobMatchJob.enqueueCandidates(new Set&lt;Id&gt;{ svc.Account__c });   <span class="c">// reverse matching</span>
+    } catch (IntakeProcessor.RejectException re) {                       <span class="c">// wrong person, not a LinkedIn PDF</span>
+        Database.rollback(sp);
+        finish(svc, 'Rejected', re.getMessage(), rawJson);
+    }
+    return;
+}</pre>
+
+  <h3>2.4 <code>LinkedInProfileImporter</code>: the core logic</h3>
+<pre class="code">public without sharing class LinkedInProfileImporter {
+
+    public class Result { public String summary; public Boolean changed = false; public Id profileId; }
+
+    public static Result process(String rawJson, Id accountId, Id contentDocumentId, Id serviceId, String source) {
+        Map&lt;String, Object&gt; j = (Map&lt;String, Object&gt;) JSON.deserializeUntyped(AiJson.clean(rawJson));
+        if (j.get('documentType') != 'LinkedIn Profile') {
+            throw new IntakeProcessor.RejectException('This file is not a LinkedIn "Save to PDF" file. Nothing was saved.');
+        }
+        Account acc = [SELECT Id, LinkedIn__c, Years_of_Experience__c, Designation__c, Current_Organization__c,
+                              (SELECT Skill_Name__c FROM Employee_Skills__r)
+                       FROM Account WHERE Id = :accountId];
+
+        <span class="c">// 1. Identity check: the URL printed in the PDF must be this candidate's URL</span>
+        String pdfUrl = AiJson.normalizeUrl(AiJson.str(j, 'profileUrl'));
+        String accUrl = AiJson.normalizeUrl(acc.LinkedIn__c);
+        if (pdfUrl == null) throw new IntakeProcessor.RejectException('No LinkedIn address was found in this PDF.');
+        if (accUrl != null &amp;&amp; pdfUrl != accUrl) {
+            throw new IntakeProcessor.RejectException('This PDF is the LinkedIn profile ' + pdfUrl
+                + ', but this candidate\'s LinkedIn is ' + accUrl + '. Nothing was saved.');
+        }
+        if (accUrl == null) update new Account(Id = acc.Id, LinkedIn__c = pdfUrl);   <span class="c">// after the recruiter confirmed on the card</span>
+
+        <span class="c">// 2. Build the row</span>
+        List&lt;Object&gt; positions = (List&lt;Object&gt;) j.get('positions');
+        LinkedIn_Profile__c p = new LinkedIn_Profile__c(
+            Candidate__c = acc.Id, Candidate_Key__c = acc.Id, Profile_URL__c = pdfUrl,
+            Headline__c = left(AiJson.str(j, 'headline'), 255), Location__c = left(AiJson.str(j, 'location'), 255),
+            Summary__c = left(AiJson.str(j, 'summary'), 5000),
+            Skills__c = left(String.join(AiJson.strList(j, 'skills'), ', '), 5000),
+            Certifications__c = left(String.join(AiJson.strList(j, 'certifications'), ', '), 3000),
+            Positions_JSON__c = left(JSON.serialize(positions), 32000),
+            Education__c = left(JSON.serialize(j.get('education')), 3000),
+            Total_Experience_Years__c = experienceYears(positions, Date.today()),
+            Source__c = source, Imported_On__c = Datetime.now(), Source_Service__c = serviceId);
+        setCurrentRole(p, positions);
+        p.Profile_Check__c = profileCheck(acc, p);
+        p.Content_Hash__c = EncodingUtil.convertToHex(Crypto.generateDigest('SHA-256',
+            Blob.valueOf(p.Headline__c + '|' + p.Skills__c + '|' + p.Certifications__c + '|' + p.Positions_JSON__c)));
+
+        <span class="c">// 3. Upsert on the candidate key; "changed" only when the content is new</span>
+        List&lt;LinkedIn_Profile__c&gt; old = [SELECT Content_Hash__c FROM LinkedIn_Profile__c WHERE Candidate_Key__c = :acc.Id];
+        Result r = new Result();
+        r.changed = old.isEmpty() || old[0].Content_Hash__c != p.Content_Hash__c;
+        upsert p Candidate_Key__c;
+        r.profileId = p.Id;
+        linkFile(contentDocumentId, p.Id);                                  <span class="c">// ContentDocumentLink so "View PDF" works</span>
+        r.summary = 'LinkedIn profile imported: ' + AiJson.strList(j, 'skills').size() + ' skills, '
+            + (positions == null ? 0 : positions.size()) + ' positions.' + (r.changed ? '' : ' No changes since the last import.');
+        return r;
+    }
+
+    <span class="c">/** Months worked, with overlapping positions counted once, in years (1 decimal). */</span>
+    @TestVisible static Decimal experienceYears(List&lt;Object&gt; positions, Date today) {
+        Set&lt;Integer&gt; months = new Set&lt;Integer&gt;();                          <span class="c">// year*12+month</span>
+        for (Object o : positions == null ? new List&lt;Object&gt;() : positions) {
+            Map&lt;String, Object&gt; pos = (Map&lt;String, Object&gt;) o;
+            Integer s = ym((String) pos.get('start'));
+            Integer e = String.isBlank((String) pos.get('end')) ? today.year() * 12 + today.month() - 1 : ym((String) pos.get('end'));
+            if (s == null || e == null || e &lt; s) continue;
+            for (Integer m = s; m &lt;= e; m++) months.add(m);
+        }
+        return (Decimal.valueOf(months.size()) / 12).setScale(1);
+    }
+    static Integer ym(String s) {                                           <span class="c">// "2023-03" -&gt; months</span>
+        if (String.isBlank(s) || !Pattern.matches('\\d{4}-\\d{2}', s)) return null;
+        return Integer.valueOf(s.left(4)) * 12 + Integer.valueOf(s.right(2)) - 1;
+    }
+
+    <span class="c">/** Differences the recruiter should ask about. Shown only; never changes the score. */</span>
+    @TestVisible static String profileCheck(Account acc, LinkedIn_Profile__c p) {
+        List&lt;String&gt; out = new List&lt;String&gt;();
+        Decimal resumeYears = JobMatchEngine.parseYears(acc.Years_of_Experience__c);
+        if (resumeYears != null &amp;&amp; p.Total_Experience_Years__c != null
+                &amp;&amp; Math.abs(resumeYears - p.Total_Experience_Years__c) &gt; 2) {
+            out.add('Experience: resume ' + resumeYears + ' years, LinkedIn ' + p.Total_Experience_Years__c + ' years.');
+        }
+        if (String.isNotBlank(acc.Current_Organization__c) &amp;&amp; String.isNotBlank(p.Current_Company__c)
+                &amp;&amp; JobMatchEngine.norm(acc.Current_Organization__c) != JobMatchEngine.norm(p.Current_Company__c)) {
+            out.add('Current company: resume ' + acc.Current_Organization__c + ', LinkedIn ' + p.Current_Company__c + '.');
+        }
+        return out.isEmpty() ? 'Consistent' : String.join(out, '\n');
+    }
+    <span class="c">// setCurrentRole, linkFile, left: small helpers</span>
+}</pre>
+  <p class="note">Account fields used here come from the org: <code>Current_Organization__c</code> holds the resume's current company, <code>Years_of_Experience__c</code> the resume years. <code>AiJson.clean</code> and <code>AiJson.strList</code> are small helpers added next to the existing <code>AiJson.str</code> and <code>AiJson.normalizeUrl</code>.</p>
+
+  <h3>2.5 Matching changes in <code>JobMatchEngine</code></h3>
+<pre class="code"><span class="c">// queryPeople(): add the child row</span>
++ '(SELECT Headline__c, Skills__c, Certifications__c, Total_Experience_Years__c, Current_Title__c, '
++ '        Profile_Check__c, Imported_On__c FROM LinkedIn_Profiles__r LIMIT 1), '
+
+<span class="c">// personProfile(a, includeResume, includeLinkedIn)</span>
+LinkedIn_Profile__c li = a.LinkedIn_Profiles__r.isEmpty() ? null : a.LinkedIn_Profiles__r[0];
+if (li != null &amp;&amp; includeLinkedIn) {
+    addSkills(p, splitList(li.Skills__c));                   <span class="c">// same de-duplication as Employee_Skill__c</span>
+    p.certs.addAll(splitList(li.Certifications__c));
+    if (p.years == null) p.years = li.Total_Experience_Years__c;   <span class="c">// resume had no years</span>
+    if (String.isBlank(p.designation)) p.designation = li.Current_Title__c;
+    p.corpus += pad(norm(li.Headline__c + ' , ' + li.Skills__c));
+}
+
+<span class="c">// run(): one more rules-only score per row, no tokens</span>
+PersonProfile combined = personProfile(a, true, true);    <span class="c">// main quick fit uses both</span>
+PersonProfile liOnly   = personProfile(a, false, true);   <span class="c">// LinkedIn fit</span>
+m.Quick_Fit_Score__c   = quickFit(j, combined).total;
+m.LinkedIn_Fit_Score__c = hasLinkedIn ? quickFit(j, liOnly).total : null;
+m.Profile_Check__c     = hasLinkedIn ? li.Profile_Check__c : null;
+
+<span class="c">// personText() for the AI adds one line, so AI_Input_Hash__c changes once after an import:</span>
+if (li != null) out.add('LinkedIn: ' + oneLine(li.Headline__c + '. Skills: ' + li.Skills__c, 400));</pre>
+  <p>Because the AI fingerprint includes the LinkedIn line, only the top 10 matches per job that this candidate is in get one new AI check after an import. Importing the same PDF again changes nothing, so it costs no tokens.</p>
+
+  <h3>2.6 The card <code>linkedinProfileCard</code> (LWC)</h3>
+<pre class="code">&lt;!-- linkedinProfileCard.html (outline) --&gt;
+&lt;lightning-card title="LinkedIn Profile" icon-name="standard:link"&gt;
+  &lt;span slot="actions"&gt;&lt;lightning-badge label={statusLabel} class={statusClass}&gt;&lt;/lightning-badge&gt;&lt;/span&gt;
+  &lt;template lwc:if={profileUrl}&gt;
+    &lt;lightning-button variant="brand" label="Open LinkedIn profile" onclick={openProfile}&gt;&lt;/lightning-button&gt;
+  &lt;/template&gt;
+  &lt;lightning-file-upload label="Drop the LinkedIn PDF here" accept=".pdf" record-id={recordId}
+      onuploadfinished={handleUpload}&gt;&lt;/lightning-file-upload&gt;
+  &lt;template lwc:if={imported}&gt; ... headline, years, skill chips, profile check, buttons ... &lt;/template&gt;
+&lt;/lightning-card&gt;
+
+// linkedinProfileCard.js (outline)
+openProfile()   { window.open(this.profileUrl, '_blank', 'noopener'); }     // recruiter's own browser + login
+handleUpload(e) { submitLinkedInPdf({ accountId: this.recordId, contentDocumentId: e.detail.files[0].documentId })
+                    .then(s =&gt; this.poll(s.serviceId)); }                    // reuse IntakeController.getStatus
+</pre>
+  <p><code>LinkedInProfileController.submitLinkedInPdf</code> creates the <code>Service__c</code> (Source channel <i>UI Upload</i>, type <i>LinkedIn Profile</i>, Account set, status <i>Queued</i>) and links the file, the same way <code>IntakeController.submitUploadedFiles</code> does. The existing trigger starts <code>IntakeProcessor</code>.</p>
+</section>
+
+<!-- ============================================================ -->
+<section>
+  <h2>Part 3 · Other ways the same data comes in</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Way</th><th>How it reaches Salesforce</th><th>What changes in the build</th></tr></thead>
+    <tbody>
+      <tr><td>Candidate emails their LinkedIn PDF</td><td>Email intake (<code>parseEmail</code> → <code>IntakeRouter</code>)</td><td>Auto mode: when the resume prompt returns no data, try <code>LinkedIn_Profile_Extract</code>; match the candidate by the URL or the sender email. Owner: email intake team.</td></tr>
+      <tr><td>Candidate sends it on WhatsApp</td><td>WhatsApp intake (<code>WhatsAppWebhook</code>)</td><td>Same auto check. Owner: WhatsApp intake team.</td></tr>
+      <tr><td>Candidate sends LinkedIn's data export (Settings → Data privacy → Get a copy of your data)</td><td>Upload of <code>Skills.csv</code>, <code>Positions.csv</code>, <code>Certifications.csv</code>, <code>Education.csv</code>, <code>Profile.csv</code></td><td>Plain Apex CSV reader fills the same <code>LinkedIn_Profile__c</code>, Source = Data export. No AI call. Gives the full skills list, not only the top 3.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ============================================================ -->
+<section>
+  <h2>Part 4 · Rules, testing and go-live</h2>
+  <h3>Rules recruiters follow</h3>
+  <ul>
+    <li>Download profiles one at a time, by hand, inside your own LinkedIn login. Never use tools, extensions or scripts that read LinkedIn pages.</li>
+    <li>Only import a profile for a candidate who has applied or agreed to be considered, and tick consent on the card.</li>
+    <li>Re-download for shortlisted candidates when the card says the import is older than 180 days.</li>
+    <li>Use "Remove LinkedIn data" when a candidate asks for their data to be removed.</li>
+  </ul>
+
+  <h3>Test cases</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Case</th><th>Expected result</th></tr></thead>
+    <tbody>
+      <tr><td>Right PDF for a candidate with a matching URL</td><td>Completed, row created, match rows updated, LinkedIn fit shown</td></tr>
+      <tr><td>URL stored without <code>https://www.</code></td><td>Still matches after normalising</td></tr>
+      <tr><td>PDF of a different person</td><td>Rejected with both URLs in the message, nothing saved</td></tr>
+      <tr><td>A resume uploaded on the LinkedIn card</td><td>Rejected: "not a LinkedIn Save to PDF file"</td></tr>
+      <tr><td>Same PDF uploaded twice</td><td>Duplicate (same checksum), no AI call</td></tr>
+      <tr><td>Newer PDF with a new job</td><td>Row updated, hash changes, top-10 AI re-check once</td></tr>
+      <tr><td>Two overlapping positions (2021-2023 and 2022-2024)</td><td>Experience counts 2022-2023 once</td></tr>
+      <tr><td>Resume years blank</td><td>LinkedIn years used in the experience score</td></tr>
+      <tr><td>Einstein error</td><td>Failed with the error shown, retry button works</td></tr>
+      <tr><td>Remove LinkedIn data</td><td>Row and file deleted, LinkedIn fit blank after the next re-score</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Go-live steps</h3>
+  <ol>
+    <li>Management approves this approach and the decisions: consent capture, retention (suggested 12 months), and whether LinkedIn fit is its own column or part of the match score.</li>
+    <li>Build in the QbayDev sandbox, run all tests, and validate the deployment (<code>sf project deploy validate</code>).</li>
+    <li>Deploy only after an explicit go-ahead, then assign the <code>LinkedIn_Import</code> permission set to recruiters.</li>
+    <li>Add the card to the Candidate record page (<code>Account_Record_Page1</code>) and the columns to the job match screen.</li>
+    <li>Recruiters import LinkedIn PDFs for the 14 candidates who already have a URL, then re-score open jobs from the match screen.</li>
+  </ol>
+  <p class="note">Estimated build: about 10 developer days, as in the analysis page. Nothing in this guide has been built or deployed yet.</p>
+</section>
+
+</div>

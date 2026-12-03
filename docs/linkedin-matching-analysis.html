@@ -1,0 +1,220 @@
+<title>LinkedIn Data for Job Matching</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column (max 860px) with full-width tables and a flow diagram; section labels on the left edge of headings */
+:root{
+  --bg:#f6f7f9; --surface:#ffffff; --fg:#1b2330; --muted:#5a6677; --line:#d9dee6;
+  --accent:#0a66a8; --accent-soft:#e3eef8;
+  --good:#1f7a4d; --good-soft:#e2f3ea; --warn:#9a6200; --warn-soft:#fbf0dc; --bad:#b3261e; --bad-soft:#fbe5e3;
+  --display:"IBM Plex Sans Condensed","Arial Narrow",Arial,sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12161c; --surface:#1a2029; --fg:#e4e8ee; --muted:#9aa5b4; --line:#2e3744;
+  --accent:#6cb4ee; --accent-soft:#1c3247;
+  --good:#6fd3a0; --good-soft:#173328; --warn:#f0c068; --warn-soft:#3a2e17; --bad:#f2948d; --bad-soft:#3d1f1d; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12161c; --surface:#1a2029; --fg:#e4e8ee; --muted:#9aa5b4; --line:#2e3744;
+  --accent:#6cb4ee; --accent-soft:#1c3247;
+  --good:#6fd3a0; --good-soft:#173328; --warn:#f0c068; --warn-soft:#3a2e17; --bad:#f2948d; --bad-soft:#3d1f1d; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15.5px;line-height:1.6}
+.wrap{max-width:860px;margin:0 auto;padding-block:40px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:40px}
+header{display:flex;flex-direction:column;gap:10px;border-bottom:2px solid var(--fg);padding-bottom:20px}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h1{font-family:var(--display);font-size:clamp(30px,5vw,42px);line-height:1.1;margin:0;text-wrap:balance}
+h2{font-family:var(--display);font-size:24px;margin:0;text-wrap:balance;display:flex;gap:12px;align-items:baseline}
+h2 .n{font-family:var(--mono);font-size:13px;color:var(--accent);font-weight:500}
+h3{font-size:16px;margin:0}
+p{margin:0;max-width:68ch}
+section{display:flex;flex-direction:column;gap:14px}
+.lede{font-size:17px;color:var(--fg)}
+.meta{color:var(--muted);font-size:13.5px}
+code,.mono{font-family:var(--mono);font-size:.88em}
+code{background:var(--accent-soft);padding:1px 5px;border-radius:3px;word-break:break-word}
+.answer{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);padding:18px 20px;display:flex;flex-direction:column;gap:10px}
+.answer strong{color:var(--accent)}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.fact{background:var(--surface);border:1px solid var(--line);padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.fact b{font-family:var(--display);font-size:26px;font-variant-numeric:tabular-nums}
+.fact span{font-size:13px;color:var(--muted)}
+.tbl{overflow-x:auto;border:1px solid var(--line);background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;background:var(--bg)}
+tr:last-child td{border-bottom:0}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.pill.good{background:var(--good-soft);color:var(--good)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.bad{background:var(--bad-soft);color:var(--bad)}
+.flow{overflow-x:auto;background:var(--surface);border:1px solid var(--line);padding:16px}
+ol,ul{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px;max-width:70ch}
+.steps{display:grid;gap:12px}
+.step{background:var(--surface);border:1px solid var(--line);padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.step .k{font-family:var(--mono);font-size:12px;color:var(--accent)}
+.note{font-size:13.5px;color:var(--muted)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.cols>div{min-width:0}
+a{color:var(--accent)}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">QbayDev sandbox · Candidate matching · Analysis 30 Nov 2026</div>
+  <h1>LinkedIn Data for Job Matching</h1>
+  <p class="lede">Can we read each candidate's LinkedIn profile from the URL stored in Salesforce, for free, and use it in the job-description match score? This page covers how matching works today, what LinkedIn allows, and the solution we recommend.</p>
+  <p class="meta">Source: all org metadata retrieved to the local project on 30-11-2026, plus live record counts from the sandbox.</p>
+</header>
+
+<section>
+  <h2><span class="n">Answer</span>Short version</h2>
+  <div class="answer">
+    <p><strong>Automatic extraction from the URL, free of cost, is not possible in a safe or legal way.</strong> LinkedIn has no free API that returns another member's skills or experience. The only API that does (Recruiter System Connect) needs a paid LinkedIn Recruiter contract. Scraping the profile pages, by code or by a browser extension, breaks the LinkedIn User Agreement, gets the recruiter's LinkedIn account restricted, and was the reason LinkedIn sued hiQ and Proxycurl (Proxycurl closed in 2025).</p>
+    <p><strong>What is free and allowed:</strong> LinkedIn's own <em>Save to PDF</em> button on a profile, and the member's own <em>Get a copy of your data</em> export. Both give us the same data (headline, experience, skills, certifications, education). We already have an upload pipeline that reads PDFs with Einstein, so the recommended solution is a <strong>LinkedIn Profile Import</strong> that plugs these files into the matching engine, with one AI call per profile and no extra AI cost per job.</p>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">1</span>The data we have today</h2>
+  <div class="facts">
+    <div class="fact"><b>39</b><span>people in the matching pool (Candidates, Employee, Contractor)</span></div>
+    <div class="fact"><b>14</b><span>of them have a LinkedIn URL in <code>Account.LinkedIn__c</code></span></div>
+    <div class="fact"><b>14</b><span>open Resourcing jobs (Opportunity)</span></div>
+    <div class="fact"><b>535</b><span>Job_Match__c rows: 372 quick-scored, 134 AI-scored, 29 legacy</span></div>
+  </div>
+  <p>Most stored URLs are test values (for example <code>linkedin.com/in/kavya-ramesh-e2e</code>). Some have no <code>https://www.</code> prefix, so they need the same clean-up that <code>AiJson.normalizeUrl</code> already does before we can compare them.</p>
+  <p>Today the LinkedIn URL is used for one thing only: finding duplicates when a resume is uploaded (<code>CandidateCreationController</code> matches on email, then phone, then LinkedIn). It is never read by the matching engine.</p>
+</section>
+
+<section>
+  <h2><span class="n">2</span>How candidate matching works now</h2>
+  <div class="flow">
+<pre class="mermaid">
+flowchart LR
+  A[Resume or JD arrives<br/>Email, WhatsApp, Qbay Home upload] --> B[Service__c intake]
+  B --> C[IntakeProcessor<br/>Einstein reads the file]
+  C -->|Resume| D[Account RT Candidates<br/>Employee_Skill__c, Certification__c,<br/>Project_Experience__c]
+  C -->|JD| E[Opportunity RT Resourcing<br/>Skills, Experience, Role, Location]
+  D -->|new candidate| F[JobMatchJob<br/>reverse match vs open jobs, last 90 days]
+  E -->|new job| F
+  F --> G[Stage 1: JobMatchEngine quick fit<br/>rules only, no tokens]
+  G --> H[Job_Match__c<br/>one row per job + candidate]
+  H -->|top 10 per job, quick fit 30 or more| I[Stage 2: Einstein prompt Qbay_Job_Fit]
+  I --> J[Match score = average of quick fit and AI fit]
+  J --> K[opportunityMatches screen on the job]
+</pre>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>Quick fit part</th><th>Points</th><th>Where the candidate data comes from</th></tr></thead>
+    <tbody>
+      <tr><td>Skills (with synonyms such as LWC = Lightning Web Components)</td><td class="mono">50</td><td>Employee_Skill__c, Certification__c, Project_Experience__c skills and tools, Designation, Description</td></tr>
+      <tr><td>Experience against the JD range</td><td class="mono">20</td><td><code>Years_of_Experience__c</code> (text, parsed)</td></tr>
+      <tr><td>Role words in the designation</td><td class="mono">15</td><td><code>Designation__c</code></td></tr>
+      <tr><td>Relevant certifications</td><td class="mono">10</td><td>Certification__c</td></tr>
+      <tr><td>Location</td><td class="mono">5</td><td><code>Current_Location__c</code>, <code>Preferred_location__c</code></td></tr>
+    </tbody>
+  </table></div>
+  <p>Everything the engine knows about a candidate comes from the resume. If the resume is old or thin, the score is low even when the person's LinkedIn profile shows the right skills. That is the real gap LinkedIn data can close.</p>
+  <p class="note">Other points found in the review: the nightly refresh (<code>JobMatchNightly</code>) is paused on request, 29 legacy match rows without a key are still waiting for approval to delete, and the older <code>OpportunityMatchHelper</code> / <code>OpportunityMatchBatch</code> classes and the <code>Profile_Match</code> prompt are still in the org but no longer used by the matching screen.</p>
+</section>
+
+<section>
+  <h2><span class="n">3</span>Ways to get LinkedIn data, compared</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Option</th><th>Cost</th><th>Gives skills and experience?</th><th>Allowed by LinkedIn</th><th>Verdict</th></tr></thead>
+    <tbody>
+      <tr><td>Sign In with LinkedIn (OpenID Connect, free API)</td><td>Free</td><td>No. Only the signed-in person's name, email and photo</td><td>Yes</td><td><span class="pill warn">Only for identity check</span></td></tr>
+      <tr><td>LinkedIn Profile API / Recruiter System Connect</td><td>Paid Recruiter licence + partner approval</td><td>Yes</td><td>Yes</td><td><span class="pill warn">Not free</span></td></tr>
+      <tr><td>Scraping the URL from Apex, a script or a Chrome extension</td><td>Free</td><td>Yes, until blocked</td><td>No. User Agreement section 8.2 forbids it</td><td><span class="pill bad">Do not use</span></td></tr>
+      <tr><td>Third-party profile APIs (scraping services)</td><td>Paid per profile</td><td>Yes</td><td>No. LinkedIn sues these vendors; Proxycurl shut down in 2025</td><td><span class="pill bad">Do not use</span></td></tr>
+      <tr><td>Recruiter opens the profile and clicks <em>More &gt; Save to PDF</em></td><td>Free</td><td>Yes: headline, summary, experience, education, top skills, certifications</td><td>Yes, it is LinkedIn's own feature</td><td><span class="pill good">Use</span></td></tr>
+      <tr><td>Candidate sends their own <em>Save to PDF</em> or <em>Get a copy of your data</em> export</td><td>Free</td><td>Yes. The export has the full skills list as CSV</td><td>Yes, it is the member's own data</td><td><span class="pill good">Use</span></td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Personal data rules also apply. Under India's Digital Personal Data Protection Act 2023, we should record that the candidate agreed to us using their LinkedIn profile for job matching, and set how long we keep it. Candidates sending their own file covers this naturally.</p>
+</section>
+
+<section>
+  <h2><span class="n">4</span>Recommended solution: LinkedIn Profile Import</h2>
+  <p>One click from the candidate record to the profile, one upload back, and the matching engine does the rest. No paid service, no scraping, and one Einstein call per profile.</p>
+  <div class="steps">
+    <div class="step"><span class="k">Step A · Get the file</span><h3>Three free ways in, all through the intake we already have</h3>
+      <ul>
+        <li><b>Recruiter:</b> a new <em>LinkedIn Profile</em> card on the Candidate page shows <code>LinkedIn__c</code> as a link. The recruiter opens it, clicks <em>More &gt; Save to PDF</em>, and drops the PDF on the card.</li>
+        <li><b>Candidate, by email or WhatsApp:</b> we ask candidates to send their LinkedIn PDF with their resume. The intake classifier learns to tell a LinkedIn PDF from a resume.</li>
+        <li><b>Candidate, full export:</b> the <em>Get a copy of your data</em> files (Skills.csv, Positions.csv, Certifications.csv, Education.csv) are read by plain Apex, with no AI at all.</li>
+      </ul></div>
+    <div class="step"><span class="k">Step B · Read it</span><h3>Reuse the Einstein file prompt pattern</h3>
+      <p>A new prompt <code>LinkedIn_Profile_Extract</code> takes the PDF (<code>Input:File</code>, the same way <code>Candidate_CreationFile</code> works) and returns JSON: profile URL, headline, positions with dates, skills, certifications, education, location. LinkedIn PDFs always have the same layout, so this is more accurate than resume reading.</p></div>
+    <div class="step"><span class="k">Step C · Check it is the right person</span><h3>URL match before anything is saved</h3>
+      <p>The PDF prints the profile URL in its Contact section. We normalise it and compare it with <code>Account.LinkedIn__c</code>. If they differ, the import stops with "This PDF belongs to another LinkedIn profile". If the account has no URL yet, the recruiter confirms and the URL is saved.</p></div>
+    <div class="step"><span class="k">Step D · Store it</span><h3>New object <code>LinkedIn_Profile__c</code>, one per candidate</h3>
+      <p>Fields: Candidate (Account), Profile URL, Headline, Skills, Positions (JSON), Total experience (years, worked out from position dates), Certifications, Education, Location, Source (Recruiter PDF, Candidate PDF, Data export), Imported on, Consent given, Content hash. Skills found only on LinkedIn are also added as <code>Employee_Skill__c</code> rows marked Source = LinkedIn, so they show on the profile and in search.</p></div>
+    <div class="step"><span class="k">Step E · Score it</span><h3>LinkedIn data joins the existing quick fit and AI fit</h3>
+      <ul>
+        <li><code>JobMatchEngine.personProfile</code> adds LinkedIn skills, headline and certifications to the candidate's text. When the resume has no years of experience, the LinkedIn total is used.</li>
+        <li>A new <code>LinkedIn_Fit_Score__c</code> on Job_Match__c: the same 0-100 rules run on the LinkedIn data alone, so recruiters see "Resume fit 62, LinkedIn fit 78" side by side. Rules only, so it costs no tokens.</li>
+        <li>A new <code>Profile_Check__c</code> note flags differences between resume and LinkedIn: different current employer, a title that does not match, or years of experience that differ by more than 2.</li>
+        <li>The AI fingerprint (<code>AI_Input_Hash__c</code>) includes the LinkedIn text, so only the top 10 matches per job are re-checked once after an import, and never again until the profile changes.</li>
+      </ul></div>
+    <div class="step"><span class="k">Step F · Keep it fresh</span><h3>Age shown on the match screen</h3>
+      <p>The opportunityMatches screen shows "LinkedIn imported 3 Oct 2026" per candidate. Profiles older than 180 days are listed in a "Refresh LinkedIn" report for recruiters to re-download for shortlisted candidates.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">5</span>What it costs</h2>
+  <div class="cols">
+    <div class="tbl"><table style="min-width:0">
+      <thead><tr><th>Item</th><th>Cost</th></tr></thead>
+      <tbody>
+        <tr><td>LinkedIn</td><td>Free (Save to PDF, data export)</td></tr>
+        <tr><td>Einstein</td><td>1 prompt call per profile import; data export CSVs use none</td></tr>
+        <tr><td>Re-scoring</td><td>Quick fit and LinkedIn fit are rules, no tokens; AI only for the top 10 per job, once</td></tr>
+        <tr><td>Salesforce</td><td>1 new object, 3 new fields, 1 prompt, 1 LWC card</td></tr>
+      </tbody>
+    </table></div>
+    <div class="tbl"><table style="min-width:0">
+      <thead><tr><th>Build work</th><th>Days</th></tr></thead>
+      <tbody>
+        <tr><td>Object, fields, permission set</td><td class="mono">1</td></tr>
+        <tr><td>Prompt + import service + URL check</td><td class="mono">2.5</td></tr>
+        <tr><td>Data export CSV reader</td><td class="mono">1</td></tr>
+        <tr><td>Matching engine changes + profile check</td><td class="mono">2</td></tr>
+        <tr><td>LWC card + match screen columns</td><td class="mono">1.5</td></tr>
+        <tr><td>Tests (75%+), validation, test steps</td><td class="mono">2</td></tr>
+        <tr><td><b>Total</b></td><td class="mono"><b>10</b></td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">6</span>Decisions needed before we build</h2>
+  <ol>
+    <li><b>Go-ahead from management</b> on the manual-download approach, instead of automatic extraction.</li>
+    <li><b>Consent:</b> add a "LinkedIn data may be used for matching" checkbox on the candidate, ticked by the recruiter after asking, or only accept files the candidate sends.</li>
+    <li><b>Retention:</b> how long to keep imported LinkedIn data (suggest 12 months, then clear).</li>
+    <li><b>Score use:</b> show LinkedIn fit as its own column only (recommended to start), or also blend it into the main Match Score.</li>
+    <li><b>Clean-up:</b> approve deleting the 29 legacy match rows and the unused old matching classes.</li>
+  </ol>
+</section>
+
+<section>
+  <h2><span class="n">7</span>Metadata retrieved</h2>
+  <p id="retrieve-note">A fresh manifest of the whole org (<code>manifest/full-org-2026-11-30.xml</code>, 6,223 components) was generated and retrieved into <code>force-app</code> in the local project. Nothing was deployed, and nothing was committed.</p>
+  <div class="facts">
+    <div class="fact"><b>10,692</b><span>files retrieved</span></div>
+    <div class="fact"><b>64</b><span>files changed compared with GitHub main</span></div>
+    <div class="fact"><b>~130</b><span>new files not yet in GitHub</span></div>
+    <div class="fact"><b>284</b><span>could not be retrieved (list views, history fields, Data Cloud items)</span></div>
+  </div>
+  <p>The matching code in the org (<code>JobMatchEngine</code>, <code>JobMatchJob</code>, <code>JobMatchController</code>, <code>opportunityMatches</code>) is the same as GitHub main. The <code>Qbay_Job_Fit</code> prompt only gained two default settings that Salesforce adds on save. The 284 items that failed are types the Metadata API cannot return, so nothing for matching is missing.</p>
+  <p class="note">The changed <code>CustomLabels</code> file holds the WhatsApp token and secret. It must stay out of the public GitHub repo until those values move to a Named Credential.</p>
+</section>
+
+</div>

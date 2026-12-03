@@ -1,0 +1,479 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <actionOverrides>
+        <actionName>Accept</actionName>
+        <type>Default</type>
+    </actionOverrides>
+    <actionOverrides>
+        <actionName>Accept</actionName>
+        <formFactor>Large</formFactor>
+        <type>Default</type>
+    </actionOverrides>
+    <actionOverrides>
+        <actionName>Accept</actionName>
+        <formFactor>Small</formFactor>
+        <type>Default</type>
+    </actionOverrides>
+    <actionOverrides>
+        <actionName>CancelEdit</actionName>
+        <type>Default</type>
+    </actionOverrides>
+    <actionOverrides>
+        <actionName>CancelEdit</actionName>
+        <formFactor>Large</formFactor>
+        <type>Default</type>
+    </actionOverrides>
+    <actionOverrides>
+        <actionName>CancelEdit</actionName>
+        <formFactor>Small</formFactor>
+        <type>Default</type>
+    </actionOverrides>
+    <actionOverrides>
+        <actionName>Clone</actionName>
+        <type>Default</type>
+    </actionOverrides>
+    <actionOverrides>
+        <actionName>Clone</actionName>
+        <formFactor>Large</formFactor>
+        <type>Default</type>
+    </actionOverrides>
+    <actionOverrides>
+        <actionName>Clone</actionName>
+        <formFactor>Small</formFactor>
+        <type>Default</type>
+    </actionOverrides>
+    <actionOverrides>
+        <actionName>Delete</actionName>
+        <type>Default</type>
+    </actionOverrides>
+    <actionOverrides>
+        <actionName>Delete</actionName>
+        <formFactor>Large</formFactor>
+        <type>Default</type>
+    </actionOverrides>
+    <actionOverrides>
+        <actionName>Delete</actionName>
+        <formFactor>Small</formFactor>
+        <type>Default</type>
+    </actionOverrides>
+    <actionOverrides>
+        <actionName>Edit</actionName>
+        <type>Default</type>
+    </actionOverrides>
+    <actionOverrides>
+        <actionName>Edit</actionName>
+        <formFactor>Large</formFactor>
+        <type>Default</type>
+    </actionOverrides>
+    <actionOverrides>
+        <actionName>Edit</actionName>
+        <formFactor>Small</formFactor>
+        <type>Default</type>
+    </actionOverrides>
+    <actionOverrides>
+        <actionName>List</actionName>
+        <type>Default</type>
+    </actionOverrides>
+    <actionOverrides>
+        <actionName>List</actionName>
+        <formFactor>Large</formFactor>
+        <type>Default</type>
+    </actionOverrides>
+    <actionOverrides>
+        <actionName>List</actionName>
+        <formFactor>Small</formFactor>
+        <type>Default</type>
+    </actionOverrides>
+    <actionOverrides>
+        <actionName>New</actionName>
+        <type>Default</type>
+    </actionOverrides>
+    <actionOverrides>
+        <actionName>New</actionName>
+        <formFactor>Large</formFactor>
+        <type>Default</type>
+    </actionOverrides>
+    <actionOverrides>
+        <actionName>New</actionName>
+        <formFactor>Small</formFactor>
+        <type>Default</type>
+    </actionOverrides>
+    <actionOverrides>
+        <actionName>SaveEdit</actionName>
+        <type>Default</type>
+    </actionOverrides>
+    <actionOverrides>
+        <actionName>SaveEdit</actionName>
+        <formFactor>Large</formFactor>
+        <type>Default</type>
+    </actionOverrides>
+    <actionOverrides>
+        <actionName>SaveEdit</actionName>
+        <formFactor>Small</formFactor>
+        <type>Default</type>
+    </actionOverrides>
+    <actionOverrides>
+        <actionName>Tab</actionName>
+        <type>Default</type>
+    </actionOverrides>
+    <actionOverrides>
+        <actionName>Tab</actionName>
+        <formFactor>Large</formFactor>
+        <type>Default</type>
+    </actionOverrides>
+    <actionOverrides>
+        <actionName>Tab</actionName>
+        <formFactor>Small</formFactor>
+        <type>Default</type>
+    </actionOverrides>
+    <actionOverrides>
+        <actionName>View</actionName>
+        <type>Default</type>
+    </actionOverrides>
+    <actionOverrides>
+        <actionName>View</actionName>
+        <formFactor>Large</formFactor>
+        <type>Default</type>
+    </actionOverrides>
+    <actionOverrides>
+        <actionName>View</actionName>
+        <formFactor>Small</formFactor>
+        <type>Default</type>
+    </actionOverrides>
+    <allowInChatterGroups>false</allowInChatterGroups>
+    <compactLayoutAssignment>SYSTEM</compactLayoutAssignment>
+    <deploymentStatus>Deployed</deploymentStatus>
+    <enableActivities>true</enableActivities>
+    <enableBulkApi>true</enableBulkApi>
+    <enableFeeds>false</enableFeeds>
+    <enableHistory>true</enableHistory>
+    <enableLicensing>false</enableLicensing>
+    <enableReports>true</enableReports>
+    <enableSearch>true</enableSearch>
+    <enableSharing>true</enableSharing>
+    <enableStreamingApi>true</enableStreamingApi>
+    <externalSharingModel>Private</externalSharingModel>
+    <label>Interview</label>
+    <nameField>
+        <label>Interview Name</label>
+        <trackHistory>false</trackHistory>
+        <type>Text</type>
+    </nameField>
+    <pluralLabel>Interviews</pluralLabel>
+    <recordTypeTrackHistory>false</recordTypeTrackHistory>
+    <searchLayouts></searchLayouts>
+    <sharingModel>ReadWrite</sharingModel>
+    <visibility>Public</visibility>
+    <fields>
+        <fullName>Interview_Stage__c</fullName>
+        <label>Interview Stage</label>
+        <required>false</required>
+        <trackHistory>false</trackHistory>
+        <trackTrending>false</trackTrending>
+        <type>Picklist</type>
+        <valueSet>
+            <valueSetDefinition>
+                <sorted>false</sorted>
+                <value>
+                    <fullName>Interview Scheduled</fullName>
+                    <default>false</default>
+                    <label>Interview Scheduled</label>
+                </value>
+                <value>
+                    <fullName>Shortlisted</fullName>
+                    <default>false</default>
+                    <label>Shortlisted</label>
+                </value>
+                <value>
+                    <fullName>Rejected</fullName>
+                    <default>false</default>
+                    <label>Rejected</label>
+                </value>
+                <value>
+                    <fullName>On Hold</fullName>
+                    <default>false</default>
+                    <label>On Hold</label>
+                </value>
+                <value>
+                    <fullName>Interview Completed</fullName>
+                    <default>false</default>
+                    <label>Interview Completed</label>
+                </value>
+                <value>
+                    <fullName>Confirmed</fullName>
+                    <default>false</default>
+                    <label>Confirmed</label>
+                </value>
+                <value>
+                    <fullName>Reschedule Requested</fullName>
+                    <default>false</default>
+                    <label>Reschedule Requested</label>
+                </value>
+                <value>
+                    <fullName>Rescheduled</fullName>
+                    <default>false</default>
+                    <label>Rescheduled</label>
+                </value>
+                <value>
+                    <fullName>No Show</fullName>
+                    <default>false</default>
+                    <label>No Show</label>
+                </value>
+                <value>
+                    <fullName>Cancelled</fullName>
+                    <default>false</default>
+                    <label>Cancelled</label>
+                </value>
+            </valueSetDefinition>
+        </valueSet>
+    </fields>
+    <fields>
+        <fullName>Original_Date_Time__c</fullName>
+        <description>First booked time, kept when the interview is rescheduled. Set automatically.</description>
+        <inlineHelpText>The first time this interview was booked for. Filled in automatically on the first reschedule.</inlineHelpText>
+        <label>Original Date Time</label>
+        <required>false</required>
+        <trackHistory>false</trackHistory>
+        <trackTrending>false</trackTrending>
+        <type>DateTime</type>
+    </fields>
+    <fields>
+        <fullName>Reschedule_Count__c</fullName>
+        <defaultValue>0</defaultValue>
+        <description>How many times the interview time was changed. Set automatically.</description>
+        <inlineHelpText>Goes up by one every time the interview time is changed.</inlineHelpText>
+        <label>Reschedule Count</label>
+        <precision>3</precision>
+        <required>false</required>
+        <scale>0</scale>
+        <trackHistory>false</trackHistory>
+        <trackTrending>false</trackTrending>
+        <type>Number</type>
+        <unique>false</unique>
+    </fields>
+    <fields>
+        <fullName>Reschedule_Reason__c</fullName>
+        <description>Why the interview time was last changed. Required when the time changes.</description>
+        <inlineHelpText>Say why the interview is moved, for example: candidate unwell, client panel not available.</inlineHelpText>
+        <label>Reschedule Reason</label>
+        <required>false</required>
+        <trackHistory>false</trackHistory>
+        <trackTrending>false</trackTrending>
+        <type>TextArea</type>
+    </fields>
+    <fields>
+        <fullName>Rescheduled_By__c</fullName>
+        <description>Who asked for the last reschedule. A client or recruiter reschedule never counts against the candidate.</description>
+        <inlineHelpText>Who asked to move the interview.</inlineHelpText>
+        <label>Rescheduled By</label>
+        <required>false</required>
+        <trackHistory>false</trackHistory>
+        <trackTrending>false</trackTrending>
+        <type>Picklist</type>
+        <valueSet>
+            <restricted>true</restricted>
+            <valueSetDefinition>
+                <sorted>false</sorted>
+                <value>
+                    <fullName>Candidate</fullName>
+                    <default>false</default>
+                    <label>Candidate</label>
+                </value>
+                <value>
+                    <fullName>Client</fullName>
+                    <default>false</default>
+                    <label>Client</label>
+                </value>
+                <value>
+                    <fullName>Recruiter</fullName>
+                    <default>false</default>
+                    <label>Recruiter</label>
+                </value>
+            </valueSetDefinition>
+        </valueSet>
+    </fields>
+    <fields>
+        <fullName>Stage_Reason__c</fullName>
+        <description>Reason for Rejected, On Hold, No Show, Cancelled or Reschedule Requested. Required for those stages.</description>
+        <inlineHelpText>Why the interview has this stage, for example: did not join the call, client cancelled the role.</inlineHelpText>
+        <label>Stage Reason</label>
+        <required>false</required>
+        <trackHistory>false</trackHistory>
+        <trackTrending>false</trackTrending>
+        <type>TextArea</type>
+    </fields>
+    <recordTypes>
+        <fullName>Internal_Interview</fullName>
+        <active>true</active>
+        <label>Internal Interview</label>
+        <picklistValues>
+            <picklist>Interview_Mode__c</picklist>
+            <values>
+                <fullName>In Person</fullName>
+                <default>false</default>
+            </values>
+            <values>
+                <fullName>Online</fullName>
+                <default>false</default>
+            </values>
+        </picklistValues>
+        <picklistValues>
+            <picklist>Interview_Round__c</picklist>
+            <values>
+                <fullName>HR Round</fullName>
+                <default>false</default>
+            </values>
+            <values>
+                <fullName>Managerial Round</fullName>
+                <default>false</default>
+            </values>
+            <values>
+                <fullName>Screening</fullName>
+                <default>false</default>
+            </values>
+            <values>
+                <fullName>Technical Round 1</fullName>
+                <default>false</default>
+            </values>
+            <values>
+                <fullName>Technical Round 2</fullName>
+                <default>false</default>
+            </values>
+        </picklistValues>
+        <picklistValues>
+            <picklist>Interview_Stage__c</picklist>
+            <values>
+                <fullName>Cancelled</fullName>
+                <default>false</default>
+            </values>
+            <values>
+                <fullName>Confirmed</fullName>
+                <default>false</default>
+            </values>
+            <values>
+                <fullName>Interview Completed</fullName>
+                <default>false</default>
+            </values>
+            <values>
+                <fullName>Interview Scheduled</fullName>
+                <default>false</default>
+            </values>
+            <values>
+                <fullName>No Show</fullName>
+                <default>false</default>
+            </values>
+            <values>
+                <fullName>On Hold</fullName>
+                <default>false</default>
+            </values>
+            <values>
+                <fullName>Rejected</fullName>
+                <default>false</default>
+            </values>
+            <values>
+                <fullName>Reschedule Requested</fullName>
+                <default>false</default>
+            </values>
+            <values>
+                <fullName>Rescheduled</fullName>
+                <default>false</default>
+            </values>
+            <values>
+                <fullName>Shortlisted</fullName>
+                <default>false</default>
+            </values>
+        </picklistValues>
+        <picklistValues>
+            <picklist>Rating__c</picklist>
+            <values>
+                <fullName>1</fullName>
+                <default>false</default>
+            </values>
+            <values>
+                <fullName>2</fullName>
+                <default>false</default>
+            </values>
+            <values>
+                <fullName>3</fullName>
+                <default>false</default>
+            </values>
+            <values>
+                <fullName>4</fullName>
+                <default>false</default>
+            </values>
+            <values>
+                <fullName>5</fullName>
+                <default>false</default>
+            </values>
+        </picklistValues>
+        <picklistValues>
+            <picklist>Rescheduled_By__c</picklist>
+            <values>
+                <fullName>Candidate</fullName>
+                <default>false</default>
+            </values>
+            <values>
+                <fullName>Client</fullName>
+                <default>false</default>
+            </values>
+            <values>
+                <fullName>Recruiter</fullName>
+                <default>false</default>
+            </values>
+        </picklistValues>
+    </recordTypes>
+    <validationRules>
+        <fullName>Candidate_Job_And_Time_Required</fullName>
+        <active>true</active>
+        <description>30-11-2026: an interview needs the candidate, the job and the time.</description>
+        <errorConditionFormula>OR(ISBLANK(Candidate_Name__c), ISBLANK(Opportunity__c), ISBLANK(Scheduled_Date_Time__c))</errorConditionFormula>
+        <errorMessage>Choose the candidate, the job and the interview date and time.</errorMessage>
+    </validationRules>
+    <validationRules>
+        <fullName>End_Time_After_Start_Time</fullName>
+        <active>true</active>
+        <description>30-11-2026: end time must be after start time.</description>
+        <errorConditionFormula>AND(NOT(ISBLANK(Start_Time__c)), NOT(ISBLANK(End_Time__c)), End_Time__c &lt;= Start_Time__c)</errorConditionFormula>
+        <errorDisplayField>End_Time__c</errorDisplayField>
+        <errorMessage>The end time must be after the start time.</errorMessage>
+    </validationRules>
+    <validationRules>
+        <fullName>Interview_Time_In_Future</fullName>
+        <active>true</active>
+        <description>30-11-2026: a booked or moved interview must be in the future (completed or no-show interviews can be recorded with a past time).</description>
+        <errorConditionFormula>AND(OR(ISNEW(), ISCHANGED(Scheduled_Date_Time__c)), NOT(ISBLANK(Scheduled_Date_Time__c)), Scheduled_Date_Time__c &lt; NOW(), OR(ISBLANK(TEXT(Interview_Stage__c)), ISPICKVAL(Interview_Stage__c, &apos;Interview Scheduled&apos;), ISPICKVAL(Interview_Stage__c, &apos;Confirmed&apos;), ISPICKVAL(Interview_Stage__c, &apos;Rescheduled&apos;), ISPICKVAL(Interview_Stage__c, &apos;Reschedule Requested&apos;)))</errorConditionFormula>
+        <errorDisplayField>Scheduled_Date_Time__c</errorDisplayField>
+        <errorMessage>The interview time must be in the future.</errorMessage>
+    </validationRules>
+    <validationRules>
+        <fullName>Rating_Required_To_Complete</fullName>
+        <active>true</active>
+        <description>30-11-2026: an interview cannot be completed without a rating.</description>
+        <errorConditionFormula>AND(ISPICKVAL(Interview_Stage__c, &apos;Interview Completed&apos;), ISBLANK(TEXT(Rating__c)))</errorConditionFormula>
+        <errorDisplayField>Rating__c</errorDisplayField>
+        <errorMessage>Add the rating before marking the interview completed.</errorMessage>
+    </validationRules>
+    <validationRules>
+        <fullName>Reschedule_Reason_Required</fullName>
+        <active>true</active>
+        <description>30-11-2026: moving an interview needs a new reason and who asked for it.</description>
+        <errorConditionFormula>AND(NOT(ISNEW()), ISCHANGED(Scheduled_Date_Time__c), NOT(ISBLANK(PRIORVALUE(Scheduled_Date_Time__c))), OR(ISBLANK(Reschedule_Reason__c), NOT(ISCHANGED(Reschedule_Reason__c)), ISBLANK(TEXT(Rescheduled_By__c))))</errorConditionFormula>
+        <errorDisplayField>Reschedule_Reason__c</errorDisplayField>
+        <errorMessage>Say why the interview is moved and who asked for it (Rescheduled By).</errorMessage>
+    </validationRules>
+    <validationRules>
+        <fullName>Round_And_Mode_Required</fullName>
+        <active>true</active>
+        <description>30-11-2026: round and mode are needed when an interview is booked or moved.</description>
+        <errorConditionFormula>AND(OR(ISNEW(), ISCHANGED(Scheduled_Date_Time__c)), OR(ISBLANK(TEXT(Interview_Round__c)), ISBLANK(TEXT(Interview_Mode__c))))</errorConditionFormula>
+        <errorMessage>Choose the interview round and the mode (Online or In Person).</errorMessage>
+    </validationRules>
+    <validationRules>
+        <fullName>Stage_Reason_Required</fullName>
+        <active>true</active>
+        <description>30-11-2026: Rejected, On Hold, No Show, Cancelled and Reschedule Requested need a reason.</description>
+        <errorConditionFormula>AND(OR(ISPICKVAL(Interview_Stage__c, &apos;Rejected&apos;), ISPICKVAL(Interview_Stage__c, &apos;On Hold&apos;), ISPICKVAL(Interview_Stage__c, &apos;No Show&apos;), ISPICKVAL(Interview_Stage__c, &apos;Cancelled&apos;), ISPICKVAL(Interview_Stage__c, &apos;Reschedule Requested&apos;)), ISBLANK(Stage_Reason__c))</errorConditionFormula>
+        <errorDisplayField>Stage_Reason__c</errorDisplayField>
+        <errorMessage>Add the reason for this stage.</errorMessage>
+    </validationRules>
+</CustomObject>

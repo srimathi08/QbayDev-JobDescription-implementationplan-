@@ -1,0 +1,32 @@
+Type,API name,Change,What it does
+ApexClass,IntakeController,Changed,Qbay Home upload: password-protected PDF (up to 1 MB) is marked and rejected at upload with a clear message; uses IntakeFileCheck
+ApexClass,IntakeUploadLockTest,New,Tests for the upload-screen locked PDF check
+LightningComponentBundle,intakeUploader,Changed,Shows a Password-protected badge and error toast; single-file uploads show the file's own reason
+ApexClass,InterviewService,New,Interview defaults; reschedule history; blocks duplicate open interviews; double booking within 1 hour; blacklisted candidates
+ApexTrigger,InterviewTrigger,New,Runs InterviewService before an interview is saved
+ApexClass,InterviewServiceTest,New,Tests for interview rules; validation rules and the status flow fix
+ApexClass,OpportunityMatchHelper,Changed,Old interview methods fill round Screening and mode Online so they still save
+ApexClass,OpportunityFlexSummaryControllerTest,Changed,Test interviews now include round; mode and time
+ApexClass,OpportunityMatchHelperTest,Changed,Test interview now includes round and mode
+LightningComponentBundle,opportunityMatches,Changed,Schedule interview form asks for round and mode; shows the rule's own error message
+Flow,Presented_Candidate_Auto_Update_Status,Changed,BUG FIX: sets Client Interview Scheduled only when the date is entered or changed and status is blank; Identified or Presented
+CustomField,Interview__c.Interview_Stage__c,Changed,New values: Confirmed; Reschedule Requested; Rescheduled; No Show; Cancelled
+CustomField,Interview__c.Original_Date_Time__c,New,First booked time; kept on reschedule (automatic)
+CustomField,Interview__c.Reschedule_Count__c,New,Number of reschedules (automatic)
+CustomField,Interview__c.Reschedule_Reason__c,New,Why the interview was moved
+CustomField,Interview__c.Rescheduled_By__c,New,Candidate; Client or Recruiter
+CustomField,Interview__c.Stage_Reason__c,New,Reason for Rejected; On Hold; No Show; Cancelled; Reschedule Requested
+RecordType,Interview__c.Internal_Interview,Changed,New stage values and Rescheduled By values available
+ValidationRule,Interview__c.Candidate_Job_And_Time_Required,New,Candidate; job and time required
+ValidationRule,Interview__c.Round_And_Mode_Required,New,Round and mode required when booked or moved
+ValidationRule,Interview__c.Interview_Time_In_Future,New,Booked or moved interview must be in the future
+ValidationRule,Interview__c.End_Time_After_Start_Time,New,End time after start time
+ValidationRule,Interview__c.Stage_Reason_Required,New,Reason required for Rejected; On Hold; No Show; Cancelled; Reschedule Requested
+ValidationRule,Interview__c.Rating_Required_To_Complete,New,Rating required to mark Interview Completed
+ValidationRule,Interview__c.Reschedule_Reason_Required,New,New reason and Rescheduled By required when the time changes
+CustomField,Presented_Candidate__c.Client_Interview_Result__c,Changed,New value: No Show
+ValidationRule,Presented_Candidate__c.Client_Result_Required,New,Result required when status is Client Interview Completed
+ValidationRule,Presented_Candidate__c.Joining_Date_Required,New,Joining date required when status is Joined
+Layout,Interview__c-Interview Layout,Changed,New section Outcome and Reschedule
+Profile,Admin,Changed (field access only),Access to the 5 new interview fields (deploy/admin-field-access-interview)
+Profile,Qbay Admin,Changed (field access only),Access to the 5 new interview fields (deploy/admin-field-access-interview)

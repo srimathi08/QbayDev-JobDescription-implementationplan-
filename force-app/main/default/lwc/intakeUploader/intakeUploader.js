@@ -2,11 +2,13 @@ import { LightningElement, api, wire } from 'lwc';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import getUploadSettings from '@salesforce/apex/IntakeController.getUploadSettings';
 import submitUploadedFilesWithClient from '@salesforce/apex/IntakeController.submitUploadedFilesWithClient';
+import submitPastedText from '@salesforce/apex/IntakeController.submitPastedText';
 import getUploadedFileDetails from '@salesforce/apex/IntakeController.getUploadedFileDetails';
 import removeUploadedFile from '@salesforce/apex/IntakeController.removeUploadedFile';
 import getStatus from '@salesforce/apex/IntakeController.getStatus';
 import getMyUploadsToday from '@salesforce/apex/IntakeController.getMyUploadsToday';
 
+const LOCKED_PROBLEM = 'Password-protected'; // IntakeController.LOCKED_PROBLEM
 const POLL_MS = 5000;
 const POLL_LIMIT_MS = 20 * 60 * 1000;
 const FINAL = ['Completed', 'Duplicate', 'Rejected', 'Failed', 'Needs Review'];
@@ -54,8 +56,12 @@ export default class IntakeUploader extends LightningElement {
     @api fileLabel = 'Upload files';
 
     selectedType;
+    inputMode = 'file';
+    pastedText = '';
+    pastedClientName = '';
     maxFiles = 10;
     maxFileMb = 10;
+    minBodyLength = 300;
     userId;
     ready = false;
     results = [];
@@ -91,6 +97,7 @@ export default class IntakeUploader extends LightningElement {
         if (data) {
             this.maxFiles = data.maxFiles;
             this.maxFileMb = data.maxFileMb;
+            this.minBodyLength = data.minBodyLength || 300;
             this.userId = data.userId;
             this.ready = true;
         } else if (error) {
@@ -125,6 +132,33 @@ export default class IntakeUploader extends LightningElement {
     }
     handleTypeClick(event) {
         this.selectedType = event.currentTarget.dataset.value;
+    }
+    get isFileMode() {
+        return this.inputMode === 'file';
+    }
+    get fileModeBtnClass() {
+        return 'qb-segment-btn' + (this.inputMode === 'file' ? ' is-active' : '');
+    }
+    get textModeBtnClass() {
+        return 'qb-segment-btn' + (this.inputMode === 'text' ? ' is-active' : '');
+    }
+    get showClientInput() {
+        return this.selectedType !== 'Resume';
+    }
+    get pastedLength() {
+        return (this.pastedText || '').trim().length;
+    }
+    get textSubmitDisabled() {
+        return this.isBusy || this.pastedLength < this.minBodyLength;
+    }
+    handleModeClick(event) {
+        this.inputMode = event.currentTarget.dataset.mode;
+    }
+    handleTextChange(event) {
+        this.pastedText = event.detail.value;
+    }
+    handleClientNameChange(event) {
+        this.pastedClientName = event.detail.value;
     }
     get hasHidden() {
         return this.hiddenResults.length > 0;
@@ -232,8 +266,17 @@ export default class IntakeUploader extends LightningElement {
                 return;
             }
             this.toast('Files added', `${added.length} file(s) added. Check the list, then click Start processing.`, 'info');
+            // Password-protected files: say so now; they are not processed (30-11-2026)
+            const locked = added.filter((d) => d.problem === LOCKED_PROBLEM);
+            if (locked.length) {
+                this.toast(
+                    locked.length === 1 ? 'Password-protected file' : 'Password-protected files',
+                    locked.map((d) => d.pendingMessage).join(' '),
+                    'error'
+                );
+            }
             // Same file already waiting in Needs Review or being read: say so now, before any processing
-            const pending = added.filter((d) => d.pendingMessage);
+            const pending = added.filter((d) => d.pendingMessage && d.problem !== LOCKED_PROBLEM);
             if (pending.length) {
                 this.toast(
                     'Already uploaded',
@@ -303,12 +346,45 @@ export default class IntakeUploader extends LightningElement {
                     'success'
                 );
                 this.startPolling();
+            } else if (rows.length === 1 && rows[0].message) {
+                // one file: show its own reason (for example a password-protected resume)
+                this.toast(`${rows[0].fileName}: not accepted`, rows[0].message, 'error');
             } else {
                 this.toast('Not accepted', 'None of the files could be accepted. See the reasons below.', 'warning');
             }
             this.dispatchEvent(new CustomEvent('uploaded'));
         } catch (e) {
             this.toast('Upload failed', this.errorText(e), 'error');
+        } finally {
+            this.setBusy(null);
+        }
+    }
+
+    async handleSubmitText() {
+        if (this.textSubmitDisabled) {
+            return;
+        }
+        this.setBusy('Submitting text...');
+        try {
+            const rows = await submitPastedText({
+                textContent: this.pastedText,
+                requestedType: this.selectedType,
+                batchKey: newKey(),
+                clientName: this.pastedClientName || null
+            });
+            this.pastedText = '';
+            this.pastedClientName = '';
+            this.results = [...rows, ...this.results];
+            const queued = rows.filter((r) => !r.isFinal).length;
+            if (queued > 0) {
+                this.toast('Submitted', 'Text submitted and queued for reading.', 'success');
+                this.startPolling();
+            } else {
+                this.toast('Not accepted', (rows[0] && rows[0].message) || 'Text could not be accepted.', 'warning');
+            }
+            this.dispatchEvent(new CustomEvent('uploaded'));
+        } catch (e) {
+            this.toast('Submission failed', this.errorText(e), 'error');
         } finally {
             this.setBusy(null);
         }
