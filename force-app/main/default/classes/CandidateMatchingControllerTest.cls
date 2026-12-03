@@ -113,6 +113,85 @@ private class CandidateMatchingControllerTest {
     }
 
     @isTest
+    static void overviewStageBarsCarryTheirJobs() {
+        CandidateMatchingController.Overview o = CandidateMatchingController.getOverview(false);
+        Boolean found = false;
+        for (CandidateMatchingController.Bucket b : o.stages) {
+            if (b.label == 'Discovery') {
+                System.assertEquals(1, b.jobs.size());
+                System.assertEquals('Salesforce Developer', b.jobs[0].name);
+                System.assertEquals(78, b.jobs[0].best, 'the LinkedIn mismatch pulls the 92 below 50, so Priya is best');
+                found = true;
+            }
+        }
+        System.assert(found, 'Discovery bar is there');
+        System.assert(o.newStrong >= 1, 'both matches were created today');
+        System.assert(o.newResumes >= 2, 'two candidates created today');
+    }
+
+    @isTest
+    static void feedMixesEventsAndPosts() {
+        Id jobId = job().Id;
+        insert new Presented_Candidate__c(Opportunity__c = jobId, Candidate_Name__c = priya().Id, Status__c = 'Presented');
+        Test.startTest();
+        try {
+            CandidateMatchingController.postUpdate(jobId, 'Client wants profiles by Friday');
+        } catch (AuraHandledException e) {
+            System.debug('Chatter not available on this object: ' + e.getMessage());
+        }
+        List<CandidateMatchingController.FeedLine> feed = CandidateMatchingController.getFeed(false);
+        Test.stopTest();
+        Set<String> kinds = new Set<String>();
+        for (CandidateMatchingController.FeedLine f : feed) kinds.add(f.kind);
+        System.assert(kinds.contains('match'), 'new strong matches show');
+        System.assert(kinds.contains('presented'), 'the lineup shows');
+        System.assert(kinds.contains('interview'), 'the interview shows');
+        try {
+            CandidateMatchingController.postUpdate(null, ' ');
+            System.assert(false, 'expected an error');
+        } catch (AuraHandledException e) {
+            System.assert(e.getMessage().contains('Choose a job'));
+        }
+    }
+
+    @isTest
+    static void candidate360ShowsEverything() {
+        Account p = priya();
+        update new Account(Id = p.Id, Past_Companies__c = 'Acme (2019-01 to 2021-06) QA Engineer, Beta Labs (2021-07 to 2024-01) Senior QA',
+            Degree__c = 'B.E.', College_Name__c = 'Anna University', Current_Organization__c = 'Gamma');
+        insert new Certification__c(Name = 'ISTQB', Candidate_Name__c = p.Id, Issue_Date__c = Date.today().addYears(-1));
+        insert new Presented_Candidate__c(Opportunity__c = job().Id, Candidate_Name__c = p.Id, Status__c = 'Presented', Remark__c = 'Good');
+        Test.startTest();
+        CandidateMatchingController.Candidate360 c = CandidateMatchingController.getCandidate360(p.Id);
+        Test.stopTest();
+        System.assertEquals('Priya Sharma', c.name);
+        System.assertEquals('PS', c.initials);
+        System.assertEquals(1, c.matches.size());
+        System.assertEquals(78, c.bestScore);
+        System.assertEquals(true, c.matches[0].presented);
+        System.assertEquals(3, c.experienceLines.size(), 'current job + two past jobs');
+        System.assertEquals('Senior QA', c.experienceLines[2].title);
+        System.assertEquals('Beta Labs', c.experienceLines[2].sub);
+        System.assertEquals(1, c.education.size());
+        System.assertEquals(1, c.certifications.size());
+        System.assertEquals(1, c.presented.size());
+        System.assertEquals(1, c.interviews.size());
+        try {
+            CandidateMatchingController.getCandidate360(null);
+            System.assert(false, 'expected an error');
+        } catch (AuraHandledException e) {
+            System.assert(e.getMessage().contains('No candidate'));
+        }
+    }
+
+    @isTest
+    static void textHelpers() {
+        System.assertEquals(1, CandidateMatchingController.parseCompanies('Worked at a few places').size(), 'plain text is kept as one line');
+        System.assertEquals(0, CandidateMatchingController.parseCompanies(null).size());
+        System.assertEquals(new List<String>{ 'Apex', 'LWC' }, CandidateMatchingController.splitList('Apex, LWC; apex', 5));
+    }
+
+    @isTest
     static void holdLogParsing() {
         System.assertEquals(null, CandidateMatchingController.lastHold(null));
         System.assertEquals('Plain note', CandidateMatchingController.lastHold('Plain note'));

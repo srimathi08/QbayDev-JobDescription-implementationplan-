@@ -9,16 +9,35 @@ import shortlistText from '@salesforce/apex/MatchCenterController.shortlistText'
 import rescoreJob from '@salesforce/apex/MatchCenterController.rescoreJob';
 
 const TABS = [
-    { key: 'details', label: 'Job details' },
     { key: 'matches', label: 'Matches' },
     { key: 'lineup', label: 'Client lineup' },
     { key: 'interviews', label: 'Interviews & questions' },
+    { key: 'details', label: 'Job details' },
     { key: 'contacts', label: 'Client contacts' },
     { key: 'documents', label: 'Documents' },
     { key: 'activity', label: 'Activity' }
 ];
 const MAX_COMPARE = 4;
 const STRONG = 70;
+const ELIGIBLE = 50;
+const KEY_FIELDS = ['Name', 'AccountId', 'End_Client__c', 'StageName', 'Role_Required__c', 'Experience_Required__c',
+    'Skills_Required__c', 'Job_Location__c', 'Resource_Needed__c', 'Priority__c', 'CloseDate', 'OwnerId'];
+const MATCH_FILTERS = [
+    { key: 'eligible', label: 'Good fit 50+' },
+    { key: 'strong', label: 'Strong 70+' },
+    { key: 'all', label: 'All' }
+];
+function ringStyle(v) {
+    const p = Math.max(0, Math.min(100, Math.round(v || 0)));
+    const c = v >= STRONG ? 'var(--cm-teal-500)' : v >= ELIGIBLE ? 'var(--cm-amber)' : 'var(--cm-line-strong)';
+    return 'background: conic-gradient(' + c + ' ' + p + '%, var(--cm-line) 0);';
+}
+function verdictCls(v) {
+    if (v === 'Consistent' || v === 'LinkedIn stronger') return 'cm-pill tone-good';
+    if (v === 'Resume overstated') return 'cm-pill tone-wait';
+    if (v === 'Mismatch') return 'cm-pill tone-bad';
+    return 'cm-pill';
+}
 const PRESENTED_FIELDS = ['Status__c', 'Client_Interview_Date_Time__c', 'Client_Interview_Result__c', 'Joining_Date__c', 'Remark__c'];
 
 function errorText(e) {
@@ -49,9 +68,13 @@ export default class CandidateMatchingJob extends NavigationMixin(LightningEleme
     @api job; // JobRow from CandidateMatchingController.getJobs (header)
 
     _jobId;
-    activeTab = 'details';
+    activeTab = 'matches';
     extras;
     lineup;
+    allMatches;
+    matchFilter = 'eligible';
+    classicView = false;
+    showAllFields = false;
     loading = false;
     busy = false;
     remark = '';
@@ -69,6 +92,9 @@ export default class CandidateMatchingJob extends NavigationMixin(LightningEleme
         this._jobId = v;
         this.extras = undefined;
         this.lineup = undefined;
+        this.allMatches = undefined;
+        this.classicView = false;
+        this.showAllFields = false;
         this.picked = [];
         this.shortlist = undefined;
         if (this.isConnected) this.load();
@@ -99,11 +125,13 @@ export default class CandidateMatchingJob extends NavigationMixin(LightningEleme
         try {
             const [x, m] = await Promise.all([
                 getJobExtras({ jobId }),
-                getMatches({ contextId: jobId, jobId, filter: 'shortlist' })
+                getMatches({ contextId: jobId, jobId, filter: 'all' })
             ]);
             if (jobId !== this._jobId) return;
             this.extras = x;
-            this.lineup = m || [];
+            this.allMatches = (m || []).slice().sort((a, b) => (score(b) || 0) - (score(a) || 0));
+            // the lineup keeps its earlier rule: final score 50 or more
+            this.lineup = this.allMatches.filter((r) => r.finalScore !== null && r.finalScore !== undefined && r.finalScore >= ELIGIBLE);
             if (!this.picked.length) {
                 this.picked = this.lineup
                     .filter((r) => score(r) >= STRONG && r.stage === 'Matched')
@@ -190,7 +218,138 @@ export default class CandidateMatchingJob extends NavigationMixin(LightningEleme
         return this.activeTab === 'activity';
     }
 
+    // ------------------------------------------------------------------ score header
+
+    get bestMatch() {
+        return (this.allMatches || [])[0];
+    }
+    get bestValue() {
+        const b = this.bestMatch;
+        if (b) return score(b);
+        return this.job ? this.job.best : null;
+    }
+    get bestText() {
+        const v = this.bestValue;
+        return v === null || v === undefined ? '—' : String(Math.round(v));
+    }
+    get bestRing() {
+        return ringStyle(this.bestValue);
+    }
+    get bestWho() {
+        const b = this.bestMatch;
+        return b ? b.candidateName : 'No match yet';
+    }
+    get scoreStats() {
+        const all = this.allMatches || [];
+        const eligible = all.filter((r) => score(r) >= ELIGIBLE).length;
+        const strong = all.filter((r) => score(r) >= STRONG).length;
+        const checked = all.filter((r) => score(r) >= ELIGIBLE && r.linkedInScore !== null && r.linkedInScore !== undefined).length;
+        const x = this.extras;
+        return [
+            { key: 's', label: 'Strong 70+', value: strong, tab: 'matches', filter: 'strong' },
+            { key: 'e', label: 'Good fit 50+', value: eligible, tab: 'matches', filter: 'eligible' },
+            { key: 'l', label: 'LinkedIn checked', value: checked + ' / ' + eligible, tab: 'matches', filter: 'eligible' },
+            { key: 'p', label: 'Presented', value: x ? x.presented.length : '—', tab: 'lineup' },
+            { key: 'i', label: 'Interviews', value: x ? x.interviews.length : '—', tab: 'interviews' }
+        ];
+    }
+    handleScoreStat(event) {
+        const d = event.currentTarget.dataset;
+        this.activeTab = d.tab;
+        if (d.filter) {
+            this.matchFilter = d.filter;
+            this.classicView = false;
+        }
+    }
+
+    // ------------------------------------------------------------------ ranked matches
+
+    get matchFilters() {
+        const all = this.allMatches || [];
+        const n = { eligible: all.filter((r) => score(r) >= ELIGIBLE).length, strong: all.filter((r) => score(r) >= STRONG).length, all: all.length };
+        return MATCH_FILTERS.map((f) => ({ ...f, label: f.label + ' · ' + n[f.key], cls: f.key === this.matchFilter ? 'is-on' : '' }));
+    }
+    handleMatchFilter(event) {
+        this.matchFilter = event.currentTarget.dataset.key;
+    }
+    toggleClassic() {
+        this.classicView = !this.classicView;
+    }
+    get ranked() {
+        const min = this.matchFilter === 'strong' ? STRONG : this.matchFilter === 'eligible' ? ELIGIBLE : -1;
+        return (this.allMatches || [])
+            .filter((r) => min < 0 || score(r) >= min)
+            .slice(0, 60)
+            .map((r, i) => {
+                const s = score(r);
+                const fmt = (v) => (v === null || v === undefined ? '—' : String(Math.round(v)));
+                const matched = splitSkills(r.matched).slice(0, 6).map((t, j) => ({ key: r.candidateId + 'm' + j, text: '✔ ' + t, cls: 'cm-tag is-yes' }));
+                const missing = splitSkills(r.missing).slice(0, 4).map((t, j) => ({ key: r.candidateId + 'x' + j, text: '✖ ' + t, cls: 'cm-tag is-no' }));
+                const tags = matched.concat(missing);
+                const why = r.reasons || r.explanation || '';
+                return {
+                    key: r.id || r.candidateId,
+                    rank: i + 1,
+                    candidateId: r.candidateId,
+                    candidateName: r.candidateName,
+                    ring: ringStyle(s),
+                    finalText: fmt(s),
+                    resumeText: fmt(r.resumeScore),
+                    liText: fmt(r.linkedInScore),
+                    resumeBar: 'width:' + Math.round(r.resumeScore || 0) + '%',
+                    liBar: 'width:' + Math.round(r.linkedInScore || 0) + '%',
+                    meta: [r.designation, r.experience, r.location].filter(Boolean).join(' · '),
+                    verdictCls: verdictCls(r.verdict),
+                    verdictText: r.verdict || 'LinkedIn not checked',
+                    presented: r.stage && r.stage !== 'Matched',
+                    stage: r.stage,
+                    canPick: (!r.stage || r.stage === 'Matched') && r.finalScore >= ELIGIBLE,
+                    tags,
+                    hasTags: tags.length > 0,
+                    why: why.length > 260 ? why.slice(0, 259) + '…' : why
+                };
+            });
+    }
+    get hasRanked() {
+        return this.ranked.length > 0;
+    }
+    get rankedEmpty() {
+        if (!this.allMatches) return 'Loading the matches…';
+        if (!this.allMatches.length) return 'Nobody has been scored for this job yet. Use Re-score above.';
+        return 'Nobody in this score range. Try “All”.';
+    }
+    addToLineup(event) {
+        const id = event.currentTarget.dataset.id;
+        if (!this.picked.includes(id)) {
+            if (this.picked.length >= MAX_COMPARE) {
+                this.toast('Lineup is full', 'Compare up to ' + MAX_COMPARE + ' people at a time. Untick someone first.', 'warning');
+            } else {
+                this.picked = [...this.picked, id];
+            }
+        }
+        this.activeTab = 'lineup';
+    }
+    bookInterviewFor(event) {
+        this.newRecord('Interview__c', { Opportunity__c: this._jobId, Candidate_Name__c: event.currentTarget.dataset.id });
+    }
+    openCandidate(event) {
+        event.preventDefault();
+        event.stopPropagation();
+        const id = event.currentTarget.dataset.id;
+        if (id) this.dispatchEvent(new CustomEvent('opencandidate', { detail: { candidateId: id } }));
+    }
+
     // ------------------------------------------------------------------ details
+
+    get keyFields() {
+        return KEY_FIELDS;
+    }
+    toggleAllFields() {
+        this.showAllFields = !this.showAllFields;
+    }
+    get allFieldsLabel() {
+        return this.showAllFields ? 'Key fields only' : 'Show all fields';
+    }
 
     get holdLog() {
         return this.extras ? this.extras.holdLog.map((t, i) => ({ key: i, text: t })) : [];

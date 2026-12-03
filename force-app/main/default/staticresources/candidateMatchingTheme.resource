@@ -60,3 +60,17 @@
     background: #f1faf8;
     border-color: #ddf2ee;
 }
+
+/* v21: the stage path hides the label of finished stages (an SLDS flip effect with no icon behind it), which left
+   blank boxes. Inside Candidate Matching only, show the label with a tick. */
+.cm-app c-opportunity-path-component .slds-path__item.slds-is-complete .slds-path__title {
+    transform: none !important;
+    backface-visibility: visible !important;
+    color: #0b4f4a;
+}
+.cm-app c-opportunity-path-component .slds-path__item.slds-is-complete .slds-path__title::before {
+    content: '\2713  ';
+}
+.cm-app c-opportunity-path-component .slds-path__item.slds-is-complete .slds-path__stage {
+    display: none !important;
+}

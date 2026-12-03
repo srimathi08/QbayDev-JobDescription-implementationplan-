@@ -591,3 +591,175 @@ tr.is-past td {
         max-height: none;
     }
 }
+
+/* ---------- v21: fixed frame - the panel and job list stay in place, only the content scrolls ---------- */
+.cm-app {
+    height: calc(100vh - 8.75rem);
+    min-height: 34rem;
+    overflow: hidden;
+}
+.cm-rail {
+    position: static;
+    height: 100%;
+    max-height: none;
+}
+.cm-main {
+    height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+.cm-joblist {
+    max-height: calc(100vh - 15rem);
+}
+
+/* ---------- v21: stage bar hover card ---------- */
+.cm-stage {
+    position: relative;
+    cursor: pointer;
+    border-radius: var(--cm-radius-sm);
+    padding: 0.2rem 0.1rem;
+    outline: none;
+}
+.cm-stage:focus-visible {
+    box-shadow: 0 0 0 2px var(--cm-teal-200);
+}
+.cm-stage-pop {
+    display: none;
+    position: absolute;
+    z-index: 20;
+    top: calc(100% + 6px);
+    left: 50%;
+    transform: translateX(-50%);
+    width: 18rem;
+    text-align: left;
+    background: var(--cm-white);
+    border: 1px solid var(--cm-teal-200);
+    border-radius: var(--cm-radius-sm);
+    box-shadow: var(--cm-lift);
+    padding: 0.6rem;
+    cursor: default;
+}
+.cm-stage.pop-left .cm-stage-pop {
+    left: auto;
+    right: 0;
+    transform: none;
+}
+.cm-stage:hover .cm-stage-pop,
+.cm-stage:focus-within .cm-stage-pop {
+    display: block;
+}
+.cm-stage-pop-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 0 0.3rem 0.4rem;
+    border-bottom: 1px solid var(--cm-line);
+    margin-bottom: 0.3rem;
+    font-size: 0.82rem;
+}
+.cm-stage-job {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    font: inherit;
+    font-size: 0.78rem;
+    text-align: left;
+    color: inherit;
+    background: none;
+    border: 0;
+    border-radius: 8px;
+    padding: 0.4rem 0.35rem;
+    cursor: pointer;
+}
+.cm-stage-job:hover {
+    background: var(--cm-teal-50);
+}
+.cm-small-note {
+    font-size: 0.72rem;
+    padding: 0.3rem;
+}
+
+/* ---------- v21: needs attention, this week, team feed ---------- */
+.cm-attn-icon {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 1.8rem;
+    height: 1.8rem;
+    border-radius: 50%;
+    border: 1px solid var(--cm-line);
+}
+.cm-row-btn:hover .cm-attn-icon {
+    border-color: var(--cm-teal-200);
+}
+.cm-week {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+    padding: 0.35rem 0;
+    border-bottom: 1px solid var(--cm-line);
+    font-size: 0.82rem;
+}
+.cm-week:last-child {
+    border-bottom: 0;
+}
+.cm-week b {
+    font-size: 1.15rem;
+    min-width: 2.2rem;
+}
+.cm-post {
+    display: grid;
+    grid-template-columns: minmax(10rem, 16rem) minmax(0, 1fr) auto;
+    gap: 0.5rem;
+    align-items: center;
+    margin-bottom: 0.8rem;
+}
+.cm-feed {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: 26rem;
+    overflow-y: auto;
+}
+.cm-feed li {
+    display: flex;
+    gap: 0.7rem;
+    padding: 0.55rem 0.4rem;
+    border-bottom: 1px solid var(--cm-line);
+    border-radius: 8px;
+    font-size: 0.8rem;
+    transition: background var(--cm-ease);
+}
+.cm-feed li:hover {
+    background: var(--cm-teal-50);
+}
+.cm-feed-icon {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 1.8rem;
+    height: 1.8rem;
+    border-radius: 50%;
+    border: 1px solid var(--cm-line);
+    background: var(--cm-white);
+}
+.cm-feed-body {
+    flex: 1;
+    min-width: 0;
+}
+.cm-feed-text {
+    margin-top: 0.15rem;
+    white-space: pre-line;
+}
+.cm-feed-links {
+    display: flex;
+    gap: 0.9rem;
+    margin-top: 0.2rem;
+}
+@media (max-width: 64em) {
+    .cm-post {
+        grid-template-columns: 1fr;
+    }
+}

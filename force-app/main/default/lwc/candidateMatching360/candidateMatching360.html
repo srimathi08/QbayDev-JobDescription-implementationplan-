@@ -1,0 +1,276 @@
+<template>
+    <section class="slds-modal slds-fade-in-open cm360-modal" role="dialog" aria-modal="true" aria-label="Candidate 360">
+        <div class="slds-modal__container cm360-container">
+            <div class="slds-modal__content cm360">
+                <!-- ================= head ================= -->
+                <header class="cm360-head">
+                    <span class="cm360-avatar">{d.initials}</span>
+                    <div class="cm360-who">
+                        <div class="cm-eyebrow">Candidate 360</div>
+                        <h2 class="cm360-name">{d.name}</h2>
+                        <div class="cm-muted">{roleLine}</div>
+                        <div class="cm360-facts">
+                            <template for:each={facts} for:item="f">
+                                <span key={f.key} class="cm360-fact"><lightning-icon icon-name={f.icon} size="xx-small"></lightning-icon>{f.text}</span>
+                            </template>
+                        </div>
+                        <div class="cm360-contact">
+                            <template lwc:if={d.email}><a class="cm-link" href={mailHref}>{d.email}</a></template>
+                            <template lwc:if={d.phone}><a class="cm-link" href={telHref}>{d.phone}</a></template>
+                            <template lwc:if={d.linkedIn}><a class="cm-link" href={d.linkedIn} target="_blank" rel="noopener">LinkedIn profile</a></template>
+                            <span class="cm-muted">{linkedInLine}</span>
+                        </div>
+                    </div>
+                    <div class="cm360-side">
+                        <template lwc:if={hasBest}>
+                            <div class="cm360-best">
+                                <span class="cm-ring cm-ring-lg" style={bestRing}><span>{bestText}</span></span>
+                                <span class="cm-muted">best match</span>
+                            </div>
+                        </template>
+                        <div class="cm-actions">
+                            <button class="cm-btn" onclick={fetchLinkedIn}>Fetch LinkedIn</button>
+                            <button class="cm-btn" onclick={openRecord}>Open record</button>
+                            <button class="cm360-x" onclick={close} title="Close" aria-label="Close">×</button>
+                        </div>
+                    </div>
+                </header>
+
+                <template lwc:if={loading}>
+                    <div class="cm360-loading"><lightning-spinner alternative-text="Loading" size="small"></lightning-spinner></div>
+                </template>
+                <template lwc:if={error}>
+                    <div class="cm-empty">{error}</div>
+                </template>
+
+                <template lwc:if={ready}>
+                    <div class="cm360-kpis">
+                        <template for:each={kpis} for:item="k">
+                            <div key={k.key} class="cm360-kpi"><b>{k.value}</b><span>{k.label}</span></div>
+                        </template>
+                    </div>
+
+                    <div class="cm360-grid">
+                        <!-- ============ job fit ============ -->
+                        <section class="cm-card cm360-card is-wide">
+                            <div class="cm-card-title"><lightning-icon icon-name="utility:target" size="xx-small"></lightning-icon> Job fit <span class="cm360-count">{counts.matches}</span></div>
+                            <template lwc:if={hasMatches}>
+                                <div class="cm360-matches">
+                                    <template for:each={matchRows} for:item="m">
+                                        <div key={m.key} class="cm360-match">
+                                            <span class="cm-ring" style={m.ring}><span>{m.finalText}</span></span>
+                                            <div class="cm360-match-body">
+                                                <div class="cm360-match-top">
+                                                    <button class="cm-link cm360-job" data-job={m.jobId} onclick={openJob}><b>{m.jobName}</b></button>
+                                                    <span class={m.verdictCls}>{m.verdictText}</span>
+                                                    <template lwc:if={m.presented}><span class="cm-pill tone-good">Presented</span></template>
+                                                </div>
+                                                <div class="cm-muted">{m.meta} · resume {m.resumeText} · LinkedIn {m.liText}</div>
+                                                <template lwc:if={m.hasMatched}>
+                                                    <div class="cm360-tags">
+                                                        <template for:each={m.matchedTags} for:item="t"><span key={t.key} class="cm360-tag is-yes">✔ {t.t}</span></template>
+                                                    </div>
+                                                </template>
+                                                <template lwc:if={m.hasMissing}>
+                                                    <div class="cm360-tags">
+                                                        <template for:each={m.missingTags} for:item="t"><span key={t.key} class="cm360-tag is-no">✖ {t.t}</span></template>
+                                                    </div>
+                                                </template>
+                                                <template lwc:if={m.why}><div class="cm360-why">{m.why}</div></template>
+                                            </div>
+                                            <template lwc:if={m.openJob}>
+                                                <button class="cm-btn cm-btn-sm" data-job={m.jobId} data-tab="lineup" onclick={openJob}>Lineup</button>
+                                            </template>
+                                        </div>
+                                    </template>
+                                </div>
+                            </template>
+                            <template lwc:else><div class="cm-empty">Not matched to any job yet.</div></template>
+                        </section>
+
+                        <!-- ============ about ============ -->
+                        <section class="cm-card cm360-card">
+                            <div class="cm-card-title"><lightning-icon icon-name="utility:user" size="xx-small"></lightning-icon> About</div>
+                            <template lwc:if={hasAbout}>
+                                <template lwc:if={d.headline}><div class="cm360-headline">{d.headline}</div></template>
+                                <template lwc:if={d.about}><p class="cm360-text">{d.about}</p></template>
+                                <template lwc:if={d.languages}><div class="cm-muted cm-mt">Languages: {d.languages}</div></template>
+                            </template>
+                            <template lwc:else><div class="cm-empty">No summary yet.</div></template>
+                        </section>
+
+                        <!-- ============ experience ============ -->
+                        <section class="cm-card cm360-card">
+                            <div class="cm-card-title"><lightning-icon icon-name="utility:company" size="xx-small"></lightning-icon> Experience <span class="cm360-count">{counts.exp}</span></div>
+                            <template lwc:if={hasExperience}>
+                                <ol class="cm360-timeline">
+                                    <template for:each={experience} for:item="e">
+                                        <li key={e.key}>
+                                            <span class={e.dotCls}></span>
+                                            <div>
+                                                <b>{e.title}</b>
+                                                <template lwc:if={e.sub}><div>{e.sub}</div></template>
+                                                <template lwc:if={e.whenText}><div class="cm-muted">{e.whenText}</div></template>
+                                                <template lwc:if={e.note}><div class="cm360-text cm360-pre">{e.note}</div></template>
+                                            </div>
+                                        </li>
+                                    </template>
+                                </ol>
+                            </template>
+                            <template lwc:else><div class="cm-empty">No work history recorded.</div></template>
+                        </section>
+
+                        <!-- ============ education ============ -->
+                        <section class="cm-card cm360-card">
+                            <div class="cm-card-title"><lightning-icon icon-name="utility:knowledge_base" size="xx-small"></lightning-icon> Education</div>
+                            <template lwc:if={hasEducation}>
+                                <template for:each={education} for:item="e">
+                                    <div key={e.key} class="cm360-line">
+                                        <b>{e.title}</b>
+                                        <template lwc:if={e.sub}><div>{e.sub}</div></template>
+                                        <template lwc:if={e.note}><div class="cm360-text cm360-pre">{e.note}</div></template>
+                                    </div>
+                                </template>
+                            </template>
+                            <template lwc:else><div class="cm-empty">No education recorded.</div></template>
+                        </section>
+
+                        <!-- ============ skills ============ -->
+                        <section class="cm-card cm360-card">
+                            <div class="cm-card-title"><lightning-icon icon-name="utility:magicwand" size="xx-small"></lightning-icon> Skills <span class="cm360-count">{counts.skills}</span></div>
+                            <template lwc:if={hasSkills}>
+                                <div class="cm360-skills">
+                                    <template for:each={skills} for:item="s">
+                                        <span key={s.key} class={s.cls} title={s.detail}>
+                                            {s.name}
+                                            <template lwc:if={s.certified}><span class="cm360-cert" title="Certified">✔</span></template>
+                                            <template lwc:if={s.detail}><em>{s.detail}</em></template>
+                                        </span>
+                                    </template>
+                                </div>
+                            </template>
+                            <template lwc:else><div class="cm-empty">No skills recorded.</div></template>
+                            <template lwc:if={hasLiSkills}>
+                                <div class="cm360-sub">On LinkedIn</div>
+                                <div class="cm360-tags">
+                                    <template for:each={liSkills} for:item="t"><span key={t.key} class="cm360-tag">{t.t}</span></template>
+                                </div>
+                            </template>
+                        </section>
+
+                        <!-- ============ certifications ============ -->
+                        <section class="cm-card cm360-card">
+                            <div class="cm-card-title"><lightning-icon icon-name="utility:ribbon" size="xx-small"></lightning-icon> Certifications <span class="cm360-count">{counts.certs}</span></div>
+                            <template lwc:if={hasCerts}>
+                                <template for:each={certifications} for:item="c">
+                                    <button key={c.key} class="cm360-line cm360-row" data-id={c.id} onclick={openItem}>
+                                        <span>
+                                            <b>{c.title}</b>
+                                            <template lwc:if={c.sub}><span class="cm-muted"> · {c.sub}</span></template>
+                                            <template lwc:if={c.whenText}><span class="cm-muted cm360-block">{c.whenText}</span></template>
+                                        </span>
+                                        <template lwc:if={c.status}><span class={c.cls}>{c.status}</span></template>
+                                    </button>
+                                </template>
+                            </template>
+                            <template lwc:else><div class="cm-empty">No certifications recorded.</div></template>
+                        </section>
+
+                        <!-- ============ projects ============ -->
+                        <section class="cm-card cm360-card is-wide">
+                            <div class="cm-card-title"><lightning-icon icon-name="utility:builder" size="xx-small"></lightning-icon> Projects <span class="cm360-count">{counts.projects}</span></div>
+                            <template lwc:if={hasProjects}>
+                                <div class="cm360-projects">
+                                    <template for:each={projects} for:item="p">
+                                        <button key={p.key} class="cm360-project" data-id={p.id} onclick={openItem}>
+                                            <b>{p.title}</b>
+                                            <template lwc:if={p.sub}><span>{p.sub}</span></template>
+                                            <template lwc:if={p.whenText}><span class="cm-muted">{p.whenText}</span></template>
+                                            <template lwc:if={p.note}><span class="cm360-text">{p.note}</span></template>
+                                            <template lwc:if={p.hasTags}>
+                                                <span class="cm360-tags">
+                                                    <template for:each={p.tagList} for:item="t"><span key={t.key} class="cm360-tag">{t.t}</span></template>
+                                                </span>
+                                            </template>
+                                        </button>
+                                    </template>
+                                </div>
+                            </template>
+                            <template lwc:else><div class="cm-empty">No projects recorded.</div></template>
+                        </section>
+
+                        <!-- ============ presented ============ -->
+                        <section class="cm-card cm360-card">
+                            <div class="cm-card-title"><lightning-icon icon-name="utility:groups" size="xx-small"></lightning-icon> Presented to clients <span class="cm360-count">{counts.presented}</span></div>
+                            <template lwc:if={hasPresented}>
+                                <template for:each={presented} for:item="p">
+                                    <button key={p.key} class="cm360-line cm360-row" data-job={p.jobId} data-tab="lineup" onclick={openJob}>
+                                        <span>
+                                            <b>{p.title}</b>
+                                            <span class="cm-muted cm360-block">{p.whenText}</span>
+                                            <template lwc:if={p.sub}><span class="cm-muted cm360-block">{p.sub}</span></template>
+                                            <template lwc:if={p.note}><span class="cm360-text cm360-block">{p.note}</span></template>
+                                        </span>
+                                        <span class={p.cls}>{p.status}</span>
+                                    </button>
+                                </template>
+                            </template>
+                            <template lwc:else><div class="cm-empty">Not presented to any client yet.</div></template>
+                        </section>
+
+                        <!-- ============ interviews ============ -->
+                        <section class="cm-card cm360-card">
+                            <div class="cm-card-title"><lightning-icon icon-name="utility:event" size="xx-small"></lightning-icon> Interviews <span class="cm360-count">{counts.interviews}</span></div>
+                            <template lwc:if={hasInterviews}>
+                                <template for:each={interviews} for:item="i">
+                                    <button key={i.key} class="cm360-line cm360-row" data-id={i.id} onclick={openItem}>
+                                        <span>
+                                            <b>{i.title}</b>
+                                            <span class="cm-muted cm360-block">{i.whenText}</span>
+                                            <template lwc:if={i.sub}><span class="cm-muted cm360-block">{i.sub}</span></template>
+                                            <template lwc:if={i.note}><span class="cm360-text cm360-block">{i.note}</span></template>
+                                        </span>
+                                        <template lwc:if={i.status}><span class={i.cls}>{i.status}</span></template>
+                                    </button>
+                                </template>
+                            </template>
+                            <template lwc:else><div class="cm-empty">No interviews yet.</div></template>
+                        </section>
+
+                        <!-- ============ files ============ -->
+                        <section class="cm-card cm360-card">
+                            <div class="cm-card-title"><lightning-icon icon-name="utility:file" size="xx-small"></lightning-icon> Resume and files <span class="cm360-count">{counts.files}</span></div>
+                            <template lwc:if={hasFiles}>
+                                <template for:each={files} for:item="f">
+                                    <button key={f.key} class="cm360-line cm360-row" data-id={f.id} onclick={openFile}>
+                                        <span><b>{f.title}</b><span class="cm-muted cm360-block">{f.whenText}</span></span>
+                                        <template lwc:if={f.sub}><span class="cm-pill">{f.sub}</span></template>
+                                    </button>
+                                </template>
+                            </template>
+                            <template lwc:else><div class="cm-empty">No files attached.</div></template>
+                        </section>
+
+                        <!-- ============ activity ============ -->
+                        <section class="cm-card cm360-card">
+                            <div class="cm-card-title"><lightning-icon icon-name="utility:feed" size="xx-small"></lightning-icon> Activity and Chatter <span class="cm360-count">{counts.activity}</span></div>
+                            <template lwc:if={hasActivity}>
+                                <template for:each={activity} for:item="a">
+                                    <button key={a.key} class="cm360-line cm360-row" data-id={a.id} onclick={openItem}>
+                                        <span>
+                                            <b>{a.title}</b>
+                                            <span class="cm-muted cm360-block">{a.sub} · {a.whenText}</span>
+                                            <template lwc:if={a.note}><span class="cm360-text cm360-block">{a.note}</span></template>
+                                        </span>
+                                    </button>
+                                </template>
+                            </template>
+                            <template lwc:else><div class="cm-empty">No calls, tasks or posts yet.</div></template>
+                        </section>
+                    </div>
+                </template>
+            </div>
+        </div>
+    </section>
+    <div class="slds-backdrop slds-backdrop_open" onclick={close}></div>
+</template>

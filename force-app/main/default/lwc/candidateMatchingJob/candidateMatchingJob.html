@@ -13,6 +13,18 @@
                 <button class="cm-btn" onclick={openRecord}>Open record</button>
             </div>
         </div>
+        <!-- score first: the best match and how deep the bench is -->
+        <div class="cm-scorebar">
+            <div class="cm-scorebar-best">
+                <span class="cm-ring cm-ring-xl" style={bestRing}><span>{bestText}</span></span>
+                <span class="cm-scorebar-cap"><b>Best match</b><span class="cm-muted">{bestWho}</span></span>
+            </div>
+            <template for:each={scoreStats} for:item="s">
+                <button key={s.key} class="cm-scorestat" data-tab={s.tab} data-filter={s.filter} onclick={handleScoreStat}>
+                    <b>{s.value}</b><span>{s.label}</span>
+                </button>
+            </template>
+        </div>
         <template for:each={keyed} for:item="k">
             <div key={k.key} class="cm-path">
                 <!-- existing stage path: stage change with reason, put on hold / release with reason -->
@@ -37,8 +49,15 @@
             <template lwc:if={isDetails}>
                 <div class="cm-split">
                     <section class="cm-card">
-                        <div class="cm-card-title">Job details <span class="cm-muted">click a pencil to edit</span></div>
-                        <lightning-record-form record-id={k.key} object-api-name="Opportunity" layout-type="Full" mode="view" columns="2"></lightning-record-form>
+                        <div class="cm-card-title">Job details <span class="cm-muted">the fields that matter · click a pencil to edit</span>
+                            <button class="cm-btn cm-btn-sm cm-right" onclick={toggleAllFields}>{allFieldsLabel}</button>
+                        </div>
+                        <template lwc:if={showAllFields}>
+                            <lightning-record-form record-id={k.key} object-api-name="Opportunity" layout-type="Full" mode="view" columns="2"></lightning-record-form>
+                        </template>
+                        <template lwc:else>
+                            <lightning-record-form record-id={k.key} object-api-name="Opportunity" fields={keyFields} mode="view" columns="2"></lightning-record-form>
+                        </template>
                     </section>
                     <div class="cm-stack">
                         <section class="cm-card cm-embed">
@@ -59,9 +78,62 @@
 
             <!-- ============ matches ============ -->
             <template lwc:if={isMatches}>
-                <section class="cm-card cm-embed">
-                    <c-opportunity-matches record-id={k.key}></c-opportunity-matches>
-                </section>
+                <template lwc:if={classicView}>
+                    <div class="cm-actions cm-mb"><button class="cm-btn cm-btn-sm" onclick={toggleClassic}>Back to the ranked list</button></div>
+                    <section class="cm-card cm-embed">
+                        <c-opportunity-matches record-id={k.key}></c-opportunity-matches>
+                    </section>
+                </template>
+                <template lwc:else>
+                    <section class="cm-card">
+                        <div class="cm-card-title">Ranked candidates <span class="cm-muted">final score = resume fit, checked against LinkedIn</span>
+                            <span class="cm-right cm-actions">
+                                <span class="cm-seg" role="group" aria-label="Score filter">
+                                    <template for:each={matchFilters} for:item="f">
+                                        <button key={f.key} class={f.cls} data-key={f.key} onclick={handleMatchFilter}>{f.label}</button>
+                                    </template>
+                                </span>
+                                <button class="cm-btn cm-btn-sm" onclick={toggleClassic} title="The same matches component as the job record page">AI details view</button>
+                            </span>
+                        </div>
+                        <template lwc:if={hasRanked}>
+                            <div class="cm-ranked">
+                                <template for:each={ranked} for:item="r">
+                                    <div key={r.key} class="cm-rank">
+                                        <span class="cm-rank-no">{r.rank}</span>
+                                        <span class="cm-ring" style={r.ring}><span>{r.finalText}</span></span>
+                                        <div class="cm-rank-body">
+                                            <div class="cm-rank-top">
+                                                <button class="cm-link cm-rank-name" data-id={r.candidateId} onclick={openCandidate}>{r.candidateName}</button>
+                                                <span class={r.verdictCls}>{r.verdictText}</span>
+                                                <template lwc:if={r.presented}><span class="cm-pill tone-good">{r.stage}</span></template>
+                                            </div>
+                                            <div class="cm-muted">{r.meta}</div>
+                                            <div class="cm-rank-scores">
+                                                <span>Resume <b>{r.resumeText}</b><span class="cm-bar"><i style={r.resumeBar}></i></span></span>
+                                                <span>LinkedIn <b>{r.liText}</b><span class="cm-bar"><i style={r.liBar}></i></span></span>
+                                            </div>
+                                            <template lwc:if={r.hasTags}>
+                                                <div class="cm-rank-tags">
+                                                    <template for:each={r.tags} for:item="t"><span key={t.key} class={t.cls}>{t.text}</span></template>
+                                                </div>
+                                            </template>
+                                            <template lwc:if={r.why}><div class="cm-rank-why">{r.why}</div></template>
+                                        </div>
+                                        <div class="cm-rank-actions">
+                                            <button class="cm-btn cm-btn-sm" data-id={r.candidateId} onclick={openCandidate}>360 view</button>
+                                            <template lwc:if={r.canPick}>
+                                                <button class="cm-btn cm-btn-sm" data-id={r.candidateId} onclick={addToLineup}>Add to lineup</button>
+                                            </template>
+                                            <button class="cm-btn cm-btn-sm" data-id={r.candidateId} onclick={bookInterviewFor}>Interview</button>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+                        </template>
+                        <template lwc:else><div class="cm-empty">{rankedEmpty}</div></template>
+                    </section>
+                </template>
             </template>
 
             <!-- ============ client lineup ============ -->
@@ -74,7 +146,8 @@
                                 <label key={p.key} class={p.cls}>
                                     <input type="checkbox" data-id={p.id} checked={p.checked} disabled={p.disabled} onchange={handlePick} />
                                     <span class="cm-score">{p.score}</span>
-                                    <span class="cm-person-text"><b>{p.name}</b><span class="cm-muted">{p.meta}</span></span>
+                                    <span class="cm-person-text"><b>{p.name}</b><span class="cm-muted">{p.meta}</span>
+                                        <button class="cm-link cm-small" data-id={p.id} onclick={openCandidate}>360 view</button></span>
                                     <template lwc:if={p.presented}><span class="cm-pill">{p.stage}</span></template>
                                     <template lwc:else><span class="cm-pill">{p.verdict}</span></template>
                                 </label>
@@ -130,7 +203,7 @@
                             <tbody>
                                 <template for:each={presentedRows} for:item="p">
                                     <tr key={p.id}>
-                                        <td><button class="cm-link" data-id={p.candidateId} onclick={openRow}>{p.candidateName}</button></td>
+                                        <td><button class="cm-link" data-id={p.candidateId} onclick={openCandidate}>{p.candidateName}</button></td>
                                         <td>{p.when}</td>
                                         <td><span class={p.pill}>{p.status}</span></td>
                                         <td>{p.interviewOn}</td>
@@ -155,7 +228,8 @@
                             <tbody>
                                 <template for:each={interviewRows} for:item="i">
                                     <tr key={i.id}>
-                                        <td><button class="cm-link" data-id={i.id} onclick={openRow}>{i.candidateName}</button></td>
+                                        <td><button class="cm-link" data-id={i.candidateId} onclick={openCandidate}>{i.candidateName}</button>
+                                            <button class="cm-link cm-small" data-id={i.id} onclick={openRow}>record</button></td>
                                         <td>{i.when}</td>
                                         <td><span class="cm-pill">{i.status}</span></td>
                                         <td class="cm-muted">{i.detail}</td>

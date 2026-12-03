@@ -12,6 +12,8 @@ import getPresented from '@salesforce/apex/CandidateMatchingController.getPresen
 import getInterviews from '@salesforce/apex/CandidateMatchingController.getInterviews';
 import getMatches from '@salesforce/apex/MatchCenterController.getMatches';
 import getAutomation from '@salesforce/apex/MatchCenterController.getAutomation';
+import getFeed from '@salesforce/apex/CandidateMatchingController.getFeed';
+import postUpdate from '@salesforce/apex/CandidateMatchingController.postUpdate';
 
 const STORE = 'qbay.candidateMatching.';
 const NAV = [
@@ -22,15 +24,11 @@ const NAV = [
     { key: 'inbox', label: 'Intake inbox', icon: 'utility:inbox', group: 'Bring in',
       tip: 'Everything received by upload, email and WhatsApp, and what is waiting for you.', from: 'Same as Qbay Home › Intake inbox' },
     { key: 'jobs', label: 'Jobs', icon: 'utility:case', group: 'Work the jobs',
-      tip: 'Open any job (JD) and do everything from its record page here: stage, hold, details, matches, interviews, files, activity.', from: 'The Opportunity record page, in one place' },
-    { key: 'newjd', label: 'New JD', icon: 'utility:add', group: 'Work the jobs',
-      tip: 'Upload or paste a job description; the job is created and matched for you.', from: 'Uses the same JD reader as the intake' },
+      tip: 'Open any job (JD): ranked candidates by score first, then lineup, interviews, details, files and activity. Jobs on hold are under the On hold filter.', from: 'The Opportunity record page, in one place' },
     { key: 'lineups', label: 'Client lineups', icon: 'utility:groups', group: 'Work the jobs',
       tip: 'Everyone presented to clients, their decisions, and jobs ready for a lineup.', from: 'Presented Candidates across jobs' },
-    { key: 'hold', label: 'Hold room', icon: 'utility:pause', group: 'Work the jobs',
-      tip: 'Jobs on hold: why they are paused and the good people waiting on them.', from: 'From the stage path hold / release log' },
-    { key: 'interviews', label: 'Interviews', icon: 'utility:event', group: 'Work the jobs',
-      tip: 'Interviews across your open jobs, past 30 days and next 60 days.', from: 'Interview records' },
+    { key: 'interviews', label: 'Interview schedule', icon: 'utility:event', group: 'Work the jobs',
+      tip: 'Every interview booked on your open jobs - the past 30 days and the next 60 days - so you can see who is meeting whom and when.', from: 'Interview records' },
     { key: 'search', label: 'Magic Search', icon: 'utility:search', group: 'Find',
       tip: 'Find people by skills, or ask any question about your records.', from: 'Same as Qbay Home › Magic Search' },
     { key: 'linkedin', label: 'LinkedIn check', icon: 'utility:check', group: 'Find',
@@ -112,12 +110,19 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
     matchRows;
     automation;
 
+    feed;
+
     jobId;
-    jobTab = 'details';
+    jobTab = 'matches';
     jobFilter = 'all';
+    jobStage;
     jobSearch = '';
     liGroup = 'todo';
     fetchFor;
+    profileId;
+    postJobId;
+    postText = '';
+    posting = false;
 
     tip = { on: false, title: '', text: '', from: '', style: '' };
 
@@ -157,7 +162,6 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
     badgeFor(key) {
         const o = this.overview;
         if (!o) return null;
-        if (key === 'hold' && o.onHold) return o.onHold;
         if (key === 'lineups' && o.awaitingClient) return o.awaitingClient;
         if (key === 'linkedin' && o.linkedInToCheck) return o.linkedInToCheck;
         return null;
@@ -197,6 +201,7 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
         this.jobs = undefined;
         this.presented = undefined;
         this.interviews = undefined;
+        this.feed = undefined;
         this.loadPage();
     }
     handleNav(event) {
@@ -216,6 +221,7 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
         this.interviews = undefined;
         this.matchRows = undefined;
         this.automation = undefined;
+        this.feed = undefined;
         this.loadPage();
     }
 
@@ -253,7 +259,8 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
         try {
             const tasks = [];
             if (!this.overview) tasks.push(getOverview({ mine }).then((o) => (this.overview = o)));
-            if (['jobs', 'hold', 'lineups'].includes(p) && !this.jobs) tasks.push(getJobs({ mine }).then((j) => (this.jobs = j)));
+            if (['jobs', 'lineups', 'overview'].includes(p) && !this.jobs) tasks.push(getJobs({ mine }).then((j) => (this.jobs = j)));
+            if (p === 'overview' && !this.feed) tasks.push(getFeed({ mine }).then((f) => (this.feed = f)).catch(() => (this.feed = [])));
             if (p === 'lineups' && !this.presented) tasks.push(getPresented({ mine }).then((x) => (this.presented = x)));
             if (p === 'interviews' && !this.interviews) tasks.push(getInterviews({ mine }).then((x) => (this.interviews = x)));
             if ((p === 'linkedin' || p === 'pool') && !this.matchRows) {
@@ -285,14 +292,8 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
     get isJobs() {
         return this.page === 'jobs';
     }
-    get isNewJd() {
-        return this.page === 'newjd';
-    }
     get isLineups() {
         return this.page === 'lineups';
-    }
-    get isHold() {
-        return this.page === 'hold';
     }
     get isInterviews() {
         return this.page === 'interviews';
@@ -330,20 +331,122 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
         const o = this.overview;
         if (!o) return [];
         const max = Math.max(1, ...o.stages.map((s) => s.count));
-        return o.stages.map((s) => ({
-            key: s.label,
-            label: s.label,
-            count: s.count,
-            cls: 'cm-stage' + (s.count ? '' : ' is-zero'),
-            style: 'height:' + Math.max(6, Math.round((s.count / max) * 64)) + 'px'
-        }));
+        const n = o.stages.length;
+        return o.stages.map((s, i) => {
+            const jobs = (s.jobs || []).slice(0, 8).map((j) => ({
+                ...j,
+                bestText: num(j.best),
+                meta: [j.client, j.eligible + ' at 50+', j.ageDays + ' d open', j.onHold ? 'on hold' : null].filter(Boolean).join(' · ')
+            }));
+            return {
+                key: s.label,
+                label: s.label,
+                count: s.count,
+                jobs,
+                hasJobs: jobs.length > 0,
+                more: (s.jobs || []).length > 8 ? (s.jobs.length - 8) + ' more' : '',
+                cls: 'cm-stage' + (s.count ? '' : ' is-zero') + (i >= n - 3 ? ' pop-left' : ''),
+                style: 'height:' + Math.max(6, Math.round((s.count / max) * 64)) + 'px'
+            };
+        });
+    }
+    openStage(event) {
+        const stage = event.currentTarget.dataset.stage;
+        if (!stage) return;
+        this.go('jobs', { jobFilter: 'stage', jobStage: stage, jobSearch: '' });
+    }
+    openStageJob(event) {
+        event.stopPropagation();
+        this.go('jobs', { jobId: event.currentTarget.dataset.job, jobTab: 'matches', jobFilter: 'all', jobStage: undefined, jobSearch: '' });
     }
     get summaryLine() {
         const o = this.overview;
         if (!o) return '';
-        const bits = [o.openJobs + ' open jobs', o.awaitingClient + ' waiting on clients', o.interviewsWeek + ' interviews this week'];
-        if (o.jobsWithoutStrong) bits.push(o.jobsWithoutStrong + ' jobs still without a 70+ match');
+        const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+        const bits = [plural(o.openJobs, 'open job', 'open jobs'), o.awaitingClient + ' waiting on clients', plural(o.interviewsWeek, 'interview', 'interviews') + ' this week'];
+        if (o.jobsWithoutStrong) bits.push(plural(o.jobsWithoutStrong, 'job', 'jobs') + ' still without a 70+ match');
         return bits.join(' · ');
+    }
+    get attentionRows() {
+        const icons = { nostrong: 'utility:warning', closing: 'utility:clock', noreply: 'utility:chat' };
+        return this.overview ? (this.overview.attention || []).map((a) => ({ ...a, icon: icons[a.kind] || 'utility:info' })) : [];
+    }
+    get hasAttention() {
+        return this.attentionRows.length > 0;
+    }
+    get weekStats() {
+        const o = this.overview;
+        if (!o) return [];
+        return [
+            { key: 'r', label: 'new candidates (7 days)', value: o.newResumes || 0 },
+            { key: 's', label: 'new strong matches', value: o.newStrong || 0 },
+            { key: 'c', label: 'still to check on LinkedIn', value: o.linkedInToCheck || 0 }
+        ];
+    }
+
+    // ------------------------------------------------------------------ team feed
+
+    get feedRows() {
+        const icons = { post: 'utility:chat', presented: 'utility:groups', interview: 'utility:event', match: 'utility:target' };
+        return (this.feed || []).map((f) => ({
+            ...f,
+            icon: icons[f.kind] || 'utility:feed',
+            when: f.whenOn ? new Date(f.whenOn).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '',
+            hasJob: !!f.jobId,
+            hasCandidate: !!f.candidateId
+        }));
+    }
+    get hasFeed() {
+        return this.feedRows.length > 0;
+    }
+    get postJobOptions() {
+        return (this.jobs || []).map((j) => ({ label: j.name + (j.client ? ' · ' + j.client : ''), value: j.id }));
+    }
+    get postDisabled() {
+        return this.posting || !this.postJobId || !(this.postText || '').trim();
+    }
+    handlePostJob(event) {
+        this.postJobId = event.detail.value;
+    }
+    handlePostText(event) {
+        this.postText = event.target.value;
+    }
+    async handlePost() {
+        this.posting = true;
+        try {
+            await postUpdate({ parentId: this.postJobId, text: this.postText.trim() });
+            this.postText = '';
+            this.feed = await getFeed({ mine: this.mine });
+            this.toast('Posted', 'Your update is on the job\'s Chatter feed.', 'success');
+        } catch (e) {
+            this.toast('Could not post', errorText(e), 'error');
+        } finally {
+            this.posting = false;
+        }
+    }
+    openFeedJob(event) {
+        this.go('jobs', { jobId: event.currentTarget.dataset.job, jobTab: 'matches', jobFilter: 'all', jobStage: undefined, jobSearch: '' });
+    }
+
+    // ------------------------------------------------------------------ candidate 360
+
+    open360(event) {
+        if (event && event.preventDefault) event.preventDefault();
+        const id = event.detail && event.detail.candidateId ? event.detail.candidateId : event.currentTarget.dataset.id;
+        if (id) this.profileId = id;
+        this.hideTip();
+    }
+    close360() {
+        this.profileId = undefined;
+    }
+    from360Job(event) {
+        const { jobId, tab } = event.detail;
+        this.profileId = undefined;
+        this.go('jobs', { jobId, jobTab: tab || 'matches', jobFilter: 'all', jobStage: undefined, jobSearch: '' });
+    }
+    from360Fetch(event) {
+        this.profileId = undefined;
+        this.fetchFor = event.detail.candidateId;
     }
     get waitingRows() {
         return this.overview ? this.overview.waiting.map((w) => ({ ...w, when: 'presented ' + fmtDate(w.onDate) })) : [];
@@ -365,14 +468,11 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
     }
     openJobFromRow(event) {
         const id = event.currentTarget.dataset.job;
-        const tab = event.currentTarget.dataset.tab || 'details';
-        this.go('jobs', { jobId: id, jobTab: tab, jobFilter: 'all', jobSearch: '' });
+        const tab = event.currentTarget.dataset.tab || 'matches';
+        this.go('jobs', { jobId: id, jobTab: tab, jobFilter: 'all', jobStage: undefined, jobSearch: '' });
     }
     goDrop() {
         this.go('drop');
-    }
-    goNewJd() {
-        this.go('newjd');
     }
     goSearch() {
         this.go('search');
@@ -381,10 +481,27 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
     // ------------------------------------------------------------------ jobs
 
     get jobFilters() {
-        return JOB_FILTERS.map((f) => ({ ...f, cls: f.key === this.jobFilter ? 'is-on' : '' }));
+        const jobs = this.jobs || [];
+        const held = jobs.filter((j) => j.onHold).length;
+        const out = JOB_FILTERS.map((f) => ({
+            ...f,
+            label: f.key === 'hold' ? 'On hold (' + held + ')' : f.label,
+            cls: f.key === this.jobFilter ? 'is-on' : ''
+        }));
+        if (this.jobFilter === 'stage' && this.jobStage) {
+            out.push({ key: 'stage', label: 'Stage: ' + this.jobStage + ' ×', cls: 'is-on' });
+        }
+        return out;
     }
     handleJobFilter(event) {
-        this.jobFilter = event.currentTarget.dataset.key;
+        const key = event.currentTarget.dataset.key;
+        if (key === 'stage') {
+            this.jobFilter = 'all';
+            this.jobStage = undefined;
+            return;
+        }
+        this.jobFilter = key;
+        this.jobStage = undefined;
     }
     handleJobSearch(event) {
         this.jobSearch = (event.target.value || '').toLowerCase();
@@ -394,6 +511,7 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
         return (this.jobs || [])
             .filter((j) => {
                 if (this.jobFilter === 'hold' && !j.onHold) return false;
+                if (this.jobFilter === 'stage' && this.jobStage && j.stage !== this.jobStage) return false;
                 if (this.jobFilter === 'nostrong' && j.strong > 0) return false;
                 if (this.jobFilter === 'notpresented' && j.presented > 0) return false;
                 if (q && !((j.name || '') + ' ' + (j.client || '')).toLowerCase().includes(q)) return false;
@@ -420,7 +538,7 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
     }
     pickJob(event) {
         this.jobId = event.currentTarget.dataset.id;
-        this.jobTab = 'details';
+        this.jobTab = 'matches';
     }
     jobChanged() {
         this.overview = undefined;
@@ -449,23 +567,6 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
     }
     get hasReadyJobs() {
         return this.readyJobs.length > 0;
-    }
-
-    // ------------------------------------------------------------------ hold room
-
-    get heldJobs() {
-        return (this.jobs || []).filter((j) => j.onHold).map((j) => ({ ...j, reason: j.holdReason || 'No reason written' }));
-    }
-    get hasHeldJobs() {
-        return this.heldJobs.length > 0;
-    }
-    get holdStats() {
-        const h = this.heldJobs;
-        return [
-            { key: 'a', label: 'Jobs on hold', value: h.length },
-            { key: 'b', label: 'Positions paused', value: h.reduce((s, j) => s + (j.need || 0), 0) },
-            { key: 'c', label: 'Strong people waiting', value: h.reduce((s, j) => s + (j.strong || 0), 0) }
-        ];
     }
 
     // ------------------------------------------------------------------ interviews
