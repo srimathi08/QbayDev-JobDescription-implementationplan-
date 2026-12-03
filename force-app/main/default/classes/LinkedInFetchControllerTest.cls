@@ -42,7 +42,7 @@ public class LinkedInFetchControllerTest {
         LinkedInFetchController.Card c = LinkedInFetchController.getCard(a.Id);
         System.assertEquals('Captured', c.status);
         System.assertEquals(1, c.usedToday);
-        System.assert(c.searchUrl.contains('Ravi+Kumar+Acme+Tech'), c.searchUrl);
+        System.assert(c.searchUrl.endsWith('keywords=Ravi+Kumar'), 'name only, no employer: ' + c.searchUrl);
     }
 
     @isTest

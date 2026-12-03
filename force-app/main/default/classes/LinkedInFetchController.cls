@@ -201,7 +201,10 @@ public with sharing class LinkedInFetchController {
 
     @TestVisible
     static String searchUrl(Account a) {
-        String q = (a.Name + ' ' + (String.isBlank(a.Current_Organization__c) ? '' : a.Current_Organization__c)).trim();
+        // 03-12-2026: name only. LinkedIn returns only people matching every word, so adding the resume employer
+        // found nobody when it differs from LinkedIn (Srimathi: resume "Example Technology Solutions", LinkedIn
+        // Quadrobay). The recruiter picks the right person from the results anyway.
+        String q = a.Name == null ? '' : a.Name.trim();
         return 'https://www.linkedin.com/search/results/people/?keywords=' + EncodingUtil.urlEncode(q, 'UTF-8');
     }
 
