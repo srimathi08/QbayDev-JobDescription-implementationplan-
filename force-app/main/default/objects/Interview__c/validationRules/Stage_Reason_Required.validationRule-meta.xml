@@ -3,7 +3,7 @@
     <fullName>Stage_Reason_Required</fullName>
     <active>true</active>
     <description>30-11-2026: Rejected, On Hold, No Show, Cancelled and Reschedule Requested need a reason.</description>
-    <errorConditionFormula>AND(OR(ISPICKVAL(Interview_Stage__c, 'Rejected'), ISPICKVAL(Interview_Stage__c, 'On Hold'), ISPICKVAL(Interview_Stage__c, 'No Show'), ISPICKVAL(Interview_Stage__c, 'Cancelled'), ISPICKVAL(Interview_Stage__c, 'Reschedule Requested')), ISBLANK(Stage_Reason__c))</errorConditionFormula>
+    <errorConditionFormula>AND(OR(ISPICKVAL(Interview_Stage__c, &apos;Rejected&apos;), ISPICKVAL(Interview_Stage__c, &apos;On Hold&apos;), ISPICKVAL(Interview_Stage__c, &apos;No Show&apos;), ISPICKVAL(Interview_Stage__c, &apos;Cancelled&apos;), ISPICKVAL(Interview_Stage__c, &apos;Reschedule Requested&apos;)), ISBLANK(Stage_Reason__c))</errorConditionFormula>
     <errorDisplayField>Stage_Reason__c</errorDisplayField>
     <errorMessage>Add the reason for this stage.</errorMessage>
 </ValidationRule>

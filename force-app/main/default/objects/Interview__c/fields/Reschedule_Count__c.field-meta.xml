@@ -3,6 +3,7 @@
     <fullName>Reschedule_Count__c</fullName>
     <defaultValue>0</defaultValue>
     <description>How many times the interview time was changed. Set automatically.</description>
+    <externalId>false</externalId>
     <inlineHelpText>Goes up by one every time the interview time is changed.</inlineHelpText>
     <label>Reschedule Count</label>
     <precision>3</precision>

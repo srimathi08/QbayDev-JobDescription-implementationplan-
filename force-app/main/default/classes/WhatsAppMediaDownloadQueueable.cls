@@ -73,6 +73,9 @@ public without sharing class WhatsAppMediaDownloadQueueable implements Queueable
             return;
         }
 
+        Boolean passwordProtectedPdf = displayName.toLowerCase().endsWith('.pdf')
+            && IntakeRouter.isPasswordProtectedPdf(data);
+
         String title = displayName.contains('.')
             ? displayName.substringBeforeLast('.').left(255)
             : displayName.left(255);
@@ -87,6 +90,13 @@ public without sharing class WhatsAppMediaDownloadQueueable implements Queueable
 
         cv = [SELECT Id, Checksum FROM ContentVersion WHERE Id = :cv.Id LIMIT 1];
         svc.File_Checksum__c = cv.Checksum;
+        if (passwordProtectedPdf) {
+            svc.Status__c = 'Rejected';
+            svc.Detected_Type__c = 'Other';
+            svc.Status_Message__c = IntakeRouter.PASSWORD_PDF_MESSAGE;
+            update svc;
+            return;
+        }
         update svc;
 
         if (!Test.isRunningTest() && Limits.getQueueableJobs() < Limits.getLimitQueueableJobs()) {

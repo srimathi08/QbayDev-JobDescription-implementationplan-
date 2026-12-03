@@ -103,7 +103,8 @@ public without sharing class JobDescriptionCreationController {
         String fileTitle = null;
         if (serviceId != null) {
             List<Service__c> svcs = [
-                SELECT Id, Name, EmailFrom__c, WhatsappFrom__c, Email_Body__c, Source_Channel__c, Client_Name__c
+                SELECT Id, Name, OwnerId, EmailFrom__c, WhatsappFrom__c,
+                       Email_Body__c, Source_Channel__c, Client_Name__c
                 FROM Service__c WHERE Id = :serviceId LIMIT 1
             ];
             if (!svcs.isEmpty()) svc = svcs[0];
@@ -167,7 +168,7 @@ public without sharing class JobDescriptionCreationController {
                     + ' Nothing was created.');
                 companyName = TEMP_ACCOUNT; // legacy behaviour for email / WhatsApp
             }
-            Account client = findOrCreateClient(companyName, clientRt);
+            Account client = findOrCreateClient(companyName, clientRt, ownerId);
 
             // ---------- JD values ----------
             String role = AiJson.str(jd, 'opportunityName');
@@ -320,7 +321,7 @@ public without sharing class JobDescriptionCreationController {
         return String.join(kept, ' ');
     }
 
-    private static Account findOrCreateClient(String companyName, Id clientRt) {
+    private static Account findOrCreateClient(String companyName, Id clientRt, Id ownerId) {
         String norm = normalizeCompany(companyName);
         String firstWord = norm.contains(' ') ? norm.substringBefore(' ') : norm;
         if (String.isBlank(firstWord)) firstWord = companyName;
@@ -335,6 +336,7 @@ public without sharing class JobDescriptionCreationController {
         }
         Account acc = new Account(Name = companyName.left(255), Account_Type__c = 'Customer');
         if (clientRt != null) acc.RecordTypeId = clientRt;
+        if (ownerId != null) acc.OwnerId = ownerId;
         Database.DMLOptions opts = new Database.DMLOptions();
         opts.DuplicateRuleHeader.allowSave = true;
         Database.insert(acc, opts);
@@ -531,16 +533,55 @@ public without sharing class JobDescriptionCreationController {
         if (cs.size() == 1) opp.Referral_Contact__c = cs[0].Id; // only when unambiguous
     }
 
-    private static Id resolveOwner(Service__c svc) {
+    /** Resolves the submitting Salesforce User from a Service__c record ID, falling back to UserInfo.getUserId(). */
+    public static Id resolveOwner(Id serviceId) {
+        if (serviceId == null) return UserInfo.getUserId();
+        List<Service__c> svcs = [
+            SELECT Id, OwnerId, EmailFrom__c, WhatsappFrom__c
+            FROM Service__c WHERE Id = :serviceId LIMIT 1
+        ];
+        return svcs.isEmpty() ? UserInfo.getUserId() : resolveOwner(svcs[0]);
+    }
+
+    /** Resolves the submitting Salesforce User from a Service__c record, falling back to UserInfo.getUserId(). */
+    public static Id resolveOwner(Service__c svc) {
         if (svc != null && String.isNotBlank(svc.EmailFrom__c)) {
-            List<User> us = [SELECT Id FROM User WHERE Email = :svc.EmailFrom__c AND IsActive = true LIMIT 1];
-            if (!us.isEmpty()) return us[0].Id;
+            List<User> us = [
+                SELECT Id FROM User
+                WHERE Email = :svc.EmailFrom__c AND IsActive = true AND UserType = 'Standard'
+                LIMIT 10
+            ];
+            if (!us.isEmpty()) {
+                for (User u : us) {
+                    if (u.Id == svc.OwnerId) return u.Id;
+                }
+                return us[0].Id;
+            }
         }
         if (svc != null && String.isNotBlank(svc.WhatsappFrom__c)) {
             String p = AiJson.digitsOnly(svc.WhatsappFrom__c);
-            for (User u : [SELECT Id, Phone, MobilePhone FROM User WHERE IsActive = true AND (Phone != null OR MobilePhone != null) LIMIT 2000]) {
-                if (p != null && (AiJson.digitsOnly(u.Phone) == p || AiJson.digitsOnly(u.MobilePhone) == p)) return u.Id;
+            if (p != null) {
+                Id fallbackId = null;
+                for (User u : [
+                    SELECT Id, Phone, MobilePhone FROM User
+                    WHERE IsActive = true AND UserType = 'Standard' AND (Phone != null OR MobilePhone != null)
+                    LIMIT 2000
+                ]) {
+                    if (AiJson.digitsOnly(u.Phone) == p || AiJson.digitsOnly(u.MobilePhone) == p) {
+                        if (u.Id == svc.OwnerId) return u.Id;
+                        if (fallbackId == null) fallbackId = u.Id;
+                    }
+                }
+                if (fallbackId != null) return fallbackId;
             }
+        }
+        if (svc != null && svc.OwnerId != null && svc.OwnerId.getSObjectType() == User.SObjectType) {
+            List<User> owners = [
+                SELECT Id FROM User
+                WHERE Id = :svc.OwnerId AND IsActive = true AND UserType = 'Standard'
+                LIMIT 1
+            ];
+            if (!owners.isEmpty()) return owners[0].Id;
         }
         return UserInfo.getUserId();
     }

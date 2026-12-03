@@ -3,7 +3,7 @@
     <fullName>Rating_Required_To_Complete</fullName>
     <active>true</active>
     <description>30-11-2026: an interview cannot be completed without a rating.</description>
-    <errorConditionFormula>AND(ISPICKVAL(Interview_Stage__c, 'Interview Completed'), ISBLANK(TEXT(Rating__c)))</errorConditionFormula>
+    <errorConditionFormula>AND(ISPICKVAL(Interview_Stage__c, &apos;Interview Completed&apos;), ISBLANK(TEXT(Rating__c)))</errorConditionFormula>
     <errorDisplayField>Rating__c</errorDisplayField>
     <errorMessage>Add the rating before marking the interview completed.</errorMessage>
 </ValidationRule>

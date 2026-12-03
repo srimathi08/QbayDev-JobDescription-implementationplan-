@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Access_Token__c</fullName>
+    <description>Meta Graph API Permanent System User Access Token. Blank = uses Custom Labels WhatsAppToken / WHATSAPPACCESSTOKEN.</description>
+    <fieldManageability>DeveloperControlled</fieldManageability>
+    <label>Access Token</label>
+    <length>2000</length>
+    <type>LongTextArea</type>
+    <visibleLines>3</visibleLines>
+</CustomField>

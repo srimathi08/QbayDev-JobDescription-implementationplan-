@@ -469,12 +469,15 @@
     <tabs>standard-Contact</tabs>
     <tabs>standard-Opportunity</tabs>
     <tabs>Job_Description__c</tabs>
+    <tabs>Intake_Configuration</tabs>
+    <tabs>WhatsApp_Configuration</tabs>
     <tabs>SOW__c</tabs>
     <tabs>standard-report</tabs>
     <tabs>standard-Dashboard</tabs>
     <tabs>Leave_Type__c</tabs>
     <tabs>Branch__c</tabs>
     <tabs>Holiday__c</tabs>
+    <tabs>Intake_Config_Change__c</tabs>
     <uiType>Lightning</uiType>
     <utilityBar>Q_Sales_UtilityBar</utilityBar>
 </CustomApplication>

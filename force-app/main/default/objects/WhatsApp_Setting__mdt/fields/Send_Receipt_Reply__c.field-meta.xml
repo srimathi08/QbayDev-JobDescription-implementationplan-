@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Send_Receipt_Reply__c</fullName>
+    <defaultValue>true</defaultValue>
+    <description>When checked, Salesforce sends an immediate acknowledgement reply on WhatsApp when a document or long message is received.</description>
+    <fieldManageability>DeveloperControlled</fieldManageability>
+    <label>Send Receipt Reply</label>
+    <type>Checkbox</type>
+</CustomField>

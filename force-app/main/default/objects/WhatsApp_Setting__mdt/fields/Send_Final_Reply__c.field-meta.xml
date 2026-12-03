@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Send_Final_Reply__c</fullName>
+    <defaultValue>true</defaultValue>
+    <description>When checked, Salesforce sends a final WhatsApp summary reply once processing completes, detects a duplicate, or rejects a file.</description>
+    <fieldManageability>DeveloperControlled</fieldManageability>
+    <label>Send Final Reply</label>
+    <type>Checkbox</type>
+</CustomField>

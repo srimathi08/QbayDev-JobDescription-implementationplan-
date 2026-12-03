@@ -3,7 +3,7 @@
     <fullName>Client_Result_Required</fullName>
     <active>true</active>
     <description>30-11-2026: a completed client interview needs its result.</description>
-    <errorConditionFormula>AND(ISPICKVAL(Status__c, 'Client Interview Completed'), ISBLANK(TEXT(Client_Interview_Result__c)))</errorConditionFormula>
+    <errorConditionFormula>AND(ISPICKVAL(Status__c, &apos;Client Interview Completed&apos;), ISBLANK(TEXT(Client_Interview_Result__c)))</errorConditionFormula>
     <errorDisplayField>Client_Interview_Result__c</errorDisplayField>
     <errorMessage>Choose the client interview result (Awaiting Feedback is fine while waiting).</errorMessage>
 </ValidationRule>

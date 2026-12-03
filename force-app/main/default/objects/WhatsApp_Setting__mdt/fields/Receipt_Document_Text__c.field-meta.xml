@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Receipt_Document_Text__c</fullName>
+    <description>Custom immediate reply when a supported document is received ({0} = file name). Blank = built-in text.</description>
+    <fieldManageability>DeveloperControlled</fieldManageability>
+    <label>Receipt Document Text</label>
+    <length>1000</length>
+    <type>LongTextArea</type>
+    <visibleLines>3</visibleLines>
+</CustomField>

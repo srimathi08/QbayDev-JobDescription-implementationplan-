@@ -3,7 +3,7 @@
     <fullName>Joining_Date_Required</fullName>
     <active>true</active>
     <description>30-11-2026: a joined candidate needs a joining date.</description>
-    <errorConditionFormula>AND(ISPICKVAL(Status__c, 'Joined'), ISBLANK(Joining_Date__c))</errorConditionFormula>
+    <errorConditionFormula>AND(ISPICKVAL(Status__c, &apos;Joined&apos;), ISBLANK(Joining_Date__c))</errorConditionFormula>
     <errorDisplayField>Joining_Date__c</errorDisplayField>
     <errorMessage>Add the joining date.</errorMessage>
 </ValidationRule>

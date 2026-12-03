@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Use_Custom_Wording__c</fullName>
+    <defaultValue>false</defaultValue>
+    <description>On: the acknowledgement and failure alert use the texts in Intake Message. Off: the built-in texts (as before). One click rollback.</description>
+    <fieldManageability>DeveloperControlled</fieldManageability>
+    <label>Use Custom Wording</label>
+    <type>Checkbox</type>
+</CustomField>
