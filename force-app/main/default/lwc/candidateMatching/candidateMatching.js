@@ -54,7 +54,27 @@ const NAV = [
       tip: 'Scoring and AI status. Read-only.', from: 'Same numbers as Match Center' }
 ];
 // menu places whose screen inside this tab comes in a later update (the card links to the standard list)
-const PLANNED = { service: 'Service__c' };
+const PLANNED = {};
+
+// CM-05: service requests (read-only; intake classes untouched)
+const SERVICE_TABS = [{ key: 'all', label: 'Service requests', rts: [], note: 'every request received, newest first · read-only' }];
+const SERVICE_COLS = [
+    { label: 'Name', field: 'Name' },
+    { label: 'Client', field: 'Client_Name__c' },
+    { label: 'Channel', field: 'Source_Channel__c' },
+    { label: 'Status', field: 'Status__c' },
+    { label: 'Detected', field: 'Detected_Type__c' },
+    { label: 'Email from', field: 'emailfrom__c' },
+    { label: 'WhatsApp from', field: 'whatsappfrom__c' },
+    { label: 'Subject', field: 'Email_Subject__c' },
+    { label: 'Account', field: 'Account__r.Name' },
+    { label: 'Job', field: 'Opportunity__r.Name' },
+    { label: 'Received', field: 'CreatedDate', type: 'date' }
+];
+const SERVICE_FILTERS = [
+    { field: 'Source_Channel__c', label: 'Channel' },
+    { field: 'Status__c', label: 'Status' }
+];
 
 // CM-03: leads
 const LEAD_TABS = [{ key: 'leads', label: 'Leads', rts: [], filter: 'open', note: 'not converted' }];
@@ -549,6 +569,18 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
         if (!c || !c.opportunityId) return;
         this.lastConverted = undefined;
         this.openWorkspaceJob({ detail: { jobId: c.opportunityId, jobName: c.opportunityName } });
+    }
+    get isService() {
+        return this.page === 'service';
+    }
+    get serviceTabs() {
+        return SERVICE_TABS;
+    }
+    get serviceCols() {
+        return SERVICE_COLS;
+    }
+    get serviceFilters() {
+        return SERVICE_FILTERS;
     }
     get isAccounts() {
         return this.page === 'accounts';
