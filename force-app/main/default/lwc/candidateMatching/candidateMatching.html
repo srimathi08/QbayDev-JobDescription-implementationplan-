@@ -76,6 +76,42 @@
                         </div>
                     </section>
 
+                    <!-- CM-F7: what the search box found, across the org -->
+                    <template lwc:if={showResults}>
+                        <section class="cm-card cm-results">
+                            <div class="cm-card-title">{resultsTitle}
+                                <button class="cm-btn cm-btn-sm cm-right" onclick={clearViewSearch} title="Clear the search">× Clear</button>
+                            </div>
+                            <template lwc:if={resultsError}><div class="cm-muted">{resultsError}</div></template>
+                            <template lwc:if={noResults}><div class="cm-empty">{noResultsText}</div></template>
+                            <div class="cm-results-grid">
+                                <template lwc:if={hasResultJobs}>
+                                    <div>
+                                        <div class="cm-results-head">Jobs</div>
+                                        <template for:each={resultJobs} for:item="j">
+                                            <button key={j.id} class="cm-item cm-row-btn" data-job={j.id} onclick={openResultJob}>
+                                                <span class="cm-row-main"><b>{j.name}</b><span class="cm-muted">{j.sub}</span></span>
+                                                <span class="cm-muted">Job 360 ›</span>
+                                            </button>
+                                        </template>
+                                    </div>
+                                </template>
+                                <template lwc:if={hasResultCandidates}>
+                                    <div>
+                                        <div class="cm-results-head">Candidates</div>
+                                        <template for:each={resultCandidates} for:item="c">
+                                            <button key={c.id} class="cm-item cm-row-btn" data-id={c.id} onclick={open360}>
+                                                <span class="cm-row-main"><b>{c.name}</b><span class="cm-muted">{c.sub}</span></span>
+                                                <span class="cm-muted">Candidate 360 ›</span>
+                                            </button>
+                                        </template>
+                                    </div>
+                                </template>
+                            </div>
+                            <template lwc:if={resultsLoading}><div class="cm-muted cm-small-note">Searching…</div></template>
+                        </section>
+                    </template>
+
                     <div class="cm-stats">
                         <template for:each={stats} for:item="s">
                             <button key={s.key} class="cm-stat" data-key={s.key} onclick={openStat}>

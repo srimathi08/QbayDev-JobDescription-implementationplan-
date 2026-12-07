@@ -1176,3 +1176,40 @@ tr.is-past td {
         gap: 1rem;
     }
 }
+
+/* ---------- CM-F7: collapse button always fully inside the panel; search results on Overview ---------- */
+.is-wide .cm-brand {
+    min-width: 0;
+    padding-right: 0.15rem;
+}
+.is-wide .cm-brand-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+}
+.is-wide .cm-brand-text b,
+.is-wide .cm-brand-text span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.cm-collapse {
+    flex: 0 0 auto;
+    margin-right: 0;
+    box-shadow: 0 0 0 2px var(--cm-rail-bg);
+}
+.cm-results {
+    border-left: 3px solid var(--cm-teal-600);
+}
+.cm-results-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+    gap: 0.25rem 1.25rem;
+}
+.cm-results-head {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--cm-muted);
+    margin: 0.35rem 0 0.2rem;
+}

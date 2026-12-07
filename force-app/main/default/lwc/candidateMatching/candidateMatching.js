@@ -17,6 +17,7 @@ import getFeed from '@salesforce/apex/CandidateMatchingController.getFeed';
 import getLinkedInRows from '@salesforce/apex/CmLinkedInCheckController.getRows';
 import scoreNow from '@salesforce/apex/CmLinkedInCheckController.scoreNow';
 import postUpdate from '@salesforce/apex/CandidateMatchingController.postUpdate';
+import searchAll from '@salesforce/apex/CmSearchController.search';
 
 const STORE = 'qbay.candidateMatching.';
 const NAV = [
@@ -182,6 +183,20 @@ const PAGE = 50; // CM-360: long lists render 50 rows at a time
 const FIRST = { jobs: PAGE, li: PAGE, pool: PAGE, feed: 30, presented: PAGE, interviews: PAGE };
 const URL_KEYS = ['c__view', 'c__job', 'c__cand', 'c__full'];
 
+/** CM-F7: case-insensitive match on any text in the row, one level into lists and nested objects (owner, fits...). */
+function rowHas(row, term) {
+    if (!term) return true;
+    const test = (v, depth) => {
+        if (v === null || v === undefined) return false;
+        if (typeof v === 'string') return v.toLowerCase().includes(term);
+        if (typeof v === 'number') return String(v) === term;
+        if (depth > 1) return false;
+        if (Array.isArray(v)) return v.some((x) => test(x, depth + 1));
+        if (typeof v === 'object') return Object.keys(v).some((k) => test(v[k], depth + 1));
+        return false;
+    };
+    return Object.keys(row || {}).some((k) => test(row[k], 0));
+}
 function errorText(e) {
     if (!e) return 'Unknown error';
     if (e.body && e.body.message) return e.body.message;
@@ -233,6 +248,7 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
     mine = safeGet('mine', '0') === '1';
     loading = false;
     viewSearch = '';
+    searchHits; // CM-F7: org-wide results for the Overview filter
 
     overview;
     jobs;
@@ -688,9 +704,18 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
     get stageBars() {
         const o = this.overview;
         if (!o) return [];
-        const max = Math.max(1, ...o.stages.map((s) => s.count));
-        const n = o.stages.length;
-        return o.stages.map((s, i) => {
+        // CM-F7: with text in the filter box each bar counts only the jobs that match (owner, client, stage from the jobs list)
+        const term = this.viewTerm;
+        const full = new Map((this.jobs || []).map((j) => [j.id, j]));
+        const stages = term
+            ? o.stages.map((s) => {
+                  const kept = (s.jobs || []).filter((j) => rowHas(j, term) || rowHas(full.get(j.id), term) || rowHas({ stage: s.label }, term));
+                  return { ...s, jobs: kept, count: kept.length };
+              })
+            : o.stages;
+        const max = Math.max(1, ...stages.map((s) => s.count));
+        const n = stages.length;
+        return stages.map((s, i) => {
             const jobs = (s.jobs || []).slice(0, 8).map((j) => ({
                 ...j,
                 bestText: num(j.best),
@@ -1260,16 +1285,9 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
 
     // ------------------------------------------------------------------ CM-SR: search bar on every view
 
-    /** Client-side filter over the rows already loaded: any text value of the row (name, job, client, skills, location...). */
+    /** Client-side filter over the rows already loaded: any text value of the row (name, job, client, owner, skills, location...). */
     hit(row) {
-        const t = this.viewTerm;
-        if (!t) return true;
-        return Object.keys(row || {}).some((k) => {
-            const v = row[k];
-            if (typeof v === 'string') return v.toLowerCase().includes(t);
-            if (Array.isArray(v)) return v.some((x) => typeof x === 'string' && x.toLowerCase().includes(t));
-            return false;
-        });
+        return rowHas(row, this.viewTerm);
     }
     get viewTerm() {
         return (this.viewSearch || '').trim().toLowerCase();
@@ -1278,16 +1296,86 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
         return SEARCH_VIEWS.includes(this.page);
     }
     get viewSearchPlaceholder() {
-        return this.page === 'intake' ? 'Filter the inbox: file, candidate, job, status' : 'Filter: name, job, client, skills, location';
+        return this.page === 'intake' ? 'Filter the inbox: file, candidate, job, status' : 'Search: candidate, job, client, owner, skills, location';
     }
     handleViewSearch(event) {
-        const v = event.target.value || '';
+        const v = (event.detail && event.detail.value !== undefined ? event.detail.value : event.target.value) || '';
         window.clearTimeout(this._viewSearchTimer);
         // eslint-disable-next-line @lwc/lwc/no-async-operation
         this._viewSearchTimer = window.setTimeout(() => {
             this.viewSearch = v;
             this.limits = { ...FIRST };
+            this.runSearch();
         }, 300);
+    }
+    clearViewSearch() {
+        window.clearTimeout(this._viewSearchTimer);
+        this.viewSearch = '';
+        this.searchHits = undefined;
+    }
+
+    // CM-F7: on Overview the box also searches the org, so jobs and candidates not on the cards are found too
+    async runSearch() {
+        const term = this.viewTerm;
+        if (this.page !== 'overview' || term.length < 2) {
+            this.searchHits = undefined;
+            return;
+        }
+        this.searchHits = { term, loading: true, jobs: [], candidates: [] };
+        try {
+            const r = await searchAll({ term });
+            if (term !== this.viewTerm) return;
+            this.searchHits = { term, loading: false, jobs: r.jobs || [], candidates: r.candidates || [] };
+        } catch (e) {
+            if (term !== this.viewTerm) return;
+            this.searchHits = { term, loading: false, jobs: [], candidates: [], error: errorText(e) };
+        }
+    }
+    get showResults() {
+        return this.isOverview && this.viewTerm.length >= 2;
+    }
+    get resultsLoading() {
+        return !this.searchHits || this.searchHits.loading;
+    }
+    get resultJobs() {
+        // open jobs already loaded here (owner, client, stage) first, then the org search
+        const seen = new Set();
+        const out = [];
+        (this.jobs || []).filter((j) => this.hit(j)).forEach((j) => {
+            seen.add(j.id);
+            out.push({ id: j.id, name: j.name, sub: [j.client, j.stage, j.owner].filter(Boolean).join(' · ') });
+        });
+        ((this.searchHits && this.searchHits.jobs) || []).forEach((j) => {
+            if (!seen.has(j.id)) out.push({ id: j.id, name: j.name, sub: j.sub });
+        });
+        return out.slice(0, 15);
+    }
+    get resultCandidates() {
+        return ((this.searchHits && this.searchHits.candidates) || []).map((c) => ({ id: c.id, name: c.name, sub: c.sub }));
+    }
+    get hasResultJobs() {
+        return this.resultJobs.length > 0;
+    }
+    get hasResultCandidates() {
+        return this.resultCandidates.length > 0;
+    }
+    get noResults() {
+        return !this.resultsLoading && !this.hasResultJobs && !this.hasResultCandidates;
+    }
+    get resultsError() {
+        return this.searchHits && this.searchHits.error;
+    }
+    get resultsTitle() {
+        const n = this.resultJobs.length + this.resultCandidates.length;
+        return this.resultsLoading ? 'Searching for "' + this.viewSearch.trim() + '"…' : n + ' result' + (n === 1 ? '' : 's') + ' for "' + this.viewSearch.trim() + '"';
+    }
+    get noResultsText() {
+        return 'No matches for "' + this.viewSearch.trim() + '"';
+    }
+    openResultJob(event) {
+        const jobId = event.currentTarget.dataset.job;
+        this.clearViewSearch();
+        this.go('jobs', { jobId, jobTab: 'j360', jobFull: true, backCandidate: undefined, jobFilter: 'all', jobStage: undefined, jobSearch: '' });
     }
 
     // ------------------------------------------------------------------ navigation helpers
