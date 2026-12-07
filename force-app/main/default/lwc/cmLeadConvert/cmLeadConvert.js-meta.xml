@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<LightningComponentBundle xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>64.0</apiVersion>
+    <isExposed>false</isExposed>
+    <description>Candidate Matching: convert a lead (org defaults: Direct Customer account, External contact, Resourcing job).</description>
+</LightningComponentBundle>

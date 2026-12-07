@@ -54,7 +54,26 @@ const NAV = [
       tip: 'Scoring and AI status. Read-only.', from: 'Same numbers as Match Center' }
 ];
 // menu places whose screen inside this tab comes in a later update (the card links to the standard list)
-const PLANNED = { service: 'Service__c', leads: 'Lead', tasks: 'Task', email: 'Candidate_Communication__c', chatter: 'Account' };
+const PLANNED = { service: 'Service__c', tasks: 'Task', email: 'Candidate_Communication__c', chatter: 'Account' };
+
+// CM-03: leads
+const LEAD_TABS = [{ key: 'leads', label: 'Leads', rts: [], filter: 'open', note: 'not converted' }];
+const LEAD_VIEWS = [
+    { key: 'mine', label: 'My open leads', filter: 'mine' },
+    { key: 'converted', label: 'Converted', filter: 'converted' }
+];
+const LEAD_COLS = [
+    { label: 'Name', field: 'Name' },
+    { label: 'Company', field: 'Company', editable: true },
+    { label: 'Title', field: 'Title', editable: true },
+    { label: 'Email', field: 'Email', type: 'email', editable: true },
+    { label: 'Phone', field: 'Phone', type: 'phone', editable: true },
+    { label: 'Status', field: 'Status' },
+    { label: 'Source', field: 'LeadSource' },
+    { label: 'Owner', field: 'Owner.Name' },
+    { label: 'Created', field: 'CreatedDate', type: 'date' }
+];
+const LEAD_ACTIONS = [{ label: 'Convert', name: 'convert' }];
 
 // CM-02: Accounts and Opportunities by their EXISTING record types (no new record types)
 const ACCOUNT_COLS = [
@@ -485,6 +504,51 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
     }
     get isAuto() {
         return this.page === 'auto';
+    }
+    get isLeads() {
+        return this.page === 'leads';
+    }
+    get leadTabs() {
+        return LEAD_TABS;
+    }
+    get leadViews() {
+        return LEAD_VIEWS;
+    }
+    get leadCols() {
+        return LEAD_COLS;
+    }
+    get leadActions() {
+        return LEAD_ACTIONS;
+    }
+    convertLeadId;
+    lastConverted;
+    handleLeadAction(event) {
+        const { action, row } = event.detail;
+        if (action === 'convert') {
+            this.lastConverted = undefined;
+            this.convertLeadId = row.Id;
+        }
+    }
+    closeConvert() {
+        this.convertLeadId = undefined;
+    }
+    leadConverted(event) {
+        this.convertLeadId = undefined;
+        this.lastConverted = event.detail;
+        this.jobs = undefined;
+        this.overview = undefined;
+        const ws = this.template.querySelector('c-cm-record-workspace');
+        if (ws) ws.refresh();
+    }
+    get convertedJobText() {
+        const c = this.lastConverted;
+        return c && c.opportunityId ? 'Lead converted. New job: ' + c.opportunityName : '';
+    }
+    openConvertedJob() {
+        const c = this.lastConverted;
+        if (!c || !c.opportunityId) return;
+        this.lastConverted = undefined;
+        this.openWorkspaceJob({ detail: { jobId: c.opportunityId, jobName: c.opportunityName } });
     }
     get isAccounts() {
         return this.page === 'accounts';

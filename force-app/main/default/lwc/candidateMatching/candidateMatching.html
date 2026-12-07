@@ -437,6 +437,20 @@
                     </section>
                 </template>
 
+                <!-- ============ CM-03: leads ============ -->
+                <template lwc:if={isLeads}>
+                    <template lwc:if={convertedJobText}>
+                        <div class="cm-note cm-converted">{convertedJobText}
+                            <button class="cm-btn cm-btn-sm cm-btn-main" onclick={openConvertedJob}>Open Job 360</button>
+                        </div>
+                    </template>
+                    <c-cm-record-workspace object-api-name="Lead" record-type-tabs={leadTabs} columns={leadCols} list-views={leadViews}
+                        row-actions={leadActions} create-label="New lead" empty-text="No lead matches." oncustomaction={handleLeadAction}></c-cm-record-workspace>
+                    <template lwc:if={convertLeadId}>
+                        <c-cm-lead-convert lead-id={convertLeadId} onclose={closeConvert} onconverted={leadConverted}></c-cm-lead-convert>
+                    </template>
+                </template>
+
                 <!-- ============ CM-02: accounts and opportunities ============ -->
                 <template lwc:if={isAccounts}>
                     <c-cm-record-workspace object-api-name="Account" record-type-tabs={accountTabs} columns={accountCols}

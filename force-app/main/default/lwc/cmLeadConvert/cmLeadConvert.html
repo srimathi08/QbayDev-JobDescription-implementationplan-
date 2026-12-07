@@ -1,0 +1,37 @@
+<template>
+    <section class="slds-modal slds-fade-in-open" role="dialog" aria-modal="true" aria-label={title}>
+        <div class="slds-modal__container cm-lc">
+            <div class="slds-modal__content cm-lc-body">
+                <div class="cm-lc-head">
+                    <div>
+                        <div class="cm-eyebrow">Lead</div>
+                        <h2 class="cm-h2">{title}</h2>
+                    </div>
+                    <button class="cm-lc-x" onclick={close} title="Close" aria-label="Close">×</button>
+                </div>
+                <template lwc:if={loading}>
+                    <div class="cm-spin"><lightning-spinner alternative-text="Loading" size="small"></lightning-spinner></div>
+                </template>
+                <template lwc:if={info}>
+                    <template lwc:if={isConverted}>
+                        <div class="cm-note">This lead is already converted.</div>
+                    </template>
+                    <template lwc:else>
+                        <p class="cm-muted cm-lc-lead">{info.company} · {info.email} · status {info.status}</p>
+                        <lightning-radio-group class="cm-lc-block" label="Account" options={accountOptions} value={accountChoice} onchange={handleAccount}></lightning-radio-group>
+                        <p class="cm-muted cm-lc-hint">The contact is created as External.</p>
+                        <lightning-input class="cm-lc-block" type="checkbox" label="Don't create an opportunity" checked={skipOpp} onchange={handleCreateOpp}></lightning-input>
+                        <template lwc:if={createOpp}>
+                            <lightning-input class="cm-lc-block" label="Opportunity name (Resourcing job, stage Discovery)" value={oppName} onchange={handleOppName} max-length="120"></lightning-input>
+                        </template>
+                    </template>
+                    <div class="cm-actions cm-mt">
+                        <button class="cm-btn cm-right" onclick={close}>Cancel</button>
+                        <button class="cm-btn cm-btn-main" onclick={handleConvert} disabled={convertDisabled}>Convert</button>
+                    </div>
+                </template>
+            </div>
+        </div>
+    </section>
+    <div class="slds-backdrop slds-backdrop_open"></div>
+</template>

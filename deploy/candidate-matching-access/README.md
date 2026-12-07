@@ -6,3 +6,4 @@ CandidateMatchingController. No permission sets. Deploy after the main build:
     sf project deploy start --metadata-dir deploy/candidate-matching-access --target-org QbayDevJobdes
 
 07-12-2026 (CM-02): also CmWorkspaceController (Accounts / Opportunities / Leads / Service requests workspaces).
+07-12-2026 (CM-03): also CmLeadConvertController (lead conversion).
