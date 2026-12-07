@@ -180,6 +180,7 @@ const JOB_FILTERS = [
 ];
 
 const PAGE = 50; // CM-360: long lists render 50 rows at a time
+const FRAME_MIN = 300; // px: the smallest frame; below this the page may scroll
 const FIRST = { jobs: PAGE, li: PAGE, pool: PAGE, feed: 30, presented: PAGE, interviews: PAGE };
 const URL_KEYS = ['c__view', 'c__job', 'c__cand', 'c__full'];
 
@@ -349,7 +350,7 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
     renderedCallback() {
         if (!this._fitted) {
             this._fitted = true;
-            this.fitToWindow();
+            this.refit();
         }
     }
 
@@ -364,8 +365,24 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
         const el = this.template.querySelector('.cm-app');
         if (!el) return;
         const top = el.getBoundingClientRect().top + (window.scrollY || 0);
-        const h = Math.max(480, Math.floor(window.innerHeight - top - 16));
+        // CM-F8: no 480px floor any more - on a 1366x768 screen that was taller than the space, so the whole page scrolled
+        const h = Math.max(FRAME_MIN, Math.floor(window.innerHeight - top - 12));
         if (Math.abs(h - this.appHeight) > 1) this.appHeight = h;
+        // whatever Lightning adds below the tab (padding, footer) is taken off too, so the page never scrolls
+        // eslint-disable-next-line @lwc/lwc/no-async-operation
+        window.requestAnimationFrame(() => {
+            const page = document.scrollingElement || document.documentElement;
+            const over = page ? page.scrollHeight - window.innerHeight : 0;
+            if (over > 0 && this.appHeight - over >= FRAME_MIN) this.appHeight = this.appHeight - over;
+        });
+    }
+    /** CM-F8: the Lightning header can settle after the first paint (app nav, banners) - measure again shortly after. */
+    refit() {
+        this.fitToWindow();
+        [400, 1500].forEach((ms) => {
+            // eslint-disable-next-line @lwc/lwc/no-async-operation
+            window.setTimeout(() => this.fitToWindow(), ms);
+        });
     }
     get appStyle() {
         return this.appHeight ? 'height:' + this.appHeight + 'px;' : '';

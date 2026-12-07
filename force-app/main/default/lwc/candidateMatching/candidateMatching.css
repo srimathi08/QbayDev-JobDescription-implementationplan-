@@ -1213,3 +1213,29 @@ tr.is-past td {
     color: var(--cm-muted);
     margin: 0.35rem 0 0.2rem;
 }
+
+/* ---------- CM-F8: the Lightning page never scrolls - the frame may be as short as the window allows ---------- */
+.cm-app {
+    min-height: 300px;
+}
+.cm-rail {
+    overscroll-behavior: contain;
+}
+/* short windows (1366x768, zoomed in): a tighter menu so more of it fits without scrolling */
+@media (max-height: 820px) {
+    .cm-rail {
+        padding-top: 0.6rem;
+        padding-bottom: 0.6rem;
+    }
+    .cm-brand {
+        padding-bottom: 0.5rem;
+    }
+    .cm-group-name {
+        padding-top: 0.45rem;
+        padding-bottom: 0.15rem;
+    }
+    .cm-nav {
+        padding-top: 0.1rem;
+        padding-bottom: 0.1rem;
+    }
+}
