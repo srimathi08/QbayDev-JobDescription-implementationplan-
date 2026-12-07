@@ -370,11 +370,10 @@
                     <section class="cm-card">
                         <div class="cm-card-title">LinkedIn check <span class="cm-muted">every candidate · best open job · resume score vs LinkedIn score</span></div>
                         <template lwc:if={hasLiAlerts}>
-                            <div class="cm-li-alerts">
+                            <div class="cm-li-alerts" role="group" aria-label="Needs attention">
+                                <span class="cm-muted cm-li-alerts-label">Needs attention:</span>
                                 <template for:each={liAlerts} for:item="a">
-                                    <button key={a.key} class="cm-li-alert" data-key={a.group} onclick={openLiAlert}>
-                                        <lightning-icon icon-name="utility:warning" size="xx-small"></lightning-icon><span>{a.text}</span>
-                                    </button>
+                                    <button key={a.key} class={a.cls} data-key={a.group} title={a.title} onclick={openLiAlert}>{a.text}</button>
                                 </template>
                             </div>
                         </template>

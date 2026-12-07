@@ -104,3 +104,9 @@
     margin-right: 8.75rem;
     padding: 0;
 }
+
+/* CM-F6 (07-12-2026): inside Candidate Matching the uploader and the inbox fill their column (Qbay Home keeps its own width) */
+.cm-app c-intake-uploader .uploader,
+.cm-app c-intake-inbox .inbox {
+    max-width: none;
+}

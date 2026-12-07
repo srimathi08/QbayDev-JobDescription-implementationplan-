@@ -1091,3 +1091,88 @@ tr.is-past td {
 .cm-expand:hover {
     color: var(--cm-white);
 }
+
+/* CM-F2: LinkedIn "needs attention" as one row of small buttons (replaces the orange boxes) */
+.cm-li-alerts {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+    margin: 0.3rem 0 0.5rem;
+}
+.cm-li-alerts-label {
+    font-size: 0.75rem;
+    margin-right: 0.15rem;
+}
+.cm-li-alert {
+    display: inline-flex;
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--cm-teal-700);
+    background: var(--cm-teal-50);
+    border: 1px solid var(--cm-teal-200);
+    border-radius: 999px;
+    padding: 0.15rem 0.6rem;
+}
+.cm-li-alert:hover,
+.cm-li-alert.is-on {
+    color: var(--cm-white);
+    background: var(--cm-teal-600);
+    border-color: var(--cm-teal-600);
+}
+
+/* CM-F5: collapse / expand buttons clearly visible on the navy panel - white text and border on a lighter navy */
+.cm-collapse,
+.cm-expand {
+    color: var(--cm-white);
+    background: var(--cm-rail-active);
+    border: 1.5px solid rgba(255, 255, 255, 0.85);
+    font-weight: 700;
+    --slds-c-icon-color-foreground-default: var(--cm-white);
+}
+.cm-collapse {
+    width: 1.9rem;
+    height: 1.9rem;
+    border-radius: 999px;
+    font-size: 1.05rem;
+}
+.cm-expand {
+    border-radius: 999px;
+    padding: 0.4rem 0.7rem;
+}
+.cm-collapse:hover,
+.cm-collapse:focus-visible,
+.cm-expand:hover,
+.cm-expand:focus-visible {
+    color: var(--cm-rail-bg);
+    background: var(--cm-white);
+    border-color: var(--cm-white);
+    --slds-c-icon-color-foreground-default: var(--cm-rail-bg);
+    outline: none;
+}
+.cm-app:not(.is-wide) .cm-expand {
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: 0;
+    align-self: center;
+}
+
+/* ---------- CM-F6: use the full width on wide screens / zoomed-out browsers ---------- */
+.cm-host {
+    max-width: none;
+}
+.cm-body > section.cm-card.cm-narrow {
+    max-width: none;
+}
+.cm-pool-help {
+    max-width: none;
+}
+/* Upload & inbox: uploader left, inbox right on wide screens; stacked below 90em */
+@media (min-width: 90em) {
+    .cm-intake {
+        display: grid;
+        grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+        align-items: start;
+        gap: 1rem;
+    }
+}

@@ -1072,7 +1072,13 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
         });
     }
     inGroup(r, key) {
-        return key === 'all' || r.grp === key;
+        if (key === 'all') return true;
+        // CM-F2: quick filters behind the alert buttons
+        if (key === 'fitnotfetched') return r.grp === 'notfetched' && (r.fits || []).length > 0;
+        if (key === 'notscored') return r.grp === 'todo' && r.canScore;
+        if (key === 'review') return (r.grp === 'Mismatch' || r.grp === 'Resume overstated') && (r.fits || []).length > 0;
+        if (key === 'nomatch') return r.fetched && !r.matchCount;
+        return r.grp === key;
     }
     handleLiGroup(event) {
         this.liGroup = event.currentTarget.dataset.key;
@@ -1088,11 +1094,12 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
         const ns = rows.filter((r) => r.grp === 'todo' && r.canScore).length;
         const nm = rows.filter((r) => r.fetched && !r.matchCount).length;
         const bad = rows.filter((r) => fit(r) && (r.grp === 'Mismatch' || r.grp === 'Resume overstated')).length;
-        if (nf) out.push({ key: 'nf', text: nf + (nf === 1 ? ' candidate fits' : ' candidates fit') + ' open jobs (50+) but LinkedIn is not fetched', group: 'notfetched' });
-        if (ns) out.push({ key: 'ns', text: ns + (ns === 1 ? ' candidate has' : ' candidates have') + ' LinkedIn data but no LinkedIn score yet', group: 'todo' });
-        if (bad) out.push({ key: 'bad', text: bad + (bad === 1 ? ' candidate who fits' : ' candidates who fit') + ' open jobs: LinkedIn does not back up the resume', group: 'Mismatch' });
-        if (nm) out.push({ key: 'nm', text: nm + (nm === 1 ? ' candidate has' : ' candidates have') + ' LinkedIn data but no job match yet (matching runs on request; nightly matching is paused)', group: 'todo' });
-        return out;
+        // CM-F2: short, clickable filters (full sentence in the tooltip)
+        if (nf) out.push({ key: 'nf', text: nf + ' fit jobs, not fetched', title: nf + ' candidates fit open jobs (50+) but LinkedIn is not fetched', group: 'fitnotfetched' });
+        if (ns) out.push({ key: 'ns', text: ns + ' fetched, not scored', title: ns + ' candidates have LinkedIn data and a job match but no LinkedIn score yet', group: 'notscored' });
+        if (bad) out.push({ key: 'bad', text: bad + " LinkedIn doesn't back resume", title: bad + ' candidates who fit open jobs: LinkedIn shows Mismatch or Resume overstated', group: 'review' });
+        if (nm) out.push({ key: 'nm', text: nm + ' no job match yet', title: nm + ' candidates have LinkedIn data but no job match (nightly matching is paused)', group: 'nomatch' });
+        return out.map((a) => ({ ...a, cls: 'cm-li-alert' + (a.group === this.liGroup ? ' is-on' : '') }));
     }
     get hasLiAlerts() {
         return this.liAlerts.length > 0;
