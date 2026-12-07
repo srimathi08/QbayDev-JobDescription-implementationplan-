@@ -20,10 +20,8 @@ const STORE = 'qbay.candidateMatching.';
 const NAV = [
     { key: 'overview', label: 'Overview', icon: 'utility:home', group: '',
       tip: 'Your day at a glance: where your jobs are, client replies, interviews and LinkedIn proof.', from: 'Start here' },
-    { key: 'drop', label: 'Upload resume or JD', icon: 'utility:upload', group: 'Bring in',
-      tip: 'Upload resumes and job descriptions as files or pasted text. Auto-detect tells them apart.', from: 'Same as Qbay Home › Upload Resume or JD' },
-    { key: 'inbox', label: 'Intake inbox', icon: 'utility:inbox', group: 'Bring in',
-      tip: 'Everything received by upload, email and WhatsApp, and what is waiting for you.', from: 'Same as Qbay Home › Intake inbox' },
+    { key: 'intake', label: 'Upload & inbox', icon: 'utility:upload', group: 'Bring in',
+      tip: 'Upload resumes and job descriptions (files or pasted text, auto-detect), and below it the intake inbox: everything received by upload, email and WhatsApp.', from: 'Same as Qbay Home › Upload Resume or JD' },
     { key: 'service', label: 'Service requests', icon: 'utility:contact_request', group: 'Bring in',
       tip: 'Every service request received (email, WhatsApp, upload) with its channel, status and date. Read-only.', from: 'Service records' },
     { key: 'jobs', label: 'Jobs', icon: 'utility:case', group: 'Work the jobs',
@@ -53,6 +51,9 @@ const NAV = [
     { key: 'auto', label: 'Automations', icon: 'utility:settings', group: 'System',
       tip: 'Scoring and AI status. Read-only.', from: 'Same numbers as Match Center' }
 ];
+// old page keys still open the right place (stored page, deep links)
+const ALIAS = { drop: 'intake', inbox: 'intake' };
+const canon = (k) => ALIAS[k] || k;
 // menu places whose screen inside this tab comes in a later update (the card links to the standard list)
 const PLANNED = {};
 
@@ -212,7 +213,7 @@ function safeSet(k, v) {
  * stylesheet, which only applies inside .cm-app.
  */
 export default class CandidateMatching extends NavigationMixin(LightningElement) {
-    page = safeGet('page', 'overview');
+    page = canon(safeGet('page', 'overview'));
     wide = safeGet('wide', '0') === '1';
     mine = safeGet('mine', '0') === '1';
     loading = false;
@@ -257,10 +258,11 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
     setPageRef(ref) {
         this.pageRef = ref;
         const st = (ref && ref.state) || {};
-        if (!st.c__view || !NAV.some((n) => n.key === st.c__view)) return;
+        const view = canon(st.c__view);
+        if (!view || !NAV.some((n) => n.key === view)) return;
         let reload = false;
-        if (st.c__view !== this.page) {
-            this.page = st.c__view;
+        if (view !== this.page) {
+            this.page = view;
             safeSet('page', this.page);
             reload = true;
         }
@@ -409,7 +411,8 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
     handleNav(event) {
         this.go(event.currentTarget.dataset.key);
     }
-    go(page, extra) {
+    go(target, extra) {
+        const page = canon(target);
         if (page !== this.page) this.limits = { ...FIRST };
         this.page = page;
         safeSet('page', page);
@@ -498,11 +501,8 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
     get isOverview() {
         return this.page === 'overview';
     }
-    get isDrop() {
-        return this.page === 'drop';
-    }
-    get isInbox() {
-        return this.page === 'inbox';
+    get isIntake() {
+        return this.page === 'intake';
     }
     get isJobs() {
         return this.page === 'jobs';
@@ -840,7 +840,7 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
         this.go('jobs', { jobId: id, jobTab: tab, jobFilter: 'all', jobStage: undefined, jobSearch: '' });
     }
     goDrop() {
-        this.go('drop');
+        this.go('intake');
     }
     goSearch() {
         this.go('search');
@@ -949,6 +949,8 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
     handleUploaded() {
         this.overview = undefined;
         this.jobs = undefined;
+        const inbox = this.template.querySelector('c-intake-inbox');
+        if (inbox) inbox.refresh();
     }
 
     // ------------------------------------------------------------------ lineups

@@ -909,3 +909,42 @@ tr.is-past td {
     gap: 0.6rem;
     margin: 0 0 0.7rem;
 }
+
+/* ---------- CM-01b: collapsed panel - every icon whole and centred, badges inside the rail ----------
+   With the Sell / Engage groups the panel scrolls; its scrollbar took width from the 76px rail and the
+   items (flex children of a fixed-height column) could shrink, so icons were cut. */
+.cm-rail > * {
+    flex: none;
+}
+.cm-app:not(.is-wide) .cm-rail {
+    padding-left: 0.3rem;
+    padding-right: 0.3rem;
+    scrollbar-gutter: stable both-edges;
+    align-items: center;
+}
+.cm-app:not(.is-wide) .cm-nav {
+    justify-content: center;
+    width: 3rem;
+    padding: 0.2rem 0;
+}
+.cm-app:not(.is-wide) .cm-nav.is-on::before {
+    left: -0.2rem;
+}
+.cm-app:not(.is-wide) .cm-badge {
+    left: auto;
+    right: -0.15rem;
+}
+.cm-app:not(.is-wide) .cm-group-line {
+    width: 2.5rem;
+    margin-left: auto;
+    margin-right: auto;
+}
+.cm-app:not(.is-wide) .cm-brand {
+    padding-left: 0;
+    padding-right: 0;
+}
+.cm-intake {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+}
