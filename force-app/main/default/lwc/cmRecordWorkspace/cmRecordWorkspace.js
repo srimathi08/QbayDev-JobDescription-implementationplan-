@@ -610,8 +610,9 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
     get isChatter() {
         return this.drawerTab === 'chatter';
     }
-    get formMode() {
-        return this.isReadOnly ? 'readonly' : 'view';
+    // CM-F1b: the drawer edit form saved, so the list shows the new values
+    drawerSaved() {
+        this.refresh();
     }
     get sections() {
         return this.related ? this.related.sections.map((s) => ({ ...s, rows: s.rows.map((r) => ({ ...r, when: fmtWhen(r.whenOn) })), empty: s.rows.length === 0 })) : [];

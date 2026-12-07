@@ -75,7 +75,7 @@
                             <button class="cm-btn cm-btn-sm cm-right" onclick={toggleAllFields}>{allFieldsLabel}</button>
                         </div>
                         <template lwc:if={showAllFields}>
-                            <lightning-record-form record-id={k.key} object-api-name="Opportunity" layout-type="Full" mode="view" columns="2"></lightning-record-form>
+                            <c-cm-layout-edit record-id={k.key} object-api-name="Opportunity"></c-cm-layout-edit>
                         </template>
                         <template lwc:else>
                             <lightning-record-edit-form record-id={k.key} object-api-name="Opportunity" onsuccess={jobSaved} onerror={jobSaveError}>
@@ -103,7 +103,7 @@
                         </div>
                         <template lwc:if={jdId}>
                             <template lwc:if={showAllJd}>
-                                <lightning-record-form record-id={jdId} object-api-name="Job_Description__c" layout-type="Full" mode="view" columns="2"></lightning-record-form>
+                                <c-cm-layout-edit record-id={jdId} object-api-name="Job_Description__c"></c-cm-layout-edit>
                             </template>
                             <template lwc:else>
                                 <lightning-record-form record-id={jdId} object-api-name="Job_Description__c" fields={jdFields} mode="view" columns="2"></lightning-record-form>
@@ -268,7 +268,7 @@
                             <button class="cm-btn cm-btn-sm cm-right" onclick={toggleAllFields}>{allFieldsLabel}</button>
                         </div>
                         <template lwc:if={showAllFields}>
-                            <lightning-record-form record-id={k.key} object-api-name="Opportunity" layout-type="Full" mode="view" columns="2"></lightning-record-form>
+                            <c-cm-layout-edit record-id={k.key} object-api-name="Opportunity"></c-cm-layout-edit>
                         </template>
                         <template lwc:else>
                             <lightning-record-form record-id={k.key} object-api-name="Opportunity" fields={keyFields} mode="view" columns="2"></lightning-record-form>

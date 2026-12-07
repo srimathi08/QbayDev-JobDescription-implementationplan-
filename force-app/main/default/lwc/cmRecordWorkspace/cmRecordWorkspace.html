@@ -118,7 +118,7 @@
             </nav>
             <div class="cm-ws-drawer-body">
                 <template lwc:if={isDetails}>
-                    <lightning-record-form record-id={drawerId} object-api-name={objectApiName} layout-type="Full" mode={formMode} columns="2"></lightning-record-form>
+                    <c-cm-layout-edit record-id={drawerId} object-api-name={objectApiName} read-only={isReadOnly} onsaved={drawerSaved}></c-cm-layout-edit>
                 </template>
                 <template lwc:if={relatedLoading}>
                     <div class="cm-spin"><lightning-spinner alternative-text="Loading" size="small"></lightning-spinner></div>

@@ -1,0 +1,33 @@
+<template>
+    <template lwc:if={editing}>
+        <template lwc:if={loading}>
+            <div class="cmle-spin"><lightning-spinner alternative-text="Loading" size="small"></lightning-spinner></div>
+        </template>
+        <template for:each={editKey} for:item="k">
+            <lightning-record-edit-form key={k.key} record-id={recordId} object-api-name={objectApiName}
+                onsubmit={handleSubmit} onsuccess={handleSuccess} onerror={handleError}>
+                <lightning-messages></lightning-messages>
+                <template for:each={sections} for:item="s">
+                    <div key={s.key} class="cmle-section">
+                        <template lwc:if={s.heading}><div class="cmle-head">{s.heading}</div></template>
+                        <div class="cmle-grid">
+                            <template for:each={s.fields} for:item="f">
+                                <lightning-input-field key={f.key} field-name={f.name}></lightning-input-field>
+                            </template>
+                        </div>
+                    </div>
+                </template>
+                <div class="cmle-foot">
+                    <button type="button" class="cmle-btn" onclick={cancelEdit}>Cancel</button>
+                    <button type="submit" class="cmle-btn cmle-main" disabled={saving}>Save</button>
+                </div>
+            </lightning-record-edit-form>
+        </template>
+    </template>
+    <template lwc:else>
+        <template lwc:if={canEdit}>
+            <div class="cmle-bar"><button class="cmle-btn" onclick={startEdit}>Edit</button></div>
+        </template>
+        <lightning-record-form record-id={recordId} object-api-name={objectApiName} layout-type="Full" mode="readonly" columns={columns}></lightning-record-form>
+    </template>
+</template>
