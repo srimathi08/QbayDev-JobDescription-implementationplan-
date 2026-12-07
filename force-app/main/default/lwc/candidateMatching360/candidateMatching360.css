@@ -475,3 +475,22 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
+
+/* CM-360: back to the job this 360 was opened from */
+.cm360-back {
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--cm-teal-700);
+    background: none;
+    border: 0;
+    padding: 0;
+    margin-bottom: 0.2rem;
+    cursor: pointer;
+}
+.cm360-back:hover,
+.cm360-back:focus-visible {
+    outline: none;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}

@@ -48,6 +48,7 @@
                     <button class="cm-btn" onclick={goSearch}>
                         <lightning-icon icon-name="utility:search" size="xx-small" class="cm-btn-icon"></lightning-icon> Magic Search
                     </button>
+                    <span class="cm-muted cm-updated">{updatedText}</span>
                     <button class="cm-btn" onclick={refreshAll}>Refresh</button>
                 </div>
             </header>
@@ -187,6 +188,7 @@
                                         </li>
                                     </template>
                                 </ul>
+                                <template lwc:if={feedMore}><div class="cm-more"><button class="cm-btn cm-btn-sm" data-list="feed" onclick={showMore}>{feedMore}</button></div></template>
                             </template>
                             <template lwc:else><div class="cm-empty">No posts or activity in the last 14 days.</div></template>
                         </section>
@@ -221,7 +223,7 @@
 
                 <!-- ============ jobs ============ -->
                 <template lwc:if={isJobs}>
-                    <div class="cm-jobs">
+                    <div class={jobsClass}>
                         <aside class="cm-card cm-joblist">
                             <lightning-input type="search" label="Find a job" variant="label-hidden" placeholder="Find a job or client" onchange={handleJobSearch}></lightning-input>
                             <div class="cm-chips">
@@ -246,12 +248,23 @@
                                         </span>
                                     </button>
                                 </template>
+                                <template lwc:if={jobMore}><div class="cm-more"><button class="cm-btn cm-btn-sm" data-list="jobs" onclick={showMore}>{jobMore}</button></div></template>
                             </template>
                             <template lwc:else><div class="cm-empty">No job matches this filter.</div></template>
                         </aside>
                         <div class="cm-jobpane">
+                            <template lwc:if={jobFull}>
+                                <nav class="cm-crumbs" aria-label="Where you are">
+                                    <button class="cm-crumb" onclick={exitFull}>Jobs</button>
+                                    <span class="cm-crumb-sep">›</span>
+                                    <span class="cm-crumb-here">{selectedJobName}</span>
+                                    <template lwc:if={backCandidate}>
+                                        <button class="cm-btn cm-btn-sm cm-right" onclick={backToCandidate}>{backCandidateLabel}</button>
+                                    </template>
+                                </nav>
+                            </template>
                             <template lwc:if={selectedJob}>
-                                <c-candidate-matching-job job-id={jobId} job={selectedJob} tab={jobTab} onchanged={jobChanged} onopencandidate={open360}></c-candidate-matching-job>
+                                <c-candidate-matching-job job-id={jobId} job={selectedJob} tab={jobTab} full={jobFull} onchanged={jobChanged} onopencandidate={open360} onfullview={handleFullView}></c-candidate-matching-job>
                             </template>
                             <template lwc:else><div class="cm-card cm-empty">Choose a job on the left.</div></template>
                         </div>
@@ -278,6 +291,7 @@
                                     </template>
                                 </tbody>
                             </table>
+                            <template lwc:if={presentedMore}><div class="cm-more"><button class="cm-btn cm-btn-sm" data-list="presented" onclick={showMore}>{presentedMore}</button></div></template>
                         </template>
                         <template lwc:else><div class="cm-empty">Nobody has been presented yet.</div></template>
                     </section>
@@ -336,6 +350,7 @@
                                     </template>
                                 </tbody>
                             </table>
+                            <template lwc:if={interviewMore}><div class="cm-more"><button class="cm-btn cm-btn-sm" data-list="interviews" onclick={showMore}>{interviewMore}</button></div></template>
                         </template>
                         <template lwc:else><div class="cm-empty">No interviews booked in this period yet. Book one from “Ready to interview” above, or from a job’s Interviews tab.</div></template>
                     </section>
@@ -373,6 +388,7 @@
                                     </template>
                                 </tbody>
                             </table>
+                            <template lwc:if={liMore}><div class="cm-more"><button class="cm-btn cm-btn-sm" data-list="li" onclick={showMore}>{liMore}</button></div></template>
                         </template>
                         <template lwc:else><div class="cm-empty">Nobody in this group.</div></template>
                     </section>
@@ -400,6 +416,7 @@
                                     </template>
                                 </tbody>
                             </table>
+                            <template lwc:if={poolMore}><div class="cm-more"><button class="cm-btn cm-btn-sm" data-list="pool" onclick={showMore}>{poolMore}</button></div></template>
                         </template>
                         <template lwc:else><div class="cm-empty">No candidate has a 50+ match yet.</div></template>
                     </section>
@@ -433,7 +450,7 @@
 
         <!-- Candidate 360: every detail of one candidate in a single popup of cards -->
         <template lwc:if={profileId}>
-            <c-candidate-matching360 candidate-id={profileId} onclose={close360} onopenjob={from360Job} onfetch={from360Fetch}></c-candidate-matching360>
+            <c-candidate-matching360 candidate-id={profileId} from-job={profileFromJob} onclose={close360} onopenjob={from360Job} onfetch={from360Fetch}></c-candidate-matching360>
         </template>
 
         <!-- Fetch LinkedIn: the existing card, unchanged -->

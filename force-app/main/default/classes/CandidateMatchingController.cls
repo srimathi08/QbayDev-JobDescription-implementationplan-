@@ -104,6 +104,9 @@ public with sharing class CandidateMatchingController {
         @AuraEnabled public List<Contact2> contacts = new List<Contact2>();
         @AuraEnabled public List<Activity> activities = new List<Activity>();
         @AuraEnabled public List<String> holdLog = new List<String>();
+        // CM-360 (07-12-2026): the job's JD - JD_Lookup__c, else the latest Job_Description__c pointing at the job
+        @AuraEnabled public Id jdId;
+        @AuraEnabled public String jdName;
     }
 
     // ------------------------------------------------------------------ overview
@@ -288,8 +291,19 @@ public with sharing class CandidateMatchingController {
                 a.detail = shorten(e.Description, 200);
                 x.activities.add(a);
             }
-            Opportunity j = [SELECT Hold_Release_Reason__c FROM Opportunity WHERE Id = :jobId];
+            Opportunity j = [SELECT Hold_Release_Reason__c, JD_Lookup__c, JD_Lookup__r.Name FROM Opportunity WHERE Id = :jobId];
             x.holdLog = lines(j.Hold_Release_Reason__c);
+            if (j.JD_Lookup__c != null) {
+                x.jdId = j.JD_Lookup__c;
+                x.jdName = j.JD_Lookup__r.Name;
+            } else {
+                for (Job_Description__c jd : [
+                    SELECT Id, Name FROM Job_Description__c WHERE Opportunity__c = :jobId ORDER BY CreatedDate DESC LIMIT 1
+                ]) {
+                    x.jdId = jd.Id;
+                    x.jdName = jd.Name;
+                }
+            }
             return x;
         } catch (Exception e) {
             throw aura('Could not load the job: ' + e.getMessage());

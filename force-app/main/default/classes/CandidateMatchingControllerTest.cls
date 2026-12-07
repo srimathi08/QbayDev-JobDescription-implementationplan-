@@ -84,6 +84,20 @@ private class CandidateMatchingControllerTest {
         System.assertEquals(2, x.activities.size(), 'one task and one event');
         System.assertEquals(0, x.holdLog.size());
         System.assertEquals(1, CandidateMatchingController.getInterviews(false).size());
+        System.assertEquals(null, x.jdId, 'no JD yet');
+    }
+
+    @isTest
+    static void jobExtrasFindTheJobDescription() {
+        Id jobId = job().Id;
+        Job_Description__c jd = new Job_Description__c(Opportunity__c = jobId, Job_Tagline__c = 'Salesforce Developer');
+        insert jd;
+        CandidateMatchingController.JobExtras x = CandidateMatchingController.getJobExtras(jobId);
+        System.assertEquals(jd.Id, x.jdId, 'JD pointing at the job');
+        update new Opportunity(Id = jobId, JD_Lookup__c = jd.Id);
+        x = CandidateMatchingController.getJobExtras(jobId);
+        System.assertEquals(jd.Id, x.jdId, 'JD lookup on the job');
+        System.assertNotEquals(null, x.jdName);
     }
 
     @isTest

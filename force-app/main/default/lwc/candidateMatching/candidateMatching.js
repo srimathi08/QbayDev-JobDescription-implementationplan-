@@ -1,5 +1,5 @@
 import { LightningElement, wire } from 'lwc';
-import { NavigationMixin } from 'lightning/navigation';
+import { NavigationMixin, CurrentPageReference } from 'lightning/navigation';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import { loadStyle } from 'lightning/platformResourceLoader';
 import { encodeDefaultFieldValues } from 'lightning/pageReferenceUtils';
@@ -68,6 +68,10 @@ const JOB_FILTERS = [
     { key: 'nostrong', label: 'No 70+ match' },
     { key: 'notpresented', label: 'Nobody presented' }
 ];
+
+const PAGE = 50; // CM-360: long lists render 50 rows at a time
+const FIRST = { jobs: PAGE, li: PAGE, pool: PAGE, feed: 30, presented: PAGE, interviews: PAGE };
+const URL_KEYS = ['c__view', 'c__job', 'c__cand', 'c__full'];
 
 function errorText(e) {
     if (!e) return 'Unknown error';
@@ -143,8 +147,55 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
 
     tip = { on: false, title: '', text: '', from: '', style: '' };
 
+    // CM-360: full view, back stack and deep links
+    jobFull = false;
+    extraJob; // a job opened from Candidate 360 that is not in the open-jobs list (closed, or another owner's)
+    backCandidate; // { id, name } - the Candidate 360 that opened the current job
+    profileFromJob; // job name shown as "Back to ..." in Candidate 360 when it was opened from a job
+    limits = { ...FIRST };
+    lastLoaded;
+    pageRef;
+
     @wire(getRecord, { recordId: USER_ID, fields: [FIRST_NAME] })
     user;
+
+    /** Deep link: c__view, c__job, c__cand, c__full in the URL, so refresh and browser Back keep the place. */
+    @wire(CurrentPageReference)
+    setPageRef(ref) {
+        this.pageRef = ref;
+        const st = (ref && ref.state) || {};
+        if (!st.c__view || !NAV.some((n) => n.key === st.c__view)) return;
+        let reload = false;
+        if (st.c__view !== this.page) {
+            this.page = st.c__view;
+            safeSet('page', this.page);
+            reload = true;
+        }
+        if (st.c__job && st.c__job !== this.jobId) {
+            this.jobId = st.c__job;
+            reload = true;
+        }
+        const cand = st.c__cand || undefined;
+        if (cand !== this.profileId) this.profileId = cand;
+        const full = st.c__full === '1';
+        if (full !== this.jobFull) this.jobFull = full;
+        if (reload && this._started) this.loadPage();
+    }
+    syncUrl() {
+        const ref = this.pageRef;
+        if (!ref || !ref.attributes) return;
+        const state = {};
+        Object.keys(ref.state || {}).forEach((k) => {
+            if (!URL_KEYS.includes(k)) state[k] = ref.state[k];
+        });
+        state.c__view = this.page;
+        if (this.page === 'jobs' && this.jobId) state.c__job = this.jobId;
+        if (this.page === 'jobs' && this.jobFull) state.c__full = '1';
+        if (this.profileId) state.c__cand = this.profileId;
+        const now = ref.state || {};
+        if (URL_KEYS.every((k) => (now[k] || '') === (state[k] || ''))) return;
+        this[NavigationMixin.Navigate]({ type: ref.type, attributes: ref.attributes, state });
+    }
 
     connectedCallback() {
         loadStyle(this, THEME).catch(() => {
@@ -157,6 +208,7 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
             this._resizeTimer = window.setTimeout(() => this.fitToWindow(), 150);
         };
         window.addEventListener('resize', this._onResize);
+        this._started = true;
         this.loadPage();
     }
     disconnectedCallback() {
@@ -265,11 +317,17 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
         this.go(event.currentTarget.dataset.key);
     }
     go(page, extra) {
+        if (page !== this.page) this.limits = { ...FIRST };
         this.page = page;
         safeSet('page', page);
+        if (page !== 'jobs') {
+            this.jobFull = false;
+            this.backCandidate = undefined;
+        }
         if (extra) Object.assign(this, extra);
         this.hideTip();
         this.loadPage();
+        this.syncUrl();
     }
     refreshAll() {
         this.overview = undefined;
@@ -309,6 +367,11 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
 
     // ------------------------------------------------------------------ loading
 
+    get updatedText() {
+        return this.lastLoaded ? 'Updated ' + new Date(this.lastLoaded).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '';
+    }
+
+    /** Each view's data is fetched once and kept until Refresh (or a change made here), not on every menu switch. */
     async loadPage() {
         const p = this.page;
         const mine = this.mine;
@@ -325,7 +388,9 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
             }
             if (p === 'auto' && !this.automation) tasks.push(getAutomation().then((x) => (this.automation = x)));
             await Promise.all(tasks);
-            if (p === 'jobs' && this.jobs && this.jobs.length && !this.jobs.some((j) => j.id === this.jobId)) {
+            if (tasks.length) this.lastLoaded = Date.now();
+            // keep a deep-linked or 360-opened job even when it is not in the open-jobs list
+            if (p === 'jobs' && this.jobs && this.jobs.length && !this.jobId) {
                 this.jobId = this.jobs[0].id;
             }
         } catch (e) {
@@ -456,6 +521,12 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
     // ------------------------------------------------------------------ team feed
 
     get feedRows() {
+        return this.feedAll.slice(0, this.limits.feed);
+    }
+    get feedMore() {
+        return this.moreLabel(this.feedAll.length, 'feed');
+    }
+    get feedAll() {
         const icons = { post: 'utility:chat', presented: 'utility:groups', interview: 'utility:event', match: 'utility:target' };
         return (this.feed || []).map((f) => ({
             ...f,
@@ -502,16 +573,56 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
     open360(event) {
         if (event && event.preventDefault) event.preventDefault();
         const id = event.detail && event.detail.candidateId ? event.detail.candidateId : event.currentTarget.dataset.id;
-        if (id) this.profileId = id;
+        if (id) {
+            this.profileId = id;
+            // opened from a job: Candidate 360 offers "Back to <job>"
+            const job = this.page === 'jobs' ? this.selectedJob : undefined;
+            this.profileFromJob = job ? job.name || 'the job' : undefined;
+            this.syncUrl();
+        }
         this.hideTip();
     }
     close360() {
         this.profileId = undefined;
+        this.profileFromJob = undefined;
+        this.syncUrl();
     }
+    /** Candidate 360 > job: opens that job's Job 360 (full view), with a way back to the candidate. */
     from360Job(event) {
-        const { jobId, tab } = event.detail;
+        const { jobId, tab, jobName, candidateName } = event.detail;
+        const back = this.profileId ? { id: this.profileId, name: candidateName || 'candidate' } : undefined;
         this.profileId = undefined;
-        this.go('jobs', { jobId, jobTab: tab || 'matches', jobFilter: 'all', jobStage: undefined, jobSearch: '' });
+        this.profileFromJob = undefined;
+        if (jobId && !(this.jobs || []).some((j) => j.id === jobId)) this.extraJob = { id: jobId, name: jobName };
+        this.go('jobs', { jobId, jobTab: tab === 'lineup' ? 'lineup' : 'j360', jobFull: true, backCandidate: back, jobFilter: 'all', jobStage: undefined, jobSearch: '' });
+    }
+    backToCandidate() {
+        const b = this.backCandidate;
+        if (!b) return;
+        this.backCandidate = undefined;
+        this.profileId = b.id;
+        this.profileFromJob = this.selectedJob ? this.selectedJob.name || 'the job' : undefined;
+        this.syncUrl();
+    }
+    get backCandidateLabel() {
+        return this.backCandidate ? '‹ Back to ' + this.backCandidate.name : '';
+    }
+    handleFullView(event) {
+        this.jobFull = !!(event.detail && event.detail.full);
+        if (!this.jobFull) this.backCandidate = undefined;
+        this.syncUrl();
+    }
+    exitFull() {
+        this.jobFull = false;
+        this.backCandidate = undefined;
+        this.syncUrl();
+    }
+    get jobsClass() {
+        return 'cm-jobs' + (this.jobFull ? ' is-full' : '');
+    }
+    get selectedJobName() {
+        const j = this.selectedJob;
+        return j && j.name ? j.name : 'Job';
     }
     from360Fetch(event) {
         this.profileId = undefined;
@@ -572,10 +683,32 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
         this.jobFilter = key;
         this.jobStage = undefined;
     }
+    /** CM-360: search waits 300 ms after the last key before filtering. */
     handleJobSearch(event) {
-        this.jobSearch = (event.target.value || '').toLowerCase();
+        const v = (event.target.value || '').toLowerCase();
+        window.clearTimeout(this._searchTimer);
+        // eslint-disable-next-line @lwc/lwc/no-async-operation
+        this._searchTimer = window.setTimeout(() => {
+            this.jobSearch = v;
+            this.limits = { ...this.limits, jobs: PAGE };
+        }, 300);
     }
     get jobItems() {
+        return this.jobFiltered.slice(0, this.limits.jobs).map((j) => this.jobItem(j));
+    }
+    get jobMore() {
+        const left = this.jobFiltered.length - this.limits.jobs;
+        return left > 0 ? 'Show more (' + left + ' left)' : '';
+    }
+    showMore(event) {
+        const k = event.currentTarget.dataset.list;
+        this.limits = { ...this.limits, [k]: (this.limits[k] || PAGE) + PAGE };
+    }
+    moreLabel(total, key) {
+        const left = total - this.limits[key];
+        return left > 0 ? 'Show more (' + left + ' left)' : '';
+    }
+    get jobFiltered() {
         const q = this.jobSearch;
         return (this.jobs || [])
             .filter((j) => {
@@ -585,29 +718,36 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
                 if (this.jobFilter === 'notpresented' && j.presented > 0) return false;
                 if (q && !((j.name || '') + ' ' + (j.client || '')).toLowerCase().includes(q)) return false;
                 return true;
-            })
-            .map((j) => {
-                const cover = [];
-                for (let i = 0; i < Math.min(j.need, 8); i++) cover.push({ key: j.id + i, cls: 'cm-cover' + (i < j.presented ? ' is-done' : '') });
-                return {
-                    ...j,
-                    cls: 'cm-item cm-jobitem' + (j.id === this.jobId ? ' is-on' : ''),
-                    bestText: num(j.best),
-                    meta: [j.client, j.stage].filter(Boolean).join(' · '),
-                    cover,
-                    counts: j.eligible + ' eligible · ' + j.presented + ' presented'
-                };
             });
+    }
+    jobItem(j) {
+        const cover = [];
+        for (let i = 0; i < Math.min(j.need, 8); i++) cover.push({ key: j.id + i, cls: 'cm-cover' + (i < j.presented ? ' is-done' : '') });
+        return {
+            ...j,
+            cls: 'cm-item cm-jobitem' + (j.id === this.jobId ? ' is-on' : ''),
+            bestText: num(j.best),
+            meta: [j.client, j.stage].filter(Boolean).join(' · '),
+            cover,
+            counts: j.eligible + ' eligible · ' + j.presented + ' presented'
+        };
     }
     get hasJobItems() {
         return this.jobItems.length > 0;
     }
     get selectedJob() {
-        return (this.jobs || []).find((j) => j.id === this.jobId);
+        if (!this.jobId) return undefined;
+        const found = (this.jobs || []).find((j) => j.id === this.jobId);
+        if (found) return found;
+        // a job outside the open-jobs list (closed, another owner's, or a deep link): the pane reads its name itself
+        if (!this.jobs) return undefined;
+        return this.extraJob && this.extraJob.id === this.jobId ? this.extraJob : { id: this.jobId };
     }
     pickJob(event) {
         this.jobId = event.currentTarget.dataset.id;
         this.jobTab = 'matches';
+        this.backCandidate = undefined;
+        this.syncUrl();
     }
     jobChanged() {
         this.overview = undefined;
@@ -626,6 +766,12 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
     // ------------------------------------------------------------------ lineups
 
     get presentedRows() {
+        return this.presentedAll.slice(0, this.limits.presented);
+    }
+    get presentedMore() {
+        return this.moreLabel(this.presentedAll.length, 'presented');
+    }
+    get presentedAll() {
         return (this.presented || []).map((p) => ({ ...p, pill: tone(p.status), when: fmtDate(p.onDate), interviewOn: p.whenOn ? fmtDateTime(p.whenOn) : '' }));
     }
     get hasPresentedRows() {
@@ -641,6 +787,12 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
     // ------------------------------------------------------------------ interviews
 
     get interviewRows() {
+        return this.interviewAll.slice(0, this.limits.interviews);
+    }
+    get interviewMore() {
+        return this.moreLabel(this.interviewAll.length, 'interviews');
+    }
+    get interviewAll() {
         const now = Date.now();
         return (this.interviews || []).map((i) => ({
             ...i,
@@ -698,8 +850,15 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
     }
     handleLiGroup(event) {
         this.liGroup = event.currentTarget.dataset.key;
+        this.limits = { ...this.limits, li: PAGE };
     }
     get liRows() {
+        return this.liAll.slice(0, this.limits.li);
+    }
+    get liMore() {
+        return this.moreLabel(this.liAll.length, 'li');
+    }
+    get liAll() {
         return (this.matchRows || [])
             .filter((r) => this.inGroup(r, this.liGroup))
             .map((r) => ({
@@ -715,6 +874,12 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
         return this.liRows.length > 0;
     }
     get poolRows() {
+        return this.poolAll.slice(0, this.limits.pool);
+    }
+    get poolMore() {
+        return this.moreLabel(this.poolAll.length, 'pool');
+    }
+    get poolAll() {
         const by = new Map();
         (this.matchRows || []).forEach((r) => {
             const p = by.get(r.candidateId);

@@ -6,6 +6,9 @@
                 <header class="cm360-head">
                     <span class="cm360-avatar">{d.initials}</span>
                     <div class="cm360-who">
+                        <template lwc:if={fromJob}>
+                            <button class="cm360-back" onclick={close} title="Close and go back to the job">‹ Back to {fromJob}</button>
+                        </template>
                         <div class="cm-eyebrow">Candidate 360</div>
                         <h2 class="cm360-name">{d.name}</h2>
                         <div class="cm-muted">{roleLine}</div>
@@ -62,7 +65,7 @@
                                             <span class="cm-ring" style={m.ring}><span>{m.finalText}</span></span>
                                             <div class="cm360-match-body">
                                                 <div class="cm360-match-top">
-                                                    <button class="cm-link cm360-job" data-job={m.jobId} onclick={openJob}><b>{m.jobName}</b></button>
+                                                    <button class="cm-link cm360-job" data-job={m.jobId} data-name={m.jobName} onclick={openJob} title="Open Job 360"><b>{m.jobName}</b></button>
                                                     <span class={m.verdictCls}>{m.verdictText}</span>
                                                     <template lwc:if={m.presented}><span class="cm-pill tone-good">Presented</span></template>
                                                 </div>
@@ -80,7 +83,7 @@
                                                 <template lwc:if={m.why}><div class="cm360-why">{m.why}</div></template>
                                             </div>
                                             <template lwc:if={m.openJob}>
-                                                <button class="cm-btn cm-btn-sm" data-job={m.jobId} data-tab="lineup" onclick={openJob}>Lineup</button>
+                                                <button class="cm-btn cm-btn-sm" data-job={m.jobId} data-name={m.jobName} data-tab="lineup" onclick={openJob}>Lineup</button>
                                             </template>
                                         </div>
                                     </template>
@@ -205,7 +208,7 @@
                             <div class="cm-card-title"><lightning-icon icon-name="utility:groups" size="xx-small"></lightning-icon> Presented to clients <span class="cm360-count">{counts.presented}</span></div>
                             <template lwc:if={hasPresented}>
                                 <template for:each={presented} for:item="p">
-                                    <button key={p.key} class="cm360-line cm360-row" data-job={p.jobId} data-tab="lineup" onclick={openJob}>
+                                    <button key={p.key} class="cm360-line cm360-row" data-job={p.jobId} data-name={p.title} data-tab="lineup" onclick={openJob}>
                                         <span>
                                             <b>{p.title}</b>
                                             <span class="cm-muted cm360-block">{p.whenText}</span>

@@ -10,7 +10,13 @@
                 <template lwc:if={onHold}><span class="cm-pill tone-wait">On hold</span></template>
                 <button class="cm-btn" onclick={handleRefresh} disabled={loading}>Refresh</button>
                 <button class="cm-btn" onclick={handleRescore} disabled={busy}>Re-score</button>
-                <button class="cm-btn" onclick={openRecord}>Open record</button>
+                <button class="cm-btn cm-btn-main" onclick={openJob360} title="Everything about this job, inside this tab">Job 360</button>
+                <button class="cm-btn cm-icon-btn" onclick={toggleFull} title={fullLabel} aria-label={fullLabel}>
+                    <lightning-icon icon-name={fullIcon} size="xx-small"></lightning-icon>
+                </button>
+                <button class="cm-btn cm-icon-btn" onclick={openRecord} title="Open in Salesforce" aria-label="Open in Salesforce">
+                    <lightning-icon icon-name="utility:new_window" size="xx-small"></lightning-icon>
+                </button>
             </div>
         </div>
         <!-- score first: the best match and how deep the bench is -->
@@ -38,6 +44,15 @@
                 <c-opportunity-path-component record-id={k.key}></c-opportunity-path-component>
             </div>
         </template>
+        <!-- CM-360: the work for each stage (the path above changes the stage; these only switch the view) -->
+        <template lwc:if={hasStageChips}>
+            <div class="cm-stageview" role="group" aria-label="Work by stage">
+                <span class="cm-stageview-label">Work by stage</span>
+                <template for:each={stageChips} for:item="s">
+                    <button key={s.key} class={s.cls} data-stage={s.key} title={s.title} onclick={handleStageView}>{s.label}</button>
+                </template>
+            </div>
+        </template>
     </section>
 
     <nav class="cm-tabs" role="tablist" aria-label="Job sections">
@@ -52,6 +67,199 @@
 
     <template for:each={keyed} for:item="k">
         <div key={k.key}>
+            <!-- ============ CM-360: Job 360 - the whole job in one place, editable ============ -->
+            <template lwc:if={isJ360}>
+                <div class="cm-j360">
+                    <section class="cm-card cm-j360-wide">
+                        <div class="cm-card-title">Job details <span class="cm-muted">edit the key fields and Save</span>
+                            <button class="cm-btn cm-btn-sm cm-right" onclick={toggleAllFields}>{allFieldsLabel}</button>
+                        </div>
+                        <template lwc:if={showAllFields}>
+                            <lightning-record-form record-id={k.key} object-api-name="Opportunity" layout-type="Full" mode="view" columns="2"></lightning-record-form>
+                        </template>
+                        <template lwc:else>
+                            <lightning-record-edit-form record-id={k.key} object-api-name="Opportunity" onsuccess={jobSaved} onerror={jobSaveError}>
+                                <lightning-messages></lightning-messages>
+                                <div class="cm-formgrid">
+                                    <template for:each={keyFieldItems} for:item="f">
+                                        <lightning-input-field key={f.key} field-name={f.name}></lightning-input-field>
+                                    </template>
+                                </div>
+                                <div class="cm-actions cm-mt"><lightning-button variant="brand" type="submit" label="Save"></lightning-button></div>
+                            </lightning-record-edit-form>
+                        </template>
+                    </section>
+
+                    <section class="cm-card cm-j360-wide">
+                        <div class="cm-card-title">{jdTitle}
+                            <template lwc:if={jdId}>
+                                <span class="cm-right cm-actions">
+                                    <button class="cm-btn cm-btn-sm" onclick={toggleAllJd}>{allJdLabel}</button>
+                                    <button class="cm-btn cm-btn-sm cm-icon-btn" onclick={openJd} title="Open the JD in Salesforce" aria-label="Open the JD in Salesforce">
+                                        <lightning-icon icon-name="utility:new_window" size="xx-small"></lightning-icon>
+                                    </button>
+                                </span>
+                            </template>
+                        </div>
+                        <template lwc:if={jdId}>
+                            <template lwc:if={showAllJd}>
+                                <lightning-record-form record-id={jdId} object-api-name="Job_Description__c" layout-type="Full" mode="view" columns="2"></lightning-record-form>
+                            </template>
+                            <template lwc:else>
+                                <lightning-record-form record-id={jdId} object-api-name="Job_Description__c" fields={jdFields} mode="view" columns="2"></lightning-record-form>
+                            </template>
+                        </template>
+                        <template lwc:else>
+                            <div class="cm-muted cm-mb">No JD record is linked to this job; this is the description on the job itself.</div>
+                            <lightning-record-form record-id={k.key} object-api-name="Opportunity" fields={jdFallbackFields} mode="view" columns="1"></lightning-record-form>
+                        </template>
+                    </section>
+
+                    <section class="cm-card">
+                        <div class="cm-card-title">Top matches <button class="cm-btn cm-btn-sm cm-right" data-tab="matches" onclick={goTab}>All matches</button></div>
+                        <template lwc:if={hasRanked}>
+                            <template for:each={topRanked} for:item="r">
+                                <div key={r.key} class="cm-mini">
+                                    <span class="cm-ring" style={r.ring}><span>{r.finalText}</span></span>
+                                    <span class="cm-mini-main"><button class="cm-link" data-id={r.candidateId} onclick={openCandidate}>{r.candidateName}</button><span class="cm-muted">{r.meta}</span></span>
+                                    <span class={r.verdictCls}>{r.verdictText}</span>
+                                </div>
+                            </template>
+                        </template>
+                        <template lwc:else><div class="cm-empty">{rankedEmpty}</div></template>
+                    </section>
+
+                    <section class="cm-card">
+                        <div class="cm-card-title">Client lineup <button class="cm-btn cm-btn-sm cm-right" data-tab="lineup" onclick={goTab}>Open lineup</button></div>
+                        <template lwc:if={hasPresented}>
+                            <template for:each={topPresented} for:item="p">
+                                <div key={p.id} class="cm-mini">
+                                    <span class="cm-mini-main"><button class="cm-link" data-id={p.candidateId} onclick={openCandidate}>{p.candidateName}</button><span class="cm-muted">presented {p.when}</span></span>
+                                    <span class={p.pill}>{p.status}</span>
+                                </div>
+                            </template>
+                        </template>
+                        <template lwc:else><div class="cm-empty">Nobody presented yet.</div></template>
+                    </section>
+
+                    <section class="cm-card">
+                        <div class="cm-card-title">Interviews <span class="cm-right cm-actions"><button class="cm-btn cm-btn-sm" onclick={newInterview}>Book</button><button class="cm-btn cm-btn-sm" data-tab="interviews" onclick={goTab}>All</button></span></div>
+                        <template lwc:if={hasInterviews}>
+                            <template for:each={topInterviews} for:item="i">
+                                <div key={i.id} class="cm-mini">
+                                    <span class="cm-mini-main"><button class="cm-link" data-id={i.candidateId} onclick={openCandidate}>{i.candidateName}</button><span class="cm-muted">{i.when} · {i.detail}</span></span>
+                                    <span class="cm-pill">{i.status}</span>
+                                </div>
+                            </template>
+                        </template>
+                        <template lwc:else><div class="cm-empty">No interviews yet.</div></template>
+                    </section>
+
+                    <section class="cm-card">
+                        <div class="cm-card-title">Client contacts <button class="cm-btn cm-btn-sm cm-right" onclick={manageContacts}>Add or change</button></div>
+                        <template lwc:if={hasContacts}>
+                            <template for:each={topContacts} for:item="c">
+                                <div key={c.id} class="cm-mini">
+                                    <span class="cm-mini-main"><button class="cm-link" data-id={c.id} onclick={openRow}>{c.name}</button><span class="cm-muted">{c.role} · {c.email}</span></span>
+                                    <template lwc:if={c.primary}><span class="cm-pill">Primary</span></template>
+                                </div>
+                            </template>
+                        </template>
+                        <template lwc:else><div class="cm-empty">No client contacts yet.</div></template>
+                    </section>
+
+                    <section class="cm-card">
+                        <div class="cm-card-title">Recent activity
+                            <span class="cm-right cm-actions">
+                                <button class="cm-btn cm-btn-sm" onclick={logCall}>Log a call</button>
+                                <button class="cm-btn cm-btn-sm" data-tab="activity" onclick={goTab}>All</button>
+                            </span>
+                        </div>
+                        <template lwc:if={hasActivity}>
+                            <template for:each={topActivity} for:item="a">
+                                <div key={a.id} class="cm-mini">
+                                    <span class="cm-mini-main"><button class="cm-link" data-id={a.id} onclick={openRow}>{a.subject}</button><span class="cm-muted">{a.kind} · {a.when} · {a.owner}</span></span>
+                                </div>
+                            </template>
+                        </template>
+                        <template lwc:else><div class="cm-empty">No calls, tasks or events yet.</div></template>
+                    </section>
+
+                    <section class="cm-card cm-j360-wide cm-j360-docs">
+                        <div class="cm-card-title">Documents <span class="cm-muted">files by stage</span>
+                            <button class="cm-btn cm-btn-sm cm-right" data-tab="documents" onclick={goTab}>Open documents</button>
+                        </div>
+                    </section>
+                </div>
+            </template>
+
+            <!-- ============ CM-360: offer and joining (Negotiate, Awaiting, Signature) ============ -->
+            <template lwc:if={isOffer}>
+                <section class="cm-card">
+                    <div class="cm-card-title">Offer and joining <span class="cm-muted">people still in play for this job · update the client decision, offer and joining date</span></div>
+                    <template lwc:if={hasOfferRows}>
+                        <div class="cm-offers">
+                            <template for:each={offerRows} for:item="p">
+                                <div key={p.id} class="cm-offer">
+                                    <div class="cm-offer-head">
+                                        <button class="cm-link" data-id={p.candidateId} onclick={openCandidate}>{p.candidateName}</button>
+                                        <span class="cm-muted">presented {p.when}</span>
+                                        <button class="cm-btn cm-btn-sm cm-right" data-id={p.id} onclick={openPresented}>Update</button>
+                                    </div>
+                                    <lightning-record-view-form record-id={p.id} object-api-name="Presented_Candidate__c">
+                                        <div class="cm-offer-fields">
+                                            <template for:each={offerFieldItems} for:item="f">
+                                                <lightning-output-field key={f.key} field-name={f.name}></lightning-output-field>
+                                            </template>
+                                        </div>
+                                    </lightning-record-view-form>
+                                </div>
+                            </template>
+                        </div>
+                    </template>
+                    <template lwc:else><div class="cm-empty">Nobody presented for this job is still in play. Build a lineup first.</div></template>
+                </section>
+            </template>
+
+            <!-- ============ CM-360: summary (Closed) ============ -->
+            <template lwc:if={isSummary}>
+                <section class="cm-card">
+                    <div class="cm-card-title">Summary</div>
+                    <div class="cm-summary">
+                        <template for:each={summaryStats} for:item="s">
+                            <div key={s.key} class="cm-summary-item"><span class="cm-muted">{s.label}</span><b>{s.value}</b></div>
+                        </template>
+                    </div>
+                </section>
+                <section class="cm-card">
+                    <div class="cm-card-title">Who was presented</div>
+                    <template lwc:if={hasPresented}>
+                        <table class="cm-table">
+                            <thead><tr><th>Candidate</th><th>Presented</th><th>Status</th><th>Note</th></tr></thead>
+                            <tbody>
+                                <template for:each={presentedRows} for:item="p">
+                                    <tr key={p.id}>
+                                        <td><button class="cm-link" data-id={p.candidateId} onclick={openCandidate}>{p.candidateName}</button></td>
+                                        <td>{p.when}</td>
+                                        <td><span class={p.pill}>{p.status}</span></td>
+                                        <td class="cm-muted">{p.detail}</td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </template>
+                    <template lwc:else><div class="cm-empty">Nobody was presented for this job.</div></template>
+                </section>
+                <template lwc:if={hasHoldLog}>
+                    <section class="cm-card">
+                        <div class="cm-card-title">Hold and release history</div>
+                        <ol class="cm-log">
+                            <template for:each={holdLog} for:item="h"><li key={h.key}>{h.text}</li></template>
+                        </ol>
+                    </section>
+                </template>
+            </template>
+
             <!-- ============ details ============ -->
             <template lwc:if={isDetails}>
                 <div class="cm-split">
@@ -137,6 +345,9 @@
                                     </div>
                                 </template>
                             </div>
+                            <template lwc:if={rankedMore}>
+                                <div class="cm-more"><button class="cm-btn cm-btn-sm" onclick={showMoreRanked}>{rankedMore}</button></div>
+                            </template>
                         </template>
                         <template lwc:else><div class="cm-empty">{rankedEmpty}</div></template>
                     </section>

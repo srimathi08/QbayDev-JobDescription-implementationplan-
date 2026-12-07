@@ -855,3 +855,51 @@ tr.is-past td {
     font-size: 0.8rem;
     max-width: 60rem;
 }
+/* ---------- CM-360: full view, breadcrumb, show more ---------- */
+.cm-jobs.is-full {
+    grid-template-columns: minmax(0, 1fr);
+}
+.cm-jobs.is-full .cm-joblist {
+    display: none;
+}
+.cm-crumbs {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-bottom: 0.5rem;
+    font-size: 0.85rem;
+}
+.cm-crumb {
+    font: inherit;
+    font-weight: 600;
+    color: var(--cm-teal-700);
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+}
+.cm-crumb:hover,
+.cm-crumb:focus-visible {
+    outline: none;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+.cm-crumb-sep {
+    color: var(--cm-muted);
+}
+.cm-crumb-here {
+    font-weight: 600;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.cm-more {
+    display: flex;
+    justify-content: center;
+    margin-top: 0.6rem;
+}
+.cm-updated {
+    align-self: center;
+    font-size: 0.75rem;
+}

@@ -43,6 +43,7 @@ function withKeys(list, prefix) {
  */
 export default class CandidateMatching360 extends NavigationMixin(LightningElement) {
     _candidateId;
+    @api fromJob; // CM-360: name of the job this 360 was opened from ("Back to ...")
     data;
     error;
     loading = false;
@@ -299,8 +300,9 @@ export default class CandidateMatching360 extends NavigationMixin(LightningEleme
     }
     openJob(event) {
         const jobId = event.currentTarget.dataset.job;
-        const tab = event.currentTarget.dataset.tab || 'matches';
-        if (jobId) this.dispatchEvent(new CustomEvent('openjob', { detail: { jobId, tab } }));
+        const tab = event.currentTarget.dataset.tab || 'j360';
+        const jobName = event.currentTarget.dataset.name;
+        if (jobId) this.dispatchEvent(new CustomEvent('openjob', { detail: { jobId, tab, jobName, candidateName: this.d.name } }));
     }
     openItem(event) {
         this.navTo(event.currentTarget.dataset.id);

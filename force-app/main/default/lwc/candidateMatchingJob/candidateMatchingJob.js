@@ -1,7 +1,13 @@
-import { LightningElement, api } from 'lwc';
+import { LightningElement, api, wire } from 'lwc';
 import { NavigationMixin } from 'lightning/navigation';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import { encodeDefaultFieldValues } from 'lightning/pageReferenceUtils';
+import { getRecord, getFieldValue, notifyRecordUpdateAvailable } from 'lightning/uiRecordApi';
+import { getPicklistValues } from 'lightning/uiObjectInfoApi';
+import OPP_NAME from '@salesforce/schema/Opportunity.Name';
+import OPP_STAGE from '@salesforce/schema/Opportunity.StageName';
+import OPP_RT from '@salesforce/schema/Opportunity.RecordTypeId';
+import OPP_CLOSE from '@salesforce/schema/Opportunity.CloseDate';
 import getJobExtras from '@salesforce/apex/CandidateMatchingController.getJobExtras';
 import presentCandidates from '@salesforce/apex/CandidateMatchingController.presentCandidates';
 import getMatches from '@salesforce/apex/MatchCenterController.getMatches';
@@ -9,14 +15,32 @@ import shortlistText from '@salesforce/apex/MatchCenterController.shortlistText'
 import rescoreJob from '@salesforce/apex/MatchCenterController.rescoreJob';
 
 const TABS = [
+    { key: 'j360', label: 'Job 360' },
     { key: 'matches', label: 'Matches' },
     { key: 'lineup', label: 'Client lineup' },
     { key: 'interviews', label: 'Interviews & questions' },
+    { key: 'offer', label: 'Offer & joining' },
     { key: 'details', label: 'Job details' },
     { key: 'contacts', label: 'Client contacts' },
     { key: 'documents', label: 'Documents' },
-    { key: 'activity', label: 'Activity' }
+    { key: 'activity', label: 'Activity' },
+    { key: 'summary', label: 'Summary' }
 ];
+// CM-360: which working view belongs to which stage (the stage path itself still changes the stage)
+const STAGE_VIEWS = [
+    { tab: 'interviews', stages: ['Internal Eval', 'Solution', 'Demo', 'Solutioning & Architecture Design', 'Effort Estimation & Resource Planning', 'Internal Review'] },
+    { tab: 'lineup', stages: ['Cust Eval', 'Client Presentation', 'Quote', 'Costing & Pricing', 'Proposal Development'] },
+    { tab: 'offer', stages: ['Negotiate', 'Contract Finalization', 'Awaiting', 'Signature'] },
+    { tab: 'summary', stages: ['Closed Won', 'Closed Lost'] }
+];
+function tabForStage(stage) {
+    const v = STAGE_VIEWS.find((x) => x.stages.includes(stage));
+    return v ? v.tab : 'j360'; // Discovery, Qualified, Resourcing, Pre-Sales and other early stages: details + JD + matches
+}
+const JD_FIELDS = ['Job_Tagline__c', 'Seniority__c', 'Experience__c', 'Preferred_Location__c', 'Other_Location__c', 'Status__c',
+    'Skills__c', 'Key_Responsibilities__c', 'Required_Qualifications__c'];
+const OFFER_FIELDS = ['Status__c', 'Client_Interview_Result__c', 'Joining_Date__c', 'Work_Location__c'];
+const PAGE = 50;
 const MAX_COMPARE = 4;
 const STRONG = 70;
 const ELIGIBLE = 50;
@@ -82,6 +106,24 @@ export default class CandidateMatchingJob extends NavigationMixin(LightningEleme
     shortlist;
     editPresentedId;
     isConnected = false;
+    @api full = false; // CM-360: the job pane covers the job list
+    rankLimit = PAGE;
+    viewStage;
+    showAllJd = false;
+
+    @wire(getRecord, { recordId: '$_jobId', fields: [OPP_NAME, OPP_STAGE, OPP_RT, OPP_CLOSE] })
+    jobRecord;
+
+    get recordTypeId() {
+        return this.jobRecord && this.jobRecord.data ? getFieldValue(this.jobRecord.data, OPP_RT) : undefined;
+    }
+    @wire(getPicklistValues, { recordTypeId: '$recordTypeId', fieldApiName: OPP_STAGE })
+    stagePicklist;
+
+    get currentStage() {
+        if (this.jobRecord && this.jobRecord.data) return getFieldValue(this.jobRecord.data, OPP_STAGE);
+        return this.job ? this.job.stage : undefined;
+    }
 
     @api
     get jobId() {
@@ -95,8 +137,11 @@ export default class CandidateMatchingJob extends NavigationMixin(LightningEleme
         this.allMatches = undefined;
         this.classicView = false;
         this.showAllFields = false;
+        this.showAllJd = false;
         this.picked = [];
         this.shortlist = undefined;
+        this.rankLimit = PAGE;
+        this.viewStage = undefined;
         if (this.isConnected) this.load();
     }
 
@@ -152,10 +197,12 @@ export default class CandidateMatchingJob extends NavigationMixin(LightningEleme
         return this._jobId ? [{ key: this._jobId }] : [];
     }
     get title() {
-        return this.job ? this.job.name : 'Job';
+        if (this.job && this.job.name) return this.job.name;
+        if (this.jobRecord && this.jobRecord.data) return getFieldValue(this.jobRecord.data, OPP_NAME);
+        return 'Job';
     }
     get subtitle() {
-        if (!this.job) return '';
+        if (!this.job || this.job.need === undefined) return this.currentStage || '';
         const bits = [this.job.client, 'owner ' + (this.job.owner || '—'), this.job.need + ' position' + (this.job.need === 1 ? '' : 's')];
         if (this.job.priority) bits.push('priority ' + this.job.priority);
         return bits.filter(Boolean).join(' · ');
@@ -164,8 +211,54 @@ export default class CandidateMatchingJob extends NavigationMixin(LightningEleme
         return this.job && this.job.onHold;
     }
 
+    /** CM-360: "Job 360" opens the in-tab full view; the standard page is the small "Open in Salesforce" link. */
+    openJob360() {
+        this.activeTab = 'j360';
+        if (!this.full) this.dispatchEvent(new CustomEvent('fullview', { detail: { full: true } }));
+        this.scrollToTabs();
+    }
+    toggleFull() {
+        this.dispatchEvent(new CustomEvent('fullview', { detail: { full: !this.full } }));
+    }
+    get fullLabel() {
+        return this.full ? 'Show job list' : 'Full view';
+    }
+    get fullIcon() {
+        return this.full ? 'utility:contract_alt' : 'utility:expand_alt';
+    }
     openRecord() {
         this.navTo(this._jobId);
+    }
+    scrollToTabs() {
+        // eslint-disable-next-line @lwc/lwc/no-async-operation
+        setTimeout(() => {
+            const el = this.template.querySelector('.cm-tabs');
+            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 0);
+    }
+
+    // ------------------------------------------------------------------ CM-360: stage-wise working view
+
+    get stageChips() {
+        const pl = this.stagePicklist && this.stagePicklist.data ? this.stagePicklist.data.values.map((v) => v.value) : [];
+        const current = this.currentStage;
+        const values = pl.length ? pl : current ? [current] : [];
+        const shown = this.viewStage || current;
+        return values.map((s) => ({
+            key: s,
+            label: s,
+            cls: 'cm-stagechip' + (s === current ? ' is-current' : '') + (s === shown && tabForStage(s) === this.activeTab ? ' is-on' : ''),
+            title: (s === current ? 'Current stage · ' : '') + 'Show the work for ' + s
+        }));
+    }
+    get hasStageChips() {
+        return this.stageChips.length > 0;
+    }
+    handleStageView(event) {
+        const stage = event.currentTarget.dataset.stage;
+        this.viewStage = stage;
+        this.activeTab = tabForStage(stage);
+        this.classicView = false;
     }
     async handleRescore() {
         this.busy = true;
@@ -180,13 +273,15 @@ export default class CandidateMatchingJob extends NavigationMixin(LightningEleme
     }
     handleRefresh() {
         this.load();
+        if (this._jobId) notifyRecordUpdateAvailable([{ recordId: this._jobId }]).catch(() => {});
         this.dispatchEvent(new CustomEvent('changed'));
     }
 
     // ------------------------------------------------------------------ tabs
 
     get tabs() {
-        return TABS.map((t) => {
+        const closed = /^Closed/.test(this.currentStage || '');
+        return TABS.filter((t) => t.key !== 'summary' || closed || this.activeTab === 'summary').map((t) => {
             let label = t.label;
             if (t.key === 'lineup' && this.extras) label += ' (' + this.extras.presented.length + ')';
             if (t.key === 'interviews' && this.extras) label = 'Interviews (' + this.extras.interviews.length + ') & questions';
@@ -216,6 +311,97 @@ export default class CandidateMatchingJob extends NavigationMixin(LightningEleme
     }
     get isActivity() {
         return this.activeTab === 'activity';
+    }
+    get isJ360() {
+        return this.activeTab === 'j360';
+    }
+    get isOffer() {
+        return this.activeTab === 'offer';
+    }
+    get isSummary() {
+        return this.activeTab === 'summary';
+    }
+
+    // ------------------------------------------------------------------ CM-360: Job 360 cards
+
+    get jdId() {
+        return this.extras ? this.extras.jdId : undefined;
+    }
+    get jdTitle() {
+        return this.extras && this.extras.jdName ? 'Job description · ' + this.extras.jdName : 'Job description';
+    }
+    get jdFields() {
+        return JD_FIELDS;
+    }
+    get jdFallbackFields() {
+        return ['Job_Description__c'];
+    }
+    toggleAllJd() {
+        this.showAllJd = !this.showAllJd;
+    }
+    get allJdLabel() {
+        return this.showAllJd ? 'Key JD fields' : 'All JD fields';
+    }
+    openJd() {
+        this.navTo(this.jdId);
+    }
+    jobSaved() {
+        this.toast('Saved', 'Job details updated.', 'success');
+        this.dispatchEvent(new CustomEvent('changed'));
+    }
+    jobSaveError(event) {
+        const d = event.detail || {};
+        this.toast('Could not save', d.detail || d.message || 'Check the highlighted fields.', 'error');
+    }
+    get topRanked() {
+        return this.ranked.slice(0, 5);
+    }
+    get topContacts() {
+        return this.contactRows.slice(0, 5);
+    }
+    get topPresented() {
+        return this.presentedRows.slice(0, 5);
+    }
+    get topInterviews() {
+        return this.interviewRows.slice(0, 5);
+    }
+    get topActivity() {
+        return this.activityRows.slice(0, 5);
+    }
+    goTab(event) {
+        this.activeTab = event.currentTarget.dataset.tab;
+        this.scrollToTabs();
+    }
+
+    // ------------------------------------------------------------------ CM-360: offer & joining, summary
+
+    get offerFieldItems() {
+        return OFFER_FIELDS.map((f) => ({ key: f, name: f }));
+    }
+    get keyFieldItems() {
+        return KEY_FIELDS.map((f) => ({ key: f, name: f }));
+    }
+    get offerRows() {
+        return this.presentedRows.filter((p) => !['Rejected', 'Withdrawn', 'Screening Rejected'].includes(p.status));
+    }
+    get hasOfferRows() {
+        return this.offerRows.length > 0;
+    }
+    get summaryStats() {
+        const p = this.extras ? this.extras.presented : [];
+        const count = (list) => p.filter((x) => list.includes(x.status)).length;
+        const close = this.jobRecord && this.jobRecord.data ? getFieldValue(this.jobRecord.data, OPP_CLOSE) : null;
+        return [
+            { key: 'st', label: 'Stage', value: this.currentStage || '—' },
+            { key: 'cl', label: 'Close date', value: close ? fmtDate(close) : '—' },
+            { key: 'po', label: 'Positions', value: this.job && this.job.need !== undefined ? this.job.need : '—' },
+            { key: 'be', label: 'Best score', value: this.bestText },
+            { key: 'pr', label: 'Presented', value: p.length },
+            { key: 'se', label: 'Selected', value: count(['Selected']) },
+            { key: 'jo', label: 'Joined', value: count(['Joined']) },
+            { key: 're', label: 'Rejected / withdrawn', value: count(['Rejected', 'Withdrawn', 'Screening Rejected']) },
+            { key: 'iv', label: 'Interviews', value: this.extras ? this.extras.interviews.length : '—' }
+        ];
     }
 
     // ------------------------------------------------------------------ score header
@@ -285,6 +471,7 @@ export default class CandidateMatchingJob extends NavigationMixin(LightningEleme
     }
     handleMatchFilter(event) {
         this.matchFilter = event.currentTarget.dataset.key;
+        this.rankLimit = PAGE;
     }
     toggleClassic() {
         this.classicView = !this.classicView;
@@ -293,7 +480,7 @@ export default class CandidateMatchingJob extends NavigationMixin(LightningEleme
         const min = this.matchFilter === 'strong' ? STRONG : this.matchFilter === 'eligible' ? ELIGIBLE : -1;
         return (this.allMatches || [])
             .filter((r) => min < 0 || score(r) >= min)
-            .slice(0, 60)
+            .slice(0, this.rankLimit)
             .map((r, i) => {
                 const s = score(r);
                 const fmt = (v) => (v === null || v === undefined ? '—' : String(Math.round(v)));
@@ -326,6 +513,15 @@ export default class CandidateMatchingJob extends NavigationMixin(LightningEleme
     }
     get hasRanked() {
         return this.ranked.length > 0;
+    }
+    /** CM-360: long lists render 50 at a time. */
+    get rankedMore() {
+        const min = this.matchFilter === 'strong' ? STRONG : this.matchFilter === 'eligible' ? ELIGIBLE : -1;
+        const total = (this.allMatches || []).filter((r) => min < 0 || score(r) >= min).length;
+        return total > this.rankLimit ? 'Show more (' + (total - this.rankLimit) + ' left)' : '';
+    }
+    showMoreRanked() {
+        this.rankLimit += PAGE;
     }
     get rankedEmpty() {
         if (!this.allMatches) return 'Loading the matches…';
