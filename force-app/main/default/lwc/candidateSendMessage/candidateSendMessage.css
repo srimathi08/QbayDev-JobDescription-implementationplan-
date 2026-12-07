@@ -1,0 +1,94 @@
+:host {
+    display: block;
+}
+
+.csm-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 4px 14px rgba(15, 29, 56, 0.06);
+}
+
+.csm-header {
+    background: linear-gradient(135deg, #081226 0%, #0f1d38 65%, #172b4d 100%);
+    color: #f8fafc;
+    padding: 0.85rem 1rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.csm-title {
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: #93c5fd;
+    margin: 0;
+}
+
+.csm-sub {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: #ffffff;
+    margin-top: 0.15rem;
+}
+
+.csm-body {
+    padding: 1rem;
+}
+
+.csm-banner {
+    border-radius: 8px;
+    padding: 0.6rem 0.75rem;
+    font-size: 0.78rem;
+    margin-bottom: 0.75rem;
+}
+
+.csm-banner-danger {
+    background: #fee2e2;
+    color: #b91c1c;
+    border: 1px solid #fca5a5;
+}
+
+.csm-banner-warn {
+    background: #fef3c7;
+    color: #92400e;
+    border: 1px solid #fcd34d;
+}
+
+.csm-banner-info {
+    background: #eff6ff;
+    color: #1e40af;
+    border: 1px solid #bfdbfe;
+}
+
+.csm-field {
+    margin-bottom: 0.75rem;
+}
+
+.csm-files {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 0.55rem;
+    max-height: 130px;
+    overflow-y: auto;
+}
+
+.csm-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.85rem;
+}
+
+.csm-preview {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 0.75rem;
+    font-size: 0.78rem;
+    white-space: pre-wrap;
+}

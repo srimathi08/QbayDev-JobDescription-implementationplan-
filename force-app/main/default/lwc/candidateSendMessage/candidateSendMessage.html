@@ -1,0 +1,190 @@
+<template>
+    <div class="csm-card">
+        <div class="csm-header">
+            <div>
+                <h2 class="csm-title">SEND TO CANDIDATE (iBRAVE CONNECT)</h2>
+                <template if:true={context}>
+                    <div class="csm-sub">{context.candidateName}</div>
+                </template>
+            </div>
+            <lightning-button-icon
+                icon-name="utility:refresh"
+                alternative-text="Refresh"
+                title="Refresh"
+                variant="bare-inverse"
+                onclick={handleRefresh}
+                disabled={isLoading}>
+            </lightning-button-icon>
+        </div>
+
+        <template if:true={isLoading}>
+            <div class="slds-p-around_medium slds-is-relative" style="min-height: 90px;">
+                <lightning-spinner alternative-text="Loading Composer" size="small"></lightning-spinner>
+            </div>
+        </template>
+
+        <template if:true={loadError}>
+            <div class="csm-body">
+                <div class="csm-banner csm-banner-danger">{loadError}</div>
+            </div>
+        </template>
+
+        <template if:true={showDisabledBanner}>
+            <div class="csm-body">
+                <div class="csm-banner csm-banner-warn">
+                    iBRAVE Connect is currently disabled by your administrator (Connect_Enabled = false).
+                </div>
+            </div>
+        </template>
+
+        <template if:true={isReady}>
+            <div class="csm-body">
+                <template if:false={context.canSend}>
+                    <div class="csm-banner csm-banner-danger">
+                        You do not have the Connect Recruiter permission required to send two-way candidate emails.
+                    </div>
+                </template>
+                <template if:true={context.doNotContact}>
+                    <div class="csm-banner csm-banner-danger">
+                        Do Not Contact is active on this Candidate Account. Outbound communication is blocked.
+                    </div>
+                </template>
+                <template if:true={context.emailOptedOut}>
+                    <div class="csm-banner csm-banner-danger">
+                        Candidate has opted out of email communication.
+                    </div>
+                </template>
+
+                <div class="csm-banner csm-banner-info">
+                    Recruiters manually compose and approve every external email. Internal Chatter posts are never forwarded to candidates.
+                </div>
+
+                <div class="csm-field">
+                    <lightning-combobox
+                        label="Conversation Thread"
+                        value={selectedConversationRef}
+                        options={conversationOptions}
+                        onchange={handleConversationChange}>
+                    </lightning-combobox>
+                </div>
+
+                <div class="csm-field">
+                    <lightning-input
+                        type="email"
+                        label="Candidate Email"
+                        value={recipientEmail}
+                        onchange={handleRecipientChange}
+                        read-only={isRecipientLocked}
+                        required>
+                    </lightning-input>
+                </div>
+
+                <div class="csm-field">
+                    <lightning-combobox
+                        label="Email Template"
+                        value={selectedTemplateKey}
+                        options={templateOptions}
+                        onchange={handleTemplateChange}>
+                    </lightning-combobox>
+                </div>
+
+                <div class="csm-field">
+                    <lightning-input
+                        type="text"
+                        label="Subject"
+                        value={subject}
+                        onchange={handleSubjectChange}
+                        required>
+                    </lightning-input>
+                </div>
+
+                <div class="csm-field">
+                    <label class="slds-form-element__label">Message Body</label>
+                    <lightning-input-rich-text
+                        value={htmlBody}
+                        onchange={handleBodyChange}
+                        disabled-categories="INSERT_CONTENT">
+                    </lightning-input-rich-text>
+                </div>
+
+                <template if:true={unresolvedTokensText}>
+                    <div class="csm-banner csm-banner-warn">
+                        Unresolved merge fields detected: {unresolvedTokensText}. Replace or remove them before sending.
+                    </div>
+                </template>
+
+                <div class="csm-field">
+                    <lightning-input
+                        type="checkbox"
+                        label="Include secure Reply to Qbay portal link"
+                        checked={includeReplyLink}
+                        onchange={handleReplyLinkToggle}>
+                    </lightning-input>
+                </div>
+
+                <div class="csm-field">
+                    <lightning-file-upload
+                        label="Upload Approved Attachment"
+                        record-id={recordId}
+                        onuploadfinished={handleFileUploadFinished}
+                        multiple>
+                    </lightning-file-upload>
+                    <template if:true={hasFiles}>
+                        <div class="csm-files slds-m-top_x-small">
+                            <lightning-checkbox-group
+                                label="Attach Candidate Files (Max 5 files, 10 MB)"
+                                options={fileOptions}
+                                value={selectedAttachmentIds}
+                                onchange={handleAttachmentSelection}>
+                            </lightning-checkbox-group>
+                        </div>
+                    </template>
+                </div>
+
+                <div class="csm-actions">
+                    <span class="slds-text-body_small slds-text-color_weak">
+                        {threadActionLabel}
+                    </span>
+                    <lightning-button
+                        label="Send Email"
+                        variant="brand"
+                        icon-name="utility:send"
+                        onclick={openConfirmModal}
+                        disabled={isSendDisabled}>
+                    </lightning-button>
+                </div>
+            </div>
+        </template>
+
+        <template if:true={confirmOpen}>
+            <section role="dialog" tabindex="-1" aria-modal="true" class="slds-modal slds-fade-in-open">
+                <div class="slds-modal__container">
+                    <header class="slds-modal__header">
+                        <h2 class="slds-text-heading_medium">Confirm External Candidate Email</h2>
+                    </header>
+                    <div class="slds-modal__content slds-p-around_medium">
+                        <p class="slds-m-bottom_small">
+                            Send this email to <strong>{recipientEmail}</strong>?
+                        </p>
+                        <div class="csm-preview">
+                            <div><strong>Conversation:</strong> {threadActionLabel}</div>
+                            <div><strong>Subject:</strong> {resolvedSubject}</div>
+                            <div class="slds-m-top_x-small">{plainTextPreview}</div>
+                        </div>
+                    </div>
+                    <footer class="slds-modal__footer">
+                        <lightning-button label="Cancel" onclick={closeConfirmModal} disabled={isSending}></lightning-button>
+                        <lightning-button
+                            label="Confirm & Send"
+                            variant="brand"
+                            class="slds-m-left_x-small"
+                            onclick={handleConfirmedSend}
+                            disabled={isSending}>
+                        </lightning-button>
+                    </footer>
+                </div>
+            </section>
+            <div class="slds-backdrop slds-backdrop_open"></div>
+        </template>
+    </div>
+</template>

@@ -57,3 +57,6 @@ deploy-result.json
 deploy-stderr.txt
 pt-*.json
 r3-*.json
+
+# Local org snapshots (may contain secrets) - never commit
+org-snapshot-*/
