@@ -91,6 +91,8 @@ const LEAD_VIEWS = [];
 // views where the header Mine / Team switch changes what is shown, and its label there
 const SCOPE_JOB_VIEWS = ['overview', 'jobs', 'lineups', 'interviews'];
 const SCOPE_RECORD_VIEWS = ['leads'];
+// CM-SR: views with the header filter box (Jobs and the record / Engage screens have their own search)
+const SEARCH_VIEWS = ['overview', 'intake', 'lineups', 'interviews', 'linkedin', 'pool', 'auto'];
 const LEAD_COLS = [
     { label: 'Name', field: 'Name' },
     { label: 'Company', field: 'Company', editable: true },
@@ -225,6 +227,7 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
     wide = safeGet('wide', '0') === '1';
     mine = safeGet('mine', '0') === '1';
     loading = false;
+    viewSearch = '';
 
     overview;
     jobs;
@@ -421,7 +424,10 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
     }
     go(target, extra) {
         const page = canon(target);
-        if (page !== this.page) this.limits = { ...FIRST };
+        if (page !== this.page) {
+            this.limits = { ...FIRST };
+            this.viewSearch = '';
+        }
         this.page = page;
         safeSet('page', page);
         if (page !== 'jobs') {
@@ -710,7 +716,7 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
     }
     get attentionRows() {
         const icons = { nostrong: 'utility:warning', closing: 'utility:clock', noreply: 'utility:chat' };
-        return this.overview ? (this.overview.attention || []).map((a) => ({ ...a, icon: icons[a.kind] || 'utility:info' })) : [];
+        return this.overview ? (this.overview.attention || []).filter((a) => this.hit(a)).map((a) => ({ ...a, icon: icons[a.kind] || 'utility:info' })) : [];
     }
     get hasAttention() {
         return this.attentionRows.length > 0;
@@ -735,7 +741,7 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
     }
     get feedAll() {
         const icons = { post: 'utility:chat', presented: 'utility:groups', interview: 'utility:event', match: 'utility:target' };
-        return (this.feed || []).map((f) => ({
+        return (this.feed || []).filter((f) => this.hit(f)).map((f) => ({
             ...f,
             icon: icons[f.kind] || 'utility:feed',
             when: f.whenOn ? new Date(f.whenOn).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '',
@@ -836,19 +842,19 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
         this.fetchFor = event.detail.candidateId;
     }
     get waitingRows() {
-        return this.overview ? this.overview.waiting.map((w) => ({ ...w, when: 'presented ' + fmtDate(w.onDate) })) : [];
+        return this.overview ? this.overview.waiting.filter((w) => this.hit(w)).map((w) => ({ ...w, when: 'presented ' + fmtDate(w.onDate) })) : [];
     }
     get hasWaiting() {
         return this.waitingRows.length > 0;
     }
     get upcomingRows() {
-        return this.overview ? this.overview.upcoming.map((w) => ({ ...w, when: fmtDateTime(w.whenOn) })) : [];
+        return this.overview ? this.overview.upcoming.filter((w) => this.hit(w)).map((w) => ({ ...w, when: fmtDateTime(w.whenOn) })) : [];
     }
     get hasUpcoming() {
         return this.upcomingRows.length > 0;
     }
     get topRows() {
-        return this.overview ? this.overview.topMatches.map((w) => ({ ...w, scoreText: num(w.score), barStyle: 'width:' + Math.round(w.score || 0) + '%' })) : [];
+        return this.overview ? this.overview.topMatches.filter((w) => this.hit(w)).map((w) => ({ ...w, scoreText: num(w.score), barStyle: 'width:' + Math.round(w.score || 0) + '%' })) : [];
     }
     get hasTop() {
         return this.topRows.length > 0;
@@ -981,13 +987,13 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
         return this.moreLabel(this.presentedAll.length, 'presented');
     }
     get presentedAll() {
-        return (this.presented || []).map((p) => ({ ...p, pill: tone(p.status), when: fmtDate(p.onDate), interviewOn: p.whenOn ? fmtDateTime(p.whenOn) : '' }));
+        return (this.presented || []).filter((p) => this.hit(p)).map((p) => ({ ...p, pill: tone(p.status), when: fmtDate(p.onDate), interviewOn: p.whenOn ? fmtDateTime(p.whenOn) : '' }));
     }
     get hasPresentedRows() {
         return this.presentedRows.length > 0;
     }
     get readyJobs() {
-        return (this.jobs || []).filter((j) => !j.onHold && j.strong >= 2 && j.presented === 0);
+        return (this.jobs || []).filter((j) => !j.onHold && j.strong >= 2 && j.presented === 0 && this.hit(j));
     }
     get hasReadyJobs() {
         return this.readyJobs.length > 0;
@@ -1003,7 +1009,7 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
     }
     get interviewAll() {
         const now = Date.now();
-        return (this.interviews || []).map((i) => ({
+        return (this.interviews || []).filter((i) => this.hit(i)).map((i) => ({
             ...i,
             when: fmtDateTime(i.whenOn),
             cls: i.whenOn && new Date(i.whenOn).getTime() < now ? 'is-past' : ''
@@ -1027,7 +1033,7 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
             .filter((p) => !['Rejected', 'Withdrawn', 'Screening Rejected', 'Joined'].includes(p.status))
             .forEach((p) => add(p, 'Presented ' + fmtDate(p.onDate) + ' · ' + (p.status || 'Presented'), null));
         ((this.overview && this.overview.topMatches) || []).forEach((t) => add(t, 'Strong match, not presented yet', t.score));
-        return out;
+        return out.filter((r) => this.hit(r));
     }
     get hasReadyToInterview() {
         return this.readyToInterview.length > 0;
@@ -1069,7 +1075,7 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
     }
     get liAll() {
         return (this.matchRows || [])
-            .filter((r) => this.inGroup(r, this.liGroup))
+            .filter((r) => this.inGroup(r, this.liGroup) && this.hit(r))
             .map((r) => ({
                 ...r,
                 resumeText: num(r.resumeScore),
@@ -1098,7 +1104,7 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
                 p.jobs++;
             }
         });
-        return Array.from(by.values()).map((p) => ({ ...p, jobsText: p.jobs === 1 ? '1 job' : p.jobs + ' jobs' }));
+        return Array.from(by.values()).filter((p) => this.hit(p)).map((p) => ({ ...p, jobsText: p.jobs === 1 ? '1 job' : p.jobs + ' jobs' }));
     }
     get hasPoolRows() {
         return this.poolRows.length > 0;
@@ -1118,7 +1124,7 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
     get autoRows() {
         const a = this.automation;
         if (!a) return [];
-        return [
+        return this.filterAuto([
             { key: 'n', label: 'Nightly matching', value: a.nightly },
             { key: 'r', label: 'Scoring running now', value: a.running ? 'Yes' : 'No' },
             { key: 'w', label: 'Waiting for AI', value: String(a.waiting) },
@@ -1126,7 +1132,42 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
             { key: 'l', label: 'LinkedIn AI checks today', value: String(a.linkedInScoredToday) },
             { key: 'f', label: 'My LinkedIn fetches today', value: a.fetchesToday + ' / ' + a.fetchLimit },
             { key: 'e', label: 'Scoring errors', value: String(a.errors) }
-        ];
+        ]);
+    }
+    filterAuto(rows) {
+        return rows.filter((r) => this.hit(r));
+    }
+
+    // ------------------------------------------------------------------ CM-SR: search bar on every view
+
+    /** Client-side filter over the rows already loaded: any text value of the row (name, job, client, skills, location...). */
+    hit(row) {
+        const t = this.viewTerm;
+        if (!t) return true;
+        return Object.keys(row || {}).some((k) => {
+            const v = row[k];
+            if (typeof v === 'string') return v.toLowerCase().includes(t);
+            if (Array.isArray(v)) return v.some((x) => typeof x === 'string' && x.toLowerCase().includes(t));
+            return false;
+        });
+    }
+    get viewTerm() {
+        return (this.viewSearch || '').trim().toLowerCase();
+    }
+    get showViewSearch() {
+        return SEARCH_VIEWS.includes(this.page);
+    }
+    get viewSearchPlaceholder() {
+        return this.page === 'intake' ? 'Filter the inbox: file, candidate, job, status' : 'Filter: name, job, client, skills, location';
+    }
+    handleViewSearch(event) {
+        const v = event.target.value || '';
+        window.clearTimeout(this._viewSearchTimer);
+        // eslint-disable-next-line @lwc/lwc/no-async-operation
+        this._viewSearchTimer = window.setTimeout(() => {
+            this.viewSearch = v;
+            this.limits = { ...FIRST };
+        }, 300);
     }
 
     // ------------------------------------------------------------------ navigation helpers

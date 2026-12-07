@@ -46,6 +46,10 @@
                         <button class={scopeTeamCls} onclick={setTeam}>Team</button>
                     </div>
                 </template>
+                <template lwc:if={showViewSearch}>
+                    <lightning-input class="cm-viewsearch" type="search" label="Filter this view" variant="label-hidden" placeholder={viewSearchPlaceholder}
+                        value={viewSearch} onchange={handleViewSearch}></lightning-input>
+                </template>
                 <div class="cm-top-right">
                     <button class="cm-btn" onclick={goSearch}>
                         <lightning-icon icon-name="utility:search" size="xx-small" class="cm-btn-icon"></lightning-icon> Magic Search
@@ -217,7 +221,7 @@
                     <div class="cm-host cm-intake">
                         <c-intake-uploader requested-type="Auto" show-type-switch card-title="Upload resumes and job descriptions"
                             icon-name="custom:custom14" file-label="Upload files" onuploaded={handleUploaded}></c-intake-uploader>
-                        <c-intake-inbox></c-intake-inbox>
+                        <c-intake-inbox filter-text={viewSearch}></c-intake-inbox>
                     </div>
                 </template>
 

@@ -948,3 +948,10 @@ tr.is-past td {
     flex-direction: column;
     gap: 0.9rem;
 }
+
+/* CM-SR: filter box in the top bar */
+.cm-viewsearch {
+    flex: 1 1 14rem;
+    max-width: 22rem;
+    min-width: 10rem;
+}

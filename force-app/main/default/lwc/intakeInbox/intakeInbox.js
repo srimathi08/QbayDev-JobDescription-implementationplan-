@@ -67,8 +67,24 @@ export default class IntakeInbox extends LightningElement {
         return this.currentView.label;
     }
     get filteredRows() {
-        return this.rows.filter(this.currentView.test);
+        const t = (this._filterText || '').trim().toLowerCase();
+        const rows = this.rows.filter(this.currentView.test);
+        if (!t) return rows;
+        return rows.filter((r) =>
+            [r.fileName, r.accountName, r.opportunityName, r.jobDescriptionName, r.message, r.createdByName, r.status, r.channel]
+                .some((v) => v && String(v).toLowerCase().includes(t))
+        );
     }
+    /** CM-SR: optional text filter from the Candidate Matching search bar (Qbay Home does not set it). */
+    @api
+    get filterText() {
+        return this._filterText;
+    }
+    set filterText(v) {
+        this._filterText = v || '';
+        this.page = 1;
+    }
+    _filterText = '';
 
     // ---------------- paging ----------------
 
