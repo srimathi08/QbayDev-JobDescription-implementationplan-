@@ -1,5 +1,6 @@
 import { LightningElement, api } from 'lwc';
 import { NavigationMixin } from 'lightning/navigation';
+import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import getCandidate360 from '@salesforce/apex/CandidateMatchingController.getCandidate360';
 
 const STRONG = 70;
@@ -321,4 +322,96 @@ export default class CandidateMatching360 extends NavigationMixin(LightningEleme
         if (!recordId) return;
         this[NavigationMixin.Navigate]({ type: 'standard__recordPage', attributes: { recordId, actionName: 'view' } });
     }
+
+    // ------------------------------------------------------------------ CM-F4: add missing details from the 360
+
+    quickKey;
+    quickSaving = false;
+
+    get missingContact() {
+        const d = this.d || {};
+        const miss = [];
+        if (!d.email) miss.push('email');
+        if (!d.phone) miss.push('phone');
+        if (!d.linkedIn) miss.push('LinkedIn link');
+        return miss.join(', ');
+    }
+    get quickActions() {
+        return QUICK_ACTIONS;
+    }
+    get quick() {
+        const q = QUICK[this.quickKey];
+        if (!q) return undefined;
+        const id = this._candidateId;
+        return {
+            ...q,
+            key: this.quickKey + ':' + id,
+            recordId: q.edit ? id : undefined,
+            isForm: !q.kind,
+            isUpload: q.kind === 'upload',
+            isEmail: q.kind === 'email',
+            fields: q.fields.map((f) => ({ key: f, name: f })),
+            hidden: Object.keys(q.hidden || {}).map((f) => ({ key: f, name: f, value: q.hidden[f] === '$id' ? id : q.hidden[f] }))
+        };
+    }
+    openQuick(event) {
+        this.quickKey = event.currentTarget.dataset.quick;
+    }
+    closeQuick() {
+        this.quickKey = undefined;
+        this.quickSaving = false;
+    }
+    quickSubmit() {
+        this.quickSaving = true;
+    }
+    quickError() {
+        this.quickSaving = false;
+    }
+    async quickDone() {
+        const label = (QUICK[this.quickKey] || {}).done || 'Saved';
+        this.closeQuick();
+        this.dispatchEvent(new ShowToastEvent({ title: label, variant: 'success' }));
+        // only the 360 data is fetched again; the popup stays open
+        await this.load();
+    }
+    get uploadFormats() {
+        return ['.pdf', '.doc', '.docx', '.png', '.jpg'];
+    }
 }
+
+// one click each from the 360 header; the same forms open from "+ Add" on each card
+const QUICK_ACTIONS = [
+    { key: 'call', label: 'Log a call', icon: 'utility:call' },
+    { key: 'task', label: 'New task', icon: 'utility:task' },
+    { key: 'interview', label: 'Book interview', icon: 'utility:event' },
+    { key: 'lineup', label: 'Add to lineup', icon: 'utility:groups' },
+    { key: 'upload', label: 'Upload resume', icon: 'utility:upload' },
+    { key: 'email', label: 'Send email', icon: 'utility:email' },
+    { key: 'details', label: 'Edit details', icon: 'utility:edit' }
+];
+const QUICK = {
+    call: { title: 'Log a call', object: 'Task', fields: ['Subject', 'ActivityDate', 'Description'],
+        hidden: { WhatId: '$id', TaskSubtype: 'Call', Status: 'Completed' }, done: 'Call logged' },
+    task: { title: 'New task', object: 'Task', fields: ['Subject', 'ActivityDate', 'Priority', 'Description'],
+        hidden: { WhatId: '$id' }, done: 'Task created' },
+    interview: { title: 'Book interview', object: 'Interview__c',
+        fields: ['Opportunity__c', 'Interview_Round__c', 'Interview_Mode__c', 'Scheduled_Date_Time__c', 'Interviewer_Name__c', 'Notes__c'],
+        hidden: { Candidate_Name__c: '$id' }, done: 'Interview booked' },
+    lineup: { title: 'Add to a client lineup', object: 'Presented_Candidate__c',
+        fields: ['Opportunity__c', 'Status__c', 'Presented_Date__c', 'Remark__c'], hidden: { Candidate_Name__c: '$id' }, done: 'Added to the lineup' },
+    cert: { title: 'Add certification', object: 'Certification__c',
+        fields: ['Name', 'Issuing_Organization__c', 'Issue_Date__c', 'Expiration_Date__c', 'Status__c'], hidden: { Candidate_Name__c: '$id' }, done: 'Certification added' },
+    project: { title: 'Add project', object: 'Project_Experience__c',
+        fields: ['Name', 'Project_Name__c', 'Client_Name__c', 'Project_Role__c', 'Start_Date__c', 'End_Date__c', 'Skills_Applied__c', 'Responsibilities__c'],
+        hidden: { Employee_Name__c: '$id' }, done: 'Project added' },
+    skill: { title: 'Add skill', object: 'Employee_Skill__c',
+        fields: ['Name', 'Skill__c', 'Proficiency__c', 'Years_of_Experience__c', 'Primary_Secondary_Skill__c'], hidden: { Employee_Name__c: '$id' }, done: 'Skill added' },
+    details: { title: 'Edit contact and current role', object: 'Account', edit: true,
+        fields: ['Phone', 'Personal_Email__c', 'LinkedIn__c', 'Designation__c', 'Current_Organization__c', 'Current_Location__c', 'Years_of_Experience__c', 'Notice_Period__c'],
+        done: 'Details saved' },
+    about: { title: 'Edit summary', object: 'Account', edit: true, fields: ['Description'], done: 'Summary saved' },
+    experience: { title: 'Edit work history', object: 'Account', edit: true, fields: ['Past_Companies__c', 'Work_Experience__c'], done: 'Work history saved' },
+    education: { title: 'Edit education', object: 'Account', edit: true, fields: ['Qualification__c', 'Degree__c', 'College_Name__c'], done: 'Education saved' },
+    upload: { title: 'Upload resume or file', kind: 'upload', fields: [], done: 'File uploaded' },
+    email: { title: 'Send email', kind: 'email', fields: [] }
+};

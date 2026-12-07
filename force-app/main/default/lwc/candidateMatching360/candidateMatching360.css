@@ -494,3 +494,95 @@
     text-decoration: underline;
     text-underline-offset: 3px;
 }
+
+/* CM-F4: quick actions and "+ Add" inside the 360 */
+.cm360-quickbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    margin-top: 0.625rem;
+}
+.cm360-quick {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.3rem 0.7rem;
+    border: 1px solid var(--cm-line-strong, #cdd5e1);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--cm-ink, #1f2a44);
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+.cm360-quick:hover {
+    border-color: var(--cm-teal-600, #2f6fe4);
+    color: var(--cm-teal-700, #2458c6);
+    background: var(--cm-teal-50, #f2f6fe);
+}
+.cm-card-title .cm360-add {
+    margin-left: auto;
+}
+.cm360-add {
+    padding: 0.125rem 0.5rem;
+    border: 1px dashed var(--cm-teal-500, #3d7ff0);
+    border-radius: 0.375rem;
+    background: transparent;
+    color: var(--cm-teal-700, #2458c6);
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.cm360-add:hover {
+    background: var(--cm-teal-50, #f2f6fe);
+    border-style: solid;
+}
+.cm360-qmodal {
+    z-index: 9200;
+}
+.cm360-qback {
+    z-index: 9100;
+}
+.cm360-qbox {
+    width: min(44rem, 94vw);
+    max-width: none;
+    margin: 0 auto;
+}
+.cm360-qhead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem 1rem;
+    background: #fff;
+    border-bottom: 1px solid var(--cm-line, #e2e7ef);
+    border-radius: 0.5rem 0.5rem 0 0;
+}
+.cm360-qhead h3 {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--cm-ink, #1f2a44);
+}
+.cm360-qbody {
+    background: #fff;
+    padding: 1rem;
+    border-radius: 0 0 0.5rem 0.5rem;
+    max-height: 75vh;
+    overflow: auto;
+}
+.cm360-qgrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: 0.25rem 1rem;
+}
+.cm360-hidden {
+    display: none;
+}
+.cm360-qfoot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    margin-top: 1rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--cm-line, #e2e7ef);
+}

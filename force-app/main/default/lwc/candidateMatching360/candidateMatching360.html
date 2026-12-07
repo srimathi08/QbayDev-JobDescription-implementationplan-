@@ -22,6 +22,17 @@
                             <template lwc:if={d.phone}><a class="cm-link" href={telHref}>{d.phone}</a></template>
                             <template lwc:if={d.linkedIn}><a class="cm-link" href={d.linkedIn} target="_blank" rel="noopener">LinkedIn profile</a></template>
                             <span class="cm-muted">{linkedInLine}</span>
+                            <template lwc:if={missingContact}>
+                                <button class="cm360-add" data-quick="details" onclick={openQuick}>+ Add {missingContact}</button>
+                            </template>
+                        </div>
+                        <!-- CM-F4: one click each, without leaving the 360 -->
+                        <div class="cm360-quickbar" role="toolbar" aria-label="Quick actions">
+                            <template for:each={quickActions} for:item="a">
+                                <button key={a.key} class="cm360-quick" data-quick={a.key} onclick={openQuick} title={a.label}>
+                                    <lightning-icon icon-name={a.icon} size="xx-small"></lightning-icon><span>{a.label}</span>
+                                </button>
+                            </template>
                         </div>
                     </div>
                     <div class="cm360-side">
@@ -94,7 +105,7 @@
 
                         <!-- ============ about ============ -->
                         <section class="cm-card cm360-card">
-                            <div class="cm-card-title"><lightning-icon icon-name="utility:user" size="xx-small"></lightning-icon> About</div>
+                            <div class="cm-card-title"><lightning-icon icon-name="utility:user" size="xx-small"></lightning-icon> About<button class="cm360-add" data-quick="about" onclick={openQuick}>Edit</button></div>
                             <template lwc:if={hasAbout}>
                                 <template lwc:if={d.headline}><div class="cm360-headline">{d.headline}</div></template>
                                 <template lwc:if={d.about}><p class="cm360-text">{d.about}</p></template>
@@ -105,7 +116,7 @@
 
                         <!-- ============ experience ============ -->
                         <section class="cm-card cm360-card">
-                            <div class="cm-card-title"><lightning-icon icon-name="utility:company" size="xx-small"></lightning-icon> Experience <span class="cm360-count">{counts.exp}</span></div>
+                            <div class="cm-card-title"><lightning-icon icon-name="utility:company" size="xx-small"></lightning-icon> Experience <span class="cm360-count">{counts.exp}</span><button class="cm360-add" data-quick="experience" onclick={openQuick}>Edit</button></div>
                             <template lwc:if={hasExperience}>
                                 <ol class="cm360-timeline">
                                     <template for:each={experience} for:item="e">
@@ -126,7 +137,7 @@
 
                         <!-- ============ education ============ -->
                         <section class="cm-card cm360-card">
-                            <div class="cm-card-title"><lightning-icon icon-name="utility:knowledge_base" size="xx-small"></lightning-icon> Education</div>
+                            <div class="cm-card-title"><lightning-icon icon-name="utility:knowledge_base" size="xx-small"></lightning-icon> Education<button class="cm360-add" data-quick="education" onclick={openQuick}>Edit</button></div>
                             <template lwc:if={hasEducation}>
                                 <template for:each={education} for:item="e">
                                     <div key={e.key} class="cm360-line">
@@ -141,7 +152,7 @@
 
                         <!-- ============ skills ============ -->
                         <section class="cm-card cm360-card" data-card="skills">
-                            <div class="cm-card-title"><lightning-icon icon-name="utility:magicwand" size="xx-small"></lightning-icon> Skills <span class="cm360-count">{counts.skills}</span></div>
+                            <div class="cm-card-title"><lightning-icon icon-name="utility:magicwand" size="xx-small"></lightning-icon> Skills <span class="cm360-count">{counts.skills}</span><button class="cm360-add" data-quick="skill" onclick={openQuick}>+ Add</button></div>
                             <template lwc:if={hasSkills}>
                                 <div class="cm360-skills">
                                     <template for:each={skills} for:item="s">
@@ -164,7 +175,7 @@
 
                         <!-- ============ certifications ============ -->
                         <section class="cm-card cm360-card" data-card="certs">
-                            <div class="cm-card-title"><lightning-icon icon-name="utility:ribbon" size="xx-small"></lightning-icon> Certifications <span class="cm360-count">{counts.certs}</span></div>
+                            <div class="cm-card-title"><lightning-icon icon-name="utility:ribbon" size="xx-small"></lightning-icon> Certifications <span class="cm360-count">{counts.certs}</span><button class="cm360-add" data-quick="cert" onclick={openQuick}>+ Add</button></div>
                             <template lwc:if={hasCerts}>
                                 <template for:each={certifications} for:item="c">
                                     <button key={c.key} class="cm360-line cm360-row" data-id={c.id} onclick={openItem}>
@@ -182,7 +193,7 @@
 
                         <!-- ============ projects ============ -->
                         <section class="cm-card cm360-card is-wide" data-card="projects">
-                            <div class="cm-card-title"><lightning-icon icon-name="utility:builder" size="xx-small"></lightning-icon> Projects <span class="cm360-count">{counts.projects}</span></div>
+                            <div class="cm-card-title"><lightning-icon icon-name="utility:builder" size="xx-small"></lightning-icon> Projects <span class="cm360-count">{counts.projects}</span><button class="cm360-add" data-quick="project" onclick={openQuick}>+ Add</button></div>
                             <template lwc:if={hasProjects}>
                                 <div class="cm360-projects">
                                     <template for:each={projects} for:item="p">
@@ -205,7 +216,7 @@
 
                         <!-- ============ presented ============ -->
                         <section class="cm-card cm360-card" data-card="presented">
-                            <div class="cm-card-title"><lightning-icon icon-name="utility:groups" size="xx-small"></lightning-icon> Presented to clients <span class="cm360-count">{counts.presented}</span></div>
+                            <div class="cm-card-title"><lightning-icon icon-name="utility:groups" size="xx-small"></lightning-icon> Presented to clients <span class="cm360-count">{counts.presented}</span><button class="cm360-add" data-quick="lineup" onclick={openQuick}>+ Add</button></div>
                             <template lwc:if={hasPresented}>
                                 <template for:each={presented} for:item="p">
                                     <button key={p.key} class="cm360-line cm360-row" data-job={p.jobId} data-name={p.title} data-tab="lineup" onclick={openJob}>
@@ -224,7 +235,7 @@
 
                         <!-- ============ interviews ============ -->
                         <section class="cm-card cm360-card" data-card="interviews">
-                            <div class="cm-card-title"><lightning-icon icon-name="utility:event" size="xx-small"></lightning-icon> Interviews <span class="cm360-count">{counts.interviews}</span></div>
+                            <div class="cm-card-title"><lightning-icon icon-name="utility:event" size="xx-small"></lightning-icon> Interviews <span class="cm360-count">{counts.interviews}</span><button class="cm360-add" data-quick="interview" onclick={openQuick}>+ Book</button></div>
                             <template lwc:if={hasInterviews}>
                                 <template for:each={interviews} for:item="i">
                                     <button key={i.key} class="cm360-line cm360-row" data-id={i.id} onclick={openItem}>
@@ -243,7 +254,7 @@
 
                         <!-- ============ files ============ -->
                         <section class="cm-card cm360-card">
-                            <div class="cm-card-title"><lightning-icon icon-name="utility:file" size="xx-small"></lightning-icon> Resume and files <span class="cm360-count">{counts.files}</span></div>
+                            <div class="cm-card-title"><lightning-icon icon-name="utility:file" size="xx-small"></lightning-icon> Resume and files <span class="cm360-count">{counts.files}</span><button class="cm360-add" data-quick="upload" onclick={openQuick}>+ Upload</button></div>
                             <template lwc:if={hasFiles}>
                                 <template for:each={files} for:item="f">
                                     <button key={f.key} class="cm360-line cm360-row" data-id={f.id} onclick={openFile}>
@@ -257,7 +268,7 @@
 
                         <!-- ============ activity ============ -->
                         <section class="cm-card cm360-card">
-                            <div class="cm-card-title"><lightning-icon icon-name="utility:feed" size="xx-small"></lightning-icon> Activity and Chatter <span class="cm360-count">{counts.activity}</span></div>
+                            <div class="cm-card-title"><lightning-icon icon-name="utility:feed" size="xx-small"></lightning-icon> Activity and Chatter <span class="cm360-count">{counts.activity}</span><button class="cm360-add" data-quick="call" onclick={openQuick}>+ Log call</button></div>
                             <template lwc:if={hasActivity}>
                                 <template for:each={activity} for:item="a">
                                     <button key={a.key} class="cm360-line cm360-row" data-id={a.id} onclick={openItem}>
@@ -277,4 +288,43 @@
         </div>
     </section>
     <div class="slds-backdrop slds-backdrop_open" onclick={close}></div>
+
+    <!-- CM-F4: quick add / edit without leaving the 360 -->
+    <template lwc:if={quick}>
+        <section class="slds-modal slds-fade-in-open cm360-qmodal" role="dialog" aria-modal="true" aria-label={quick.title}>
+            <div class="slds-modal__container cm360-qbox">
+                <header class="cm360-qhead">
+                    <h3>{quick.title}</h3>
+                    <button class="cm360-x" title="Close" onclick={closeQuick}>×</button>
+                </header>
+                <div class="cm360-qbody">
+                    <template lwc:if={quick.isForm}>
+                        <lightning-record-edit-form key={quick.key} object-api-name={quick.object} record-id={quick.recordId}
+                            onsubmit={quickSubmit} onsuccess={quickDone} onerror={quickError}>
+                            <lightning-messages></lightning-messages>
+                            <div class="cm360-qgrid">
+                                <template for:each={quick.fields} for:item="f">
+                                    <lightning-input-field key={f.key} field-name={f.name}></lightning-input-field>
+                                </template>
+                            </div>
+                            <template for:each={quick.hidden} for:item="h">
+                                <lightning-input-field key={h.key} field-name={h.name} value={h.value} class="cm360-hidden"></lightning-input-field>
+                            </template>
+                            <div class="cm360-qfoot">
+                                <button type="button" class="cm-btn" onclick={closeQuick}>Cancel</button>
+                                <button type="submit" class="cm-btn cm-btn-main" disabled={quickSaving}>Save</button>
+                            </div>
+                        </lightning-record-edit-form>
+                    </template>
+                    <template lwc:if={quick.isUpload}>
+                        <lightning-file-upload label="Resume or file" record-id={candidateId} accept={uploadFormats} onuploadfinished={quickDone}></lightning-file-upload>
+                    </template>
+                    <template lwc:if={quick.isEmail}>
+                        <c-candidate-send-message record-id={candidateId}></c-candidate-send-message>
+                    </template>
+                </div>
+            </div>
+        </section>
+        <div class="slds-backdrop slds-backdrop_open cm360-qback" onclick={closeQuick}></div>
+    </template>
 </template>
