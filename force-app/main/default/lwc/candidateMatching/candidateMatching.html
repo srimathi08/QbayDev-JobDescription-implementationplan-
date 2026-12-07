@@ -368,26 +368,61 @@
                 <!-- ============ LinkedIn check ============ -->
                 <template lwc:if={isLinkedIn}>
                     <section class="cm-card">
-                        <div class="cm-card-title">LinkedIn check <span class="cm-muted">people with a 50+ match · resume score vs LinkedIn score</span></div>
-                        <div class="cm-chips">
-                            <template for:each={liGroups} for:item="g">
-                                <button key={g.key} class={g.cls} data-key={g.key} onclick={handleLiGroup}>{g.label} · {g.count}</button>
-                            </template>
+                        <div class="cm-card-title">LinkedIn check <span class="cm-muted">every candidate · best open job · resume score vs LinkedIn score</span></div>
+                        <template lwc:if={hasLiAlerts}>
+                            <div class="cm-li-alerts">
+                                <template for:each={liAlerts} for:item="a">
+                                    <button key={a.key} class="cm-li-alert" data-key={a.group} onclick={openLiAlert}>
+                                        <lightning-icon icon-name="utility:warning" size="xx-small"></lightning-icon><span>{a.text}</span>
+                                    </button>
+                                </template>
+                            </div>
+                        </template>
+                        <div class="cm-li-tools">
+                            <div class="cm-chips">
+                                <template for:each={liGroups} for:item="g">
+                                    <button key={g.key} class={g.cls} data-key={g.key} onclick={handleLiGroup}>{g.label} · {g.count}</button>
+                                </template>
+                            </div>
+                            <span class="cm-right cm-actions">
+                                <button class="cm-btn" disabled={liScoreSelectedDisabled} onclick={askScoreSelected}>{liScoreSelectedLabel}</button>
+                                <button class="cm-btn cm-btn-main" disabled={liScoreAllDisabled} onclick={askScoreAll}>{liScoreAllLabel}</button>
+                            </span>
                         </div>
                         <template lwc:if={hasLiRows}>
                             <table class="cm-table">
-                                <thead><tr><th>Candidate</th><th>Job</th><th>Resume</th><th>LinkedIn</th><th>Final</th><th>Check</th><th>Why</th><th></th></tr></thead>
+                                <thead><tr><th class="cm-li-check"><span class="slds-assistive-text">Select</span></th><th>Candidate</th><th>Fits open jobs (50+)</th><th>Resume</th><th>LinkedIn</th><th>Final</th><th>Check</th><th></th></tr></thead>
                                 <tbody>
                                     <template for:each={liRows} for:item="r">
                                         <tr key={r.id}>
+                                            <td class="cm-li-check">
+                                                <template lwc:if={r.selectable}>
+                                                    <input type="checkbox" data-id={r.candidateId} checked={r.checked} onchange={handleLiSelect} aria-label="Select for LinkedIn score" />
+                                                </template>
+                                            </td>
                                             <td><button class="cm-link" data-id={r.candidateId} onclick={open360}>{r.candidateName}</button><div class="cm-muted">{r.designation}</div></td>
-                                            <td>{r.jobName}</td>
+                                            <td>
+                                                <template lwc:if={r.hasFits}>
+                                                    <div class="cm-li-fits">
+                                                        <template for:each={r.fitList} for:item="f">
+                                                            <button key={f.key} class="cm-pill cm-li-fit" data-job={f.jobId} onclick={openJobFromRow}>{f.text}</button>
+                                                        </template>
+                                                    </div>
+                                                </template>
+                                                <template lwc:else><span class="cm-muted">{r.noMatchText}</span></template>
+                                            </td>
                                             <td class="cm-score">{r.resumeText}</td>
                                             <td class="cm-score">{r.liText}</td>
                                             <td class="cm-score">{r.finalText}</td>
                                             <td><span class={r.pill}>{r.verdictText}</span></td>
-                                            <td class="cm-muted cm-why">{r.reasons}</td>
-                                            <td><button class="cm-btn cm-btn-sm" data-id={r.candidateId} onclick={openFetch}>Fetch LinkedIn</button></td>
+                                            <td>
+                                                <template lwc:if={r.needsFetch}>
+                                                    <button class="cm-btn cm-btn-sm cm-btn-main" data-id={r.candidateId} onclick={openFetch}>Fetch LinkedIn</button>
+                                                </template>
+                                                <template lwc:else>
+                                                    <button class="cm-btn cm-btn-sm" data-id={r.candidateId} onclick={openFetch}>Fetch again</button>
+                                                </template>
+                                            </td>
                                         </tr>
                                     </template>
                                 </tbody>
@@ -505,6 +540,22 @@
                     <div class="slds-modal__content cm-modal">
                         <c-linkedin-fetch record-id={fetchFor}></c-linkedin-fetch>
                         <div class="cm-actions cm-mt"><button class="cm-btn cm-right" onclick={closeFetch}>Done</button></div>
+                    </div>
+                </div>
+            </section>
+            <div class="slds-backdrop slds-backdrop_open"></div>
+        </template>
+        <!-- CM-LI: confirm before any LinkedIn prompt calls -->
+        <template lwc:if={liConfirmOpen}>
+            <section class="slds-modal slds-modal_small slds-fade-in-open" role="alertdialog" aria-modal="true" aria-label="Confirm LinkedIn scoring">
+                <div class="slds-modal__container">
+                    <div class="slds-modal__content cm-modal">
+                        <div class="cm-card-title">Score LinkedIn now?</div>
+                        <p>{liConfirmText}</p>
+                        <div class="cm-actions cm-mt">
+                            <button class="cm-btn cm-right" onclick={cancelScore}>Cancel</button>
+                            <button class="cm-btn cm-btn-main" onclick={confirmScore}>Yes, score</button>
+                        </div>
                     </div>
                 </div>
             </section>

@@ -7,3 +7,4 @@ CandidateMatchingController. No permission sets. Deploy after the main build:
 
 07-12-2026 (CM-02): also CmWorkspaceController (Accounts / Opportunities / Leads / Service requests workspaces).
 07-12-2026 (CM-03): also CmLeadConvertController (lead conversion).
+07-12-2026 (CM-LI): also CmLinkedInCheckController (LinkedIn check list and bulk score on click).

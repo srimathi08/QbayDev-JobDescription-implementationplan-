@@ -955,3 +955,49 @@ tr.is-past td {
     max-width: 22rem;
     min-width: 10rem;
 }
+
+/* CM-LI: LinkedIn check alerts, tools, job-fit pills */
+.cm-li-alerts {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    margin: 0.4rem 0 0.6rem;
+}
+.cm-li-alert {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font: inherit;
+    font-size: 0.82rem;
+    text-align: left;
+    color: #7a4b00;
+    background: #fff7e6;
+    border: 1px solid #f3d19e;
+    border-radius: 8px;
+    padding: 0.4rem 0.7rem;
+    cursor: pointer;
+    --slds-c-icon-color-foreground-default: #b26b00;
+}
+.cm-li-alert:hover {
+    border-color: #e0a84a;
+}
+.cm-li-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+.cm-li-check {
+    width: 2rem;
+    text-align: center;
+}
+.cm-li-fits {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+}
+.cm-li-fit {
+    font: inherit;
+    font-size: 0.72rem;
+    cursor: pointer;
+}

@@ -14,6 +14,8 @@ import getInterviews from '@salesforce/apex/CandidateMatchingController.getInter
 import getMatches from '@salesforce/apex/MatchCenterController.getMatches';
 import getAutomation from '@salesforce/apex/MatchCenterController.getAutomation';
 import getFeed from '@salesforce/apex/CandidateMatchingController.getFeed';
+import getLinkedInRows from '@salesforce/apex/CmLinkedInCheckController.getRows';
+import scoreNow from '@salesforce/apex/CmLinkedInCheckController.scoreNow';
 import postUpdate from '@salesforce/apex/CandidateMatchingController.postUpdate';
 
 const STORE = 'qbay.candidateMatching.';
@@ -159,7 +161,10 @@ const OPP_TABS = [
     { key: 'hold', label: 'On hold', rts: [], filter: 'hold' }
 ];
 const JOB_RTS = ['Resourcing'];
+const LI_MAX = 50;
 const LI_GROUPS = [
+    { key: 'all', label: 'All' },
+    { key: 'notfetched', label: 'Not fetched' },
     { key: 'todo', label: 'To check' },
     { key: 'Consistent', label: 'Consistent' },
     { key: 'LinkedIn stronger', label: 'LinkedIn stronger' },
@@ -243,7 +248,11 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
     jobFilter = 'all';
     jobStage;
     jobSearch = '';
-    liGroup = 'todo';
+    liGroup = 'all';
+    liCheck;
+    liSelected = [];
+    liConfirmIds;
+    liScoring = false;
     fetchFor;
     profileId;
     postJobId;
@@ -445,6 +454,7 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
         this.presented = undefined;
         this.interviews = undefined;
         this.matchRows = undefined;
+        this.liCheck = undefined;
         this.automation = undefined;
         this.feed = undefined;
         this.loadPage();
@@ -504,7 +514,8 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
             if (p === 'overview' && !this.feed) tasks.push(getFeed({ mine }).then((f) => (this.feed = f)).catch(() => (this.feed = [])));
             if ((p === 'lineups' || p === 'interviews') && !this.presented) tasks.push(getPresented({ mine }).then((x) => (this.presented = x)));
             if (p === 'interviews' && !this.interviews) tasks.push(getInterviews({ mine }).then((x) => (this.interviews = x)));
-            if ((p === 'linkedin' || p === 'pool') && !this.matchRows) {
+            if (p === 'linkedin' && !this.liCheck) tasks.push(getLinkedInRows().then((x) => (this.liCheck = x)));
+            if (p === 'pool' && !this.matchRows) {
                 tasks.push(getMatches({ contextId: null, jobId: null, filter: 'shortlist' }).then((x) => (this.matchRows = x)));
             }
             if (p === 'auto' && !this.automation) tasks.push(getAutomation().then((x) => (this.automation = x)));
@@ -1052,20 +1063,111 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
 
     // ------------------------------------------------------------------ LinkedIn check and talent pool
 
+    // CM-LI: every Candidate account (CmLinkedInCheckController.getRows), grouped; bulk score on an explicit click only
     get liGroups() {
-        const rows = this.matchRows || [];
+        const rows = this.liCheck || [];
         return LI_GROUPS.map((g) => {
             const n = rows.filter((r) => this.inGroup(r, g.key)).length;
             return { ...g, count: n, cls: g.key === this.liGroup ? 'is-on' : '' };
         });
     }
     inGroup(r, key) {
-        if (key === 'todo') return r.linkedInScore === null || r.linkedInScore === undefined;
-        return r.verdict === key;
+        return key === 'all' || r.grp === key;
     }
     handleLiGroup(event) {
         this.liGroup = event.currentTarget.dataset.key;
+        this.liSelected = [];
         this.limits = { ...this.limits, li: PAGE };
+    }
+    /** Upfront alerts: who fits open jobs but is not fetched / not scored yet. */
+    get liAlerts() {
+        const rows = this.liCheck || [];
+        const fit = (r) => (r.fits || []).length > 0;
+        const out = [];
+        const nf = rows.filter((r) => fit(r) && r.grp === 'notfetched').length;
+        const ns = rows.filter((r) => r.grp === 'todo' && r.canScore).length;
+        const nm = rows.filter((r) => r.fetched && !r.matchCount).length;
+        const bad = rows.filter((r) => fit(r) && (r.grp === 'Mismatch' || r.grp === 'Resume overstated')).length;
+        if (nf) out.push({ key: 'nf', text: nf + (nf === 1 ? ' candidate fits' : ' candidates fit') + ' open jobs (50+) but LinkedIn is not fetched', group: 'notfetched' });
+        if (ns) out.push({ key: 'ns', text: ns + (ns === 1 ? ' candidate has' : ' candidates have') + ' LinkedIn data but no LinkedIn score yet', group: 'todo' });
+        if (bad) out.push({ key: 'bad', text: bad + (bad === 1 ? ' candidate who fits' : ' candidates who fit') + ' open jobs: LinkedIn does not back up the resume', group: 'Mismatch' });
+        if (nm) out.push({ key: 'nm', text: nm + (nm === 1 ? ' candidate has' : ' candidates have') + ' LinkedIn data but no job match yet (matching runs on request; nightly matching is paused)', group: 'todo' });
+        return out;
+    }
+    get hasLiAlerts() {
+        return this.liAlerts.length > 0;
+    }
+    openLiAlert(event) {
+        this.liGroup = event.currentTarget.dataset.key;
+        this.liSelected = [];
+        this.limits = { ...this.limits, li: PAGE };
+    }
+    handleLiSelect(event) {
+        const id = event.target.dataset.id;
+        const on = event.target.checked;
+        const set = new Set(this.liSelected || []);
+        if (on) set.add(id);
+        else set.delete(id);
+        this.liSelected = Array.from(set);
+    }
+    get liSelectedCount() {
+        return (this.liSelected || []).length;
+    }
+    get liScoreSelectedLabel() {
+        return 'Score selected (' + this.liSelectedCount + ')';
+    }
+    get liScoreSelectedDisabled() {
+        return this.liScoring || this.liSelectedCount === 0;
+    }
+    get liReadyToScore() {
+        return (this.liCheck || []).filter((r) => r.grp === 'todo' && r.canScore);
+    }
+    get liScoreAllLabel() {
+        const n = this.liReadyToScore.length;
+        return 'Score all fetched, not scored (' + Math.min(n, LI_MAX) + (n > LI_MAX ? ' of ' + n : '') + ')';
+    }
+    get liScoreAllDisabled() {
+        return this.liScoring || this.liReadyToScore.length === 0;
+    }
+    askScoreSelected() {
+        this.askScore(this.liSelected || []);
+    }
+    askScoreAll() {
+        this.askScore(this.liReadyToScore.slice(0, LI_MAX).map((r) => r.candidateId));
+    }
+    askScore(ids) {
+        if (!ids.length) return;
+        if (ids.length > LI_MAX) {
+            this.toast('Too many', 'At most ' + LI_MAX + ' candidates per click.', 'warning');
+            return;
+        }
+        this.liConfirmIds = ids;
+    }
+    get liConfirmOpen() {
+        return !!(this.liConfirmIds && this.liConfirmIds.length);
+    }
+    get liConfirmText() {
+        const n = (this.liConfirmIds || []).length;
+        return 'Score LinkedIn for ' + n + (n === 1 ? ' candidate' : ' candidates') + '? Each candidate uses Einstein prompt calls ' +
+            '(job fit for up to 5 jobs and a resume comparison), so this click can use up to about ' + n * 10 + ' prompt calls. ' +
+            'Only candidates with LinkedIn data and a job match are scored, one after another in the background.';
+    }
+    cancelScore() {
+        this.liConfirmIds = undefined;
+    }
+    async confirmScore() {
+        const ids = this.liConfirmIds || [];
+        this.liConfirmIds = undefined;
+        this.liScoring = true;
+        try {
+            const n = await scoreNow({ candidateIds: ids });
+            this.liSelected = [];
+            this.toast('LinkedIn scoring started', n + (n === 1 ? ' candidate is' : ' candidates are') + ' being scored one after another. Use Refresh to see the results.', 'success');
+        } catch (e) {
+            this.toast('Could not start scoring', errorText(e), 'error');
+        } finally {
+            this.liScoring = false;
+        }
     }
     get liRows() {
         return this.liAll.slice(0, this.limits.li);
@@ -1074,16 +1176,26 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
         return this.moreLabel(this.liAll.length, 'li');
     }
     get liAll() {
-        return (this.matchRows || [])
-            .filter((r) => this.inGroup(r, this.liGroup) && this.hit(r))
+        const sel = new Set(this.liSelected || []);
+        const label = { notfetched: 'Not fetched', todo: 'To check' };
+        return (this.liCheck || [])
+            .filter((r) => this.inGroup(r, this.liGroup) && this.hit({ ...r, fitNames: (r.fits || []).map((f) => f.jobName) }))
             .map((r) => ({
                 ...r,
+                id: r.candidateId,
                 resumeText: num(r.resumeScore),
                 liText: num(r.linkedInScore),
                 finalText: num(r.finalScore),
-                pill: tone(r.verdict),
-                verdictText: r.verdict || 'Not checked'
-            }));
+                pill: tone(r.grp),
+                verdictText: label[r.grp] || r.grp,
+                fitList: (r.fits || []).map((f) => ({ key: f.jobId, text: f.jobName + ' ' + num(f.score), jobId: f.jobId })),
+                hasFits: (r.fits || []).length > 0,
+                noMatchText: r.matchCount ? 'no open job at 50+' : 'no job match yet',
+                needsFetch: !r.fetched,
+                selectable: r.canScore,
+                checked: sel.has(r.candidateId)
+            }))
+            .sort((a, b) => (b.finalScore || 0) - (a.finalScore || 0));
     }
     get hasLiRows() {
         return this.liRows.length > 0;
@@ -1115,6 +1227,7 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
     closeFetch() {
         this.fetchFor = undefined;
         this.matchRows = undefined;
+        this.liCheck = undefined;
         this.overview = undefined;
         this.loadPage();
     }
