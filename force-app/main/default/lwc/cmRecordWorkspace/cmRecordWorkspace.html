@@ -184,10 +184,34 @@
                     <template lwc:if={needsRtPick}>
                         <lightning-radio-group class="cm-ws-rt" label="Record type" options={newRtOptions} value={newRtId} onchange={handleNewRt} type="button"></lightning-radio-group>
                     </template>
-                    <!-- keyed by record type so the form re-renders with that record type's layout -->
+                    <template lwc:elseif={singleRtName}>
+                        <p class="cm-ws-rtname">Record type: <b>{singleRtName}</b></p>
+                    </template>
+                    <!-- CM-F1: the record type comes only from the pills above (record-type-id); the layout's own
+                         "Record Type" lookup is left out, so it can never be cleared or show "not a valid lookup field".
+                         Keyed by record type so the form re-renders with that record type's layout. -->
                     <template for:each={newKeyed} for:item="k">
-                        <lightning-record-form key={k.key} object-api-name={objectApiName} record-type-id={k.rtId} layout-type="Full" mode="edit" columns="2"
-                            onsuccess={newSaved} oncancel={closeNew}></lightning-record-form>
+                        <lightning-record-edit-form key={k.key} object-api-name={objectApiName} record-type-id={k.rtId}
+                            onsuccess={newSaved} onerror={newError}>
+                            <lightning-messages></lightning-messages>
+                            <template lwc:if={newLoading}>
+                                <div class="cm-spin"><lightning-spinner alternative-text="Loading the form" size="small"></lightning-spinner></div>
+                            </template>
+                            <template for:each={newSections} for:item="s">
+                                <div key={s.key} class="cm-ws-new-section">
+                                    <template lwc:if={s.heading}><div class="cm-ws-new-head">{s.heading}</div></template>
+                                    <div class="cm-ws-new-grid">
+                                        <template for:each={s.fields} for:item="f">
+                                            <lightning-input-field key={f.key} field-name={f.name} required={f.required}></lightning-input-field>
+                                        </template>
+                                    </div>
+                                </div>
+                            </template>
+                            <div class="cm-actions cm-ws-new-foot">
+                                <button type="button" class="cm-btn cm-right" onclick={closeNew}>Cancel</button>
+                                <button type="submit" class="cm-btn cm-btn-main" disabled={newLoading}>Save</button>
+                            </div>
+                        </lightning-record-edit-form>
                     </template>
                 </div>
             </div>

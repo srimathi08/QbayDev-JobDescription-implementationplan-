@@ -292,3 +292,33 @@
     align-items: center;
     gap: 0.6rem;
 }
+
+/* CM-F1: create form from the record type's layout, two columns, no Record Type lookup */
+.cm-ws-rtname {
+    margin: 0.25rem 0 0.75rem;
+    color: var(--cm-muted);
+}
+.cm-ws-new-section {
+    margin-bottom: 0.75rem;
+}
+.cm-ws-new-head {
+    font-weight: 700;
+    font-size: 0.82rem;
+    color: var(--cm-ink);
+    padding: 0.35rem 0;
+    border-bottom: 1px solid var(--cm-line);
+    margin-bottom: 0.4rem;
+}
+.cm-ws-new-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    column-gap: 1.25rem;
+}
+.cm-ws-new-foot {
+    position: sticky;
+    bottom: 0;
+    background: var(--cm-white);
+    padding: 0.6rem 0 0.2rem;
+    border-top: 1px solid var(--cm-line);
+    gap: 0.5rem;
+}

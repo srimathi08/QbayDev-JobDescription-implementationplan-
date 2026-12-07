@@ -2,7 +2,7 @@ import { LightningElement, api, wire } from 'lwc';
 import { NavigationMixin } from 'lightning/navigation';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import { encodeDefaultFieldValues } from 'lightning/pageReferenceUtils';
-import { updateRecord } from 'lightning/uiRecordApi';
+import { updateRecord, getRecordCreateDefaults } from 'lightning/uiRecordApi';
 import { getObjectInfo, getPicklistValues, getPicklistValuesByRecordType } from 'lightning/uiObjectInfoApi';
 import STAGE_FIELD from '@salesforce/schema/Opportunity.StageName';
 import getRecords from '@salesforce/apex/CmWorkspaceController.getRecords';
@@ -493,6 +493,49 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
         return this.rtList
             .filter((r) => r.available && (!allowed.length || allowed.includes(r.devName)))
             .map((r) => ({ label: r.name, value: r.id }));
+    }
+    // CM-F1: the create layout of the chosen record type, without the Record Type field (UI API create defaults)
+    @wire(getRecordCreateDefaults, { objectApiName: '$newObject', recordTypeId: '$newRtForWire' })
+    newDefaults;
+    get newObject() {
+        return this.newOpen ? this.objectApiName : undefined;
+    }
+    get newRtForWire() {
+        return this.newRtId || MASTER_RT;
+    }
+    get newLoading() {
+        return !this.newDefaults || (!this.newDefaults.data && !this.newDefaults.error);
+    }
+    get newSections() {
+        const d = this.newDefaults && this.newDefaults.data;
+        if (!d || !d.layout) {
+            // layout not available: at least the name, so a record can still be created
+            return this.newDefaults && this.newDefaults.error ? [{ key: 's0', heading: '', fields: [{ key: 'Name', name: 'Name', required: true }] }] : [];
+        }
+        const seen = new Set();
+        return (d.layout.sections || [])
+            .map((s, i) => {
+                const fields = [];
+                (s.layoutRows || []).forEach((row) =>
+                    (row.layoutItems || []).forEach((item) => {
+                        if (!item.editableForNew) return;
+                        (item.layoutComponents || []).forEach((c) => {
+                            if (c.componentType !== 'Field' || !c.apiName || c.apiName === 'RecordTypeId' || seen.has(c.apiName)) return;
+                            seen.add(c.apiName);
+                            fields.push({ key: c.apiName, name: c.apiName, required: item.required === true });
+                        });
+                    })
+                );
+                return { key: 's' + i, heading: s.useHeading ? s.heading : '', fields };
+            })
+            .filter((s) => s.fields.length > 0);
+    }
+    get singleRtName() {
+        const opts = this.newRtOptions;
+        return opts.length === 1 ? opts[0].label : '';
+    }
+    newError() {
+        // lightning-messages shows the server's message in the form; nothing else to do
     }
     get newKeyed() {
         return [{ key: this.newRtId || 'master', rtId: this.newRtId }];
