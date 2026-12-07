@@ -437,6 +437,16 @@
                     </section>
                 </template>
 
+                <!-- ============ CM-02: accounts and opportunities ============ -->
+                <template lwc:if={isAccounts}>
+                    <c-cm-record-workspace object-api-name="Account" record-type-tabs={accountTabs} columns={accountCols}
+                        create-label="New account" empty-text="No account of this type matches."></c-cm-record-workspace>
+                </template>
+                <template lwc:if={isOpps}>
+                    <c-cm-record-workspace object-api-name="Opportunity" record-type-tabs={oppTabs} columns={oppCols} job-record-types={jobRts}
+                        create-label="New opportunity" empty-text="No opportunity matches." onopenjob={openWorkspaceJob}></c-cm-record-workspace>
+                </template>
+
                 <!-- ============ places whose screen comes in a later update ============ -->
                 <template lwc:if={isComing}>
                     <section class="cm-card cm-narrow">

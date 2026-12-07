@@ -54,7 +54,61 @@ const NAV = [
       tip: 'Scoring and AI status. Read-only.', from: 'Same numbers as Match Center' }
 ];
 // menu places whose screen inside this tab comes in a later update (the card links to the standard list)
-const PLANNED = { service: 'Service__c', leads: 'Lead', accounts: 'Account', opps: 'Opportunity', tasks: 'Task', email: 'Candidate_Communication__c', chatter: 'Account' };
+const PLANNED = { service: 'Service__c', leads: 'Lead', tasks: 'Task', email: 'Candidate_Communication__c', chatter: 'Account' };
+
+// CM-02: Accounts and Opportunities by their EXISTING record types (no new record types)
+const ACCOUNT_COLS = [
+    { label: 'Name', field: 'Name' },
+    { label: 'Type', field: 'RecordType.Name' },
+    { label: 'Industry', field: 'Industry' },
+    { label: 'Phone', field: 'Phone', type: 'phone', editable: true },
+    { label: 'Website', field: 'Website', type: 'url', editable: true },
+    { label: 'Owner', field: 'Owner.Name' },
+    { label: 'Last modified', field: 'LastModifiedDate', type: 'date' }
+];
+const ACCOUNT_TABS = [
+    { key: 'cand', label: 'Candidates', rts: ['Candidates'], columns: [
+        { label: 'Name', field: 'Name' },
+        { label: 'Designation', field: 'Designation__c', editable: true },
+        { label: 'Experience', field: 'Years_of_Experience__c' },
+        { label: 'Location', field: 'Current_Location__c', editable: true },
+        { label: 'Notice', field: 'Notice_Period__c', editable: true },
+        { label: 'Phone', field: 'Phone', type: 'phone', editable: true },
+        { label: 'Status', field: 'Status__c' },
+        { label: 'Last modified', field: 'LastModifiedDate', type: 'date' }
+    ] },
+    { key: 'clients', label: 'Clients', rts: ['Direct_Customers', 'Indirect_Customers'], note: 'Direct and Indirect Customers' },
+    { key: 'partners', label: 'Partners', rts: ['Channel_Partners', 'Recruiting_Partner', 'Delivery_Partners'], note: 'Channel, Recruiting and Delivery Partners' },
+    { key: 'vendors', label: 'Vendors', rts: ['OSW_Original_Software_Vendors'], note: 'OSW - Original Software Vendors' },
+    { key: 'people', label: 'Employees & contractors', rts: ['Employee', 'Contractor'], readOnly: true, note: 'managed in iBrave HRMS - view only here', columns: [
+        { label: 'Name', field: 'Name' },
+        { label: 'Type', field: 'RecordType.Name' },
+        { label: 'Employee ID', field: 'Employee_ID__c' },
+        { label: 'Designation', field: 'Designation__c' },
+        { label: 'Email', field: 'Employee_Email__c', type: 'email' },
+        { label: 'Joined', field: 'Date_of_Joining__c', type: 'date-local' }
+    ] },
+    { key: 'business', label: 'Business', rts: ['Business_Account'] }
+];
+const OPP_COLS = [
+    { label: 'Name', field: 'Name' },
+    { label: 'Account', field: 'Account.Name' },
+    { label: 'Type', field: 'RecordType.Name' },
+    { label: 'Stage', field: 'StageName' },
+    { label: 'Close date', field: 'CloseDate', type: 'date-local', editable: true },
+    { label: 'Amount', field: 'Amount', type: 'currency', editable: true },
+    { label: 'On hold', field: 'Is_On_Hold__c', type: 'boolean' },
+    { label: 'Owner', field: 'Owner.Name' }
+];
+const OPP_TABS = [
+    { key: 'all', label: 'All', rts: [], note: 'every record type, newest first' },
+    { key: 'res', label: 'Resourcing', rts: ['Resourcing'], filter: 'open', board: true, note: 'open · click a row for Job 360' },
+    { key: 'sw', label: 'SW Sales', rts: ['SW_Sales'], filter: 'open', board: true, note: 'open' },
+    { key: 'proj', label: 'Project', rts: ['Project'], filter: 'open', board: true, note: 'open' },
+    { key: 'won', label: 'Won', rts: [], filter: 'won' },
+    { key: 'hold', label: 'On hold', rts: [], filter: 'hold' }
+];
+const JOB_RTS = ['Resourcing'];
 const LI_GROUPS = [
     { key: 'todo', label: 'To check' },
     { key: 'Consistent', label: 'Consistent' },
@@ -431,6 +485,34 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
     }
     get isAuto() {
         return this.page === 'auto';
+    }
+    get isAccounts() {
+        return this.page === 'accounts';
+    }
+    get isOpps() {
+        return this.page === 'opps';
+    }
+    get accountTabs() {
+        return ACCOUNT_TABS;
+    }
+    get accountCols() {
+        return ACCOUNT_COLS;
+    }
+    get oppTabs() {
+        return OPP_TABS;
+    }
+    get oppCols() {
+        return OPP_COLS;
+    }
+    get jobRts() {
+        return JOB_RTS;
+    }
+    /** A Resourcing opportunity from a workspace opens its Job 360 here. */
+    openWorkspaceJob(event) {
+        const { jobId, jobName } = event.detail;
+        if (!jobId) return;
+        if (!(this.jobs || []).some((j) => j.id === jobId)) this.extraJob = { id: jobId, name: jobName };
+        this.go('jobs', { jobId, jobTab: 'j360', jobFull: true, backCandidate: undefined, jobFilter: 'all', jobStage: undefined, jobSearch: '' });
     }
     /** Menu places whose own screen comes in a later update: a short card with a link to the standard list. */
     get isComing() {

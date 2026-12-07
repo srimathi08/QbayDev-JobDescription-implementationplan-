@@ -1,0 +1,190 @@
+<template>
+    <section class="cm-card cm-ws">
+        <!-- record type tabs -->
+        <template lwc:if={hasTabs}>
+            <nav class="cm-ws-tabs" role="tablist" aria-label="Record types">
+                <template for:each={tabItems} for:item="t">
+                    <button key={t.key} class={t.cls} data-key={t.key} role="tab" onclick={handleTab}>{t.label}</button>
+                </template>
+            </nav>
+        </template>
+
+        <!-- tools -->
+        <div class="cm-ws-tools">
+            <lightning-input class="cm-ws-search" type="search" label="Search" variant="label-hidden" placeholder="Search by name" onchange={handleSearch}></lightning-input>
+            <template lwc:if={hasFilterControls}>
+                <template for:each={filterControls} for:item="f">
+                    <lightning-combobox key={f.key} class="cm-ws-filter" label={f.label} variant="label-hidden" data-field={f.field}
+                        options={f.options} value={f.value} onchange={handleCriteria}></lightning-combobox>
+                </template>
+            </template>
+            <template lwc:if={showDays}>
+                <lightning-combobox class="cm-ws-filter" label="Date" variant="label-hidden" options={dayOptions} value={days} onchange={handleDays}></lightning-combobox>
+            </template>
+            <template lwc:if={hasListViews}>
+                <span class="cm-chips cm-ws-chips">
+                    <template for:each={viewItems} for:item="v">
+                        <button key={v.key} class={v.cls} data-key={v.key} onclick={handleListView}>{v.label}</button>
+                    </template>
+                </span>
+            </template>
+            <span class="cm-right cm-actions">
+                <template lwc:if={canBoard}>
+                    <span class="cm-seg" role="group" aria-label="View">
+                        <button class={tableCls} onclick={showTable}>Table</button>
+                        <button class={boardCls} onclick={showBoard}>Board</button>
+                    </span>
+                </template>
+                <button class="cm-btn" onclick={refresh}>Refresh</button>
+                <template lwc:if={canCreate}>
+                    <button class="cm-btn cm-btn-main" onclick={openNew}>+ {createLabel}</button>
+                </template>
+            </span>
+        </div>
+        <div class="cm-ws-meta">
+            <span class="cm-muted">{countText}</span>
+            <template lwc:if={tabNote}><span class="cm-muted"> · {tabNote}</span></template>
+            <template lwc:if={isReadOnly}><span class="cm-pill">Read-only</span></template>
+        </div>
+
+        <template lwc:if={loading}>
+            <div class="cm-spin"><lightning-spinner alternative-text="Loading" size="small"></lightning-spinner></div>
+        </template>
+
+        <!-- board -->
+        <template lwc:if={isBoard}>
+            <template lwc:if={hasBoard}>
+                <div class="cm-ws-board">
+                    <template for:each={boardColumns} for:item="c">
+                        <div key={c.key} class={c.cls} data-stage={c.key} ondragover={dragOver} ondrop={drop}>
+                            <div class="cm-ws-col-head"><b>{c.label}</b><span class="cm-muted">{c.count}</span></div>
+                            <template for:each={c.cards} for:item="r">
+                                <div key={r.Id} class={r.cls} draggable="true" data-id={r.Id} ondragstart={dragStart} onclick={openCard}
+                                    role="button" tabindex="0" title="Drag to another stage, or click to open">
+                                    <b>{r.Name}</b>
+                                    <span class="cm-muted">{r.meta}</span>
+                                    <template lwc:if={r.Is_On_Hold__c}><span class="cm-pill tone-wait">On hold</span></template>
+                                </div>
+                            </template>
+                            <template lwc:if={c.more}><div class="cm-muted cm-ws-more">{c.more}</div></template>
+                        </div>
+                    </template>
+                </div>
+            </template>
+            <template lwc:else><div class="cm-empty">Loading the stages…</div></template>
+        </template>
+
+        <!-- table -->
+        <template lwc:else>
+            <template lwc:if={hasRows}>
+                <div class="cm-ws-table">
+                    <lightning-datatable key-field="Id" data={shownRows} columns={tableColumns} hide-checkbox-column
+                        draft-values={draftValues} onrowaction={handleRowAction} onsave={handleSave} column-widths-mode="auto"></lightning-datatable>
+                </div>
+                <template lwc:if={moreText}>
+                    <div class="cm-ws-showmore"><button class="cm-btn cm-btn-sm" onclick={showMore}>{moreText}</button></div>
+                </template>
+            </template>
+            <template lwc:if={isEmpty}><div class="cm-empty">{emptyText}</div></template>
+        </template>
+    </section>
+
+    <!-- detail drawer -->
+    <template lwc:if={drawerId}>
+        <div class="cm-ws-scrim" onclick={closeDrawer}></div>
+        <aside class="cm-ws-drawer" role="dialog" aria-modal="true" aria-label={drawerName}>
+            <header class="cm-ws-drawer-head">
+                <div class="cm-ws-drawer-title">
+                    <div class="cm-eyebrow">{objectApiName}</div>
+                    <h2 class="cm-h2" title={drawerName}>{drawerName}</h2>
+                </div>
+                <span class="cm-actions">
+                    <template lwc:if={drawerIsJob}><button class="cm-btn cm-btn-main cm-btn-sm" onclick={drawerJob360}>Job 360</button></template>
+                    <button class="cm-btn cm-btn-sm" onclick={drawerOpenSf} title="Open in Salesforce">Open in Salesforce</button>
+                    <button class="cm-ws-x" onclick={closeDrawer} title="Close" aria-label="Close">×</button>
+                </span>
+            </header>
+            <nav class="cm-ws-dtabs" role="tablist">
+                <template for:each={drawerTabs} for:item="t">
+                    <button key={t.key} class={t.cls} data-key={t.key} role="tab" onclick={handleDrawerTab}>{t.label}</button>
+                </template>
+            </nav>
+            <div class="cm-ws-drawer-body">
+                <template lwc:if={isDetails}>
+                    <lightning-record-form record-id={drawerId} object-api-name={objectApiName} layout-type="Full" mode={formMode} columns="2"></lightning-record-form>
+                </template>
+                <template lwc:if={relatedLoading}>
+                    <div class="cm-spin"><lightning-spinner alternative-text="Loading" size="small"></lightning-spinner></div>
+                </template>
+                <template lwc:if={isRelated}>
+                    <template lwc:if={hasSections}>
+                        <template for:each={sections} for:item="s">
+                            <div key={s.key} class="cm-ws-section">
+                                <div class="cm-card-title">{s.title} <span class="cm-muted">{s.total}</span></div>
+                                <template for:each={s.rows} for:item="r">
+                                    <button key={r.id} class="cm-ws-line" data-id={r.id} onclick={openRelatedItem}>
+                                        <span class="cm-ws-line-main"><b>{r.title}</b><span class="cm-muted">{r.sub} {r.when}</span></span>
+                                        <template lwc:if={r.status}><span class="cm-pill">{r.status}</span></template>
+                                    </button>
+                                </template>
+                                <template lwc:if={s.empty}><div class="cm-muted cm-ws-none">None.</div></template>
+                            </div>
+                        </template>
+                    </template>
+                    <template lwc:else><div class="cm-empty">No related lists for this record. See Details.</div></template>
+                </template>
+                <template lwc:if={isActivity}>
+                    <div class="cm-actions cm-ws-actbar">
+                        <button class="cm-btn cm-btn-sm" onclick={newTask}>New task</button>
+                        <button class="cm-btn cm-btn-sm" onclick={logCall}>Log a call</button>
+                        <button class="cm-btn cm-btn-sm" onclick={newEvent}>New event</button>
+                    </div>
+                    <template lwc:if={hasActivity}>
+                        <template for:each={activityRows} for:item="r">
+                            <button key={r.id} class="cm-ws-line" data-id={r.id} onclick={openRelatedItem}>
+                                <span class="cm-ws-line-main"><b>{r.title}</b><span class="cm-muted">{r.sub} · {r.when}</span></span>
+                                <template lwc:if={r.status}><span class="cm-pill">{r.status}</span></template>
+                            </button>
+                        </template>
+                    </template>
+                    <template lwc:else><div class="cm-empty">No tasks, calls or events yet.</div></template>
+                </template>
+                <template lwc:if={isChatter}>
+                    <template lwc:if={canPost}>
+                        <div class="cm-ws-post">
+                            <lightning-textarea label="Post" variant="label-hidden" placeholder="Share an update…" value={postText} onchange={handlePostText} max-length="5000"></lightning-textarea>
+                            <button class="cm-btn cm-btn-main cm-btn-sm" onclick={handlePost} disabled={postDisabled}>Post</button>
+                        </div>
+                        <template lwc:if={hasFeed}>
+                            <template for:each={feedRows} for:item="r">
+                                <div key={r.id} class="cm-ws-feed"><b>{r.title}</b><span class="cm-muted"> · {r.when}</span><div class="cm-ws-feed-text">{r.sub}</div></div>
+                            </template>
+                        </template>
+                        <template lwc:else><div class="cm-empty">No posts yet.</div></template>
+                    </template>
+                    <template lwc:else><div class="cm-empty">Chatter is used on accounts and opportunities only.</div></template>
+                </template>
+            </div>
+        </aside>
+    </template>
+
+    <!-- + New: record type picker, then the record type's own layout -->
+    <template lwc:if={newOpen}>
+        <section class="slds-modal slds-fade-in-open" role="dialog" aria-modal="true" aria-label="New record">
+            <div class="slds-modal__container cm-ws-new">
+                <div class="slds-modal__content cm-ws-new-body">
+                    <div class="cm-card-title">{createLabel}</div>
+                    <template lwc:if={needsRtPick}>
+                        <lightning-radio-group class="cm-ws-rt" label="Record type" options={newRtOptions} value={newRtId} onchange={handleNewRt} type="button"></lightning-radio-group>
+                    </template>
+                    <!-- keyed by record type so the form re-renders with that record type's layout -->
+                    <template for:each={newKeyed} for:item="k">
+                        <lightning-record-form key={k.key} object-api-name={objectApiName} record-type-id={k.rtId} layout-type="Full" mode="edit" columns="2"
+                            onsuccess={newSaved} oncancel={closeNew}></lightning-record-form>
+                    </template>
+                </div>
+            </div>
+        </section>
+        <div class="slds-backdrop slds-backdrop_open"></div>
+    </template>
+</template>

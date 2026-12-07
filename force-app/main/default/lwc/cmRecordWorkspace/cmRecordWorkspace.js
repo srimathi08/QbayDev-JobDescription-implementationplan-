@@ -1,0 +1,587 @@
+import { LightningElement, api, wire } from 'lwc';
+import { NavigationMixin } from 'lightning/navigation';
+import { ShowToastEvent } from 'lightning/platformShowToastEvent';
+import { encodeDefaultFieldValues } from 'lightning/pageReferenceUtils';
+import { updateRecord } from 'lightning/uiRecordApi';
+import { getObjectInfo, getPicklistValues, getPicklistValuesByRecordType } from 'lightning/uiObjectInfoApi';
+import STAGE_FIELD from '@salesforce/schema/Opportunity.StageName';
+import getRecords from '@salesforce/apex/CmWorkspaceController.getRecords';
+import getRecordTypes from '@salesforce/apex/CmWorkspaceController.getRecordTypes';
+import getRelated from '@salesforce/apex/CmWorkspaceController.getRelated';
+import postFeed from '@salesforce/apex/CmWorkspaceController.postFeed';
+
+const PAGE = 50;
+const BOARD_PAGE = 20;
+const MASTER_RT = '012000000000000AAA';
+const DRAWER_TABS = [
+    { key: 'details', label: 'Details' },
+    { key: 'related', label: 'Related' },
+    { key: 'activity', label: 'Activity' },
+    { key: 'chatter', label: 'Chatter' }
+];
+
+function errorText(e) {
+    if (!e) return 'Unknown error';
+    if (e.body && e.body.message) return e.body.message;
+    if (e.body && e.body.output && e.body.output.errors && e.body.output.errors.length) return e.body.output.errors[0].message;
+    return e.message || String(e);
+}
+function flat(field) {
+    return field.replace(/\./g, '_');
+}
+function pick(rec, path) {
+    return path.split('.').reduce((o, k) => (o === null || o === undefined ? undefined : o[k]), rec);
+}
+function fmtWhen(v) {
+    if (!v) return '';
+    return new Date(v).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+/**
+ * CM-02: reusable record workspace inside the Candidate Matching tab. One object, its EXISTING record types as tabs,
+ * a debounced search, named filters, a table with inline edit (and, for Opportunity, a board by stage), "+ New"
+ * with a record type picker, and a detail drawer (Details / Related / Activity / Chatter).
+ *
+ * recordTypeTabs: [{ key, label, rts: [DeveloperName], filter, readOnly, board, columns, note }]
+ * columns:        [{ label, field, type, editable, initialWidth }]   (field may be a path such as Account.Name)
+ * listViews:      [{ key, label, filter }] - extra chips (named filters on the server)
+ * filterFields:   [{ field, label }] - picklist filters (exact value)
+ * rowActions:     [{ label, name }] - extra row actions, sent as a "customaction" event
+ * Events: openjob { jobId, jobName } for job (Resourcing) rows; customaction { action, row }.
+ */
+export default class CmRecordWorkspace extends NavigationMixin(LightningElement) {
+    @api objectApiName;
+    @api recordTypeTabs = [];
+    @api columns = [];
+    @api listViews = [];
+    @api filterFields = [];
+    @api rowActions = [];
+    @api jobRecordTypes = [];
+    @api readOnly = false;
+    @api showDays = false;
+    @api createLabel = 'New';
+    @api emptyText = 'Nothing here yet.';
+
+    activeTab;
+    listView;
+    search = '';
+    criteria = {};
+    days = '';
+    view = 'table';
+    rows;
+    loading = false;
+    limit = PAGE;
+    draftValues = [];
+    rtList = [];
+    cache = new Map();
+
+    drawerId;
+    drawerName;
+    drawerRow;
+    drawerTab = 'details';
+    related;
+    relatedLoading = false;
+    postText = '';
+    posting = false;
+
+    newOpen = false;
+    newRtId;
+
+    connectedCallback() {
+        this.activeTab = (this.recordTypeTabs[0] || {}).key;
+        getRecordTypes({ objectApiName: this.objectApiName })
+            .then((r) => (this.rtList = r || []))
+            .catch(() => (this.rtList = []));
+        this.load();
+    }
+    disconnectedCallback() {
+        window.clearTimeout(this._searchTimer);
+    }
+
+    // ------------------------------------------------------------------ picklist filters
+
+    @wire(getObjectInfo, { objectApiName: '$objectApiName' })
+    objectInfo;
+
+    get defaultRtId() {
+        const d = this.objectInfo && this.objectInfo.data;
+        return d ? d.defaultRecordTypeId || MASTER_RT : undefined;
+    }
+    @wire(getPicklistValuesByRecordType, { objectApiName: '$filterObject', recordTypeId: '$defaultRtId' })
+    filterPicklists;
+
+    get filterObject() {
+        return this.filterFields && this.filterFields.length ? this.objectApiName : undefined;
+    }
+    get filterControls() {
+        const pv = this.filterPicklists && this.filterPicklists.data ? this.filterPicklists.data.picklistFieldValues : {};
+        return (this.filterFields || []).map((f) => ({
+            ...f,
+            key: f.field,
+            value: this.criteria[f.field] || '',
+            options: [{ label: 'Any ' + f.label.toLowerCase(), value: '' }].concat(
+                ((pv[f.field] && pv[f.field].values) || []).map((v) => ({ label: v.label, value: v.value }))
+            )
+        }));
+    }
+    get hasFilterControls() {
+        return this.filterControls.length > 0;
+    }
+    handleCriteria(event) {
+        const field = event.target.dataset.field;
+        this.criteria = { ...this.criteria, [field]: event.detail.value };
+        this.load();
+    }
+    get dayOptions() {
+        return [
+            { label: 'Any date', value: '' },
+            { label: 'Today', value: '1' },
+            { label: 'Last 7 days', value: '7' },
+            { label: 'Last 30 days', value: '30' },
+            { label: 'Last 90 days', value: '90' }
+        ];
+    }
+    handleDays(event) {
+        this.days = event.detail.value;
+        this.load();
+    }
+
+    // ------------------------------------------------------------------ tabs, views, search
+
+    get tab() {
+        return (this.recordTypeTabs || []).find((t) => t.key === this.activeTab) || {};
+    }
+    get tabItems() {
+        return (this.recordTypeTabs || []).map((t) => ({ ...t, cls: t.key === this.activeTab ? 'is-on' : '' }));
+    }
+    get hasTabs() {
+        return (this.recordTypeTabs || []).length > 1;
+    }
+    handleTab(event) {
+        this.activeTab = event.currentTarget.dataset.key;
+        if (!this.canBoard) this.view = 'table';
+        this.load();
+    }
+    get viewItems() {
+        return (this.listViews || []).map((v) => ({ ...v, cls: v.key === this.listView ? 'is-on' : '' }));
+    }
+    get hasListViews() {
+        return (this.listViews || []).length > 0;
+    }
+    handleListView(event) {
+        const key = event.currentTarget.dataset.key;
+        this.listView = this.listView === key ? undefined : key;
+        this.load();
+    }
+    handleSearch(event) {
+        const v = event.target.value || '';
+        window.clearTimeout(this._searchTimer);
+        // eslint-disable-next-line @lwc/lwc/no-async-operation
+        this._searchTimer = window.setTimeout(() => {
+            this.search = v;
+            this.load();
+        }, 300);
+    }
+    get tabNote() {
+        return this.tab.note || '';
+    }
+    get isReadOnly() {
+        return this.readOnly || this.tab.readOnly === true;
+    }
+    get canCreate() {
+        // objects without record types (Lead) create with the master type
+        return !this.isReadOnly && (this.rtList.length === 0 || this.newRtOptions.length > 0);
+    }
+    get canBoard() {
+        return this.objectApiName === 'Opportunity' && this.tab.board === true && (this.tab.rts || []).length === 1;
+    }
+    get isBoard() {
+        return this.view === 'board' && this.canBoard;
+    }
+    get tableCls() {
+        return this.view === 'table' ? 'is-on' : '';
+    }
+    get boardCls() {
+        return this.view === 'board' ? 'is-on' : '';
+    }
+    showTable() {
+        this.view = 'table';
+    }
+    showBoard() {
+        this.view = 'board';
+    }
+
+    // ------------------------------------------------------------------ data
+
+    get activeColumns() {
+        return (this.tab.columns && this.tab.columns.length ? this.tab.columns : this.columns) || [];
+    }
+    get fields() {
+        const f = this.activeColumns.map((c) => c.field);
+        if (this.objectApiName === 'Opportunity') f.push('RecordType.DeveloperName', 'StageName', 'Is_On_Hold__c', 'Account.Name', 'CloseDate');
+        return Array.from(new Set(f));
+    }
+    get queryKey() {
+        return [this.activeTab, this.listView || '', this.search, JSON.stringify(this.criteria), this.days].join('|');
+    }
+    async load(force) {
+        const key = this.queryKey;
+        this.limit = PAGE;
+        if (!force && this.cache.has(key)) {
+            this.rows = this.cache.get(key);
+            return;
+        }
+        const filter = this.listView ? (this.listViews.find((v) => v.key === this.listView) || {}).filter : this.tab.filter;
+        this.loading = true;
+        try {
+            const recs = await getRecords({
+                objectApiName: this.objectApiName,
+                fields: this.fields,
+                recordTypes: this.tab.rts || [],
+                search: this.search,
+                filter: filter || null,
+                criteria: this.criteria,
+                days: this.days ? Number(this.days) : null,
+                limitSize: 200
+            });
+            if (key !== this.queryKey) return;
+            const rows = (recs || []).map((r) => {
+                const row = { Id: r.Id, Name: r.Name };
+                this.fields.forEach((f) => {
+                    row[flat(f)] = pick(r, f);
+                });
+                return row;
+            });
+            this.cache.set(key, rows);
+            this.rows = rows;
+        } catch (e) {
+            this.toast('Could not load', errorText(e), 'error');
+            this.rows = [];
+        } finally {
+            this.loading = false;
+        }
+    }
+    @api
+    refresh() {
+        this.cache = new Map();
+        return this.load(true);
+    }
+
+    // ------------------------------------------------------------------ table
+
+    get tableColumns() {
+        const cols = this.activeColumns.map((c, i) => {
+            if (i === 0 && c.field === 'Name') {
+                return {
+                    label: c.label,
+                    fieldName: 'Name',
+                    type: 'button',
+                    initialWidth: c.initialWidth,
+                    typeAttributes: { label: { fieldName: 'Name' }, name: 'open', variant: 'base', title: 'Open details' }
+                };
+            }
+            const col = { label: c.label, fieldName: flat(c.field), type: c.type || 'text', editable: !this.isReadOnly && !!c.editable && !c.field.includes('.') };
+            if (c.initialWidth) col.initialWidth = c.initialWidth;
+            if (c.type === 'date') col.typeAttributes = { day: '2-digit', month: 'short', year: 'numeric' };
+            if (c.type === 'date-local') col.typeAttributes = { day: '2-digit', month: 'short', year: 'numeric' };
+            return col;
+        });
+        const actions = [{ label: 'Open details', name: 'open' }, { label: 'Open in Salesforce', name: 'sf' }];
+        if ((this.jobRecordTypes || []).length) actions.unshift({ label: 'Job 360', name: 'job' });
+        (this.rowActions || []).forEach((a) => actions.push(a));
+        cols.push({ type: 'action', typeAttributes: { rowActions: actions } });
+        return cols;
+    }
+    get shownRows() {
+        return (this.rows || []).slice(0, this.limit);
+    }
+    get hasRows() {
+        return (this.rows || []).length > 0;
+    }
+    get countText() {
+        const n = (this.rows || []).length;
+        return n >= 200 ? '200+ records (newest first) - search to narrow' : n + (n === 1 ? ' record' : ' records');
+    }
+    get moreText() {
+        const left = (this.rows || []).length - this.limit;
+        return left > 0 ? 'Show more (' + left + ' left)' : '';
+    }
+    showMore() {
+        this.limit += PAGE;
+    }
+    get isEmpty() {
+        return !this.loading && this.rows && this.rows.length === 0;
+    }
+    isJobRow(row) {
+        return (this.jobRecordTypes || []).includes(row.RecordType_DeveloperName);
+    }
+    handleRowAction(event) {
+        const action = event.detail.action.name;
+        const row = event.detail.row;
+        if (action === 'open') {
+            if (this.isJobRow(row)) this.openJob(row);
+            else this.openDrawer(row);
+        } else if (action === 'job') {
+            if (this.isJobRow(row)) this.openJob(row);
+            else this.toast('Not a job', 'Job 360 is for Resourcing opportunities. Opening the details instead.', 'info');
+            if (!this.isJobRow(row)) this.openDrawer(row);
+        } else if (action === 'sf') {
+            this.navTo(row.Id);
+        } else {
+            this.dispatchEvent(new CustomEvent('customaction', { detail: { action, row } }));
+        }
+    }
+    openJob(row) {
+        this.dispatchEvent(new CustomEvent('openjob', { detail: { jobId: row.Id, jobName: row.Name } }));
+    }
+    async handleSave(event) {
+        const drafts = event.detail.draftValues || [];
+        try {
+            await Promise.all(drafts.map((d) => updateRecord({ fields: { ...d } })));
+            this.toast('Saved', drafts.length + (drafts.length === 1 ? ' record' : ' records') + ' updated.', 'success');
+            this.draftValues = [];
+            await this.refresh();
+        } catch (e) {
+            this.toast('Could not save', errorText(e), 'error');
+        }
+    }
+
+    // ------------------------------------------------------------------ board (Opportunity, one record type)
+
+    get boardRtId() {
+        if (!this.canBoard) return undefined;
+        const dev = this.tab.rts[0];
+        const rt = this.rtList.find((r) => r.devName === dev);
+        return rt ? rt.id : undefined;
+    }
+    @wire(getPicklistValues, { recordTypeId: '$boardRtId', fieldApiName: STAGE_FIELD })
+    stageValues;
+
+    get boardColumns() {
+        const stages = this.stageValues && this.stageValues.data ? this.stageValues.data.values.map((v) => v.value) : [];
+        const rows = this.rows || [];
+        return stages.map((s) => {
+            const all = rows.filter((r) => r.StageName === s);
+            return {
+                key: s,
+                label: s,
+                count: all.length,
+                cards: all.slice(0, BOARD_PAGE).map((r) => ({
+                    ...r,
+                    meta: [r.Account_Name, r.CloseDate ? 'closes ' + r.CloseDate : null].filter(Boolean).join(' · '),
+                    cls: 'cm-ws-card' + (r.Is_On_Hold__c ? ' is-hold' : '')
+                })),
+                more: all.length > BOARD_PAGE ? all.length - BOARD_PAGE + ' more - use the table' : '',
+                cls: 'cm-ws-col' + (/^Closed/.test(s) ? ' is-closed' : '')
+            };
+        });
+    }
+    get hasBoard() {
+        return this.boardColumns.length > 0;
+    }
+    dragStart(event) {
+        this._dragId = event.currentTarget.dataset.id;
+        event.dataTransfer.setData('text/plain', this._dragId);
+    }
+    dragOver(event) {
+        event.preventDefault();
+    }
+    async drop(event) {
+        event.preventDefault();
+        const stage = event.currentTarget.dataset.stage;
+        const id = this._dragId;
+        const row = (this.rows || []).find((r) => r.Id === id);
+        if (!row || !stage || row.StageName === stage) return;
+        if (row.Is_On_Hold__c) {
+            this.toast('On hold', 'Release the job from hold before moving its stage.', 'warning');
+            return;
+        }
+        if (/^Closed/.test(stage) || /^Closed/.test(row.StageName)) {
+            this.toast('Use the record', 'Close or reopen from the job or record page, so the reason is captured.', 'info');
+            return;
+        }
+        try {
+            await updateRecord({ fields: { Id: id, StageName: stage } });
+            this.toast('Stage changed', row.Name + ' → ' + stage, 'success');
+            await this.refresh();
+        } catch (e) {
+            this.toast('Could not change the stage', errorText(e), 'error');
+        }
+    }
+    openCard(event) {
+        const row = (this.rows || []).find((r) => r.Id === event.currentTarget.dataset.id);
+        if (!row) return;
+        if (this.isJobRow(row)) this.openJob(row);
+        else this.openDrawer(row);
+    }
+
+    // ------------------------------------------------------------------ + New
+
+    get newRtOptions() {
+        const allowed = this.tab.rts || [];
+        return this.rtList
+            .filter((r) => r.available && (!allowed.length || allowed.includes(r.devName)))
+            .map((r) => ({ label: r.name, value: r.id }));
+    }
+    get newKeyed() {
+        return [{ key: this.newRtId || 'master', rtId: this.newRtId }];
+    }
+    get needsRtPick() {
+        return this.newRtOptions.length > 1;
+    }
+    get hasRtTypes() {
+        return this.rtList.length > 0;
+    }
+    openNew() {
+        const opts = this.newRtOptions;
+        this.newRtId = opts.length ? opts[0].value : undefined;
+        this.newOpen = true;
+    }
+    closeNew() {
+        this.newOpen = false;
+    }
+    handleNewRt(event) {
+        this.newRtId = event.detail.value;
+    }
+    async newSaved(event) {
+        this.newOpen = false;
+        this.toast('Created', 'The record was saved.', 'success');
+        await this.refresh();
+        const id = event.detail && event.detail.id;
+        if (id) this.openDrawer({ Id: id, Name: (event.detail.fields && event.detail.fields.Name && event.detail.fields.Name.value) || 'New record' });
+    }
+
+    // ------------------------------------------------------------------ drawer
+
+    openDrawer(row) {
+        this.drawerId = row.Id;
+        this.drawerName = row.Name;
+        this.drawerRow = row;
+        this.drawerTab = 'details';
+        this.related = undefined;
+    }
+    closeDrawer() {
+        this.drawerId = undefined;
+        this.related = undefined;
+    }
+    get drawerTabs() {
+        return DRAWER_TABS.map((t) => ({ ...t, cls: 'cm-ws-dtab' + (t.key === this.drawerTab ? ' is-on' : '') }));
+    }
+    handleDrawerTab(event) {
+        this.drawerTab = event.currentTarget.dataset.key;
+        if (this.drawerTab !== 'details' && !this.related) this.loadRelated();
+    }
+    async loadRelated() {
+        const id = this.drawerId;
+        this.relatedLoading = true;
+        try {
+            const r = await getRelated({ recordId: id });
+            if (id !== this.drawerId) return;
+            this.related = r;
+        } catch (e) {
+            this.toast('Could not load', errorText(e), 'error');
+        } finally {
+            this.relatedLoading = false;
+        }
+    }
+    get isDetails() {
+        return this.drawerTab === 'details';
+    }
+    get isRelated() {
+        return this.drawerTab === 'related';
+    }
+    get isActivity() {
+        return this.drawerTab === 'activity';
+    }
+    get isChatter() {
+        return this.drawerTab === 'chatter';
+    }
+    get formMode() {
+        return this.isReadOnly ? 'readonly' : 'view';
+    }
+    get sections() {
+        return this.related ? this.related.sections.map((s) => ({ ...s, rows: s.rows.map((r) => ({ ...r, when: fmtWhen(r.whenOn) })), empty: s.rows.length === 0 })) : [];
+    }
+    get hasSections() {
+        return this.sections.length > 0;
+    }
+    get activityRows() {
+        return this.related ? this.related.activity.map((r) => ({ ...r, when: fmtWhen(r.whenOn) })) : [];
+    }
+    get hasActivity() {
+        return this.activityRows.length > 0;
+    }
+    get feedRows() {
+        return this.related ? this.related.feed.map((r) => ({ ...r, when: fmtWhen(r.whenOn) })) : [];
+    }
+    get hasFeed() {
+        return this.feedRows.length > 0;
+    }
+    get canPost() {
+        return !!(this.related && this.related.canPost);
+    }
+    get drawerIsJob() {
+        return this.drawerRow && this.isJobRow(this.drawerRow);
+    }
+    drawerJob360() {
+        this.openJob(this.drawerRow);
+        this.closeDrawer();
+    }
+    drawerOpenSf() {
+        this.navTo(this.drawerId);
+    }
+    openRelatedItem(event) {
+        this.navTo(event.currentTarget.dataset.id);
+    }
+    get isWho() {
+        return this.objectApiName === 'Lead';
+    }
+    newTask() {
+        this.newActivity('Task', {});
+    }
+    logCall() {
+        this.newActivity('Task', { Subject: 'Call', TaskSubtype: 'Call', Status: 'Completed' });
+    }
+    newEvent() {
+        this.newActivity('Event', {});
+    }
+    newActivity(objectApiName, extra) {
+        const defaults = { ...extra };
+        if (this.isWho) defaults.WhoId = this.drawerId;
+        else defaults.WhatId = this.drawerId;
+        this[NavigationMixin.Navigate]({
+            type: 'standard__objectPage',
+            attributes: { objectApiName, actionName: 'new' },
+            state: { defaultFieldValues: encodeDefaultFieldValues(defaults), navigationLocation: 'RELATED_LIST' }
+        });
+    }
+    handlePostText(event) {
+        this.postText = event.target.value;
+    }
+    get postDisabled() {
+        return this.posting || !(this.postText || '').trim();
+    }
+    async handlePost() {
+        this.posting = true;
+        try {
+            await postFeed({ parentId: this.drawerId, text: this.postText.trim(), mentionUserId: null });
+            this.postText = '';
+            this.toast('Posted', 'Your post is on the Chatter feed.', 'success');
+            await this.loadRelated();
+        } catch (e) {
+            this.toast('Could not post', errorText(e), 'error');
+        } finally {
+            this.posting = false;
+        }
+    }
+
+    // ------------------------------------------------------------------ helpers
+
+    navTo(recordId) {
+        if (!recordId) return;
+        this[NavigationMixin.Navigate]({ type: 'standard__recordPage', attributes: { recordId, actionName: 'view' } });
+    }
+    toast(title, message, variant) {
+        this.dispatchEvent(new ShowToastEvent({ title, message, variant }));
+    }
+}

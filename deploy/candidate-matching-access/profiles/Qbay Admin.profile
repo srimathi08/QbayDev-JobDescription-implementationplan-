@@ -4,6 +4,10 @@
         <apexClass>CandidateMatchingController</apexClass>
         <enabled>true</enabled>
     </classAccesses>
+    <classAccesses>
+        <apexClass>CmWorkspaceController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
     <tabVisibilities>
         <tab>Candidate_Matching</tab>
         <visibility>DefaultOn</visibility>
