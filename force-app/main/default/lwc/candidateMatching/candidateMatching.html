@@ -461,6 +461,17 @@
                         create-label="New opportunity" empty-text="No opportunity matches." onopenjob={openWorkspaceJob}></c-cm-record-workspace>
                 </template>
 
+                <!-- ============ CM-04: engage ============ -->
+                <template lwc:if={isTasksPage}>
+                    <c-cm-engage mode="tasks"></c-cm-engage>
+                </template>
+                <template lwc:if={isEmailPage}>
+                    <c-cm-engage mode="email"></c-cm-engage>
+                </template>
+                <template lwc:if={isChatterPage}>
+                    <c-cm-engage mode="chatter"></c-cm-engage>
+                </template>
+
                 <!-- ============ places whose screen comes in a later update ============ -->
                 <template lwc:if={isComing}>
                     <section class="cm-card cm-narrow">

@@ -1,0 +1,183 @@
+<template>
+    <!-- ============================================================ tasks & events -->
+    <template lwc:if={isTasks}>
+        <section class="cm-card cm-en">
+            <div class="cm-en-tools">
+                <span class="cm-seg" role="group" aria-label="View">
+                    <template for:each={taskViews} for:item="v">
+                        <button key={v.key} class={v.cls} data-key={v.key} onclick={handleTaskView}>{v.label}</button>
+                    </template>
+                </span>
+                <span class="cm-muted cm-en-count">{countText}</span>
+                <span class="cm-right cm-actions">
+                    <button class="cm-btn" onclick={refresh}>Refresh</button>
+                    <button class="cm-btn" data-kind="call" onclick={openNew}>Log a call</button>
+                    <button class="cm-btn" data-kind="event" onclick={openNew}>New event</button>
+                    <button class="cm-btn cm-btn-main" data-kind="task" onclick={openNew}>+ New task</button>
+                </span>
+            </div>
+            <template lwc:if={loading}>
+                <div class="cm-spin"><lightning-spinner alternative-text="Loading" size="small"></lightning-spinner></div>
+            </template>
+            <template lwc:if={error}><div class="cm-note">{error}</div></template>
+            <template lwc:if={hasActivities}>
+                <ul class="cm-en-list">
+                    <template for:each={activityRows} for:item="a">
+                        <li key={a.id} class="cm-en-row">
+                            <lightning-icon icon-name={a.icon} size="small" alternative-text={a.kindLabel}></lightning-icon>
+                            <div class="cm-en-main">
+                                <button class="cm-link cm-en-subject" data-id={a.id} onclick={openRecord}>{a.subject}</button>
+                                <div class="cm-muted cm-en-meta">{a.kindLabel}<template lwc:if={a.meta}> · {a.meta}</template><template lwc:if={a.priority}> · {a.priority}</template></div>
+                            </div>
+                            <span class={a.whenCls}>{a.when}</span>
+                            <template lwc:if={a.isTask}>
+                                <button class="cm-btn cm-btn-sm" data-id={a.id} onclick={handleComplete} title="Mark as completed">Done</button>
+                            </template>
+                        </li>
+                    </template>
+                </ul>
+            </template>
+            <template lwc:if={noActivities}>
+                <div class="cm-empty">Nothing here. Use New task, Log a call or New event to add one.</div>
+            </template>
+        </section>
+
+        <template lwc:if={newForm}>
+            <section class="slds-modal slds-fade-in-open" role="dialog" aria-modal="true" aria-label={newForm.title}>
+                <div class="slds-modal__container cm-en-modal">
+                    <div class="slds-modal__content cm-en-modal-body">
+                        <div class="cm-en-head">
+                            <h2 class="cm-h2">{newForm.title}</h2>
+                            <button class="cm-en-x" onclick={closeNew} title="Close" aria-label="Close">×</button>
+                        </div>
+                        <lightning-record-edit-form key={newForm.key} class="cm-en-form" object-api-name={newForm.object}
+                            onsubmit={handleNewSubmit} onsuccess={handleNewSuccess} onerror={handleNewError}>
+                            <lightning-messages></lightning-messages>
+                            <template for:each={newForm.fields} for:item="f">
+                                <lightning-input-field key={f} field-name={f}></lightning-input-field>
+                            </template>
+                            <div class="cm-actions cm-mt">
+                                <button type="button" class="cm-btn cm-right" onclick={closeNew}>Cancel</button>
+                                <button type="submit" class="cm-btn cm-btn-main">Save</button>
+                            </div>
+                        </lightning-record-edit-form>
+                    </div>
+                </div>
+            </section>
+            <div class="slds-backdrop slds-backdrop_open"></div>
+        </template>
+    </template>
+
+    <!-- ============================================================ email -->
+    <template lwc:if={isEmail}>
+        <nav class="cm-en-tabs" role="tablist" aria-label="Email">
+            <template for:each={emailTabs} for:item="t">
+                <button key={t.key} class={t.cls} data-key={t.key} role="tab" onclick={handleEmailTab}>{t.label}</button>
+            </template>
+        </nav>
+        <template lwc:if={isWrite}>
+            <section class="cm-card cm-en">
+                <lightning-radio-group class="cm-en-block" label="Write to" type="button" options={toOptions} value={toWhom} onchange={handleToWhom}></lightning-radio-group>
+                <template lwc:if={toCandidate}>
+                    <lightning-record-picker class="cm-en-block" label="Candidate" placeholder="Search candidates" object-api-name="Account"
+                        filter={candidateFilter} onchange={handleCandidate}></lightning-record-picker>
+                    <template lwc:if={candidateId}>
+                        <c-candidate-send-message record-id={candidateId}></c-candidate-send-message>
+                    </template>
+                    <template lwc:else>
+                        <p class="cm-muted">Pick a candidate to write an email with the usual templates. Sent messages are listed under Sent.</p>
+                    </template>
+                </template>
+                <template lwc:else>
+                    <lightning-record-picker class="cm-en-block" label="Client contact" placeholder="Search contacts" object-api-name="Contact"
+                        onchange={handleContact}></lightning-record-picker>
+                    <template lwc:if={contactId}>
+                        <lightning-record-view-form record-id={contactId} object-api-name="Contact">
+                            <div class="cm-en-contact">
+                                <lightning-output-field field-name="Name"></lightning-output-field>
+                                <lightning-output-field field-name="AccountId"></lightning-output-field>
+                                <lightning-output-field field-name="Email"></lightning-output-field>
+                                <lightning-output-field field-name="Phone"></lightning-output-field>
+                            </div>
+                        </lightning-record-view-form>
+                        <div class="cm-actions cm-mt">
+                            <button class="cm-btn cm-btn-main" onclick={openContactEmail}>Email from the contact record</button>
+                        </div>
+                        <p class="cm-muted cm-mt">Client emails use the standard Salesforce composer on the contact (Activity › Email), so they are logged as activity.</p>
+                    </template>
+                    <template lwc:else>
+                        <p class="cm-muted">Pick a client contact to email.</p>
+                    </template>
+                </template>
+            </section>
+        </template>
+        <template lwc:else>
+            <c-cm-record-workspace object-api-name="Candidate_Communication__c" record-type-tabs={commTabs} columns={commCols}
+                filter-fields={commFilters} show-days read-only empty-text="No message matches."></c-cm-record-workspace>
+        </template>
+    </template>
+
+    <!-- ============================================================ chatter -->
+    <template lwc:if={isChatter}>
+        <div class="cm-en-split">
+            <section class="cm-card cm-en">
+                <div class="cm-card-title">Post an update</div>
+                <lightning-radio-group class="cm-en-block" label="On" type="button" options={postToOptions} value={postTo} onchange={handlePostTo}></lightning-radio-group>
+                <template lwc:if={postToOpp}>
+                    <lightning-record-picker class="cm-en-block" label="Opportunity" placeholder="Search opportunities" object-api-name="Opportunity"
+                        onchange={handlePostParent}></lightning-record-picker>
+                </template>
+                <template lwc:else>
+                    <lightning-record-picker class="cm-en-block" label="Account" placeholder="Search accounts" object-api-name="Account"
+                        onchange={handlePostParent}></lightning-record-picker>
+                </template>
+                <lightning-record-picker class="cm-en-block" label="@Mention (optional)" placeholder="Search people" object-api-name="User"
+                    filter={userFilter} onchange={handleMention}></lightning-record-picker>
+                <lightning-textarea class="cm-en-block" label="Message" value={postText} onchange={handlePostText} max-length="5000"></lightning-textarea>
+                <div class="cm-actions">
+                    <button class="cm-btn cm-btn-main cm-right" onclick={handlePost} disabled={postDisabled}>Post</button>
+                </div>
+            </section>
+            <section class="cm-card cm-en">
+                <div class="cm-en-tools">
+                    <div class="cm-card-title cm-en-flush">Team feed</div>
+                    <lightning-combobox class="cm-en-feedon" label="Show" variant="label-hidden" options={feedOnOptions} value={feedOn} onchange={handleFeedOn}></lightning-combobox>
+                    <template lwc:if={feedOnOpp}>
+                        <lightning-record-picker class="cm-en-feedpick" label="Opportunity" variant="label-hidden" placeholder="Pick an opportunity"
+                            object-api-name="Opportunity" onchange={handleFeedParent}></lightning-record-picker>
+                    </template>
+                    <template lwc:if={feedOnAccount}>
+                        <lightning-record-picker class="cm-en-feedpick" label="Account" variant="label-hidden" placeholder="Pick an account"
+                            object-api-name="Account" onchange={handleFeedParent}></lightning-record-picker>
+                    </template>
+                    <button class="cm-btn cm-right" onclick={refresh}>Refresh</button>
+                </div>
+                <template lwc:if={loading}>
+                    <div class="cm-spin"><lightning-spinner alternative-text="Loading" size="small"></lightning-spinner></div>
+                </template>
+                <template lwc:if={error}><div class="cm-note">{error}</div></template>
+                <template lwc:if={hasFeed}>
+                    <ul class="cm-en-list">
+                        <template for:each={feedRows} for:item="f">
+                            <li key={f.id} class="cm-en-post">
+                                <div class="cm-en-post-head">
+                                    <lightning-icon icon-name={f.icon} size="x-small" alternative-text={f.parentType}></lightning-icon>
+                                    <button class="cm-link" data-id={f.parentId} onclick={openRecord}>{f.parentName}</button>
+                                    <span class="cm-muted">· {f.who} · {f.when}</span>
+                                    <template lwc:if={f.commentText}><span class="cm-muted cm-right">{f.commentText}</span></template>
+                                </div>
+                                <p class="cm-en-text">{f.text}</p>
+                            </li>
+                        </template>
+                    </ul>
+                    <template lwc:if={canMoreFeed}>
+                        <div class="cm-actions cm-mt"><button class="cm-btn" onclick={moreFeed}>Show more</button></div>
+                    </template>
+                </template>
+                <template lwc:if={noFeed}>
+                    <div class="cm-empty">No posts yet on these accounts and opportunities.</div>
+                </template>
+            </section>
+        </div>
+    </template>
+</template>

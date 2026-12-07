@@ -19,7 +19,7 @@ public with sharing class CmWorkspaceController {
         'Opportunity' => new List<String>{ 'Name', 'Account.Name' },
         'Lead' => new List<String>{ 'Name', 'Company', 'Email' },
         'Service__c' => new List<String>{ 'Name', 'Client_Name__c', 'emailfrom__c', 'whatsappfrom__c' },
-        'Candidate_Communication__c' => new List<String>{ 'Name', 'Recipient__c' }
+        'Candidate_Communication__c' => new List<String>{ 'Name', 'Recipient__c', 'Subject__c', 'Candidate_Account__r.Name' }
     };
     // named filters (no free SOQL from the client)
     static final Map<String, String> FILTERS = new Map<String, String>{
@@ -73,7 +73,7 @@ public with sharing class CmWorkspaceController {
             for (String f : fields == null ? new List<String>() : fields) {
                 if (String.isBlank(f)) continue;
                 if (f.contains('.')) {
-                    if (PATHS.contains(f)) cols.add(f);
+                    if (PATHS.contains(f) && canRead(fmap, f)) cols.add(f);
                 } else if (fmap.containsKey(f.toLowerCase()) && fmap.get(f.toLowerCase()).getDescribe().isAccessible()) {
                     cols.add(f);
                 }
@@ -95,7 +95,7 @@ public with sharing class CmWorkspaceController {
                     String v = criteria.get(f);
                     if (String.isBlank(v) || !fmap.containsKey(f.toLowerCase())) continue;
                     Schema.DescribeFieldResult fd = fmap.get(f.toLowerCase()).getDescribe();
-                    if (!fd.isFilterable()) continue;
+                    if (!fd.isFilterable() || !fd.isAccessible()) continue;
                     String key = 'c' + (n++);
                     binds.put(key, fd.getType() == Schema.DisplayType.BOOLEAN ? (Object) Boolean.valueOf(v) : (Object) v);
                     conds.add(fd.getName() + ' = :' + key);
@@ -108,13 +108,15 @@ public with sharing class CmWorkspaceController {
             if (String.isNotBlank(search)) {
                 binds.put('term', '%' + search.trim() + '%');
                 List<String> ors = new List<String>();
-                for (String f : SEARCH_FIELDS.get(objectApiName)) ors.add(f + ' LIKE :term');
+                for (String f : SEARCH_FIELDS.get(objectApiName)) {
+                    if (canRead(fmap, f)) ors.add(f + ' LIKE :term');
+                }
                 conds.add('(' + String.join(ors, ' OR ') + ')');
             }
             Integer lim = limitSize == null || limitSize <= 0 ? 200 : Math.min(limitSize, 500);
             String soql = 'SELECT ' + String.join(new List<String>(cols), ', ') + ' FROM ' + objectApiName
                 + (conds.isEmpty() ? '' : ' WHERE ' + String.join(conds, ' AND '))
-                + ' ORDER BY ' + (objectApiName == 'Service__c' ? 'CreatedDate' : 'LastModifiedDate') + ' DESC LIMIT ' + lim;
+                + ' ORDER BY ' + (objectApiName == 'Service__c' || objectApiName == 'Candidate_Communication__c' ? 'CreatedDate' : 'LastModifiedDate') + ' DESC LIMIT ' + lim;
             return Database.queryWithBinds(soql, binds, AccessLevel.USER_MODE);
         } catch (AuraHandledException e) {
             throw e;
@@ -240,8 +242,176 @@ public with sharing class CmWorkspaceController {
         MatchCenterController.postToFeed(parentId, text, mentionUserId);
     }
 
+    // ------------------------------------------------------------------ Engage (CM-04)
+
+    public class ActivityRow {
+        @AuraEnabled public Id id;
+        @AuraEnabled public String kind;      // task | call | event
+        @AuraEnabled public String subject;
+        @AuraEnabled public String status;
+        @AuraEnabled public String priority;
+        @AuraEnabled public Id whoId;
+        @AuraEnabled public String whoName;
+        @AuraEnabled public Id whatId;
+        @AuraEnabled public String whatName;
+        @AuraEnabled public Date dueOn;
+        @AuraEnabled public Datetime startOn;
+        @AuraEnabled public Boolean overdue = false;
+    }
+
+    /**
+     * The running user's work, like My Tasks: view = mine (open tasks + events in the next 14 days),
+     * overdue (open tasks due before today) or week (open tasks due and events this week).
+     */
+    @AuraEnabled
+    public static List<ActivityRow> getActivities(String view) {
+        String v = String.isBlank(view) ? 'mine' : view;
+        if (!new Set<String>{ 'mine', 'overdue', 'week' }.contains(v)) throw aura('Unknown view: ' + view);
+        try {
+            Id me = UserInfo.getUserId();
+            Date today = Date.today();
+            List<ActivityRow> out = new List<ActivityRow>();
+            List<Task> tasks;
+            if (v == 'overdue') {
+                tasks = [
+                    SELECT Id, Subject, Status, Priority, ActivityDate, TaskSubtype, WhoId, Who.Name, WhatId, What.Name FROM Task
+                    WHERE OwnerId = :me AND IsClosed = false AND ActivityDate < :today WITH USER_MODE ORDER BY ActivityDate ASC LIMIT 200
+                ];
+            } else if (v == 'week') {
+                tasks = [
+                    SELECT Id, Subject, Status, Priority, ActivityDate, TaskSubtype, WhoId, Who.Name, WhatId, What.Name FROM Task
+                    WHERE OwnerId = :me AND IsClosed = false AND ActivityDate = THIS_WEEK WITH USER_MODE ORDER BY ActivityDate ASC LIMIT 200
+                ];
+            } else {
+                tasks = [
+                    SELECT Id, Subject, Status, Priority, ActivityDate, TaskSubtype, WhoId, Who.Name, WhatId, What.Name FROM Task
+                    WHERE OwnerId = :me AND IsClosed = false WITH USER_MODE ORDER BY ActivityDate ASC NULLS LAST LIMIT 200
+                ];
+            }
+            for (Task t : tasks) {
+                ActivityRow r = new ActivityRow();
+                r.id = t.Id;
+                r.kind = t.TaskSubtype == 'Call' ? 'call' : 'task';
+                r.subject = t.Subject;
+                r.status = t.Status;
+                r.priority = t.Priority;
+                r.whoId = t.WhoId;
+                r.whoName = t.Who?.Name;
+                r.whatId = t.WhatId;
+                r.whatName = t.What?.Name;
+                r.dueOn = t.ActivityDate;
+                r.overdue = t.ActivityDate != null && t.ActivityDate < today;
+                out.add(r);
+            }
+            if (v != 'overdue') {
+                List<Event> events;
+                if (v == 'week') {
+                    events = [
+                        SELECT Id, Subject, StartDateTime, WhoId, Who.Name, WhatId, What.Name FROM Event
+                        WHERE OwnerId = :me AND StartDateTime = THIS_WEEK WITH USER_MODE ORDER BY StartDateTime ASC LIMIT 100
+                    ];
+                } else {
+                    Datetime fromOn = Datetime.newInstance(today, Time.newInstance(0, 0, 0, 0));
+                    Datetime toOn = fromOn.addDays(15);
+                    events = [
+                        SELECT Id, Subject, StartDateTime, WhoId, Who.Name, WhatId, What.Name FROM Event
+                        WHERE OwnerId = :me AND StartDateTime >= :fromOn AND StartDateTime < :toOn WITH USER_MODE ORDER BY StartDateTime ASC LIMIT 100
+                    ];
+                }
+                for (Event e : events) {
+                    ActivityRow r = new ActivityRow();
+                    r.id = e.Id;
+                    r.kind = 'event';
+                    r.subject = e.Subject;
+                    r.whoId = e.WhoId;
+                    r.whoName = e.Who?.Name;
+                    r.whatId = e.WhatId;
+                    r.whatName = e.What?.Name;
+                    r.startOn = e.StartDateTime;
+                    r.dueOn = e.StartDateTime?.date();
+                    out.add(r);
+                }
+            }
+            return out;
+        } catch (Exception e) {
+            throw aura('Could not load your tasks: ' + e.getMessage());
+        }
+    }
+
+    /** Marks one of the user's tasks done with the org's default closed status. */
+    @AuraEnabled
+    public static void completeTask(Id taskId) {
+        if (taskId == null || taskId.getSObjectType() != Task.SObjectType) throw aura('Choose a task.');
+        try {
+            List<TaskStatus> closed = [SELECT MasterLabel FROM TaskStatus WHERE IsClosed = true ORDER BY SortOrder LIMIT 1];
+            String status = closed.isEmpty() ? 'Completed' : closed[0].MasterLabel;
+            Database.update(new Task(Id = taskId, Status = status), AccessLevel.USER_MODE);
+        } catch (Exception e) {
+            throw aura('Could not complete the task: ' + e.getMessage());
+        }
+    }
+
+    public class FeedRow {
+        @AuraEnabled public Id id;
+        @AuraEnabled public Id parentId;
+        @AuraEnabled public String parentName;
+        @AuraEnabled public String parentType;
+        @AuraEnabled public String who;
+        @AuraEnabled public String text;
+        @AuraEnabled public Datetime whenOn;
+        @AuraEnabled public Integer comments;
+    }
+
+    /**
+     * Team feed: Chatter posts on accounts and opportunities only (one record when parentId is given,
+     * else the most recently worked accounts and opportunities).
+     */
+    @AuraEnabled
+    public static List<FeedRow> getTeamFeed(Id parentId, Integer limitSize) {
+        Integer lim = limitSize == null || limitSize <= 0 ? 50 : Math.min(limitSize, 200);
+        Set<Id> parents = new Set<Id>();
+        if (parentId != null) {
+            String type = String.valueOf(parentId.getSObjectType());
+            if (type != 'Account' && type != 'Opportunity') throw aura('The team feed covers accounts and opportunities only.');
+            parents.add(parentId);
+        } else {
+            parents.addAll(new Map<Id, Opportunity>([SELECT Id FROM Opportunity WITH USER_MODE ORDER BY LastModifiedDate DESC LIMIT 300]).keySet());
+            parents.addAll(new Map<Id, Account>([SELECT Id FROM Account WITH USER_MODE ORDER BY LastModifiedDate DESC LIMIT 300]).keySet());
+        }
+        List<FeedRow> out = new List<FeedRow>();
+        try {
+            for (FeedItem f : [
+                SELECT Id, Body, Title, CreatedDate, CreatedBy.Name, ParentId, Parent.Name, CommentCount
+                FROM FeedItem WHERE ParentId IN :parents ORDER BY CreatedDate DESC LIMIT :lim
+            ]) {
+                String body = f.Body == null ? f.Title : f.Body.stripHtmlTags();
+                if (String.isBlank(body)) continue;
+                FeedRow r = new FeedRow();
+                r.id = f.Id;
+                r.parentId = f.ParentId;
+                r.parentName = f.Parent?.Name;
+                r.parentType = String.valueOf(f.ParentId.getSObjectType()) == 'Account' ? 'Account' : 'Opportunity';
+                r.who = f.CreatedBy?.Name;
+                r.text = body.abbreviate(1000);
+                r.whenOn = f.CreatedDate;
+                r.comments = f.CommentCount;
+                out.add(r);
+            }
+        } catch (Exception e) {
+            throw aura('Could not load the team feed: ' + e.getMessage());
+        }
+        return out;
+    }
+
     // ------------------------------------------------------------------ helpers
 
+    /** Field readable by the running user; for a path (Account.Name, X__r.Name) the lookup field is checked. */
+    static Boolean canRead(Map<String, Schema.SObjectField> fmap, String path) {
+        String f = path.contains('.') ? path.substringBefore('.') : path;
+        if (path.contains('.')) f = f.endsWith('__r') ? f.removeEnd('__r') + '__c' : f + 'Id';
+        Schema.SObjectField sf = fmap.get(f.toLowerCase());
+        return sf != null && sf.getDescribe().isAccessible();
+    }
     static Section section(String key, String title) {
         Section s = new Section();
         s.key = key;

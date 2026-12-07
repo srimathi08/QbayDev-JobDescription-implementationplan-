@@ -104,4 +104,79 @@ private class CmWorkspaceControllerTest {
             System.assert(e.getMessage().contains('No record'));
         }
     }
+
+    @isTest
+    static void engageTasksEventsAndCompletion() {
+        Opportunity job = [SELECT Id, AccountId FROM Opportunity LIMIT 1];
+        Task late = new Task(WhatId = job.Id, Subject = 'Chase feedback', Status = 'Open', ActivityDate = Date.today().addDays(-2));
+        Task soon = new Task(WhatId = job.Id, Subject = 'Send profiles', Status = 'Open', ActivityDate = Date.today());
+        insert new List<Task>{ late, soon };
+
+        Set<Id> ids = new Set<Id>();
+        Boolean hasEvent = false;
+        for (CmWorkspaceController.ActivityRow r : CmWorkspaceController.getActivities('mine')) {
+            ids.add(r.id);
+            if (r.kind == 'event') hasEvent = true;
+        }
+        System.assert(ids.contains(late.Id) && ids.contains(soon.Id), 'open tasks listed');
+        System.assert(hasEvent, 'upcoming event listed');
+
+        Boolean lateFound = false;
+        for (CmWorkspaceController.ActivityRow r : CmWorkspaceController.getActivities('overdue')) {
+            System.assert(r.overdue, 'only overdue rows');
+            if (r.id == late.Id) lateFound = true;
+        }
+        System.assert(lateFound);
+        System.assertNotEquals(null, CmWorkspaceController.getActivities('week'));
+        System.assertNotEquals(null, CmWorkspaceController.getActivities(null));
+
+        CmWorkspaceController.completeTask(late.Id);
+        System.assertEquals(true, [SELECT IsClosed FROM Task WHERE Id = :late.Id].IsClosed);
+        try {
+            CmWorkspaceController.getActivities('everything');
+            System.assert(false);
+        } catch (AuraHandledException e) {
+            System.assert(e.getMessage().contains('Unknown view'));
+        }
+        try {
+            CmWorkspaceController.completeTask(job.Id);
+            System.assert(false);
+        } catch (AuraHandledException e) {
+            System.assert(e.getMessage().contains('Choose a task'));
+        }
+    }
+
+    @isTest
+    static void teamFeedOnAccountsAndOpportunities() {
+        Opportunity job = [SELECT Id, AccountId FROM Opportunity LIMIT 1];
+        Boolean chatterOn = true;
+        try {
+            CmWorkspaceController.postFeed(job.Id, 'Need two more profiles', null);
+            CmWorkspaceController.postFeed(job.AccountId, 'Renewal next month', null);
+        } catch (Exception e) {
+            chatterOn = false;
+        }
+        List<CmWorkspaceController.FeedRow> all = CmWorkspaceController.getTeamFeed(null, null);
+        List<CmWorkspaceController.FeedRow> one = CmWorkspaceController.getTeamFeed(job.Id, 10);
+        if (chatterOn) {
+            System.assert(all.size() >= 2, 'both posts (automation may add more)');
+            System.assert(one.size() >= 1);
+            System.assertEquals('Opportunity', one[0].parentType);
+        }
+        Lead l = [SELECT Id FROM Lead LIMIT 1];
+        try {
+            CmWorkspaceController.getTeamFeed(l.Id, 10);
+            System.assert(false);
+        } catch (AuraHandledException e) {
+            System.assert(e.getMessage().contains('accounts and opportunities'));
+        }
+    }
+
+    @isTest
+    static void sentMessagesList() {
+        List<SObject> rows = CmWorkspaceController.getRecords('Candidate_Communication__c',
+            new List<String>{ 'Channel__c', 'Delivery_Status__c', 'Recipient__c', 'Sent_Date__c', 'Candidate_Account__r.Name', 'CreatedBy.Name' },
+            null, 'Priya', null, new Map<String, String>{ 'Channel__c' => 'Email' }, 30, 50);
+        System.assertEquals(0, rows.size());
+    }
 }

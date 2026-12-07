@@ -41,7 +41,7 @@ const NAV = [
     { key: 'tasks', label: 'Tasks & events', icon: 'utility:task', group: 'Engage',
       tip: 'My open, overdue and this week\'s tasks and events; new task, log a call, new event.', from: 'Same as My Tasks' },
     { key: 'email', label: 'Email', icon: 'utility:email', group: 'Engage',
-      tip: 'Send email or WhatsApp to candidates and client contacts, and see what was sent.', from: 'Candidate Communication records' },
+      tip: 'Write to candidates (same composer as the candidate page) and client contacts, and see every email and WhatsApp sent.', from: 'Candidate Communication records' },
     { key: 'chatter', label: 'Chatter', icon: 'utility:chat', group: 'Engage',
       tip: 'Team posts on accounts and opportunities; post with an @mention.', from: 'Chatter on Account and Opportunity' },
     { key: 'search', label: 'Magic Search', icon: 'utility:search', group: 'Find',
@@ -54,7 +54,7 @@ const NAV = [
       tip: 'Scoring and AI status. Read-only.', from: 'Same numbers as Match Center' }
 ];
 // menu places whose screen inside this tab comes in a later update (the card links to the standard list)
-const PLANNED = { service: 'Service__c', tasks: 'Task', email: 'Candidate_Communication__c', chatter: 'Account' };
+const PLANNED = { service: 'Service__c' };
 
 // CM-03: leads
 const LEAD_TABS = [{ key: 'leads', label: 'Leads', rts: [], filter: 'open', note: 'not converted' }];
@@ -577,6 +577,16 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
         if (!jobId) return;
         if (!(this.jobs || []).some((j) => j.id === jobId)) this.extraJob = { id: jobId, name: jobName };
         this.go('jobs', { jobId, jobTab: 'j360', jobFull: true, backCandidate: undefined, jobFilter: 'all', jobStage: undefined, jobSearch: '' });
+    }
+    /** Engage: tasks & events, email, Chatter (one cmEngage per page). */
+    get isTasksPage() {
+        return this.page === 'tasks';
+    }
+    get isEmailPage() {
+        return this.page === 'email';
+    }
+    get isChatterPage() {
+        return this.page === 'chatter';
     }
     /** Menu places whose own screen comes in a later update: a short card with a link to the standard list. */
     get isComing() {
