@@ -7,23 +7,32 @@
  * Use it with  @import 'c/candidateMatchingStyles';  at the top of a component's CSS.
  */
 :host {
-    --cm-teal-800: #0b4f4a;
-    --cm-teal-700: #0f6b63;
-    --cm-teal-600: #12867c;
-    --cm-teal-500: #1fa294;
-    --cm-teal-200: #b7e3dc;
-    --cm-teal-100: #ddf2ee;
-    --cm-teal-50: #f1faf8;
-    --cm-ink: #14272b;
-    --cm-muted: #66787d;
-    --cm-line: #e6ecee;
-    --cm-line-strong: #d5dee1;
+    /* CM-TH (07-12-2026): CRM-style palette - navy panel, blue accent, light grey page, white cards.
+       The token names stay "teal" so no component CSS has to change; the values are now the blue family.
+       Contrast on white: ink 13.9:1, muted 5.3:1, accent-700 6.2:1, white on accent-600 4.6:1 (WCAG AA). */
+    --cm-teal-800: #1b3f8b;
+    --cm-teal-700: #2458c6;
+    --cm-teal-600: #2f6fe4;
+    --cm-teal-500: #3d7ff0;
+    --cm-teal-200: #c4d5f7;
+    --cm-teal-100: #e0e9fc;
+    --cm-teal-50: #f2f6fe;
+    --cm-ink: #1f2a44;
+    --cm-muted: #5c6a80;
+    --cm-line: #e2e7ef;
+    --cm-line-strong: #cdd5e1;
     --cm-white: #ffffff;
+    --cm-page: #f4f6f9;
+    --cm-rail-bg: #1f2a44;
+    --cm-rail-hover: #2a3757;
+    --cm-rail-active: #33426a;
+    --cm-rail-text: #e8edf5;
+    --cm-rail-muted: #9eabc2;
     --cm-amber: #d9a441;
     --cm-rose: #c8707a;
-    --cm-radius: 14px;
-    --cm-radius-sm: 10px;
-    --cm-lift: 0 8px 24px rgba(15, 107, 99, 0.08), 0 1px 2px rgba(20, 39, 43, 0.04);
+    --cm-radius: 12px;
+    --cm-radius-sm: 8px;
+    --cm-lift: 0 8px 24px rgba(31, 42, 68, 0.08), 0 1px 2px rgba(31, 42, 68, 0.05);
     --cm-ease: 160ms ease;
 
     /* Lightning base components inside our own templates follow the same rule */
@@ -146,12 +155,13 @@
     color: var(--cm-teal-700);
 }
 .cm-btn-main {
-    color: var(--cm-teal-700);
-    border-color: var(--cm-teal-200);
-}
-.cm-btn-main:hover:not(:disabled) {
+    color: var(--cm-white);
     background: var(--cm-teal-600);
     border-color: var(--cm-teal-600);
+}
+.cm-btn-main:hover:not(:disabled) {
+    background: var(--cm-teal-700);
+    border-color: var(--cm-teal-700);
     color: var(--cm-white);
 }
 .cm-btn:disabled {

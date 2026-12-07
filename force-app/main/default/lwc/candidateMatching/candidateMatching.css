@@ -1001,3 +1001,93 @@ tr.is-past td {
     font-size: 0.72rem;
     cursor: pointer;
 }
+
+/* ---------- CM-TH: CRM-style look - navy panel with light text, blue current-place bar, light grey page ---------- */
+.cm-app {
+    background: var(--cm-page);
+    border-color: var(--cm-line);
+}
+.cm-main {
+    background: var(--cm-page);
+}
+.cm-top {
+    background: var(--cm-white);
+}
+.cm-rail {
+    background: var(--cm-rail-bg);
+    border-right-color: var(--cm-rail-bg);
+    border-radius: var(--cm-radius) 0 0 var(--cm-radius);
+    color: var(--cm-rail-text);
+    scrollbar-color: var(--cm-rail-active) transparent;
+}
+.cm-brand-text,
+.cm-brand-text b {
+    color: var(--cm-white);
+}
+.cm-brand-text span {
+    color: var(--cm-rail-muted);
+}
+.cm-logo {
+    background: var(--cm-white);
+    border-color: var(--cm-white);
+}
+.cm-collapse {
+    color: var(--cm-rail-text);
+    background: transparent;
+    border-color: var(--cm-rail-active);
+}
+.cm-collapse:hover,
+.cm-collapse:focus-visible {
+    color: var(--cm-white);
+    background: var(--cm-rail-hover);
+    border-color: var(--cm-rail-muted);
+}
+.cm-group-name {
+    color: var(--cm-rail-muted);
+}
+.cm-group-line {
+    background: var(--cm-rail-active);
+}
+.cm-nav {
+    color: var(--cm-rail-text);
+}
+.cm-nav-icon {
+    --slds-c-icon-color-foreground-default: var(--cm-rail-muted);
+}
+.cm-nav:hover,
+.cm-nav:focus-visible {
+    color: var(--cm-white);
+    background: var(--cm-rail-hover);
+}
+.cm-nav:hover .cm-nav-icon,
+.cm-nav:focus-visible .cm-nav-icon {
+    background: transparent;
+    border-color: transparent;
+    --slds-c-icon-color-foreground-default: var(--cm-white);
+}
+.cm-nav.is-on {
+    color: var(--cm-white);
+    background: var(--cm-rail-active);
+}
+.cm-nav.is-on .cm-nav-icon {
+    border-color: transparent;
+    --slds-c-icon-color-foreground-default: var(--cm-white);
+}
+.cm-nav.is-on::before {
+    background: var(--cm-teal-500);
+}
+.cm-nav:focus-visible {
+    outline: 2px solid var(--cm-teal-500);
+    outline-offset: 1px;
+}
+.cm-badge {
+    color: var(--cm-white);
+    background: var(--cm-teal-600);
+    border-color: var(--cm-rail-bg);
+}
+.cm-expand {
+    color: var(--cm-rail-muted);
+}
+.cm-expand:hover {
+    color: var(--cm-white);
+}
