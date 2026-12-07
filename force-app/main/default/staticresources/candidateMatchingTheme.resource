@@ -74,3 +74,33 @@
 .cm-app c-opportunity-path-component .slds-path__item.slds-is-complete .slds-path__stage {
     display: none !important;
 }
+
+/* CM-UI (07-12-2026): the stage path inside the job pane without its own card header, so there is no big gap above
+   it. Put On Hold / Release sits on the same line, at the right of the path. The component itself is unchanged. */
+.cm-app c-opportunity-path-component .slds-card {
+    position: relative;
+    margin: 0;
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+    padding: 0;
+}
+.cm-app c-opportunity-path-component .slds-card__header {
+    display: none;
+}
+.cm-app c-opportunity-path-component .slds-card__body {
+    margin: 0;
+    padding: 0;
+}
+.cm-app c-opportunity-path-component .path-controls {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    margin: 0;
+    padding: 0;
+}
+.cm-app c-opportunity-path-component .slds-path {
+    margin-right: 8.75rem;
+    padding: 0;
+}

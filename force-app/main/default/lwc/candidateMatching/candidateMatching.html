@@ -1,5 +1,5 @@
 <template>
-    <div class={appClass}>
+    <div class={appClass} style={appStyle}>
         <!-- ================= vertical panel ================= -->
         <nav class="cm-rail" aria-label="Candidate Matching">
             <div class="cm-brand">
@@ -56,7 +56,7 @@
                 <div class="cm-loading"><lightning-spinner alternative-text="Loading" size="small"></lightning-spinner></div>
             </template>
 
-            <div class="cm-body">
+            <div class={bodyClass}>
                 <!-- ============ overview ============ -->
                 <template lwc:if={isOverview}>
                     <section class="cm-hello">

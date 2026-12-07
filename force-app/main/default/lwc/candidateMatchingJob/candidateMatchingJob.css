@@ -14,12 +14,12 @@
     min-width: 14rem;
 }
 .cm-path {
-    margin-top: 0.75rem;
+    margin-top: 0.5rem;
 }
 .cm-tabs {
     display: flex;
     gap: 0.25rem;
-    margin: 1rem 0 0.9rem;
+    margin: 0.6rem 0 0.6rem;
     border-bottom: 1px solid var(--cm-line);
     flex-wrap: wrap;
 }
@@ -194,7 +194,7 @@
     flex-wrap: wrap;
     align-items: stretch;
     gap: 0.6rem;
-    margin-top: 0.9rem;
+    margin-top: 0.6rem;
 }
 .cm-scorebar-best {
     display: flex;
@@ -333,4 +333,85 @@
 }
 .cm-rank:hover .cm-bar > i {
     background: var(--cm-teal-500);
+}
+/* ---------- CM-UI: best match name readable and clickable; score tiles on one row ---------- */
+.cm-scorebar {
+    display: grid;
+    grid-template-columns: minmax(15rem, 1.6fr) repeat(5, minmax(5.5rem, 1fr));
+    align-items: stretch;
+}
+.cm-scorebar-best {
+    min-width: 0;
+}
+.cm-scorebar .cm-ring-xl {
+    width: 4.4rem;
+    height: 4.4rem;
+    font-size: 1.4rem;
+}
+.cm-scorebar-cap {
+    min-width: 0;
+    gap: 0.1rem;
+}
+.cm-best-label {
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--cm-muted);
+}
+.cm-best-name {
+    display: block;
+    max-width: 100%;
+    font: inherit;
+    font-size: 1.2rem;
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--cm-ink);
+    background: none;
+    border: 0;
+    padding: 0;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+}
+.cm-best-name:hover,
+.cm-best-name:focus-visible {
+    outline: none;
+    color: var(--cm-teal-700);
+    text-decoration: underline;
+    text-decoration-color: var(--cm-teal-200);
+    text-underline-offset: 3px;
+}
+.cm-best-meta {
+    font-size: 0.78rem;
+    color: var(--cm-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.cm-best-none {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--cm-muted);
+}
+.cm-scorestat {
+    min-width: 0;
+    padding: 0.45rem 0.65rem;
+}
+.cm-scorestat span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+@media (max-width: 48em) {
+    .cm-scorebar {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .cm-scorebar-best {
+        grid-column: 1 / -1;
+        border-right: 0;
+        padding-right: 0;
+    }
 }

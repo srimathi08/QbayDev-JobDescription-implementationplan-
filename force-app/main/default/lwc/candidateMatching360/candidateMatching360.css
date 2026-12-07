@@ -160,8 +160,6 @@
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
-    max-height: 26rem;
-    overflow: auto;
 }
 .cm360-match {
     display: flex;
@@ -299,8 +297,6 @@
 }
 .cm360-pre {
     white-space: pre-line;
-    max-height: 10rem;
-    overflow: auto;
 }
 .cm360-headline {
     font-weight: 600;
@@ -410,4 +406,72 @@
 .cm360-card.is-flash {
     border-color: var(--cm-teal-500);
     box-shadow: 0 0 0 3px var(--cm-teal-100);
+}
+/* ---------- CM-UI (07-12-2026): readable text, narrower modal, one scrollbar ---------- */
+.cm360-container {
+    width: min(92vw, 1100px);
+}
+.cm360 {
+    font-size: 0.9375rem;
+    scrollbar-width: thin;
+    scrollbar-color: var(--cm-line-strong) transparent;
+}
+.cm360 .cm-muted {
+    font-size: 0.85rem;
+}
+.cm360 .cm-card-title {
+    font-size: 1.05rem;
+}
+.cm360 .cm-eyebrow {
+    font-size: 0.75rem;
+}
+.cm360-name {
+    font-size: 1.6rem;
+}
+.cm360-facts,
+.cm360-contact {
+    font-size: 0.875rem;
+}
+.cm360-kpi b {
+    font-size: 1.4rem;
+}
+.cm360-kpi span,
+.cm360-best {
+    font-size: 0.8rem;
+}
+.cm360-match-body,
+.cm360-line,
+.cm360-row,
+.cm360-timeline,
+.cm360-project {
+    font-size: 0.9rem;
+}
+.cm360-job {
+    font-size: 1rem;
+}
+.cm360-why,
+.cm360-text {
+    font-size: 0.85rem;
+}
+.cm360-headline {
+    font-size: 0.95rem;
+}
+.cm360-tag,
+.cm360-skill {
+    font-size: 0.8rem;
+}
+.cm360-skill em {
+    font-size: 0.75rem;
+}
+.cm360-sub,
+.cm360-count {
+    font-size: 0.75rem;
+}
+.cm360-grid {
+    gap: 0.7rem;
+}
+@media (max-width: 80em) {
+    .cm360-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 }

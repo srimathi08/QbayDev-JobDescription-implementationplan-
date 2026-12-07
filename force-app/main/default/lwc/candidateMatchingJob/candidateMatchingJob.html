@@ -17,7 +17,14 @@
         <div class="cm-scorebar">
             <div class="cm-scorebar-best">
                 <span class="cm-ring cm-ring-xl" style={bestRing}><span>{bestText}</span></span>
-                <span class="cm-scorebar-cap"><b>Best match</b><span class="cm-muted">{bestWho}</span></span>
+                <span class="cm-scorebar-cap">
+                    <span class="cm-best-label">Best match</span>
+                    <template lwc:if={bestMatch}>
+                        <button class="cm-best-name" data-id={bestMatch.candidateId} title={bestTitle} onclick={openCandidate}>{bestWho}</button>
+                        <template lwc:if={bestMeta}><span class="cm-best-meta" title={bestMeta}>{bestMeta}</span></template>
+                    </template>
+                    <template lwc:else><span class="cm-best-none">{bestWho}</span></template>
+                </span>
             </div>
             <template for:each={scoreStats} for:item="s">
                 <button key={s.key} class="cm-scorestat" data-tab={s.tab} data-filter={s.filter} onclick={handleScoreStat}>

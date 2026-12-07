@@ -239,6 +239,14 @@ export default class CandidateMatchingJob extends NavigationMixin(LightningEleme
         const b = this.bestMatch;
         return b ? b.candidateName : 'No match yet';
     }
+    get bestTitle() {
+        const b = this.bestMatch;
+        return b ? b.candidateName + ' - open Candidate 360' : '';
+    }
+    get bestMeta() {
+        const b = this.bestMatch;
+        return b ? [b.designation, b.experience].filter(Boolean).join(' · ') : '';
+    }
     get scoreStats() {
         const all = this.allMatches || [];
         const eligible = all.filter((r) => score(r) >= ELIGIBLE).length;

@@ -151,11 +151,45 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
             // the tab still works with the components' own colours
         });
         if (!NAV.some((n) => n.key === this.page)) this.page = 'overview';
+        this._onResize = () => {
+            window.clearTimeout(this._resizeTimer);
+            // eslint-disable-next-line @lwc/lwc/no-async-operation
+            this._resizeTimer = window.setTimeout(() => this.fitToWindow(), 150);
+        };
+        window.addEventListener('resize', this._onResize);
         this.loadPage();
+    }
+    disconnectedCallback() {
+        window.removeEventListener('resize', this._onResize);
+        window.clearTimeout(this._resizeTimer);
+    }
+    renderedCallback() {
+        if (!this._fitted) {
+            this._fitted = true;
+            this.fitToWindow();
+        }
     }
 
     // ------------------------------------------------------------------ shell
 
+    /**
+     * CM-UI: the tab fills the window from where it starts down to the bottom edge, so the Lightning page itself
+     * never scrolls. Inside, the panel, the page body (or the job list and job pane) each scroll on their own.
+     */
+    appHeight = 0;
+    fitToWindow() {
+        const el = this.template.querySelector('.cm-app');
+        if (!el) return;
+        const top = el.getBoundingClientRect().top + (window.scrollY || 0);
+        const h = Math.max(480, Math.floor(window.innerHeight - top - 16));
+        if (Math.abs(h - this.appHeight) > 1) this.appHeight = h;
+    }
+    get appStyle() {
+        return this.appHeight ? 'height:' + this.appHeight + 'px;' : '';
+    }
+    get bodyClass() {
+        return 'cm-body' + (this.page === 'jobs' ? ' is-split' : '');
+    }
     get appClass() {
         return 'cm-app' + (this.wide ? ' is-wide' : '');
     }
