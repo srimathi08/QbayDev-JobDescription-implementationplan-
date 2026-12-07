@@ -258,3 +258,37 @@
         width: 100%;
     }
 }
+
+/* CM-LD: list chips styled like the Jobs filter chips (they were unstyled inside this component) */
+.cm-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+}
+.cm-chips button {
+    font: inherit;
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--cm-muted);
+    background: var(--cm-white);
+    border: 1px solid var(--cm-line);
+    border-radius: 999px;
+    padding: 0.2rem 0.65rem;
+    cursor: pointer;
+    transition: color var(--cm-ease), border-color var(--cm-ease), background var(--cm-ease);
+}
+.cm-chips button:hover {
+    color: var(--cm-teal-700);
+    background: var(--cm-teal-50);
+    border-color: var(--cm-teal-200);
+}
+.cm-chips button.is-on {
+    color: var(--cm-teal-700);
+    border-color: var(--cm-teal-500);
+}
+.cm-ws-emptyall {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.6rem;
+}

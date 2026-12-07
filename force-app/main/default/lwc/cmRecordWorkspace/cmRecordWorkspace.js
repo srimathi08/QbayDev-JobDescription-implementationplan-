@@ -10,6 +10,8 @@ import getRecordTypes from '@salesforce/apex/CmWorkspaceController.getRecordType
 import getRelated from '@salesforce/apex/CmWorkspaceController.getRelated';
 import postFeed from '@salesforce/apex/CmWorkspaceController.postFeed';
 
+import USER_ID from '@salesforce/user/Id';
+
 const PAGE = 50;
 const BOARD_PAGE = 20;
 const MASTER_RT = '012000000000000AAA';
@@ -61,6 +63,24 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
     @api showDays = false;
     @api createLabel = 'New';
     @api emptyText = 'Nothing here yet.';
+    /** CM-LD: shown (with "+ New") when the object has no records at all for the current scope. */
+    @api emptyAllText;
+    /** CM-LD: the page header has the Refresh button, so the card does not repeat it. */
+    @api hideRefresh = false;
+    /** CM-LD: tab counts - one light query of this field; a tab counts rows whose value equals tab.criteria[countField]. */
+    @api countField;
+    /** CM-LD: 'mine' = owned by me (header Mine / Team switch). */
+    @api
+    get ownerScope() {
+        return this._scope;
+    }
+    set ownerScope(v) {
+        const changed = this._scope !== undefined && this._scope !== v;
+        this._scope = v;
+        if (changed) this.refresh();
+    }
+    _scope;
+    counts;
 
     activeTab;
     listView;
@@ -92,7 +112,9 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
         getRecordTypes({ objectApiName: this.objectApiName })
             .then((r) => (this.rtList = r || []))
             .catch(() => (this.rtList = []));
+        if (this._scope === undefined) this._scope = '';
         this.load();
+        this.loadCounts();
     }
     disconnectedCallback() {
         window.clearTimeout(this._searchTimer);
@@ -152,7 +174,12 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
         return (this.recordTypeTabs || []).find((t) => t.key === this.activeTab) || {};
     }
     get tabItems() {
-        return (this.recordTypeTabs || []).map((t) => ({ ...t, cls: t.key === this.activeTab ? 'is-on' : '' }));
+        const c = this.counts;
+        return (this.recordTypeTabs || []).map((t) => ({
+            ...t,
+            label: c && c[t.key] !== undefined ? `${t.label} (${c[t.key]}${c._max ? '+' : ''})` : t.label,
+            cls: t.key === this.activeTab ? 'is-on' : ''
+        }));
     }
     get hasTabs() {
         return (this.recordTypeTabs || []).length > 1;
@@ -222,7 +249,50 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
         return Array.from(new Set(f));
     }
     get queryKey() {
-        return [this.activeTab, this.listView || '', this.search, JSON.stringify(this.criteria), this.days].join('|');
+        return [this.activeTab, this.listView || '', this.search, JSON.stringify(this.queryCriteria), this.days].join('|');
+    }
+    /** picklist filters + the tab's own criteria (e.g. Lead Status) + owner scope */
+    get queryCriteria() {
+        const c = { ...(this.tab.criteria || {}), ...this.criteria };
+        if (this._scope === 'mine') c.OwnerId = USER_ID;
+        return c;
+    }
+    async loadCounts() {
+        if (!this.countField) return;
+        try {
+            const recs = await getRecords({
+                objectApiName: this.objectApiName,
+                fields: [this.countField, 'IsConverted'],
+                recordTypes: [],
+                search: null,
+                filter: null,
+                criteria: this._scope === 'mine' ? { OwnerId: USER_ID } : {},
+                days: null,
+                limitSize: 500
+            });
+            const rows = recs || [];
+            const out = {};
+            (this.recordTypeTabs || []).forEach((t) => {
+                const want = t.criteria ? t.criteria[this.countField] : undefined;
+                out[t.key] = rows.filter((r) => {
+                    if (want !== undefined && r[this.countField] !== want) return false;
+                    if (t.filter === 'open' && r.IsConverted) return false;
+                    if (t.filter === 'converted' && !r.IsConverted) return false;
+                    return true;
+                }).length;
+            });
+            out._total = rows.length;
+            out._max = rows.length >= 500;
+            this.counts = out;
+        } catch (e) {
+            this.counts = undefined;
+        }
+    }
+    get showRefresh() {
+        return !this.hideRefresh;
+    }
+    get showEmptyAll() {
+        return !!this.emptyAllText && !!this.counts && this.counts._total === 0 && !this.search;
     }
     async load(force) {
         const key = this.queryKey;
@@ -240,7 +310,7 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
                 recordTypes: this.tab.rts || [],
                 search: this.search,
                 filter: filter || null,
-                criteria: this.criteria,
+                criteria: this.queryCriteria,
                 days: this.days ? Number(this.days) : null,
                 limitSize: 200
             });
@@ -264,6 +334,7 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
     @api
     refresh() {
         this.cache = new Map();
+        this.loadCounts();
         return this.load(true);
     }
 

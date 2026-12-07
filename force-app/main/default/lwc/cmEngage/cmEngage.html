@@ -10,7 +10,7 @@
                 </span>
                 <span class="cm-muted cm-en-count">{countText}</span>
                 <span class="cm-right cm-actions">
-                    <button class="cm-btn" onclick={refresh}>Refresh</button>
+                    <template lwc:if={showRefresh}><button class="cm-btn" onclick={refresh}>Refresh</button></template>
                     <button class="cm-btn" data-kind="call" onclick={openNew}>Log a call</button>
                     <button class="cm-btn" data-kind="event" onclick={openNew}>New event</button>
                     <button class="cm-btn cm-btn-main" data-kind="task" onclick={openNew}>+ New task</button>
@@ -150,7 +150,7 @@
                         <lightning-record-picker class="cm-en-feedpick" label="Account" variant="label-hidden" placeholder="Pick an account"
                             object-api-name="Account" onchange={handleFeedParent}></lightning-record-picker>
                     </template>
-                    <button class="cm-btn cm-right" onclick={refresh}>Refresh</button>
+                    <template lwc:if={showRefresh}><button class="cm-btn cm-right" onclick={refresh}>Refresh</button></template>
                 </div>
                 <template lwc:if={loading}>
                     <div class="cm-spin"><lightning-spinner alternative-text="Loading" size="small"></lightning-spinner></div>

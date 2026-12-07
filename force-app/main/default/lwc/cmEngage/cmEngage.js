@@ -43,6 +43,11 @@ const FEED_PAGE = 30;
 
 export default class CmEngage extends NavigationMixin(LightningElement) {
     @api mode = 'tasks';
+    /** CM-LD: the page header has the Refresh button */
+    @api hideRefresh = false;
+    get showRefresh() {
+        return !this.hideRefresh;
+    }
 
     // ---------------------------------------------------------------- shared
     loading = false;
@@ -340,6 +345,7 @@ export default class CmEngage extends NavigationMixin(LightningElement) {
             this.posting = false;
         }
     }
+    @api
     refresh() {
         this.load();
     }

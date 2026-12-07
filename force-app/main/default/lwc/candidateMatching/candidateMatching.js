@@ -78,11 +78,19 @@ const SERVICE_FILTERS = [
 ];
 
 // CM-03: leads
-const LEAD_TABS = [{ key: 'leads', label: 'Leads', rts: [], filter: 'open', note: 'not converted' }];
-const LEAD_VIEWS = [
-    { key: 'mine', label: 'My open leads', filter: 'mine' },
-    { key: 'converted', label: 'Converted', filter: 'converted' }
+// CM-LD: Lead has no record types, so the pills are its Status values (with counts); Mine / Team is the header switch
+const LEAD_TABS = [
+    { key: 'all', label: 'All', rts: [], note: 'every lead, newest first' },
+    { key: 'new', label: 'New', rts: [], filter: 'open', criteria: { Status: 'New' } },
+    { key: 'working', label: 'Working', rts: [], filter: 'open', criteria: { Status: 'Working' } },
+    { key: 'nurturing', label: 'Nurturing', rts: [], filter: 'open', criteria: { Status: 'Nurturing' } },
+    { key: 'qualified', label: 'Qualified (converted)', rts: [], filter: 'converted', note: 'converted to an account, contact and job' },
+    { key: 'unqualified', label: 'Unqualified', rts: [], filter: 'open', criteria: { Status: 'Unqualified' } }
 ];
+const LEAD_VIEWS = [];
+// views where the header Mine / Team switch changes what is shown, and its label there
+const SCOPE_JOB_VIEWS = ['overview', 'jobs', 'lineups', 'interviews'];
+const SCOPE_RECORD_VIEWS = ['leads'];
 const LEAD_COLS = [
     { label: 'Name', field: 'Name' },
     { label: 'Company', field: 'Company', editable: true },
@@ -434,6 +442,17 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
         this.automation = undefined;
         this.feed = undefined;
         this.loadPage();
+        // CM-LD: one Refresh (this header) also reloads the record and Engage screens
+        this.template.querySelectorAll('c-cm-record-workspace, c-cm-engage').forEach((c) => c.refresh());
+    }
+    get showScope() {
+        return SCOPE_JOB_VIEWS.includes(this.page) || SCOPE_RECORD_VIEWS.includes(this.page);
+    }
+    get scopeMineLabel() {
+        return SCOPE_JOB_VIEWS.includes(this.page) ? 'My jobs' : 'Mine';
+    }
+    get ownerScope() {
+        return this.mine ? 'mine' : 'team';
     }
 
     // hover card on the vertical panel: full name, what it is for, where it came from

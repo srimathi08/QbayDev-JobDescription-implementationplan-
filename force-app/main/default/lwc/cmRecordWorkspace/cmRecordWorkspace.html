@@ -35,7 +35,7 @@
                         <button class={boardCls} onclick={showBoard}>Board</button>
                     </span>
                 </template>
-                <button class="cm-btn" onclick={refresh}>Refresh</button>
+                <template lwc:if={showRefresh}><button class="cm-btn" onclick={refresh}>Refresh</button></template>
                 <template lwc:if={canCreate}>
                     <button class="cm-btn cm-btn-main" onclick={openNew}>+ {createLabel}</button>
                 </template>
@@ -85,7 +85,14 @@
                     <div class="cm-ws-showmore"><button class="cm-btn cm-btn-sm" onclick={showMore}>{moreText}</button></div>
                 </template>
             </template>
-            <template lwc:if={isEmpty}><div class="cm-empty">{emptyText}</div></template>
+            <template lwc:if={isEmpty}>
+                <template lwc:if={showEmptyAll}>
+                    <div class="cm-empty cm-ws-emptyall"><b>{emptyAllText}</b>
+                        <template lwc:if={canCreate}><button class="cm-btn cm-btn-main" onclick={openNew}>+ {createLabel}</button></template>
+                    </div>
+                </template>
+                <template lwc:else><div class="cm-empty">{emptyText}</div></template>
+            </template>
         </template>
     </section>
 

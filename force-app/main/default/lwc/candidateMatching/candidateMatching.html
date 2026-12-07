@@ -40,10 +40,12 @@
         <div class="cm-main">
             <header class="cm-top">
                 <h1 class="cm-title">{pageLabel}</h1>
-                <div class="cm-seg" role="group" aria-label="Whose work">
-                    <button class={scopeMineCls} onclick={setMine}>My jobs</button>
-                    <button class={scopeTeamCls} onclick={setTeam}>Team</button>
-                </div>
+                <template lwc:if={showScope}>
+                    <div class="cm-seg" role="group" aria-label="Whose work">
+                        <button class={scopeMineCls} onclick={setMine}>{scopeMineLabel}</button>
+                        <button class={scopeTeamCls} onclick={setTeam}>Team</button>
+                    </div>
+                </template>
                 <div class="cm-top-right">
                     <button class="cm-btn" onclick={goSearch}>
                         <lightning-icon icon-name="utility:search" size="xx-small" class="cm-btn-icon"></lightning-icon> Magic Search
@@ -437,7 +439,7 @@
 
                 <!-- ============ CM-05: service requests (read-only) ============ -->
                 <template lwc:if={isService}>
-                    <c-cm-record-workspace object-api-name="Service__c" record-type-tabs={serviceTabs} columns={serviceCols}
+                    <c-cm-record-workspace hide-refresh object-api-name="Service__c" record-type-tabs={serviceTabs} columns={serviceCols}
                         filter-fields={serviceFilters} show-days read-only empty-text="No service request matches."></c-cm-record-workspace>
                 </template>
 
@@ -448,8 +450,8 @@
                             <button class="cm-btn cm-btn-sm cm-btn-main" onclick={openConvertedJob}>Open Job 360</button>
                         </div>
                     </template>
-                    <c-cm-record-workspace object-api-name="Lead" record-type-tabs={leadTabs} columns={leadCols} list-views={leadViews}
-                        row-actions={leadActions} create-label="New lead" empty-text="No lead matches." oncustomaction={handleLeadAction}></c-cm-record-workspace>
+                    <c-cm-record-workspace hide-refresh object-api-name="Lead" record-type-tabs={leadTabs} columns={leadCols} list-views={leadViews}
+                        row-actions={leadActions} create-label="New lead" empty-text="No lead with this status." empty-all-text="No leads yet." count-field="Status" owner-scope={ownerScope} oncustomaction={handleLeadAction}></c-cm-record-workspace>
                     <template lwc:if={convertLeadId}>
                         <c-cm-lead-convert lead-id={convertLeadId} onclose={closeConvert} onconverted={leadConverted}></c-cm-lead-convert>
                     </template>
@@ -457,23 +459,23 @@
 
                 <!-- ============ CM-02: accounts and opportunities ============ -->
                 <template lwc:if={isAccounts}>
-                    <c-cm-record-workspace object-api-name="Account" record-type-tabs={accountTabs} columns={accountCols}
+                    <c-cm-record-workspace hide-refresh object-api-name="Account" record-type-tabs={accountTabs} columns={accountCols}
                         create-label="New account" empty-text="No account of this type matches."></c-cm-record-workspace>
                 </template>
                 <template lwc:if={isOpps}>
-                    <c-cm-record-workspace object-api-name="Opportunity" record-type-tabs={oppTabs} columns={oppCols} job-record-types={jobRts}
+                    <c-cm-record-workspace hide-refresh object-api-name="Opportunity" record-type-tabs={oppTabs} columns={oppCols} job-record-types={jobRts}
                         create-label="New opportunity" empty-text="No opportunity matches." onopenjob={openWorkspaceJob}></c-cm-record-workspace>
                 </template>
 
                 <!-- ============ CM-04: engage ============ -->
                 <template lwc:if={isTasksPage}>
-                    <c-cm-engage mode="tasks"></c-cm-engage>
+                    <c-cm-engage hide-refresh mode="tasks"></c-cm-engage>
                 </template>
                 <template lwc:if={isEmailPage}>
-                    <c-cm-engage mode="email"></c-cm-engage>
+                    <c-cm-engage hide-refresh mode="email"></c-cm-engage>
                 </template>
                 <template lwc:if={isChatterPage}>
-                    <c-cm-engage mode="chatter"></c-cm-engage>
+                    <c-cm-engage hide-refresh mode="chatter"></c-cm-engage>
                 </template>
 
                 <!-- ============ places whose screen comes in a later update ============ -->
