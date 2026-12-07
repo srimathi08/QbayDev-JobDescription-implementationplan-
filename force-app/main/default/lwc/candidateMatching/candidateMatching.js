@@ -24,12 +24,26 @@ const NAV = [
       tip: 'Upload resumes and job descriptions as files or pasted text. Auto-detect tells them apart.', from: 'Same as Qbay Home › Upload Resume or JD' },
     { key: 'inbox', label: 'Intake inbox', icon: 'utility:inbox', group: 'Bring in',
       tip: 'Everything received by upload, email and WhatsApp, and what is waiting for you.', from: 'Same as Qbay Home › Intake inbox' },
+    { key: 'service', label: 'Service requests', icon: 'utility:contact_request', group: 'Bring in',
+      tip: 'Every service request received (email, WhatsApp, upload) with its channel, status and date. Read-only.', from: 'Service records' },
     { key: 'jobs', label: 'Jobs', icon: 'utility:case', group: 'Work the jobs',
       tip: 'Open any job (JD): ranked candidates by score first, then lineup, interviews, details, files and activity. Jobs on hold are under the On hold filter.', from: 'The Opportunity record page, in one place' },
     { key: 'lineups', label: 'Client lineups', icon: 'utility:groups', group: 'Work the jobs',
       tip: 'Everyone presented to clients, their decisions, and jobs ready for a lineup.', from: 'Presented Candidates across jobs' },
     { key: 'interviews', label: 'Interview schedule', icon: 'utility:event', group: 'Work the jobs',
       tip: 'Every interview booked on your open jobs - the past 30 days and the next 60 days - so you can see who is meeting whom and when.', from: 'Interview records' },
+    { key: 'leads', label: 'Leads', icon: 'utility:adduser', group: 'Sell',
+      tip: 'Your leads: list views, new lead, edit and Convert (account, contact and job opportunity).', from: 'Lead records' },
+    { key: 'accounts', label: 'Accounts', icon: 'utility:company', group: 'Sell',
+      tip: 'Candidates, clients, partners, vendors and more, by their existing record types.', from: 'Account records' },
+    { key: 'opps', label: 'Opportunities', icon: 'utility:moneybag', group: 'Sell',
+      tip: 'Resourcing, SW Sales and Project opportunities as a stage board or a table.', from: 'Opportunity records' },
+    { key: 'tasks', label: 'Tasks & events', icon: 'utility:task', group: 'Engage',
+      tip: 'My open, overdue and this week\'s tasks and events; new task, log a call, new event.', from: 'Same as My Tasks' },
+    { key: 'email', label: 'Email', icon: 'utility:email', group: 'Engage',
+      tip: 'Send email or WhatsApp to candidates and client contacts, and see what was sent.', from: 'Candidate Communication records' },
+    { key: 'chatter', label: 'Chatter', icon: 'utility:chat', group: 'Engage',
+      tip: 'Team posts on accounts and opportunities; post with an @mention.', from: 'Chatter on Account and Opportunity' },
     { key: 'search', label: 'Magic Search', icon: 'utility:search', group: 'Find',
       tip: 'Find people by skills, or ask any question about your records.', from: 'Same as Qbay Home › Magic Search' },
     { key: 'linkedin', label: 'LinkedIn check', icon: 'utility:check', group: 'Find',
@@ -39,6 +53,8 @@ const NAV = [
     { key: 'auto', label: 'Automations', icon: 'utility:settings', group: 'System',
       tip: 'Scoring and AI status. Read-only.', from: 'Same numbers as Match Center' }
 ];
+// menu places whose screen inside this tab comes in a later update (the card links to the standard list)
+const PLANNED = { service: 'Service__c', leads: 'Lead', accounts: 'Account', opps: 'Opportunity', tasks: 'Task', email: 'Candidate_Communication__c', chatter: 'Account' };
 const LI_GROUPS = [
     { key: 'todo', label: 'To check' },
     { key: 'Consistent', label: 'Consistent' },
@@ -168,7 +184,13 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
         return null;
     }
     get expandLabel() {
-        return this.wide ? 'Hide names' : 'Show names';
+        return this.wide ? 'Collapse menu' : 'Expand menu';
+    }
+    get collapseGlyph() {
+        return this.wide ? '«' : '»';
+    }
+    get wideText() {
+        return this.wide ? 'true' : 'false';
     }
     get expandIcon() {
         return this.wide ? 'utility:chevronleft' : 'utility:chevronright';
@@ -310,6 +332,18 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
     }
     get isAuto() {
         return this.page === 'auto';
+    }
+    /** Menu places whose own screen comes in a later update: a short card with a link to the standard list. */
+    get isComing() {
+        return PLANNED[this.page] !== undefined;
+    }
+    get comingObject() {
+        return PLANNED[this.page] || '';
+    }
+    openObjectHome() {
+        const objectApiName = PLANNED[this.page];
+        if (!objectApiName) return;
+        this[NavigationMixin.Navigate]({ type: 'standard__objectPage', attributes: { objectApiName, actionName: 'home' } });
     }
 
     // ------------------------------------------------------------------ overview

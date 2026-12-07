@@ -5,6 +5,9 @@
             <div class="cm-brand">
                 <span class="cm-logo"><lightning-icon icon-name="utility:target" size="x-small"></lightning-icon></span>
                 <span class="cm-brand-text"><b>Candidate Matching</b><span>Qbay recruiting</span></span>
+                <button class="cm-collapse" onclick={toggleWide} title={expandLabel} aria-label={expandLabel} aria-expanded={wideText}>
+                    <span aria-hidden="true">{collapseGlyph}</span>
+                </button>
             </div>
             <template for:each={navGroups} for:item="g">
                 <div key={g.key} class="cm-group">
@@ -414,6 +417,15 @@
                             </tbody>
                         </table>
                         <p class="cm-muted cm-mt">Schedules are changed by the admin, not from this tab.</p>
+                    </section>
+                </template>
+
+                <!-- ============ places whose screen comes in a later update ============ -->
+                <template lwc:if={isComing}>
+                    <section class="cm-card cm-narrow">
+                        <div class="cm-card-title">{pageLabel} <span class="cm-muted">coming to this tab</span></div>
+                        <p class="cm-muted">This screen is being added to Candidate Matching. Until then, open the standard list.</p>
+                        <div class="cm-actions cm-mt"><button class="cm-btn cm-btn-main" onclick={openObjectHome}>Open the standard list</button></div>
                     </section>
                 </template>
             </div>

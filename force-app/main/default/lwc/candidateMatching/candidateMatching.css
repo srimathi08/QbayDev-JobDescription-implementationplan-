@@ -60,6 +60,41 @@
 .is-wide .cm-brand-text {
     display: flex;
 }
+/* CM-01: collapse / expand at the top of the panel - right of the logo when open, above it when collapsed */
+.cm-app:not(.is-wide) .cm-brand {
+    flex-direction: column;
+    gap: 0.4rem;
+}
+.cm-collapse {
+    flex: none;
+    width: 1.75rem;
+    height: 1.75rem;
+    display: grid;
+    place-items: center;
+    font: inherit;
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--cm-muted);
+    background: var(--cm-white);
+    border: 1px solid var(--cm-line);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: color var(--cm-ease), border-color var(--cm-ease), background var(--cm-ease);
+}
+.cm-app:not(.is-wide) .cm-collapse {
+    order: -1;
+}
+.is-wide .cm-collapse {
+    margin-left: auto;
+}
+.cm-collapse:hover,
+.cm-collapse:focus-visible {
+    outline: none;
+    color: var(--cm-teal-700);
+    border-color: var(--cm-teal-200);
+    background: var(--cm-teal-50);
+}
 .cm-group-name {
     display: none;
     font-size: 0.66rem;
