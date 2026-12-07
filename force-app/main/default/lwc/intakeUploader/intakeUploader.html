@@ -47,7 +47,7 @@
                         <template lwc:if={isFileMode}>
                             <div class="drop-zone">
                                 <lightning-file-upload label={fileLabel} variant="label-hidden" name="intakeFiles" accept={acceptedFormats}
-                                    record-id={userId} multiple disabled={isBusy} onuploadfinished={handleUploadFinished}>
+                                    record-id={userId} multiple onuploadfinished={handleUploadFinished}>
                                 </lightning-file-upload>
                                 <div class="qb-muted drop-help">One file is processed straight away. Several files wait in a review list until you click Start processing. The same file, even renamed, is never added twice for a candidate.</div>
                             </div>

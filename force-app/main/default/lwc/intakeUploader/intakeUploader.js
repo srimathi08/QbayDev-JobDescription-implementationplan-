@@ -12,6 +12,7 @@ const LOCKED_PROBLEM = 'Password-protected'; // IntakeController.LOCKED_PROBLEM
 const POLL_MS = 5000;
 const POLL_LIMIT_MS = 20 * 60 * 1000;
 const FINAL = ['Completed', 'Duplicate', 'Rejected', 'Failed', 'Needs Review'];
+const FAILURE = ['Failed', 'Rejected'];
 const HINTS = {
     Auto: 'Auto-detect: the AI decides whether each file is a resume or a job description. You can mix both in one upload.',
     Resume: 'Every file is treated as a resume. A job description uploaded here is rejected.',
@@ -120,7 +121,7 @@ export default class IntakeUploader extends LightningElement {
         const total = this.results.length;
         const done = this.results.filter((r) => r.isFinal).length;
         const where = this.showTodayButton ? '' : ' Results also stay in the Intake inbox below.';
-        return (done === total ? `${total} of ${total} finished.` : `${done} of ${total} finished, reading one at a time.`) + where;
+        return (done === total ? `${total} of ${total} finished.` : `Processing... ${done} of ${total} finished, reading one at a time.`) + where;
     }
 
     /** Type choice as a segmented control (shared theme). */
@@ -247,11 +248,18 @@ export default class IntakeUploader extends LightningElement {
     // ---------------- upload + review step ----------------
 
     /** Files are stored by the standard upload; they wait in the review list until "Start processing". */
-    async handleUploadFinished(event) {
+    handleUploadFinished(event) {
         const files = event.detail.files || [];
         if (files.length === 0) {
             return;
         }
+        // The file box stays enabled while its own upload dialog is open: disabling it mid-dialog made the
+        // standard dialog flash a failed state before our success message. Uploads that finish while we
+        // are busy wait their turn instead.
+        this.uploadChain = (this.uploadChain || Promise.resolve()).then(() => this.processUploaded(files));
+    }
+
+    async processUploaded(files) {
         this.setBusy('Reading file details...');
         try {
             const details = await getUploadedFileDetails({ contentDocumentIds: files.map((f) => f.documentId) });
@@ -261,7 +269,7 @@ export default class IntakeUploader extends LightningElement {
             this.staged = [...this.staged, ...added];
             if (single) {
                 // One file: no review step, it is processed straight away (all checks still run on the server)
-                this.setBusy(null);
+                this.setBusy('Processing...');
                 await this.handleStartProcessing();
                 return;
             }
@@ -452,6 +460,11 @@ export default class IntakeUploader extends LightningElement {
                     return r;
                 }
                 if (FINAL.includes(s.status) && !r.isFinal) {
+                    // A failure is reported only when the next check still says so: a file that is being
+                    // retried can show Failed for a moment before it is queued again.
+                    if (FAILURE.includes(s.status) && r.failSeen !== s.status) {
+                        return { ...r, failSeen: s.status };
+                    }
                     finishedNow.push(s);
                 }
                 return s;
