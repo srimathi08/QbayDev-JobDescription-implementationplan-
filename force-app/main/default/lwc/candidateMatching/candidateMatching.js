@@ -954,7 +954,7 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
     }
     from360Fetch(event) {
         if (this.phone) {
-            this.toast('Use a desktop', 'LinkedIn fetch needs the Recruitment Companion Chrome extension on a computer.', 'info');
+            this.toast('Use a desktop', 'LinkedIn fetch needs the Qbay LinkedIn Fetch extension in Chrome on a computer.', 'info');
             return;
         }
         this.profileId = undefined;
@@ -1338,7 +1338,7 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
     }
     openFetch(event) {
         if (this.phone) {
-            this.toast('Use a desktop', 'LinkedIn fetch needs the Recruitment Companion Chrome extension on a computer.', 'info');
+            this.toast('Use a desktop', 'LinkedIn fetch needs the Qbay LinkedIn Fetch extension in Chrome on a computer.', 'info');
             return;
         }
         this.fetchFor = event.currentTarget.dataset.id;
