@@ -74,11 +74,11 @@ const CREATE_ITEMS = [
 ];
 // CM-Q1 / CM-Q2 (08-12-2026): the Qbay Home row inside this tab, doing what Qbay Home does.
 // Feed and Opportunities show IT Admin's own components (myTasks, toggleOpportunityView) unchanged;
-// Mktg. Email opens the standard global Send Email action (no fixed record id).
+// Mktg. Email (CM-Q2b) opens our Email view - Global.SendEmail without a record spins forever.
 const QUICK_ROW = [
     { key: 'homefeed', label: 'Feed', icon: 'utility:feed', tip: 'My tasks - the same Feed as Qbay Home' },
     { key: 'homeopps', label: 'Opportunities', icon: 'utility:opportunity', tip: 'Opportunity board and list views - the same as Qbay Home' },
-    { key: 'mktgemail', label: 'Mktg. Email', icon: 'utility:email', tip: 'Send an email (standard Send Email action) - the same as Qbay Home' }
+    { key: 'mktgemail', label: 'Mktg. Email', icon: 'utility:email', tip: 'Write an email to a candidate or client contact (iBRAVE Connect composer)' }
 ];
 // CM-Q2: places opened only from the quick row (not in the side menu)
 const HOME_PAGES = [
@@ -718,11 +718,12 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
         this.go('jobs', { jobId, jobTab: 'j360', jobFull: true, backCandidate: undefined, jobFilter: 'all', jobStage: undefined, jobSearch: '' });
     }
     /** Engage: tasks & events, email, Chatter (one cmEngage per page). */
-    /** CM-Q2: Feed / Opportunities open IT Admin's Qbay Home views here; Mktg. Email opens the standard Send Email action. */
+    /** CM-Q2: Feed / Opportunities open IT Admin's Qbay Home views here.
+     *  CM-Q2b: Mktg. Email opens our Email view (the standard Global.SendEmail action never loads without a record). */
     handleQuick(event) {
-        const key = event.currentTarget.dataset.key;
-        if (key === 'mktgemail') {
-            this[NavigationMixin.Navigate]({ type: 'standard__quickAction', attributes: { apiName: 'Global.SendEmail' } });
+        if (event.currentTarget.dataset.key === 'mktgemail') {
+            this.menuOpen = false;
+            this.go('email');
             return;
         }
         this.handleNav(event);
