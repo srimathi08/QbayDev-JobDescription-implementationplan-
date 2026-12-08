@@ -9,3 +9,4 @@ CandidateMatchingController. No permission sets. Deploy after the main build:
 07-12-2026 (CM-03): also CmLeadConvertController (lead conversion).
 07-12-2026 (CM-LI): also CmLinkedInCheckController (LinkedIn check list and bulk score on click).
 07-12-2026 (CM-F7): also CmSearchController (Overview search across jobs and candidates).
+08-12-2026 (CM-F10/F11): also CmSowController (job counts, SOW in Job 360).

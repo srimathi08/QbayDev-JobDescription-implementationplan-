@@ -18,6 +18,7 @@ import getLinkedInRows from '@salesforce/apex/CmLinkedInCheckController.getRows'
 import scoreNow from '@salesforce/apex/CmLinkedInCheckController.scoreNow';
 import postUpdate from '@salesforce/apex/CandidateMatchingController.postUpdate';
 import searchAll from '@salesforce/apex/CmSearchController.search';
+import jobCounts from '@salesforce/apex/CmSowController.jobCounts';
 
 const STORE = 'qbay.candidateMatching.';
 const NAV = [
@@ -229,6 +230,7 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
     mine = safeGet('mine', '0') === '1';
     loading = false;
     viewSearch = '';
+    counts; // CM-F10: { mine, team } open jobs
     searchHits; // CM-F7: org-wide results for the Overview filter
 
     overview;
@@ -322,6 +324,7 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
         window.addEventListener('resize', this._onResize);
         this._started = true;
         this.loadPage();
+        this.loadCounts(true);
     }
     disconnectedCallback() {
         window.removeEventListener('resize', this._onResize);
@@ -430,10 +433,10 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
     setTeam() {
         this.setScope(false);
     }
-    setScope(mine) {
+    setScope(mine, remember = true) {
         if (this.mine === mine) return;
         this.mine = mine;
-        safeSet('mine', mine ? '1' : '0');
+        if (remember) safeSet('mine', mine ? '1' : '0');
         this.overview = undefined;
         this.jobs = undefined;
         this.presented = undefined;
@@ -471,6 +474,7 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
         this.automation = undefined;
         this.feed = undefined;
         this.loadPage();
+        this.loadCounts(false);
         // CM-LD: one Refresh (this header) also reloads the record and Engage screens
         this.template.querySelectorAll('c-cm-record-workspace, c-cm-engage').forEach((c) => c.refresh());
     }
@@ -478,7 +482,23 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
         return SCOPE_JOB_VIEWS.includes(this.page) || SCOPE_RECORD_VIEWS.includes(this.page);
     }
     get scopeMineLabel() {
-        return SCOPE_JOB_VIEWS.includes(this.page) ? 'My jobs' : 'Mine';
+        if (!SCOPE_JOB_VIEWS.includes(this.page)) return 'Mine';
+        return this.counts ? 'My jobs (' + this.counts.mine + ')' : 'My jobs';
+    }
+    get scopeTeamLabel() {
+        return SCOPE_JOB_VIEWS.includes(this.page) && this.counts ? 'Team (' + this.counts.team + ')' : 'Team';
+    }
+    /**
+     * CM-F10: open-job counts for the switch. A recruiter who owns no open job lands on Team instead of an empty
+     * page; that automatic switch is not saved, so their own choice is still remembered.
+     */
+    async loadCounts(autoSwitch) {
+        try {
+            this.counts = await jobCounts();
+            if (autoSwitch && this.mine && this.counts.mine === 0 && this.counts.team > 0) this.setScope(false, false);
+        } catch (e) {
+            this.counts = undefined;
+        }
     }
     get ownerScope() {
         return this.mine ? 'mine' : 'team';
