@@ -76,6 +76,16 @@
                         </div>
                     </section>
 
+                    <!-- CM-Q1: quick actions (desktop and phone) - our own screens, no fixed record ids -->
+                    <nav class="cm-quickrow" aria-label="Quick actions">
+                        <template for:each={quickRow} for:item="q">
+                            <button key={q.key} class="cm-quick" data-key={q.key} onclick={handleNav} title={q.tip}>
+                                <span class="cm-quick-icon"><lightning-icon icon-name={q.icon} size="small"></lightning-icon></span>
+                                <span class="cm-quick-label">{q.label}</span>
+                            </button>
+                        </template>
+                    </nav>
+
                     <!-- CM-F7: what the search box found, across the org -->
                     <template lwc:if={showResults}>
                         <section class="cm-card cm-results">

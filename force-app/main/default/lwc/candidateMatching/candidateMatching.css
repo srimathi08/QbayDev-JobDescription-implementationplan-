@@ -1319,3 +1319,52 @@ tr.is-past td {
     background: var(--cm-teal-100);
     border-color: var(--cm-teal-200);
 }
+
+/* ---------- CM-Q1: Feed / Opportunities / Mktg. Email row on Overview ---------- */
+.cm-quickrow {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.6rem;
+    margin: 0.25rem 0 0.9rem;
+}
+.cm-quick {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.7rem 0.9rem;
+    font: inherit;
+    font-weight: 600;
+    color: var(--cm-ink);
+    background: var(--cm-white);
+    border: 1px solid var(--cm-line);
+    border-radius: var(--cm-radius);
+    cursor: pointer;
+    text-align: left;
+    transition: border-color var(--cm-ease), background var(--cm-ease), color var(--cm-ease);
+}
+.cm-quick-icon {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 2.4rem;
+    height: 2.4rem;
+    border-radius: 50%;
+    background: var(--cm-teal-100);
+    --slds-c-icon-color-foreground-default: var(--cm-teal-700);
+}
+.cm-quick:hover,
+.cm-quick:focus-visible {
+    outline: none;
+    color: var(--cm-teal-700);
+    border-color: var(--cm-teal-200);
+    background: var(--cm-teal-50);
+}
+@media (max-width: 30em) {
+    .cm-quick {
+        flex-direction: column;
+        text-align: center;
+        gap: 0.35rem;
+        padding: 0.6rem 0.3rem;
+        font-size: 0.75rem;
+    }
+}

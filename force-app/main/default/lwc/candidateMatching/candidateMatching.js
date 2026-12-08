@@ -54,6 +54,12 @@ const NAV = [
       tip: 'Scoring and AI status. Read-only.', from: 'Same numbers as Match Center' }
 ];
 // old page keys still open the right place (stored page, deep links)
+// CM-Q1: the Qbay Home row (Feed, Opportunities, Mktg. Email) inside this tab, wired to our own views
+const QUICK_ROW = [
+    { key: 'chatter', label: 'Feed', icon: 'utility:feed', tip: 'Team feed and posts on jobs and accounts' },
+    { key: 'opps', label: 'Opportunities', icon: 'utility:opportunity', tip: 'Opportunities list, new and edit' },
+    { key: 'email', label: 'Mktg. Email', icon: 'utility:email', tip: 'Email a candidate (iBRAVE Connect composer)' }
+];
 // CM-F9: 'service' (Service requests view, removed 08-12-2026) opens Upload & inbox
 const ALIAS = { drop: 'intake', inbox: 'intake', service: 'intake' };
 const canon = (k) => ALIAS[k] || k;
@@ -668,6 +674,9 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
         this.go('jobs', { jobId, jobTab: 'j360', jobFull: true, backCandidate: undefined, jobFilter: 'all', jobStage: undefined, jobSearch: '' });
     }
     /** Engage: tasks & events, email, Chatter (one cmEngage per page). */
+    get quickRow() {
+        return QUICK_ROW;
+    }
     get isTasksPage() {
         return this.page === 'tasks';
     }
