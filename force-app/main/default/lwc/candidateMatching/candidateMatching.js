@@ -73,21 +73,21 @@ const CREATE_ITEMS = [
     { key: 'interview', label: 'Book interview', icon: 'standard:event', object: 'Interview__c' }
 ];
 // CM-Q1 / CM-Q2 (08-12-2026): the Qbay Home row inside this tab, doing what Qbay Home does.
-// Feed and Opportunities show IT Admin's own components (myTasks, toggleOpportunityView) unchanged;
+// Feed shows IT Admin's My Tasks (myTasks) unchanged; Opportunities opens our Opportunities view (CM-Q2c);
 // Mktg. Email (CM-Q2b) opens our Email view - Global.SendEmail without a record spins forever.
 const QUICK_ROW = [
     { key: 'homefeed', label: 'Feed', icon: 'utility:feed', tip: 'My tasks - the same Feed as Qbay Home' },
-    { key: 'homeopps', label: 'Opportunities', icon: 'utility:opportunity', tip: 'Opportunity board and list views - the same as Qbay Home' },
+    { key: 'opps', label: 'Opportunities', icon: 'utility:opportunity', tip: 'Opportunities as a stage board or a table, new and edit (CM-Q2c)' },
     { key: 'mktgemail', label: 'Mktg. Email', icon: 'utility:email', tip: 'Write an email to a candidate or client contact (iBRAVE Connect composer)' }
 ];
 // CM-Q2: places opened only from the quick row (not in the side menu)
 const HOME_PAGES = [
-    { key: 'homefeed', label: 'Feed' },
-    { key: 'homeopps', label: 'Opportunities' }
+    { key: 'homefeed', label: 'Feed' }
 ];
 const known = (k) => NAV.some((n) => n.key === k) || HOME_PAGES.some((n) => n.key === k);
 // CM-F9: 'service' (Service requests view, removed 08-12-2026) opens Upload & inbox
-const ALIAS = { drop: 'intake', inbox: 'intake', service: 'intake' };
+// CM-Q2c: 'homeopps' (IT Admin's opportunity board, which errors in its dragAndDropLwc child) opens our Opportunities view
+const ALIAS = { drop: 'intake', inbox: 'intake', service: 'intake', homeopps: 'opps' };
 const canon = (k) => ALIAS[k] || k;
 // menu places whose screen inside this tab comes in a later update (the card links to the standard list)
 const PLANNED = {};
@@ -617,6 +617,14 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
 
     // ------------------------------------------------------------------ page switches
 
+    /** CM-Q2c: the ← button in the header goes back to Overview from any other place. */
+    get showBack() {
+        return this.page !== 'overview';
+    }
+    goOverview() {
+        this.menuOpen = false;
+        this.go('overview');
+    }
     get isOverview() {
         return this.page === 'overview';
     }
@@ -730,9 +738,6 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
     }
     get isHomeFeed() {
         return this.page === 'homefeed';
-    }
-    get isHomeOpps() {
-        return this.page === 'homeopps';
     }
     get quickRow() {
         return QUICK_ROW;

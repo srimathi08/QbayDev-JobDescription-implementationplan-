@@ -40,6 +40,10 @@
         <div class="cm-main">
             <header class="cm-top">
                 <button class="cm-menu-btn" onclick={toggleMenu} aria-label="Menu" title="Menu"><lightning-icon icon-name="utility:rows" size="x-small"></lightning-icon></button>
+                <!-- CM-Q2c: back to Overview from any other place -->
+                <template lwc:if={showBack}>
+                    <button class="cm-back-btn" onclick={goOverview} aria-label="Back to Overview" title="Back to Overview"><lightning-icon icon-name="utility:back" size="x-small"></lightning-icon></button>
+                </template>
                 <h1 class="cm-title">{pageLabel}</h1>
                 <template lwc:if={showScope}>
                     <div class="cm-seg" role="group" aria-label="Whose work">
@@ -557,12 +561,9 @@
                     <c-cm-engage hide-refresh mode="chatter"></c-cm-engage>
                 </template>
 
-                <!-- ============ CM-Q2: Qbay Home Feed and Opportunities (IT Admin's components, unchanged) ============ -->
+                <!-- ============ CM-Q2: Qbay Home Feed (IT Admin's My Tasks, unchanged) ============ -->
                 <template lwc:if={isHomeFeed}>
                     <section class="cm-card cm-embed cm-home-embed"><c-my-tasks></c-my-tasks></section>
-                </template>
-                <template lwc:if={isHomeOpps}>
-                    <section class="cm-card cm-embed cm-home-embed"><c-toggle-opportunity-view></c-toggle-opportunity-view></section>
                 </template>
 
                 <!-- ============ places whose screen comes in a later update ============ -->

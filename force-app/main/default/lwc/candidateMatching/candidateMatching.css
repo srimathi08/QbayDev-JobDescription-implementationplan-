@@ -1623,3 +1623,24 @@ tr.is-past td {
 .cm-home-embed {
     overflow-x: auto;
 }
+
+/* ---------- CM-Q2c: back to Overview ---------- */
+.cm-back-btn {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border: 1px solid var(--cm-line-strong);
+    border-radius: 50%;
+    background: var(--cm-white);
+    cursor: pointer;
+    transition: background var(--cm-ease), border-color var(--cm-ease);
+}
+.cm-back-btn:hover,
+.cm-back-btn:focus-visible {
+    outline: none;
+    background: var(--cm-teal-50);
+    border-color: var(--cm-teal-200);
+    --slds-c-icon-color-foreground-default: var(--cm-teal-700);
+}
