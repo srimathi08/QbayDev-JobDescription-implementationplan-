@@ -282,6 +282,12 @@
                             </template>
                             <template lwc:else><div class="cm-empty">No calls, tasks or posts yet.</div></template>
                         </section>
+
+                        <!-- CM-F12 (08-12-2026): Swapna's iBRAVE Connect conversation timeline, unchanged -->
+                        <section class="cm-card cm360-card is-wide" data-card="conversation">
+                            <div class="cm-card-title"><lightning-icon icon-name="utility:chat" size="xx-small"></lightning-icon> Conversation <span class="cm-muted">emails, WhatsApp and replies with this candidate</span></div>
+                            <c-candidate-conversation-timeline record-id={candidateId}></c-candidate-conversation-timeline>
+                        </section>
                     </div>
                 </template>
             </div>
@@ -320,7 +326,7 @@
                         <lightning-file-upload label="Resume or file" record-id={candidateId} accept={uploadFormats} onuploadfinished={quickDone}></lightning-file-upload>
                     </template>
                     <template lwc:if={quick.isEmail}>
-                        <c-candidate-send-message record-id={candidateId}></c-candidate-send-message>
+                        <c-candidate-send-message record-id={candidateId} onmessagesent={refreshConversation}></c-candidate-send-message>
                     </template>
                 </div>
             </div>

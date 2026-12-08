@@ -367,6 +367,11 @@ export default class CandidateMatching360 extends NavigationMixin(LightningEleme
     quickError() {
         this.quickSaving = false;
     }
+    /** CM-F12: a message sent from the quick Email form shows up in the Conversation timeline straight away. */
+    refreshConversation() {
+        const t = this.template.querySelector('c-candidate-conversation-timeline');
+        if (t) t.refresh();
+    }
     async quickDone() {
         const label = (QUICK[this.quickKey] || {}).done || 'Saved';
         this.closeQuick();
