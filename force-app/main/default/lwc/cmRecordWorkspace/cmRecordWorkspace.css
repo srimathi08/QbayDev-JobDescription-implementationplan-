@@ -322,3 +322,23 @@
     border-top: 1px solid var(--cm-line);
     gap: 0.5rem;
 }
+/* ---------- CM-Q2e: stage totals, card amount, drop target while dragging ---------- */
+.cm-ws-col-total {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--cm-teal-700);
+    font-variant-numeric: tabular-nums;
+    padding: 0 0.2rem 0.45rem;
+}
+.cm-ws-amount {
+    font-size: 0.75rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+.cm-ws-col.is-over {
+    border: 1px dashed var(--cm-teal-500);
+    background: var(--cm-teal-50);
+}
+.cm-ws-card[draggable='true'] {
+    cursor: grab;
+}
