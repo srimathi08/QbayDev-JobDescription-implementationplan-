@@ -39,6 +39,7 @@
         <!-- ================= main ================= -->
         <div class="cm-main">
             <header class="cm-top">
+                <button class="cm-menu-btn" onclick={toggleMenu} aria-label="Menu" title="Menu"><lightning-icon icon-name="utility:rows" size="x-small"></lightning-icon></button>
                 <h1 class="cm-title">{pageLabel}</h1>
                 <template lwc:if={showScope}>
                     <div class="cm-seg" role="group" aria-label="Whose work">
@@ -567,6 +568,36 @@
             </div>
         </div>
 
+
+        <!-- CM-M1 / CM-M2: phone only - bottom bar, full-screen menu backdrop and the + Create button -->
+        <template lwc:if={phone}>
+            <template lwc:if={menuOpen}>
+                <div class="cm-menu-back" onclick={closeMenu}></div>
+            </template>
+            <nav class="cm-bottombar" aria-label="Main">
+                <template for:each={bottomItems} for:item="b">
+                    <button key={b.key} class={b.cls} data-key={b.key} onclick={handleBottom}>
+                        <lightning-icon icon-name={b.icon} size="x-small"></lightning-icon>
+                        <span>{b.label}</span>
+                    </button>
+                </template>
+            </nav>
+            <template lwc:if={createOpen}>
+                <div class="cm-create-back" onclick={closeCreate}></div>
+                <div class="cm-create-sheet" role="menu" aria-label="Create">
+                    <div class="cm-create-title">Create</div>
+                    <template for:each={createItems} for:item="c">
+                        <button key={c.key} class="cm-create-item" role="menuitem" data-key={c.key} onclick={handleCreate}>
+                            <lightning-icon icon-name={c.icon} size="small"></lightning-icon>
+                            <span>{c.label}</span>
+                        </button>
+                    </template>
+                </div>
+            </template>
+            <button class="cm-fab" onclick={toggleCreate} aria-label="Create" title="Create">
+                <lightning-icon icon-name="utility:add" size="small"></lightning-icon>
+            </button>
+        </template>
         <!-- Candidate 360: every detail of one candidate in a single popup of cards -->
         <template lwc:if={profileId}>
             <c-candidate-matching360 candidate-id={profileId} from-job={profileFromJob} onclose={close360} onopenjob={from360Job} onfetch={from360Fetch}></c-candidate-matching360>

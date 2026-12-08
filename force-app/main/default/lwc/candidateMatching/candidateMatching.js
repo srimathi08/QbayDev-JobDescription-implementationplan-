@@ -5,6 +5,7 @@ import { loadStyle } from 'lightning/platformResourceLoader';
 import { encodeDefaultFieldValues } from 'lightning/pageReferenceUtils';
 import { getRecord, getFieldValue } from 'lightning/uiRecordApi';
 import USER_ID from '@salesforce/user/Id';
+import FORM_FACTOR from '@salesforce/client/formFactor';
 import FIRST_NAME from '@salesforce/schema/User.FirstName';
 import THEME from '@salesforce/resourceUrl/candidateMatchingTheme';
 import getOverview from '@salesforce/apex/CandidateMatchingController.getOverview';
@@ -54,6 +55,23 @@ const NAV = [
       tip: 'Scoring and AI status. Read-only.', from: 'Same numbers as Match Center' }
 ];
 // old page keys still open the right place (stored page, deep links)
+// CM-M1: bottom bar on phones ('more' opens the full menu)
+const BOTTOM_BAR = [
+    { key: 'overview', label: 'Overview', icon: 'utility:home' },
+    { key: 'jobs', label: 'Jobs', icon: 'utility:case' },
+    { key: 'intake', label: 'Upload', icon: 'utility:upload' },
+    { key: 'search', label: 'Search', icon: 'utility:search' },
+    { key: 'more', label: 'More', icon: 'utility:rows' }
+];
+// CM-M2: the floating + Create button on phones
+const CREATE_ITEMS = [
+    { key: 'upload', label: 'Upload resume or JD', icon: 'utility:upload', page: 'intake' },
+    { key: 'lead', label: 'New lead', icon: 'standard:lead', object: 'Lead' },
+    { key: 'account', label: 'New account', icon: 'standard:account', object: 'Account' },
+    { key: 'opp', label: 'New opportunity', icon: 'standard:opportunity', object: 'Opportunity' },
+    { key: 'task', label: 'New task', icon: 'standard:task', object: 'Task' },
+    { key: 'interview', label: 'Book interview', icon: 'standard:event', object: 'Interview__c' }
+];
 // CM-Q1: the Qbay Home row (Feed, Opportunities, Mktg. Email) inside this tab, wired to our own views
 const QUICK_ROW = [
     { key: 'chatter', label: 'Feed', icon: 'utility:feed', tip: 'Team feed and posts on jobs and accounts' },
@@ -171,6 +189,14 @@ const FRAME_MIN = 300; // px: the smallest frame; below this the page may scroll
 const FIRST = { jobs: PAGE, li: PAGE, pool: PAGE, feed: 30, presented: PAGE, interviews: PAGE };
 const URL_KEYS = ['c__view', 'c__job', 'c__cand', 'c__full'];
 
+/** CM-M1: a phone - the Salesforce mobile app on a phone, or any window narrower than 768px. */
+function isPhoneNow() {
+    try {
+        return FORM_FACTOR === 'Small' || (typeof window !== 'undefined' && window.innerWidth < 768);
+    } catch (e) {
+        return false;
+    }
+}
 /** CM-F7: case-insensitive match on any text in the row, one level into lists and nested objects (owner, fits...). */
 function rowHas(row, term) {
     if (!term) return true;
@@ -236,6 +262,9 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
     mine = safeGet('mine', '0') === '1';
     loading = false;
     viewSearch = '';
+    phone = isPhoneNow(); // CM-M1: phone layout (Salesforce app on a phone, or a window under 768px)
+    menuOpen = false;
+    createOpen = false; // CM-M2
     counts; // CM-F10: { mine, team } open jobs
     searchHits; // CM-F7: org-wide results for the Overview filter
 
@@ -351,6 +380,11 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
      */
     appHeight = 0;
     fitToWindow() {
+        this.phone = isPhoneNow();
+        if (this.phone) {
+            this.appHeight = 0; // CM-M1: on a phone the page scrolls normally
+            return;
+        }
         const el = this.template.querySelector('.cm-app');
         if (!el) return;
         const top = el.getBoundingClientRect().top + (window.scrollY || 0);
@@ -380,7 +414,7 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
         return 'cm-body' + (this.page === 'jobs' ? ' is-split' : '');
     }
     get appClass() {
-        return 'cm-app' + (this.wide ? ' is-wide' : '');
+        return 'cm-app' + (this.wide ? ' is-wide' : '') + (this.phone ? ' is-phone' : '') + (this.menuOpen ? ' is-menu-open' : '');
     }
     get navGroups() {
         const out = [];
@@ -451,6 +485,7 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
         this.loadPage();
     }
     handleNav(event) {
+        this.menuOpen = false;
         this.go(event.currentTarget.dataset.key);
     }
     go(target, extra) {
@@ -512,6 +547,7 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
 
     // hover card on the vertical panel: full name, what it is for, where it came from
     showTip(event) {
+        if (this.phone) return; // CM-M1: no hover cards on touch screens
         const key = event.currentTarget.dataset.key;
         const n = NAV.find((x) => x.key === key);
         if (!n) return;
@@ -888,6 +924,10 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
         return j && j.name ? j.name : 'Job';
     }
     from360Fetch(event) {
+        if (this.phone) {
+            this.toast('Use a desktop', 'LinkedIn fetch needs the Recruitment Companion Chrome extension on a computer.', 'info');
+            return;
+        }
         this.profileId = undefined;
         this.fetchFor = event.detail.candidateId;
     }
@@ -1268,6 +1308,10 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
         return this.poolRows.length > 0;
     }
     openFetch(event) {
+        if (this.phone) {
+            this.toast('Use a desktop', 'LinkedIn fetch needs the Recruitment Companion Chrome extension on a computer.', 'info');
+            return;
+        }
         this.fetchFor = event.currentTarget.dataset.id;
     }
     closeFetch() {
@@ -1392,6 +1436,52 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
         this.go('jobs', { jobId, jobTab: 'j360', jobFull: true, backCandidate: undefined, jobFilter: 'all', jobStage: undefined, jobSearch: '' });
     }
 
+    // ------------------------------------------------------------------ CM-M1 / CM-M2: phone menu, bottom bar, + Create
+
+    get bottomItems() {
+        return BOTTOM_BAR.map((b) => ({
+            ...b,
+            cls: 'cm-bb-item' + ((b.key === 'more' ? this.menuOpen : !this.menuOpen && canon(b.key) === this.page) ? ' is-on' : '')
+        }));
+    }
+    handleBottom(event) {
+        const key = event.currentTarget.dataset.key;
+        this.createOpen = false;
+        if (key === 'more') {
+            this.menuOpen = !this.menuOpen;
+            return;
+        }
+        this.menuOpen = false;
+        this.go(key);
+    }
+    toggleMenu() {
+        this.createOpen = false;
+        this.menuOpen = !this.menuOpen;
+    }
+    closeMenu() {
+        this.menuOpen = false;
+    }
+    get createItems() {
+        return CREATE_ITEMS;
+    }
+    toggleCreate() {
+        this.menuOpen = false;
+        this.createOpen = !this.createOpen;
+    }
+    closeCreate() {
+        this.createOpen = false;
+    }
+    handleCreate(event) {
+        const key = event.currentTarget.dataset.key;
+        const item = CREATE_ITEMS.find((c) => c.key === key);
+        this.createOpen = false;
+        if (!item) return;
+        if (item.page) {
+            this.go(item.page);
+            return;
+        }
+        this[NavigationMixin.Navigate]({ type: 'standard__objectPage', attributes: { objectApiName: item.object, actionName: 'new' } });
+    }
     // ------------------------------------------------------------------ navigation helpers
 
     openRecord(event) {

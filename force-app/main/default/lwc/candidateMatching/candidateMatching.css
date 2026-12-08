@@ -1368,3 +1368,253 @@ tr.is-past td {
         font-size: 0.75rem;
     }
 }
+
+/* ================= CM-M1 (08-12-2026): phone layout - Salesforce app on a phone, or a window under 768px =================
+   The menu becomes a full-screen list opened from the ☰ button or "More", a bottom bar holds the main places,
+   everything is one column, tables read as cards, and the page scrolls normally (no fitted frame). */
+.cm-menu-btn,
+.cm-bottombar,
+.cm-fab {
+    display: none;
+}
+.cm-app.is-phone {
+    display: block;
+    height: auto !important;
+    min-height: 0;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    padding-bottom: 4.5rem;
+}
+.cm-app.is-phone .cm-rail {
+    display: none;
+}
+.cm-app.is-phone.is-menu-open .cm-rail {
+    display: flex;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 3.75rem;
+    z-index: 9001;
+    width: auto;
+    height: auto;
+    max-height: none;
+    padding: 1rem 1rem 1.5rem;
+    border-radius: 0;
+    overflow-y: auto;
+    align-items: stretch;
+}
+.cm-app.is-phone .cm-rail .cm-collapse,
+.cm-app.is-phone .cm-rail .cm-expand,
+.cm-app.is-phone .cm-tip {
+    display: none !important;
+}
+.cm-app.is-phone .cm-brand {
+    flex-direction: row;
+}
+.cm-app.is-phone .cm-brand-text,
+.cm-app.is-phone .cm-group-name {
+    display: flex !important;
+}
+.cm-app.is-phone .cm-group-name {
+    display: block !important;
+}
+.cm-app.is-phone .cm-nav-label {
+    display: inline !important;
+}
+.cm-app.is-phone .cm-nav {
+    width: 100%;
+    justify-content: flex-start;
+    padding: 0.55rem 0.5rem;
+    font-size: 0.95rem;
+}
+.cm-app.is-phone .cm-group-line {
+    width: auto;
+}
+.cm-menu-back {
+    position: fixed;
+    inset: 0;
+    z-index: 9000;
+    background: rgba(36, 36, 36, 0.35);
+}
+.cm-app.is-phone .cm-main {
+    height: auto;
+    overflow: visible;
+    display: block;
+}
+.cm-app.is-phone .cm-top {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding: 0.6rem 0.75rem;
+}
+.cm-app.is-phone .cm-menu-btn {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border: 1px solid var(--cm-line);
+    border-radius: 10px;
+    background: var(--cm-white);
+    cursor: pointer;
+    --slds-c-icon-color-foreground-default: var(--cm-teal-700);
+}
+.cm-app.is-phone .cm-title {
+    font-size: 1.05rem;
+}
+.cm-app.is-phone .cm-updated,
+.cm-app.is-phone .cm-top-right .cm-btn:first-child {
+    display: none;
+}
+.cm-app.is-phone .cm-viewsearch {
+    flex: 1 1 100%;
+    max-width: none;
+    order: 5;
+}
+.cm-app.is-phone .cm-body {
+    overflow: visible;
+    height: auto;
+    padding: 0.75rem;
+}
+.cm-app.is-phone .cm-body.is-split .cm-jobs,
+.cm-app.is-phone .cm-jobs,
+.cm-app.is-phone .cm-grid,
+.cm-app.is-phone .cm-grid-2-1,
+.cm-app.is-phone .cm-grid-3,
+.cm-app.is-phone .cm-intake {
+    display: block;
+    height: auto;
+}
+.cm-app.is-phone .cm-grid > * + *,
+.cm-app.is-phone .cm-jobs > * + * {
+    margin-top: 0.7rem;
+}
+.cm-app.is-phone .cm-joblist,
+.cm-app.is-phone .cm-jobpane {
+    height: auto;
+    max-height: none;
+    overflow: visible;
+}
+.cm-app.is-phone .cm-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.cm-app.is-phone .cm-hello {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+}
+/* tables read as cards */
+.cm-app.is-phone .cm-table thead {
+    display: none;
+}
+.cm-app.is-phone .cm-table,
+.cm-app.is-phone .cm-table tbody,
+.cm-app.is-phone .cm-table tr,
+.cm-app.is-phone .cm-table td {
+    display: block;
+    width: 100%;
+}
+.cm-app.is-phone .cm-table tr {
+    border: 1px solid var(--cm-line);
+    border-radius: var(--cm-radius-sm);
+    padding: 0.4rem 0;
+    margin-bottom: 0.5rem;
+    background: var(--cm-white);
+}
+.cm-app.is-phone .cm-table td {
+    border: 0;
+    padding: 0.2rem 0.7rem;
+}
+/* bottom bar */
+.cm-app.is-phone .cm-bottombar {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 9002;
+    height: 3.75rem;
+    background: var(--cm-white);
+    border-top: 1px solid var(--cm-line);
+    box-shadow: 0 -2px 10px rgba(36, 36, 36, 0.06);
+}
+.cm-bb-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.15rem;
+    font: inherit;
+    font-size: 0.68rem;
+    color: var(--cm-muted);
+    background: none;
+    border: 0;
+    cursor: pointer;
+    --slds-c-icon-color-foreground-default: var(--cm-muted);
+}
+.cm-bb-item.is-on {
+    color: var(--cm-teal-700);
+    font-weight: 700;
+    --slds-c-icon-color-foreground-default: var(--cm-teal-700);
+}
+/* CM-M2: floating + Create */
+.cm-app.is-phone .cm-fab {
+    display: grid;
+    place-items: center;
+    position: fixed;
+    right: 1rem;
+    bottom: 4.6rem;
+    z-index: 9003;
+    width: 3.4rem;
+    height: 3.4rem;
+    border: 0;
+    border-radius: 50%;
+    background: var(--cm-teal-600);
+    box-shadow: 0 6px 16px rgba(244, 119, 0, 0.35);
+    cursor: pointer;
+    --slds-c-icon-color-foreground-default: var(--cm-white);
+}
+.cm-create-back {
+    position: fixed;
+    inset: 0;
+    z-index: 9004;
+    background: rgba(36, 36, 36, 0.35);
+}
+.cm-create-sheet {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 9005;
+    background: var(--cm-white);
+    border-radius: 16px 16px 0 0;
+    padding: 0.75rem 0.75rem 1.25rem;
+    box-shadow: 0 -6px 20px rgba(36, 36, 36, 0.15);
+}
+.cm-create-title {
+    font-weight: 700;
+    padding: 0.25rem 0.5rem 0.5rem;
+}
+.cm-create-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    padding: 0.7rem 0.5rem;
+    font: inherit;
+    font-size: 0.95rem;
+    color: var(--cm-ink);
+    background: none;
+    border: 0;
+    border-radius: 10px;
+    text-align: left;
+    cursor: pointer;
+}
+.cm-create-item:active,
+.cm-create-item:hover {
+    background: var(--cm-teal-50);
+}

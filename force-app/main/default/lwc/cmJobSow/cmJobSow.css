@@ -57,3 +57,20 @@
     max-height: 80vh;
     overflow: auto;
 }
+
+/* CM-M1: phones - the SOW screen fills the screen */
+@media (max-width: 47.99em) {
+    .sow-box {
+        width: 100vw;
+        margin: 0;
+        padding: 0;
+    }
+    .sow-body {
+        max-height: none;
+        height: calc(100vh - 3.5rem);
+        border-radius: 0;
+    }
+    .sow-head {
+        border-radius: 0;
+    }
+}

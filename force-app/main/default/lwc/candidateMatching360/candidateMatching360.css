@@ -586,3 +586,43 @@
     padding-top: 0.75rem;
     border-top: 1px solid var(--cm-line, #e8e8e7);
 }
+/* ---------- CM-M1 (08-12-2026): phones - Candidate 360 and its quick forms fill the screen ---------- */
+@media (max-width: 47.99em) {
+    .cm360-container,
+    .cm360-qbox {
+        width: 100vw;
+        max-width: 100vw;
+        height: 100%;
+        margin: 0;
+        padding: 0;
+    }
+    .cm360 {
+        max-height: 100vh;
+        height: 100vh;
+        border-radius: 0;
+    }
+    .cm360-head {
+        flex-wrap: wrap;
+        border-radius: 0;
+        padding: 0.8rem;
+    }
+    .cm360-quickbar {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding-bottom: 0.25rem;
+    }
+    .cm360-quick {
+        flex: none;
+    }
+    .cm360-qbody {
+        max-height: none;
+        height: calc(100vh - 3.5rem);
+        border-radius: 0;
+    }
+    .cm360-qhead {
+        border-radius: 0;
+    }
+    .cm360-qgrid {
+        grid-template-columns: 1fr;
+    }
+}

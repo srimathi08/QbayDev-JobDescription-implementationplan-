@@ -60,3 +60,9 @@
     padding: 0.6rem 0 0.2rem;
     border-top: 1px solid #e8e8e7;
 }
+/* CM-M1: phones - one column */
+@media (max-width: 47.99em) {
+    .cmle-grid {
+        grid-template-columns: 1fr;
+    }
+}
