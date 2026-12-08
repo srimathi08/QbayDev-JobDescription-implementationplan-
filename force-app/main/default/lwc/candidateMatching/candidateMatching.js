@@ -25,8 +25,6 @@ const NAV = [
       tip: 'Your day at a glance: where your jobs are, client replies, interviews and LinkedIn proof.', from: 'Start here' },
     { key: 'intake', label: 'Upload & inbox', icon: 'utility:upload', group: 'Bring in',
       tip: 'Upload resumes and job descriptions (files or pasted text, auto-detect), and below it the intake inbox: everything received by upload, email and WhatsApp.', from: 'Same as Qbay Home › Upload Resume or JD' },
-    { key: 'service', label: 'Service requests', icon: 'utility:contact_request', group: 'Bring in',
-      tip: 'Every service request received (email, WhatsApp, upload) with its channel, status and date. Read-only.', from: 'Service records' },
     { key: 'jobs', label: 'Jobs', icon: 'utility:case', group: 'Work the jobs',
       tip: 'Open any job (JD): ranked candidates by score first, then lineup, interviews, details, files and activity. Jobs on hold are under the On hold filter.', from: 'The Opportunity record page, in one place' },
     { key: 'lineups', label: 'Client lineups', icon: 'utility:groups', group: 'Work the jobs',
@@ -55,30 +53,12 @@ const NAV = [
       tip: 'Scoring and AI status. Read-only.', from: 'Same numbers as Match Center' }
 ];
 // old page keys still open the right place (stored page, deep links)
-const ALIAS = { drop: 'intake', inbox: 'intake' };
+// CM-F9: 'service' (Service requests view, removed 08-12-2026) opens Upload & inbox
+const ALIAS = { drop: 'intake', inbox: 'intake', service: 'intake' };
 const canon = (k) => ALIAS[k] || k;
 // menu places whose screen inside this tab comes in a later update (the card links to the standard list)
 const PLANNED = {};
 
-// CM-05: service requests (read-only; intake classes untouched)
-const SERVICE_TABS = [{ key: 'all', label: 'Service requests', rts: [], note: 'every request received, newest first · read-only' }];
-const SERVICE_COLS = [
-    { label: 'Name', field: 'Name' },
-    { label: 'Client', field: 'Client_Name__c' },
-    { label: 'Channel', field: 'Source_Channel__c' },
-    { label: 'Status', field: 'Status__c' },
-    { label: 'Detected', field: 'Detected_Type__c' },
-    { label: 'Email from', field: 'emailfrom__c' },
-    { label: 'WhatsApp from', field: 'whatsappfrom__c' },
-    { label: 'Subject', field: 'Email_Subject__c' },
-    { label: 'Account', field: 'Account__r.Name' },
-    { label: 'Job', field: 'Opportunity__r.Name' },
-    { label: 'Received', field: 'CreatedDate', type: 'date' }
-];
-const SERVICE_FILTERS = [
-    { field: 'Source_Channel__c', label: 'Channel' },
-    { field: 'Status__c', label: 'Status' }
-];
 
 // CM-03: leads
 // CM-LD: Lead has no record types, so the pills are its Status values (with counts); Mine / Team is the header switch
@@ -638,18 +618,6 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
         if (!c || !c.opportunityId) return;
         this.lastConverted = undefined;
         this.openWorkspaceJob({ detail: { jobId: c.opportunityId, jobName: c.opportunityName } });
-    }
-    get isService() {
-        return this.page === 'service';
-    }
-    get serviceTabs() {
-        return SERVICE_TABS;
-    }
-    get serviceCols() {
-        return SERVICE_COLS;
-    }
-    get serviceFilters() {
-        return SERVICE_FILTERS;
     }
     get isAccounts() {
         return this.page === 'accounts';

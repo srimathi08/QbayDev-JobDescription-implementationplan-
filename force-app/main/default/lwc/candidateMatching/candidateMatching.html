@@ -511,12 +511,6 @@
                     </section>
                 </template>
 
-                <!-- ============ CM-05: service requests (read-only) ============ -->
-                <template lwc:if={isService}>
-                    <c-cm-record-workspace hide-refresh object-api-name="Service__c" record-type-tabs={serviceTabs} columns={serviceCols}
-                        filter-fields={serviceFilters} show-days read-only empty-text="No service request matches."></c-cm-record-workspace>
-                </template>
-
                 <!-- ============ CM-03: leads ============ -->
                 <template lwc:if={isLeads}>
                     <template lwc:if={convertedJobText}>
