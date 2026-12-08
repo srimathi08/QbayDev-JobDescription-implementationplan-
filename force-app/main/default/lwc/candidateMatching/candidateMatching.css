@@ -1618,3 +1618,8 @@ tr.is-past td {
 .cm-create-item:hover {
     background: var(--cm-teal-50);
 }
+
+/* ---------- CM-Q2: Qbay Home Feed / Opportunities shown inside this tab ---------- */
+.cm-home-embed {
+    overflow-x: auto;
+}

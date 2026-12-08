@@ -72,12 +72,20 @@ const CREATE_ITEMS = [
     { key: 'task', label: 'New task', icon: 'standard:task', object: 'Task' },
     { key: 'interview', label: 'Book interview', icon: 'standard:event', object: 'Interview__c' }
 ];
-// CM-Q1: the Qbay Home row (Feed, Opportunities, Mktg. Email) inside this tab, wired to our own views
+// CM-Q1 / CM-Q2 (08-12-2026): the Qbay Home row inside this tab, doing what Qbay Home does.
+// Feed and Opportunities show IT Admin's own components (myTasks, toggleOpportunityView) unchanged;
+// Mktg. Email opens the standard global Send Email action (no fixed record id).
 const QUICK_ROW = [
-    { key: 'chatter', label: 'Feed', icon: 'utility:feed', tip: 'Team feed and posts on jobs and accounts' },
-    { key: 'opps', label: 'Opportunities', icon: 'utility:opportunity', tip: 'Opportunities list, new and edit' },
-    { key: 'email', label: 'Mktg. Email', icon: 'utility:email', tip: 'Email a candidate (iBRAVE Connect composer)' }
+    { key: 'homefeed', label: 'Feed', icon: 'utility:feed', tip: 'My tasks - the same Feed as Qbay Home' },
+    { key: 'homeopps', label: 'Opportunities', icon: 'utility:opportunity', tip: 'Opportunity board and list views - the same as Qbay Home' },
+    { key: 'mktgemail', label: 'Mktg. Email', icon: 'utility:email', tip: 'Send an email (standard Send Email action) - the same as Qbay Home' }
 ];
+// CM-Q2: places opened only from the quick row (not in the side menu)
+const HOME_PAGES = [
+    { key: 'homefeed', label: 'Feed' },
+    { key: 'homeopps', label: 'Opportunities' }
+];
+const known = (k) => NAV.some((n) => n.key === k) || HOME_PAGES.some((n) => n.key === k);
 // CM-F9: 'service' (Service requests view, removed 08-12-2026) opens Upload & inbox
 const ALIAS = { drop: 'intake', inbox: 'intake', service: 'intake' };
 const canon = (k) => ALIAS[k] || k;
@@ -313,7 +321,7 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
         this.pageRef = ref;
         const st = (ref && ref.state) || {};
         const view = canon(st.c__view);
-        if (!view || !NAV.some((n) => n.key === view)) return;
+        if (!view || !known(view)) return;
         let reload = false;
         if (view !== this.page) {
             this.page = view;
@@ -350,7 +358,7 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
         loadStyle(this, THEME).catch(() => {
             // the tab still works with the components' own colours
         });
-        if (!NAV.some((n) => n.key === this.page)) this.page = 'overview';
+        if (!known(this.page)) this.page = 'overview';
         this._onResize = () => {
             window.clearTimeout(this._resizeTimer);
             // eslint-disable-next-line @lwc/lwc/no-async-operation
@@ -458,7 +466,7 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
         this.hideTip();
     }
     get pageLabel() {
-        const n = NAV.find((x) => x.key === this.page);
+        const n = NAV.find((x) => x.key === this.page) || HOME_PAGES.find((x) => x.key === this.page);
         return n ? n.label : '';
     }
     get scopeMineCls() {
@@ -710,6 +718,21 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
         this.go('jobs', { jobId, jobTab: 'j360', jobFull: true, backCandidate: undefined, jobFilter: 'all', jobStage: undefined, jobSearch: '' });
     }
     /** Engage: tasks & events, email, Chatter (one cmEngage per page). */
+    /** CM-Q2: Feed / Opportunities open IT Admin's Qbay Home views here; Mktg. Email opens the standard Send Email action. */
+    handleQuick(event) {
+        const key = event.currentTarget.dataset.key;
+        if (key === 'mktgemail') {
+            this[NavigationMixin.Navigate]({ type: 'standard__quickAction', attributes: { apiName: 'Global.SendEmail' } });
+            return;
+        }
+        this.handleNav(event);
+    }
+    get isHomeFeed() {
+        return this.page === 'homefeed';
+    }
+    get isHomeOpps() {
+        return this.page === 'homeopps';
+    }
     get quickRow() {
         return QUICK_ROW;
     }

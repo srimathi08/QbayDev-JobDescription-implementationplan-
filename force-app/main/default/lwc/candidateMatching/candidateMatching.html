@@ -77,10 +77,10 @@
                         </div>
                     </section>
 
-                    <!-- CM-Q1: quick actions (desktop and phone) - our own screens, no fixed record ids -->
+                    <!-- CM-Q1 / CM-Q2: quick actions (desktop and phone) - same as Qbay Home, no fixed record ids -->
                     <nav class="cm-quickrow" aria-label="Quick actions">
                         <template for:each={quickRow} for:item="q">
-                            <button key={q.key} class="cm-quick" data-key={q.key} onclick={handleNav} title={q.tip}>
+                            <button key={q.key} class="cm-quick" data-key={q.key} onclick={handleQuick} title={q.tip}>
                                 <span class="cm-quick-icon"><lightning-icon icon-name={q.icon} size="small"></lightning-icon></span>
                                 <span class="cm-quick-label">{q.label}</span>
                             </button>
@@ -555,6 +555,14 @@
                 </template>
                 <template lwc:if={isChatterPage}>
                     <c-cm-engage hide-refresh mode="chatter"></c-cm-engage>
+                </template>
+
+                <!-- ============ CM-Q2: Qbay Home Feed and Opportunities (IT Admin's components, unchanged) ============ -->
+                <template lwc:if={isHomeFeed}>
+                    <section class="cm-card cm-embed cm-home-embed"><c-my-tasks></c-my-tasks></section>
+                </template>
+                <template lwc:if={isHomeOpps}>
+                    <section class="cm-card cm-embed cm-home-embed"><c-toggle-opportunity-view></c-toggle-opportunity-view></section>
                 </template>
 
                 <!-- ============ places whose screen comes in a later update ============ -->
