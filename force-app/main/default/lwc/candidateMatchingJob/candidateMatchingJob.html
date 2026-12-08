@@ -90,6 +90,9 @@
                         </template>
                     </section>
 
+                    <!-- CM-F11: SOW for the job (Create SOW once someone joined or the job is won) -->
+                    <c-cm-job-sow class="cm-j360-wide" job-id={k.key}></c-cm-job-sow>
+
                     <section class="cm-card cm-j360-wide">
                         <div class="cm-card-title">{jdTitle}
                             <template lwc:if={jdId}>
@@ -219,6 +222,7 @@
                     </template>
                     <template lwc:else><div class="cm-empty">Nobody presented for this job is still in play. Build a lineup first.</div></template>
                 </section>
+                <c-cm-job-sow job-id={k.key}></c-cm-job-sow>
             </template>
 
             <!-- ============ CM-360: summary (Closed) ============ -->
@@ -231,6 +235,7 @@
                         </template>
                     </div>
                 </section>
+                <c-cm-job-sow job-id={k.key}></c-cm-job-sow>
                 <section class="cm-card">
                     <div class="cm-card-title">Who was presented</div>
                     <template lwc:if={hasPresented}>

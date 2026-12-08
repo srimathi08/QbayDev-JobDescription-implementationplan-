@@ -1,0 +1,39 @@
+<template>
+    <template lwc:if={show}>
+        <section class="cm-card sow-card">
+            <div class="cm-card-title">Statement of Work (SOW)
+                <template lwc:if={canCreate}>
+                    <button class="cm-btn cm-btn-main cm-btn-sm cm-right" onclick={openFlow}>Create SOW</button>
+                </template>
+            </div>
+            <template lwc:if={peopleText}><div class="cm-muted sow-note">{peopleText}</div></template>
+            <template lwc:if={hasSows}>
+                <template for:each={sows} for:item="s">
+                    <button key={s.id} class="cm-item cm-row-btn sow-row" data-id={s.id} onclick={openSow}>
+                        <span class="cm-row-main"><b>{s.name}</b><span class="cm-muted">{s.when}</span></span>
+                        <span class="sow-right">
+                            <template lwc:if={s.value}><span class="cm-muted">{s.value}</span></template>
+                            <template lwc:if={s.status}><span class="cm-pill">{s.status}</span></template>
+                        </span>
+                    </button>
+                </template>
+            </template>
+            <template lwc:else><div class="cm-empty">No SOW for this job yet.</div></template>
+        </section>
+    </template>
+
+    <template lwc:if={flowOpen}>
+        <section class="slds-modal slds-fade-in-open sow-modal" role="dialog" aria-modal="true" aria-label="Create SOW">
+            <div class="slds-modal__container sow-box">
+                <header class="sow-head">
+                    <h3>Create SOW</h3>
+                    <button class="sow-x" title="Close" aria-label="Close" onclick={closeFlow}>×</button>
+                </header>
+                <div class="sow-body">
+                    <lightning-flow flow-api-name={flowName} flow-input-variables={flowInputs} onstatuschange={handleFlowStatus}></lightning-flow>
+                </div>
+            </div>
+        </section>
+        <div class="slds-backdrop slds-backdrop_open sow-back" onclick={closeFlow}></div>
+    </template>
+</template>

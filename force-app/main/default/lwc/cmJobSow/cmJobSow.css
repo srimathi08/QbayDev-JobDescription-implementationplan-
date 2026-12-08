@@ -1,0 +1,59 @@
+@import 'c/candidateMatchingStyles';
+
+:host {
+    display: block;
+}
+.sow-card {
+    margin: 0.9rem 0;
+}
+
+.sow-note {
+    margin-bottom: 0.4rem;
+}
+.sow-row {
+    width: 100%;
+}
+.sow-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+.sow-modal {
+    z-index: 9200;
+}
+.sow-back {
+    z-index: 9100;
+}
+.sow-box {
+    width: min(56rem, 94vw);
+    max-width: none;
+    margin: 0 auto;
+}
+.sow-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem 1rem;
+    background: #fff;
+    border-bottom: 1px solid var(--cm-line);
+    border-radius: 0.5rem 0.5rem 0 0;
+}
+.sow-head h3 {
+    font-size: 1rem;
+    font-weight: 700;
+}
+.sow-x {
+    border: 0;
+    background: none;
+    font-size: 1.4rem;
+    line-height: 1;
+    cursor: pointer;
+    color: var(--cm-muted);
+}
+.sow-body {
+    background: #fff;
+    padding: 1rem;
+    border-radius: 0 0 0.5rem 0.5rem;
+    max-height: 80vh;
+    overflow: auto;
+}

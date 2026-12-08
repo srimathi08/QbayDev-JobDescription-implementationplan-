@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<LightningComponentBundle xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>64.0</apiVersion>
+    <isExposed>false</isExposed>
+    <description>Candidate Matching Job 360: SOWs of the job and Create SOW (opens the existing SOW_new_Screen flow pre-filled) - CM-F11.</description>
+</LightningComponentBundle>
