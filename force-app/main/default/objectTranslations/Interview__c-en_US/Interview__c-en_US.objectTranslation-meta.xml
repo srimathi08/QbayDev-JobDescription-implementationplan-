@@ -14,10 +14,42 @@
             <label><!-- Custom Links --></label>
             <section>Custom Links</section>
         </sections>
+        <sections>
+            <label><!-- Outcome and Reschedule --></label>
+            <section>Outcome and Reschedule</section>
+        </sections>
     </layouts>
     <recordTypes>
         <label><!-- Internal Interview --></label>
         <name>Internal_Interview</name>
     </recordTypes>
     <startsWith>Consonant</startsWith>
+    <validationRules>
+        <errorMessage><!-- Choose the candidate, the job and the interview date and time. --></errorMessage>
+        <name>Candidate_Job_And_Time_Required</name>
+    </validationRules>
+    <validationRules>
+        <errorMessage><!-- The end time must be after the start time. --></errorMessage>
+        <name>End_Time_After_Start_Time</name>
+    </validationRules>
+    <validationRules>
+        <errorMessage><!-- The interview time must be in the future. --></errorMessage>
+        <name>Interview_Time_In_Future</name>
+    </validationRules>
+    <validationRules>
+        <errorMessage><!-- Add the rating before marking the interview completed. --></errorMessage>
+        <name>Rating_Required_To_Complete</name>
+    </validationRules>
+    <validationRules>
+        <errorMessage><!-- Say why the interview is moved and who asked for it (Rescheduled By). --></errorMessage>
+        <name>Reschedule_Reason_Required</name>
+    </validationRules>
+    <validationRules>
+        <errorMessage><!-- Choose the interview round and the mode (Online or In Person). --></errorMessage>
+        <name>Round_And_Mode_Required</name>
+    </validationRules>
+    <validationRules>
+        <errorMessage><!-- Add the reason for this stage. --></errorMessage>
+        <name>Stage_Reason_Required</name>
+    </validationRules>
 </CustomObjectTranslation>

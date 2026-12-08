@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Shared_Services_Creation__c</fullName>
+    <defaultValue>false</defaultValue>
+    <description>P12 Shared Apex Services. On: resume / JD prompts (CandidateCreationPrompt, JobDescriptionCreationPrompt) and IntakeProcessor&apos;s Word text copy and locked-PDF check use AiService / FileTextService. Off: the previous code is used.</description>
+    <fieldManageability>DeveloperControlled</fieldManageability>
+    <label>Shared Services Creation</label>
+    <type>Checkbox</type>
+</CustomField>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Shared_Services_Email__c</fullName>
+    <defaultValue>false</defaultValue>
+    <description>P12 Shared Apex Services. On: email intakes use AiService and FileTextService (same templates, inputs and results). Off: the previous code is used. Turn off at any time to go back.</description>
+    <fieldManageability>DeveloperControlled</fieldManageability>
+    <label>Shared Services Email</label>
+    <type>Checkbox</type>
+</CustomField>

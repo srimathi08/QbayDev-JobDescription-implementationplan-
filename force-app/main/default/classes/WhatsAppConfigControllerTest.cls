@@ -9,6 +9,7 @@ private class WhatsAppConfigControllerTest {
         public HttpResponse respond(HttpRequest req) {
             HttpResponse res = new HttpResponse();
             res.setStatusCode(200);
+            res.setHeader('facebook-api-version', 'v21.0');
             String ep = req.getEndpoint();
             if (ep.contains('/debug_token')) {
                 res.setBody('{"data":{"app_id":"1367258445362752","type":"SYSTEM_USER","application":"Salesforce-WP","is_valid":true,"expires_at":0,"scopes":["whatsapp_business_messaging","whatsapp_business_management","business_management"]}}');
@@ -41,7 +42,7 @@ private class WhatsAppConfigControllerTest {
         Test.stopTest();
 
         System.assertEquals(true, c.canEdit);
-        System.assertNotEquals(null, c.displayPhoneNumber);
+        System.assertNotEquals(null, c.connectionInfo);
         System.assertNotEquals(null, c.webhookUrl);
         Set<String> sections = new Set<String>();
         for (WhatsAppConfigController.Field f : c.fields) sections.add(f.section);
@@ -63,7 +64,7 @@ private class WhatsAppConfigControllerTest {
         System.assert(!builtIn.get('duplicate').contains('ALREADY EXISTS:'));
         System.assert(builtIn.get('rejected').contains('\nImages are not supported.'));
         System.assert(!builtIn.get('rejected').contains('NOT CREATED:'));
-        System.assert(builtIn.get('ok').endsWith(WhatsAppWebhook.DEFAULT_FINAL_FOOTER));
+        System.assert(!builtIn.get('ok').contains('Please do not reply'));
 
         WhatsAppUtils.cachedSetting = new WhatsApp_Setting__mdt(
             Use_Custom_Wording__c = true,
@@ -183,6 +184,16 @@ private class WhatsAppConfigControllerTest {
     @IsTest
     static void userPhoneUpdateMetaDiagnosticsAndRetryJob() {
         WhatsAppConfigController.permissionOverride = true;
+        WhatsAppUtils.cachedSetting = new WhatsApp_Setting__mdt(
+            WhatsApp_Enabled__c = true,
+            Meta_App_Id__c = '1367258445362752',
+            WABA_Id__c = '1363367269107003',
+            Phone_Number_Id__c = '1438667399338681',
+            Access_Token__c = 'TEST_ACTIVE_TOKEN',
+            App_Secret__c = 'TEST_APP_SECRET',
+            Verify_Token__c = 'TEST_VERIFY',
+            Graph_API_Version__c = 'v21.0'
+        );
         Profile p = [SELECT Id FROM Profile WHERE Name = 'Standard User' LIMIT 1];
         String suffix = String.valueOf(Crypto.getRandomInteger()).replace('-', '');
         User u = new User(
@@ -255,7 +266,7 @@ private class WhatsAppConfigControllerTest {
             new Map<String, Object>{
                 'Account_Label__c' => 'New Client Meta',
                 'WABA_Id__c' => '111222333444',
-                'Graph_API_Version__c' => 'v21.0'
+                'Graph_API_Version__c' => 'v22.0'
             },
             null, null, null, 'Facebook / Meta account'
         );
@@ -335,6 +346,16 @@ private class WhatsAppConfigControllerTest {
     @IsTest
     static void metaConsoleInspectDiscoverWebhookAndProfiles() {
         WhatsAppConfigController.permissionOverride = true;
+        WhatsAppUtils.cachedSetting = new WhatsApp_Setting__mdt(
+            WhatsApp_Enabled__c = true,
+            Meta_App_Id__c = '1367258445362752',
+            WABA_Id__c = '1363367269107003',
+            Phone_Number_Id__c = '1438667399338681',
+            Access_Token__c = 'TEST_ACTIVE_TOKEN',
+            App_Secret__c = 'TEST_APP_SECRET',
+            Verify_Token__c = 'TEST_VERIFY',
+            Graph_API_Version__c = 'v21.0'
+        );
         Test.setMock(HttpCalloutMock.class, new MetaMockCallout());
 
         Test.startTest();
@@ -433,6 +454,15 @@ private class WhatsAppConfigControllerTest {
         Map<String, Object> doneRes = WhatsAppConfigController.completeMetaOAuth(nonce2);
         System.assertEquals(true, doneRes.get('ok'));
         System.assertEquals('LONG_LIVED_META_OAUTH_TOKEN_XYZ123', doneRes.get('accessToken'));
+        System.assertEquals('v21.0', doneRes.get('apiVersion'), 'Should capture Graph API version dynamically from Meta header');
+        System.assertEquals('Salesforce-WP', doneRes.get('appName'));
+        System.assertNotEquals(null, doneRes.get('suggestedVerifyToken'));
+        Map<String, Object> assets = (Map<String, Object>) doneRes.get('assets');
+        System.assertEquals(1, ((List<Map<String, Object>>) assets.get('wabas')).size());
+
+        delete [SELECT Id FROM Intake_Config_Change__c WHERE Status__c = 'Applying'];
+        String discGroup = WhatsAppConfigController.disconnectMetaAccount();
+        System.assertEquals(1, [SELECT COUNT() FROM Intake_Config_Change__c WHERE Change_Group__c = :discGroup]);
     }
 
     @IsTest
@@ -466,5 +496,85 @@ private class WhatsAppConfigControllerTest {
         Map<String, Object> restDone = WhatsAppConfigController.completeMetaOAuth(nonce);
         System.assertEquals(true, restDone.get('ok'));
         System.assertEquals('LONG_LIVED_META_OAUTH_TOKEN_XYZ123', restDone.get('accessToken'));
+    }
+
+    @IsTest
+    static void replyTemplatesCrudSeedActivateAndDelete() {
+        WhatsAppConfigController.permissionOverride = true;
+        WhatsAppUtils.cachedSetting = null;
+        WhatsAppWebhook.clearTemplateCache();
+
+        Map<String, Object> seeded = WhatsAppConfigController.seedDefaultReplyTemplates();
+        List<Object> tplList = (List<Object>) seeded.get('templates');
+        List<Object> catalog = (List<Object>) seeded.get('catalog');
+        System.assert(catalog.size() >= 13, 'Catalog should expose all flow steps');
+        System.assertEquals(catalog.size(), tplList.size(), 'Seed should create one starter record per step');
+
+        // Idempotent second seed creates nothing extra
+        Map<String, Object> seededAgain = WhatsAppConfigController.seedDefaultReplyTemplates();
+        System.assertEquals(catalog.size(), ((List<Object>) seededAgain.get('templates')).size());
+
+        // Create and activate custom RECEIPT_DOC template + custom WELCOME_BODY buttons
+        WhatsAppConfigController.saveReplyTemplate(JSON.serialize(new Map<String, Object>{
+            'name' => 'Campus Drive Receipt',
+            'eventKey' => WhatsAppWebhook.TPL_RECEIPT_DOC,
+            'bodyText' => 'Awesome, got {fileName}! Reviewing it for Campus Drive.',
+            'isActive' => true
+        }));
+        WhatsAppConfigController.saveReplyTemplate(JSON.serialize(new Map<String, Object>{
+            'name' => 'Campus Welcome Buttons',
+            'eventKey' => WhatsAppWebhook.TPL_WELCOME_BODY,
+            'bodyText' => 'Hello {senderName}, pick one:',
+            'buttonsJson' => JSON.serialize(new List<Map<String, String>>{
+                new Map<String, String>{ 'id' => WhatsAppWebhook.BTN_RESUME, 'title' => 'Send CV' },
+                new Map<String, String>{ 'id' => WhatsAppWebhook.BTN_JD, 'title' => 'Send JD' }
+            }),
+            'isActive' => true
+        }));
+
+        Map<String, String> prev = WhatsAppWebhook.previewReplies();
+        System.assertEquals('Awesome, got Priya_Resume.pdf! Reviewing it for Campus Drive.', prev.get('receipt'));
+        System.assertEquals('Hello Priya, pick one:', prev.get('welcomeBody'));
+        System.assert(prev.get('welcomeButtonsJson').contains('Send CV'), prev.get('welcomeButtonsJson'));
+
+        // Creating a second active template on the same step automatically deactivates the sibling
+        Map<String, Object> afterSecond = WhatsAppConfigController.saveReplyTemplate(JSON.serialize(new Map<String, Object>{
+            'name' => 'Second Receipt Template',
+            'eventKey' => WhatsAppWebhook.TPL_RECEIPT_DOC,
+            'bodyText' => 'Second active receipt for {fileName}.',
+            'isActive' => true
+        }));
+        Integer activeReceipts = 0;
+        Id secondId;
+        for (WhatsApp_Reply_Template__c t : [
+            SELECT Id, Name, Is_Active__c FROM WhatsApp_Reply_Template__c WHERE Event_Key__c = :WhatsAppWebhook.TPL_RECEIPT_DOC
+        ]) {
+            if (t.Is_Active__c) activeReceipts++;
+            if (t.Name == 'Second Receipt Template') secondId = t.Id;
+        }
+        System.assertEquals(1, activeReceipts, 'Only one template per Event_Key__c should remain active');
+        System.assertNotEquals(null, afterSecond.get('templates'));
+
+        // Toggle off & delete
+        WhatsAppConfigController.toggleReplyTemplateActive(secondId, false);
+        System.assertEquals(false, [SELECT Is_Active__c FROM WhatsApp_Reply_Template__c WHERE Id = :secondId].Is_Active__c);
+
+        Boolean caughtInvalidBtn = false;
+        try {
+            WhatsAppConfigController.saveReplyTemplate(JSON.serialize(new Map<String, Object>{
+                'name' => 'Too Long Button',
+                'eventKey' => WhatsAppWebhook.TPL_WELCOME_BODY,
+                'bodyText' => 'Hi',
+                'buttonsJson' => JSON.serialize(new List<Map<String, String>>{
+                    new Map<String, String>{ 'id' => WhatsAppWebhook.BTN_RESUME, 'title' => 'Way More Than Twenty Chars' }
+                })
+            }));
+        } catch (AuraHandledException e) {
+            caughtInvalidBtn = true;
+        }
+        System.assertEquals(true, caughtInvalidBtn);
+
+        WhatsAppConfigController.deleteReplyTemplate(secondId);
+        System.assertEquals(0, [SELECT COUNT() FROM WhatsApp_Reply_Template__c WHERE Id = :secondId]);
     }
 }

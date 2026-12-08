@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>LinkedIn_Personal_Profile_Rule</fullName>
+    <active>true</active>
+    <description>Requires LinkedIn__c (when populated) to be a valid personal LinkedIn profile URL (/in/...), while allowing blank values so profiles can be updated later.</description>
+    <errorConditionFormula>AND(
+    OR(ISNEW(), ISCHANGED(LinkedIn__c)),
+    NOT(ISBLANK(LinkedIn__c)),
+    NOT(REGEX(LOWER(LinkedIn__c), &quot;^https?://([a-z0-9-]+\\.)?linkedin\\.com/in/[a-z0-9._%-]+(/.*)?(\\?.*)?$&quot;))
+)</errorConditionFormula>
+    <errorDisplayField>LinkedIn__c</errorDisplayField>
+    <errorMessage>Please enter a valid personal LinkedIn profile URL (e.g. https://www.linkedin.com/in/john-doe) or leave it blank. Company pages and external URLs are not allowed.</errorMessage>
+</ValidationRule>

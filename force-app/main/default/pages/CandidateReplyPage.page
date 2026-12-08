@@ -1,0 +1,193 @@
+<apex:page controller="CandidateReplyPortalController" showHeader="false" sidebar="false" standardStylesheets="false" docType="html-5.0">
+    <html>
+        <head>
+            <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+            <title>QuadroBay Candidate Reply Portal</title>
+            <style>
+                body {
+                    margin: 0;
+                    padding: 24px 14px;
+                    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+                    background: #f1f5f9;
+                    color: #0f172a;
+                }
+                .portal-wrap {
+                    max-width: 720px;
+                    margin: 0 auto;
+                    background: #ffffff;
+                    border: 1px solid #cbd5e1;
+                    border-radius: 14px;
+                    overflow: hidden;
+                    box-shadow: 0 10px 28px rgba(15, 29, 56, 0.1);
+                }
+                .portal-hero {
+                    background: linear-gradient(135deg, #081226 0%, #0f1d38 65%, #1e3a8a 100%);
+                    color: #ffffff;
+                    padding: 22px 24px;
+                }
+                .portal-brand {
+                    font-size: 12px;
+                    font-weight: 700;
+                    letter-spacing: 0.08em;
+                    color: #93c5fd;
+                    text-transform: uppercase;
+                }
+                .portal-title {
+                    margin: 6px 0 4px 0;
+                    font-size: 20px;
+                    font-weight: 700;
+                }
+                .portal-sub {
+                    font-size: 13px;
+                    color: #cbd5e1;
+                }
+                .portal-body {
+                    padding: 22px 24px;
+                }
+                .alert {
+                    border-radius: 8px;
+                    padding: 12px 14px;
+                    font-size: 13px;
+                    margin-bottom: 16px;
+                }
+                .alert-error {
+                    background: #fee2e2;
+                    color: #991b1b;
+                    border: 1px solid #fca5a5;
+                }
+                .alert-success {
+                    background: #dcfce7;
+                    color: #166534;
+                    border: 1px solid #86efac;
+                }
+                .thread {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 12px;
+                    margin-bottom: 20px;
+                    max-height: 360px;
+                    overflow-y: auto;
+                }
+                .msg {
+                    border-radius: 10px;
+                    padding: 12px 14px;
+                    border: 1px solid #e2e8f0;
+                    background: #f8fafc;
+                }
+                .msg-candidate {
+                    background: #eff6ff;
+                    border-color: #bfdbfe;
+                }
+                .msg-meta {
+                    display: flex;
+                    justify-content: space-between;
+                    font-size: 12px;
+                    font-weight: 600;
+                    color: #475569;
+                    margin-bottom: 6px;
+                }
+                .msg-text {
+                    font-size: 14px;
+                    line-height: 1.5;
+                    white-space: pre-wrap;
+                }
+                .form-label {
+                    display: block;
+                    font-size: 13px;
+                    font-weight: 600;
+                    margin-bottom: 6px;
+                    color: #1e293b;
+                }
+                textarea.reply-box {
+                    width: 100%;
+                    box-sizing: border-box;
+                    min-height: 130px;
+                    border: 1px solid #cbd5e1;
+                    border-radius: 8px;
+                    padding: 10px 12px;
+                    font-size: 14px;
+                    font-family: inherit;
+                }
+                .file-row {
+                    margin-top: 12px;
+                }
+                .submit-row {
+                    margin-top: 18px;
+                    display: flex;
+                    justify-content: flex-end;
+                }
+                .btn-send {
+                    background: #2563eb;
+                    color: #ffffff;
+                    border: none;
+                    border-radius: 8px;
+                    padding: 11px 22px;
+                    font-size: 14px;
+                    font-weight: 600;
+                    cursor: pointer;
+                }
+            </style>
+        </head>
+        <body>
+            <div class="portal-wrap">
+                <div class="portal-hero">
+                    <div class="portal-brand">QuadroBay iBRAVE Connect</div>
+                    <div class="portal-title">
+                        <apex:outputText value="{!IF(isValidLink, conversationSubject, 'Secure Candidate Reply Portal')}" />
+                    </div>
+                    <apex:outputPanel rendered="{!isValidLink}">
+                        <div class="portal-sub">
+                            Hello <apex:outputText value="{!candidateFirstName}" /> • Reference: <apex:outputText value="{!conversationRef}" />
+                        </div>
+                    </apex:outputPanel>
+                </div>
+
+                <div class="portal-body">
+                    <apex:outputPanel rendered="{!NOT(ISBLANK(errorMessage))}">
+                        <div class="alert alert-error">
+                            <apex:outputText value="{!errorMessage}" />
+                        </div>
+                    </apex:outputPanel>
+
+                    <apex:outputPanel rendered="{!isSubmitted}">
+                        <div class="alert alert-success">
+                            <apex:outputText value="{!successMessage}" />
+                        </div>
+                    </apex:outputPanel>
+
+                    <apex:outputPanel rendered="{!isValidLink}">
+                        <div class="thread">
+                            <apex:repeat value="{!threadMessages}" var="m">
+                                <div class="msg {!IF(m.isCandidate, 'msg-candidate', '')}">
+                                    <div class="msg-meta">
+                                        <span><apex:outputText value="{!m.senderLabel}" /></span>
+                                        <span><apex:outputText value="{!m.timestampLabel}" /></span>
+                                    </div>
+                                    <div class="msg-text"><apex:outputText value="{!m.body}" /></div>
+                                    <apex:outputPanel rendered="{!m.hasAttachment}">
+                                        <div style="font-size:11px;color:#2563eb;margin-top:6px;">Attachment included</div>
+                                    </apex:outputPanel>
+                                </div>
+                            </apex:repeat>
+                        </div>
+
+                        <apex:form enctype="multipart/form-data">
+                            <apex:inputHidden value="{!submissionNonce}" />
+                            <label class="form-label" for="replyInput">Your Reply</label>
+                            <apex:inputTextarea id="replyInput" value="{!replyBody}" styleClass="reply-box" />
+
+                            <div class="file-row">
+                                <label class="form-label">Optional Updated Resume (PDF, DOC, DOCX — max 5 MB)</label>
+                                <apex:inputFile value="{!attachmentBody}" filename="{!attachmentFileName}" contentType="{!attachmentContentType}" />
+                            </div>
+
+                            <div class="submit-row">
+                                <apex:commandButton value="Submit Reply" action="{!submitReply}" styleClass="btn-send" />
+                            </div>
+                        </apex:form>
+                    </apex:outputPanel>
+                </div>
+            </div>
+        </body>
+    </html>
+</apex:page>

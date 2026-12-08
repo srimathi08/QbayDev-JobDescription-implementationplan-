@@ -3,6 +3,14 @@
     <label><!-- Interview Stage --></label>
     <name>Interview_Stage__c</name>
     <picklistValues>
+        <masterLabel>Cancelled</masterLabel>
+        <translation><!-- Cancelled --></translation>
+    </picklistValues>
+    <picklistValues>
+        <masterLabel>Confirmed</masterLabel>
+        <translation><!-- Confirmed --></translation>
+    </picklistValues>
+    <picklistValues>
         <masterLabel>Interview Completed</masterLabel>
         <translation><!-- Interview Completed --></translation>
     </picklistValues>
@@ -11,12 +19,24 @@
         <translation><!-- Interview Scheduled --></translation>
     </picklistValues>
     <picklistValues>
+        <masterLabel>No Show</masterLabel>
+        <translation><!-- No Show --></translation>
+    </picklistValues>
+    <picklistValues>
         <masterLabel>On Hold</masterLabel>
         <translation><!-- On Hold --></translation>
     </picklistValues>
     <picklistValues>
         <masterLabel>Rejected</masterLabel>
         <translation><!-- Rejected --></translation>
+    </picklistValues>
+    <picklistValues>
+        <masterLabel>Reschedule Requested</masterLabel>
+        <translation><!-- Reschedule Requested --></translation>
+    </picklistValues>
+    <picklistValues>
+        <masterLabel>Rescheduled</masterLabel>
+        <translation><!-- Rescheduled --></translation>
     </picklistValues>
     <picklistValues>
         <masterLabel>Shortlisted</masterLabel>

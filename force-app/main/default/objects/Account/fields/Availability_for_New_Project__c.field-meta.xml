@@ -3,7 +3,7 @@
     <fullName>Availability_for_New_Project__c</fullName>
     <label>Availability for New Project</label>
     <required>false</required>
-    <trackFeedHistory>false</trackFeedHistory>
+    <trackFeedHistory>true</trackFeedHistory>
     <type>Picklist</type>
     <valueSet>
         <restricted>true</restricted>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomFieldTranslation xmlns="http://soap.sforce.com/2006/04/metadata">
+    <label><!-- Use Custom Wording --></label>
+    <name>Use_Custom_Wording__c</name>
+</CustomFieldTranslation>

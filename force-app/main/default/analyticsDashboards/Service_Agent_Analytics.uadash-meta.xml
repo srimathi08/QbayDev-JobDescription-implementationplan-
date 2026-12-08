@@ -3072,6 +3072,7 @@
         <filterWidgetDefs>
             <initialValues>null</initialValues>
             <parameters>{&quot;viewType&quot;:&quot;list&quot;,&quot;receiveFilterSource&quot;:{&quot;filterMode&quot;:&quot;all&quot;,&quot;widgetIds&quot;:[]},&quot;filterOption&quot;:{&quot;objectName&quot;:&quot;AI_Agent_Session&quot;,&quot;fieldName&quot;:&quot;AI_Agent_Channel_Type&quot;,&quot;dataType&quot;:&quot;Text&quot;,&quot;selectionType&quot;:&quot;multiple&quot;},&quot;isLabelHidden&quot;:false}</parameters>
+            <source>Service_Agent_Analytics_Extension_28f</source>
         </filterWidgetDefs>
         <type>filter</type>
         <widgetName>filter_channelType</widgetName>
@@ -3081,6 +3082,7 @@
         <filterWidgetDefs>
             <initialValues>null</initialValues>
             <parameters>{&quot;viewType&quot;:&quot;list&quot;,&quot;receiveFilterSource&quot;:{&quot;filterMode&quot;:&quot;all&quot;,&quot;widgetIds&quot;:[]},&quot;filterOption&quot;:{&quot;fieldName&quot;:&quot;Modality_clc&quot;,&quot;dataType&quot;:&quot;Text&quot;,&quot;selectionType&quot;:&quot;multiple&quot;},&quot;isLabelHidden&quot;:false}</parameters>
+            <source>Service_Agent_Analytics_Extension_28f</source>
         </filterWidgetDefs>
         <type>filter</type>
         <widgetName>filter_modality</widgetName>
@@ -3090,6 +3092,7 @@
         <filterWidgetDefs>
             <initialValues>{&quot;details&quot;:{&quot;fieldName&quot;:&quot;AI_Agent_Session.Start_Timestamp&quot;,&quot;operator&quot;:&quot;LastNDays&quot;,&quot;values&quot;:[30]}}</initialValues>
             <parameters>{&quot;viewType&quot;:&quot;list&quot;,&quot;receiveFilterSource&quot;:{&quot;filterMode&quot;:&quot;all&quot;,&quot;widgetIds&quot;:[]},&quot;filterOption&quot;:{&quot;objectName&quot;:&quot;AI_Agent_Session&quot;,&quot;fieldName&quot;:&quot;Start_Timestamp&quot;,&quot;dataType&quot;:&quot;DateTime&quot;,&quot;selectionType&quot;:&quot;multiple&quot;},&quot;isLabelHidden&quot;:false}</parameters>
+            <source>Service_Agent_Analytics_Extension_28f</source>
         </filterWidgetDefs>
         <type>filter</type>
         <widgetName>filter_timeframe</widgetName>
@@ -3198,6 +3201,7 @@
         <parameterWidgetDefs>
             <initialValues>null</initialValues>
             <parameters>{&quot;viewType&quot;:&quot;toggle&quot;,&quot;widgetStyle&quot;:{&quot;backgroundColor&quot;:&quot;#FFFFFF&quot;,&quot;borderEdges&quot;:[&quot;all&quot;],&quot;borderColor&quot;:&quot;#5C5C5C&quot;,&quot;borderWidth&quot;:1,&quot;borderRadius&quot;:24},&quot;parameterName&quot;:&quot;Trust_Metrics_prm&quot;,&quot;textStyle&quot;:{&quot;fontSize&quot;:14,&quot;alignmentX&quot;:&quot;center&quot;,&quot;alignmentY&quot;:&quot;center&quot;},&quot;defaultStyle&quot;:{&quot;fontColor&quot;:&quot;#066AFE&quot;,&quot;textStyle&quot;:[]},&quot;selectedStyle&quot;:{&quot;fontColor&quot;:&quot;#FFFFFF&quot;,&quot;textStyle&quot;:[],&quot;backgroundColor&quot;:&quot;#066AFE&quot;}}</parameters>
+            <source>Service_Agent_Analytics_Extension_28f</source>
         </parameterWidgetDefs>
         <type>parameter</type>
         <widgetName>toggle_4</widgetName>
@@ -3217,6 +3221,7 @@
         <parameterWidgetDefs>
             <initialValues>null</initialValues>
             <parameters>{&quot;viewType&quot;:&quot;toggle&quot;,&quot;widgetStyle&quot;:{&quot;backgroundColor&quot;:&quot;#FFFFFF&quot;,&quot;borderEdges&quot;:[&quot;all&quot;],&quot;borderColor&quot;:&quot;#5C5C5C&quot;,&quot;borderWidth&quot;:1,&quot;borderRadius&quot;:24},&quot;parameterName&quot;:&quot;Usage_Metrics_prm&quot;,&quot;textStyle&quot;:{&quot;fontSize&quot;:14,&quot;alignmentX&quot;:&quot;center&quot;,&quot;alignmentY&quot;:&quot;center&quot;},&quot;defaultStyle&quot;:{&quot;fontColor&quot;:&quot;#066AFE&quot;,&quot;textStyle&quot;:[]},&quot;selectedStyle&quot;:{&quot;fontColor&quot;:&quot;#FFFFFF&quot;,&quot;textStyle&quot;:[],&quot;backgroundColor&quot;:&quot;#066AFE&quot;}}</parameters>
+            <source>Service_Agent_Analytics_Extension_28f</source>
         </parameterWidgetDefs>
         <type>parameter</type>
         <widgetName>toggle_3</widgetName>
@@ -3236,6 +3241,7 @@
         <parameterWidgetDefs>
             <initialValues>null</initialValues>
             <parameters>{&quot;viewType&quot;:&quot;toggle&quot;,&quot;widgetStyle&quot;:{&quot;backgroundColor&quot;:&quot;#FFFFFF&quot;,&quot;borderEdges&quot;:[&quot;all&quot;],&quot;borderColor&quot;:&quot;#5C5C5C&quot;,&quot;borderWidth&quot;:1,&quot;borderRadius&quot;:24},&quot;parameterName&quot;:&quot;RAG_Metrics_prm&quot;,&quot;textStyle&quot;:{&quot;fontSize&quot;:14,&quot;alignmentX&quot;:&quot;center&quot;,&quot;alignmentY&quot;:&quot;center&quot;},&quot;defaultStyle&quot;:{&quot;fontColor&quot;:&quot;#066AFE&quot;,&quot;textStyle&quot;:[]},&quot;selectedStyle&quot;:{&quot;fontColor&quot;:&quot;#FFFFFF&quot;,&quot;textStyle&quot;:[],&quot;backgroundColor&quot;:&quot;#066AFE&quot;}}</parameters>
+            <source>Service_Agent_Analytics_Extension_28f</source>
         </parameterWidgetDefs>
         <type>parameter</type>
         <widgetName>toggle_6</widgetName>
@@ -3246,6 +3252,7 @@
         <parameterWidgetDefs>
             <initialValues>null</initialValues>
             <parameters>{&quot;viewType&quot;:&quot;toggle&quot;,&quot;widgetStyle&quot;:{&quot;backgroundColor&quot;:&quot;#FFFFFF&quot;,&quot;borderEdges&quot;:[&quot;all&quot;],&quot;borderColor&quot;:&quot;#5C5C5C&quot;,&quot;borderWidth&quot;:1,&quot;borderRadius&quot;:24},&quot;parameterName&quot;:&quot;Voice_Metrics_prm&quot;,&quot;textStyle&quot;:{&quot;fontSize&quot;:14,&quot;alignmentX&quot;:&quot;center&quot;,&quot;alignmentY&quot;:&quot;center&quot;},&quot;defaultStyle&quot;:{&quot;fontColor&quot;:&quot;#066AFE&quot;,&quot;textStyle&quot;:[]},&quot;selectedStyle&quot;:{&quot;fontColor&quot;:&quot;#FFFFFF&quot;,&quot;textStyle&quot;:[],&quot;backgroundColor&quot;:&quot;#066AFE&quot;}}</parameters>
+            <source>Service_Agent_Analytics_Extension_28f</source>
         </parameterWidgetDefs>
         <type>parameter</type>
         <widgetName>toggle_voice</widgetName>
@@ -3265,6 +3272,7 @@
         <parameterWidgetDefs>
             <initialValues>null</initialValues>
             <parameters>{&quot;viewType&quot;:&quot;toggle&quot;,&quot;widgetStyle&quot;:{&quot;backgroundColor&quot;:&quot;#FFFFFF&quot;,&quot;borderEdges&quot;:[&quot;all&quot;],&quot;borderColor&quot;:&quot;#5C5C5C&quot;,&quot;borderWidth&quot;:1,&quot;borderRadius&quot;:24},&quot;parameterName&quot;:&quot;Health_Metrics_prm&quot;,&quot;textStyle&quot;:{&quot;fontSize&quot;:14,&quot;alignmentX&quot;:&quot;center&quot;,&quot;alignmentY&quot;:&quot;center&quot;},&quot;defaultStyle&quot;:{&quot;fontColor&quot;:&quot;#066AFE&quot;,&quot;textStyle&quot;:[]},&quot;selectedStyle&quot;:{&quot;fontColor&quot;:&quot;#FFFFFF&quot;,&quot;textStyle&quot;:[],&quot;backgroundColor&quot;:&quot;#066AFE&quot;}}</parameters>
+            <source>Service_Agent_Analytics_Extension_28f</source>
         </parameterWidgetDefs>
         <type>parameter</type>
         <widgetName>toggle_5</widgetName>
@@ -3311,6 +3319,7 @@
         <parameterWidgetDefs>
             <initialValues>null</initialValues>
             <parameters>{&quot;viewType&quot;:&quot;toggle&quot;,&quot;widgetStyle&quot;:{&quot;backgroundColor&quot;:&quot;#FFFFFF&quot;,&quot;borderEdges&quot;:[&quot;all&quot;],&quot;borderColor&quot;:&quot;#5C5C5C&quot;,&quot;borderWidth&quot;:1,&quot;borderRadius&quot;:24},&quot;parameterName&quot;:&quot;Effectiveness_Metrics_prm&quot;,&quot;textStyle&quot;:{&quot;fontSize&quot;:14,&quot;alignmentX&quot;:&quot;center&quot;,&quot;alignmentY&quot;:&quot;center&quot;},&quot;defaultStyle&quot;:{&quot;fontColor&quot;:&quot;#066AFE&quot;,&quot;textStyle&quot;:[]},&quot;selectedStyle&quot;:{&quot;fontColor&quot;:&quot;#FFFFFF&quot;,&quot;textStyle&quot;:[],&quot;backgroundColor&quot;:&quot;#066AFE&quot;}}</parameters>
+            <source>Service_Agent_Analytics_Extension_28f</source>
         </parameterWidgetDefs>
         <type>parameter</type>
         <widgetName>toggle_2</widgetName>
@@ -3469,6 +3478,7 @@
         <filterWidgetDefs>
             <initialValues>null</initialValues>
             <parameters>{&quot;viewType&quot;:&quot;list&quot;,&quot;receiveFilterSource&quot;:{&quot;filterMode&quot;:&quot;all&quot;,&quot;widgetIds&quot;:[]},&quot;filterOption&quot;:{&quot;fieldName&quot;:&quot;Tool_Label_clc&quot;,&quot;dataType&quot;:&quot;Text&quot;,&quot;selectionType&quot;:&quot;multiple&quot;},&quot;isLabelHidden&quot;:false}</parameters>
+            <source>Service_Agent_Analytics_Extension_28f</source>
         </filterWidgetDefs>
         <type>filter</type>
         <widgetName>filter_perfInsightAction</widgetName>
@@ -3582,6 +3592,7 @@
         <filterWidgetDefs>
             <initialValues>null</initialValues>
             <parameters>{&quot;viewType&quot;:&quot;list&quot;,&quot;receiveFilterSource&quot;:{&quot;filterMode&quot;:&quot;all&quot;,&quot;widgetIds&quot;:[]},&quot;filterOption&quot;:{&quot;fieldName&quot;:&quot;Agent_Name_clc&quot;,&quot;dataType&quot;:&quot;Text&quot;,&quot;selectionType&quot;:&quot;multiple&quot;},&quot;isLabelHidden&quot;:false}</parameters>
+            <source>Service_Agent_Analytics_Extension_28f</source>
         </filterWidgetDefs>
         <type>filter</type>
         <widgetName>filter_agent</widgetName>
@@ -3605,6 +3616,7 @@
         <filterWidgetDefs>
             <initialValues>null</initialValues>
             <parameters>{&quot;viewType&quot;:&quot;list&quot;,&quot;receiveFilterSource&quot;:{&quot;filterMode&quot;:&quot;all&quot;,&quot;widgetIds&quot;:[]},&quot;filterOption&quot;:{&quot;fieldName&quot;:&quot;Subagent_Label_clc&quot;,&quot;dataType&quot;:&quot;Text&quot;,&quot;selectionType&quot;:&quot;multiple&quot;},&quot;isLabelHidden&quot;:false}</parameters>
+            <source>Service_Agent_Analytics_Extension_28f</source>
         </filterWidgetDefs>
         <type>filter</type>
         <widgetName>list_6</widgetName>
@@ -3642,6 +3654,7 @@
         <parameterWidgetDefs>
             <initialValues>null</initialValues>
             <parameters>{&quot;viewType&quot;:&quot;list&quot;,&quot;widgetStyle&quot;:{&quot;backgroundColor&quot;:&quot;#F3F3F3&quot;,&quot;borderEdges&quot;:[],&quot;borderColor&quot;:&quot;#C5C5C5&quot;,&quot;borderWidth&quot;:1,&quot;borderRadius&quot;:4},&quot;parameterName&quot;:&quot;Date_Selector_prm&quot;,&quot;isLabelHidden&quot;:false}</parameters>
+            <source>Service_Agent_Analytics_Extension_28f</source>
         </parameterWidgetDefs>
         <type>parameter</type>
         <widgetName>prm_dateSelector</widgetName>
@@ -3651,6 +3664,7 @@
         <filterWidgetDefs>
             <initialValues>null</initialValues>
             <parameters>{&quot;viewType&quot;:&quot;list&quot;,&quot;receiveFilterSource&quot;:{&quot;filterMode&quot;:&quot;all&quot;,&quot;widgetIds&quot;:[]},&quot;filterOption&quot;:{&quot;fieldName&quot;:&quot;Intent_Name_clc&quot;,&quot;dataType&quot;:&quot;Text&quot;,&quot;selectionType&quot;:&quot;multiple&quot;},&quot;isLabelHidden&quot;:false}</parameters>
+            <source>Service_Agent_Analytics_Extension_28f</source>
         </filterWidgetDefs>
         <type>filter</type>
         <widgetName>list_8</widgetName>
@@ -3682,6 +3696,7 @@
         <parameterWidgetDefs>
             <initialValues>null</initialValues>
             <parameters>{&quot;viewType&quot;:&quot;list&quot;,&quot;parameterName&quot;:&quot;Performance_Metric_prm&quot;,&quot;isLabelHidden&quot;:false}</parameters>
+            <source>Service_Agent_Analytics_Extension_28f</source>
         </parameterWidgetDefs>
         <type>parameter</type>
         <widgetName>list_7</widgetName>
@@ -4150,6 +4165,7 @@
         <filterWidgetDefs>
             <initialValues>{&quot;details&quot;:{&quot;fieldName&quot;:&quot;AI_Agent_Interaction.Ai_Agent_Interaction_Type&quot;,&quot;operator&quot;:&quot;DoesNotEquals&quot;,&quot;values&quot;:[&quot;SESSION_END&quot;]}}</initialValues>
             <parameters>{&quot;viewType&quot;:&quot;list&quot;,&quot;widgetStyle&quot;:{&quot;backgroundColor&quot;:&quot;#F3F3F3&quot;,&quot;borderEdges&quot;:[],&quot;borderColor&quot;:&quot;#F3F3F3&quot;,&quot;borderWidth&quot;:1,&quot;borderRadius&quot;:0},&quot;receiveFilterSource&quot;:{&quot;filterMode&quot;:&quot;all&quot;,&quot;widgetIds&quot;:[]},&quot;filterOption&quot;:{&quot;objectName&quot;:&quot;AI_Agent_Interaction&quot;,&quot;fieldName&quot;:&quot;Ai_Agent_Interaction_Type&quot;,&quot;dataType&quot;:&quot;Text&quot;,&quot;selectionType&quot;:&quot;single&quot;},&quot;isLabelHidden&quot;:false}</parameters>
+            <source>Service_Agent_Analytics_Extension_28f</source>
         </filterWidgetDefs>
         <label>Interaction Type does not equals</label>
         <type>filter</type>

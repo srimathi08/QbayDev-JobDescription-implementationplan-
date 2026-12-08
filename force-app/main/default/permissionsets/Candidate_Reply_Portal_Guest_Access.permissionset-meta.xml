@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <classAccesses>
+        <apexClass>CandidateReplyPortalController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <description>Strictly isolated permission set for CandidatePortal Site Guest User. Grants ONLY CandidateReplyPage and CandidateReplyPortalController access with zero general Account or Candidate_Communication__c permissions.</description>
+    <hasActivationRequired>false</hasActivationRequired>
+    <label>Candidate Reply Portal Guest Access</label>
+    <pageAccesses>
+        <apexPage>CandidateReplyPage</apexPage>
+        <enabled>true</enabled>
+    </pageAccesses>
+</PermissionSet>

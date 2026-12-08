@@ -7,7 +7,7 @@
     <enableCoepHeader>false</enableCoepHeader>
     <enableCoopHeader>false</enableCoopHeader>
     <enableCrossOrgRedirects>false</enableCrossOrgRedirects>
-    <enableGraphQLApiForGuestUsers>false</enableGraphQLApiForGuestUsers>
+    <enableGraphQLApiForGuestUsers>true</enableGraphQLApiForGuestUsers>
     <enablePermissionsPolicy>false</enablePermissionsPolicy>
     <enableRequireHttpsConnection>true</enableRequireHttpsConnection>
     <networkAccess/>

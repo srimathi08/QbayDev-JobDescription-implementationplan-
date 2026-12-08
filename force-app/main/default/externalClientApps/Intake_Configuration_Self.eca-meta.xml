@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ExternalClientApplication xmlns="http://soap.sforce.com/2006/04/metadata">
+    <contactEmail>anantha.vignesh@quadrobay.com</contactEmail>
+    <description>Lets the Intake Configuration tab save the inbound email service settings through the Salesforce API, as the signed-in admin. Used only by the Named Credential Intake_Self.</description>
+    <distributionState>Local</distributionState>
+    <isProtected>false</isProtected>
+    <label>Intake Configuration (mailbox settings)</label>
+    <orgScopedExternalApp>00De1000001Y01w:Intake_Configuration_Self</orgScopedExternalApp>
+</ExternalClientApplication>

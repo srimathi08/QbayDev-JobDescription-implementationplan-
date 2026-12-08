@@ -4,6 +4,7 @@
     <description>LinkedIn fetch: compares a candidate&apos;s resume summary with their LinkedIn profile for ONE job. Lists only what the job asks for and any factual conflicts. Used by LinkedInScoreJob; the score itself is computed in Apex.</description>
     <developerName>Qbay_Profile_Compare</developerName>
     <masterLabel>Qbay Profile Compare</masterLabel>
+    <overridable>false</overridable>
     <templateVersions>
         <content>Compare a candidate&apos;s resume with their LinkedIn profile for ONE job.
 
@@ -45,6 +46,7 @@ Return ONLY this JSON, no code fences:
             <referenceName>Input:linkedin</referenceName>
             <required>true</required>
         </inputs>
+        <isCitationEnabled>false</isCitationEnabled>
         <primaryModel>sfdc_ai__DefaultOpenAIGPT4OmniMini</primaryModel>
         <status>Published</status>
         <versionIdentifier>ZMPj0Xg0dayy6tngciqqkBHSOcctacxTsXtp72k+Ojo=_1</versionIdentifier>

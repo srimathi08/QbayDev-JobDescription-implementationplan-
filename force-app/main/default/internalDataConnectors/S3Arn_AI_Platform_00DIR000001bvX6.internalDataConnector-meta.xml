@@ -5,7 +5,6 @@
     <dataConnectorType>S3Arn</dataConnectorType>
     <dataPlatform>S3Arn</dataPlatform>
     <dataSourceTenant>AI_Platform_00DIR000001bvX6</dataSourceTenant>
-    <dataSpace xsi:nil="true"/>
     <externalRecordId>00DIR000001bvX6</externalRecordId>
     <isMetadataSync>false</isMetadataSync>
     <masterLabel>S3Arn</masterLabel>

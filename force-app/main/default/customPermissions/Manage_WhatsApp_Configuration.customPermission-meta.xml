@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomPermission xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Can change WhatsApp ingestion settings, Meta API credentials, user phone numbers, and reply wording on the WhatsApp Configuration tab. Without it the tab is read-only.</description>
+    <isLicensed>false</isLicensed>
+    <label>Manage WhatsApp Configuration</label>
+</CustomPermission>

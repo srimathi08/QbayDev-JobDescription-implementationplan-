@@ -27,6 +27,15 @@ public without sharing class CandidateCreationPrompt {
         promptInput.isPreview = false;
 
         if (Test.isRunningTest() && mockResponse == null) return null;
+        if (IntakeRouter.getSettings().sharedServicesCreation) {
+            // P12 (07-12-2026): same template, input and empty-answer message through the shared AiService
+            AiService.Request r = new AiService.Request(TEMPLATE)
+                .input('Input:File', new Map<String, String>{ 'id' => contentDocumentId, 'type' => 'ContentDocument' });
+            r.emptyMessage = 'The resume prompt returned an empty response.';
+            r.mock = mockResponse;
+            r.source = 'CandidateCreationPrompt';
+            return AiService.call(r);
+        }
         ConnectApi.EinsteinPromptTemplateGenerationsRepresentation response = Test.isRunningTest()
             ? fakeOutput(mockResponse)
             : ConnectApi.EinsteinLLM.generateMessagesForPromptTemplate(TEMPLATE, promptInput);

@@ -129,6 +129,22 @@ public with sharing class IntakeConfigController {
         out.add(f('setting', 'Enabled__c', 'general', 'Email ingestion is on',
             'When off, emails are still saved as intake records but nothing is processed until it is switched on again.',
             'toggle', s?.Enabled__c, null, null, null, null));
+        out.add(f('setting', 'Shared_Services_Email__c', 'general', 'Use the shared AI and file services for email',
+            'On: email files are read through the shared services (same templates, same results). Off: the previous code is used. '
+            + 'Turn off at any time to go back.',
+            'toggle', s?.Shared_Services_Email__c, 'Off', null, null, null));
+        out.add(f('setting', 'Shared_Services_Creation__c', 'general', 'Use the shared services for creating candidates and JDs',
+            'Resume and JD reading (all channels) and its Word text copy and locked-PDF check. Off: the previous code is used.',
+            'toggle', s?.Shared_Services_Creation__c, 'Off', null, null, null));
+        out.add(f('setting', 'Shared_Services_WhatsApp__c', 'general', 'Use the shared services for WhatsApp files',
+            'The locked-PDF check on WhatsApp files. Off: the previous code is used.',
+            'toggle', s?.Shared_Services_WhatsApp__c, 'Off', null, null, null));
+        out.add(f('setting', 'Shared_Services_Matching__c', 'general', 'Use the shared AI service for matching',
+            'AI fit scoring and LinkedIn comparison. Off: the previous code is used.',
+            'toggle', s?.Shared_Services_Matching__c, 'Off', null, null, null));
+        out.add(f('setting', 'Shared_Services_Search__c', 'general', 'Use the shared AI service for search',
+            'The "ask the data" search. Off: the previous code is used.',
+            'toggle', s?.Shared_Services_Search__c, 'Off', null, null, null));
         // ---- who can send
         out.add(f('setting', 'Restrict_Email_To_Internal__c', 'senders', 'Only active Salesforce users may send by email',
             'Emails from addresses that do not belong to an active Salesforce user are not processed.',
@@ -174,6 +190,18 @@ public with sharing class IntakeConfigController {
             'choices', s?.Retry_Channels__c, 'Email', null, null, null);
         ch.options = new List<Option>{ new Option('Email', 'Email'), new Option('WhatsApp', 'WhatsApp'), new Option('Qbay Home upload', 'UI Upload') };
         out.add(ch);
+        out.add(f('setting', 'AI_Fallback_Email__c', 'retry', 'Wait for the AI service when it is unavailable (email)',
+            'On: when the AI service is down or slow, email files wait and are tried every hour (without using up the retries below), '
+            + 'files the AI can never read are answered at once, and the team is told once if Einstein is not set up. Off: previous behaviour.',
+            'toggle', s?.AI_Fallback_Email__c, 'Off', null, null, null));
+        out.add(f('setting', 'AI_Wait_Hours__c', 'retry', 'Keep waiting for the AI service for',
+            'After this time a waiting file is final, the sender gets the result and the team is alerted.',
+            'number', s?.AI_Wait_Hours__c, '24', 1, 72, 'hours'));
+        Field pause = f('setting', 'AI_Pause_Minutes__c', 'retry', 'Pause AI calls after 5 failures within',
+            'Protects files during an outage: new files wait instead of failing one by one. 0 = never pause.',
+            'number', s?.AI_Pause_Minutes__c, '10', 0, 60, 'minutes');
+        pause.advanced = true;
+        out.add(pause);
         out.add(f('setting', 'Max_Retries__c', 'retry', 'Number of automatic retries',
             'After this many retries a file stays Failed and the team is alerted.', 'number', s?.Max_Retries__c, '2', 0, 5, 'retries'));
         out.add(f('setting', 'Retry_Lookback_Days__c', 'retry', 'Stop retrying after',

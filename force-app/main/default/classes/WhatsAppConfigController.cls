@@ -45,6 +45,16 @@ public with sharing class WhatsAppConfigController {
         Option(String label, String value) { this.label = label; this.value = value; }
     }
 
+    public class TemplateEventInfo {
+        @AuraEnabled public String eventKey;
+        @AuraEnabled public String label;
+        @AuraEnabled public String category;
+        @AuraEnabled public String description;
+        @AuraEnabled public String defaultBody;
+        @AuraEnabled public String defaultButtonsJson;
+        @AuraEnabled public List<String> tokens;
+    }
+
     public class Check {
         @AuraEnabled public String level;   // ok, warning, error
         @AuraEnabled public String title;
@@ -107,7 +117,7 @@ public with sharing class WhatsAppConfigController {
 
         c.displayPhoneNumber = (w != null && String.isNotBlank(w.Display_Phone_Number__c))
             ? w.Display_Phone_Number__c.trim()
-            : '+1 555-160-2331';
+            : null;
 
         c.fields = buildFields(s, w);
         loadConnectionInfo(c, w);
@@ -246,7 +256,7 @@ public with sharing class WhatsAppConfigController {
             'First line of final outcome WhatsApp replies.',
             'longtext', w?.Final_Intro_Text__c, WhatsAppWebhook.DEFAULT_FINAL_INTRO, null, 1000, null));
         out.add(f('whatsapp', 'Final_Footer_Text__c', 'wording', 'Final summary closing line',
-            'Last line shown at the bottom of final WhatsApp replies.',
+            'Closing line at the bottom of final WhatsApp replies.',
             'longtext', w?.Final_Footer_Text__c, WhatsAppWebhook.DEFAULT_FINAL_FOOTER, null, 1000, null));
         out.add(f('whatsapp', 'Unauthorized_Text__c', 'wording', 'Unregistered sender reply',
             'Sent when Restrict WhatsApp To Internal Users is on and the sender phone is not on any active user.',
@@ -257,37 +267,37 @@ public with sharing class WhatsAppConfigController {
             'Friendly name to identify which Facebook Meta Business account is active (for example, Production or Sandbox).',
             'text', w?.Account_Label__c, 'Default', null, 100, null));
         out.add(f('whatsapp', 'Display_Phone_Number__c', 'connection', 'WhatsApp Business display number',
-            'Shown at the top of this tab so recruiters know which WhatsApp number to message.',
-            'text', w?.Display_Phone_Number__c, '+1 555-160-2331', null, 40, null));
+            'Captured automatically from Meta on Login with Facebook.',
+            'text', w?.Display_Phone_Number__c, '(not configured)', null, 40, null));
         out.add(f('whatsapp', 'Meta_App_Id__c', 'connection', 'Meta App ID',
-            'Optional App ID from Meta Developer Portal (e.g. 1367258445362752). Enables 1-click deep links to that app\'s API Setup and Webhook page.',
-            'text', w?.Meta_App_Id__c, '(not set — opens Apps list)', null, 60, null));
+            'App ID from the Meta Developer Portal. Required to start Facebook OAuth login and register webhooks.',
+            'text', w?.Meta_App_Id__c, '(not configured)', null, 60, null));
         out.add(f('whatsapp', 'WABA_Id__c', 'connection', 'WhatsApp Business Account (WABA) ID',
-            'Found in Meta WhatsApp Manager / Business Suite (Messaging account ID). Used with Access Token to fetch phone numbers automatically.',
-            'text', w?.WABA_Id__c, '(not recorded)', null, 80, null));
+            'Captured automatically from Meta Business Portfolio on Login with Facebook.',
+            'text', w?.WABA_Id__c, '(not configured)', null, 80, null));
         out.add(f('whatsapp', 'Phone_Number_Id__c', 'connection', 'Meta Phone Number ID',
-            'Used in Graph API URLs to send messages for this WhatsApp account. Leave blank to keep the built-in value (' + safeMaskTail(System.Label.WHATSAPP_PHONE_ID) + ').',
-            'text', w?.Phone_Number_Id__c, 'Built-in default', null, 80, null));
+            'Captured automatically from Meta WABA on Login with Facebook and used for outbound Graph API calls.',
+            'text', w?.Phone_Number_Id__c, '(not configured)', null, 80, null));
 
-        Field tok = f('whatsapp', 'Access_Token__c', 'connection', 'Meta Permanent Access Token',
-            'System User token from the new Meta Business App. Leave empty to keep the existing token.',
-            'secret', '', (w != null && String.isNotBlank(w.Access_Token__c)) ? 'Saved (' + maskSecret(w.Access_Token__c) + ')' : 'Built-in default', null, 2000, null);
+        Field tok = f('whatsapp', 'Access_Token__c', 'connection', 'Meta Access Token',
+            'Captured automatically on Login with Facebook (or paste a Business System User token). Leave empty to keep existing.',
+            'secret', '', (w != null && String.isNotBlank(w.Access_Token__c)) ? 'Saved (' + maskSecret(w.Access_Token__c) + ')' : '(not configured)', null, 2000, null);
         tok.hasSecret = w != null && String.isNotBlank(w.Access_Token__c);
         out.add(tok);
 
         Field sec = f('whatsapp', 'App_Secret__c', 'connection', 'Meta App Secret',
-            'Used to verify X-Hub-Signature-256 on inbound webhooks from this Meta App. Leave empty to keep the existing value.',
-            'secret', '', (w != null && String.isNotBlank(w.App_Secret__c)) ? 'Saved (' + maskSecret(w.App_Secret__c) + ')' : 'Built-in default', null, 255, null);
+            'Used to exchange OAuth codes and verify X-Hub-Signature-256 on inbound webhooks. Leave empty to keep existing.',
+            'secret', '', (w != null && String.isNotBlank(w.App_Secret__c)) ? 'Saved (' + maskSecret(w.App_Secret__c) + ')' : '(not configured)', null, 255, null);
         sec.hasSecret = w != null && String.isNotBlank(w.App_Secret__c);
         out.add(sec);
 
         out.add(f('whatsapp', 'Verify_Token__c', 'connection', 'Webhook Verify Token',
-            'Must match the Verify Token entered in the Meta App Webhook setup. Leave blank to keep the built-in default.',
-            'text', w?.Verify_Token__c, 'Built-in default', null, 255, null));
+            'Auto-generated on Facebook login if blank. Must match the Verify Token registered in Meta Webhooks.',
+            'text', w?.Verify_Token__c, '(auto-generated on connect)', null, 255, null));
 
         Field apiVer = f('whatsapp', 'Graph_API_Version__c', 'connection', 'Meta Graph API version',
-            'Meta Graph API version (e.g. v20.0, v21.0). Leave blank to use v20.0.',
-            'text', w?.Graph_API_Version__c, WhatsAppUtils.DEFAULT_API_VERSION, null, 20, null);
+            'Captured dynamically from Meta Graph API response headers (e.g. v21.0).',
+            'text', w?.Graph_API_Version__c, '(auto-detected on connect)', null, 20, null);
         apiVer.advanced = true;
         out.add(apiVer);
 
@@ -311,13 +321,9 @@ public with sharing class WhatsAppConfigController {
         String activeToken = WhatsAppUtils.resolveAccessToken();
         String activeWaba = WhatsAppUtils.resolveWabaId();
         String activeAppId = WhatsAppUtils.resolveAppId();
-        String activeVer = WhatsAppUtils.resolveApiVersion();
-        String verifyToken = (w != null && String.isNotBlank(w.Verify_Token__c))
-            ? w.Verify_Token__c.trim()
-            : System.Label.WHATSAPP_VERIFY_TOKEN;
-        String appSecret = (w != null && String.isNotBlank(w.App_Secret__c))
-            ? w.App_Secret__c.trim()
-            : System.Label.WHATSAPPSECRET;
+        String activeVer = (w != null && String.isNotBlank(w.Graph_API_Version__c)) ? w.Graph_API_Version__c.trim() : null;
+        String verifyToken = WhatsAppUtils.resolveVerifyToken();
+        String appSecret = WhatsAppUtils.resolveAppSecret();
 
         Boolean hasCustomAccount = w != null && (
             String.isNotBlank(w.Account_Label__c)
@@ -328,9 +334,10 @@ public with sharing class WhatsAppConfigController {
             || String.isNotBlank(w.App_Secret__c)
             || String.isNotBlank(w.Verify_Token__c)
             || String.isNotBlank(w.Graph_API_Version__c)
+            || String.isNotBlank(w.Display_Phone_Number__c)
         );
 
-        c.connectionInfo.put('accountLabel', (w != null && String.isNotBlank(w.Account_Label__c)) ? w.Account_Label__c.trim() : 'Default');
+        c.connectionInfo.put('accountLabel', (w != null && String.isNotBlank(w.Account_Label__c)) ? w.Account_Label__c.trim() : 'Not Connected');
         c.connectionInfo.put('activeProfile', w?.Active_Profile__c);
         c.activeProfile = w?.Active_Profile__c;
         c.oauthRedirectUri = resolveOAuthRedirectUri();
@@ -340,10 +347,10 @@ public with sharing class WhatsAppConfigController {
         c.connectionInfo.put('displayPhoneNumber', c.displayPhoneNumber);
         c.connectionInfo.put('hasCustomAccount', hasCustomAccount);
         c.connectionInfo.put('phoneId', activePhoneId);
-        c.connectionInfo.put('tokenSource', (w != null && String.isNotBlank(w.Access_Token__c)) ? 'Updated in WhatsApp Settings' : 'Default');
-        c.connectionInfo.put('phoneIdSource', (w != null && String.isNotBlank(w.Phone_Number_Id__c)) ? 'Updated in WhatsApp Settings' : 'Default');
-        c.connectionInfo.put('secretSource', String.isNotBlank(appSecret) ? 'Configured' : 'Missing');
-        c.connectionInfo.put('verifySource', (w != null && String.isNotBlank(w.Verify_Token__c)) ? 'Updated in WhatsApp Settings' : 'Default');
+        c.connectionInfo.put('tokenSource', String.isNotBlank(activeToken) ? 'Configured' : 'Not set');
+        c.connectionInfo.put('phoneIdSource', String.isNotBlank(activePhoneId) ? 'Configured' : 'Not set');
+        c.connectionInfo.put('secretSource', String.isNotBlank(appSecret) ? 'Configured' : 'Not set');
+        c.connectionInfo.put('verifySource', String.isNotBlank(verifyToken) ? 'Configured' : 'Not set');
         c.connectionInfo.put('hasToken', String.isNotBlank(activeToken));
         c.connectionInfo.put('tokenPreview', maskSecret(activeToken));
         c.connectionInfo.put('hasSecret', String.isNotBlank(appSecret));
@@ -1015,13 +1022,16 @@ public with sharing class WhatsAppConfigController {
     @AuraEnabled
     public static Map<String, Object> startMetaOAuth(String appId, String appSecretDraft, String apiVersion) {
         requireEdit();
-        String effectiveAppId = String.isNotBlank(appId) ? appId.trim() : WhatsAppUtils.resolveAppId();
+        String savedAppId = WhatsAppUtils.resolveAppId();
+        String effectiveAppId = String.isNotBlank(appId) ? appId.trim() : savedAppId;
         if (String.isBlank(effectiveAppId)) {
             throw error('Enter your Meta App ID first so Facebook knows which App to authorize.');
         }
-        String effectiveSecret = String.isNotBlank(appSecretDraft) ? appSecretDraft.trim() : WhatsAppUtils.resolveAppSecret();
+        String effectiveSecret = String.isNotBlank(appSecretDraft)
+            ? appSecretDraft.trim()
+            : ((savedAppId == null || effectiveAppId == savedAppId) ? WhatsAppUtils.resolveAppSecret() : null);
         if (String.isBlank(effectiveSecret)) {
-            throw error('Enter your Meta App Secret (or ensure one is saved) before starting Facebook OAuth login.');
+            throw error('Enter the Meta App Secret for App ID ' + effectiveAppId + ' before starting Facebook OAuth login.');
         }
         String ver = String.isNotBlank(apiVersion) ? apiVersion.trim() : WhatsAppUtils.resolveApiVersion();
         String redirectUri = resolveOAuthRedirectUri();
@@ -1033,7 +1043,7 @@ public with sharing class WhatsAppConfigController {
         }
         sess.State_Nonce__c = nonce;
         sess.Meta_App_Id__c = effectiveAppId;
-        sess.App_Secret__c = String.isNotBlank(appSecretDraft) ? appSecretDraft.trim() : null;
+        sess.App_Secret__c = effectiveSecret;
         sess.Graph_API_Version__c = ver;
         sess.Redirect_Uri__c = redirectUri;
         sess.Access_Token_1__c = null;
@@ -1075,15 +1085,69 @@ public with sharing class WhatsAppConfigController {
             return new Map<String, Object>{ 'ok' => false, 'pending' => true };
         }
         String appId = sess.Meta_App_Id__c;
+        String appSecret = String.isNotBlank(sess.App_Secret__c) ? sess.App_Secret__c : WhatsAppUtils.resolveAppSecret();
         String ver = sess.Graph_API_Version__c;
+
+        // Callouts must run before deleting the OAuth session record in the same transaction
+        Map<String, Object> tokInfo = WhatsAppUtils.inspectMetaToken(tok, appId, appSecret, ver);
+        String resolvedAppId = String.isNotBlank(appId) ? appId : (tokInfo != null && tokInfo.get('appId') != null ? String.valueOf(tokInfo.get('appId')) : null);
+        String resolvedVer = WhatsAppUtils.validGraphVersion(tokInfo != null ? (String) tokInfo.get('apiVersion') : null);
+        if (resolvedVer == null) resolvedVer = ver;
+
+        Map<String, Object> assets = WhatsAppUtils.discoverMetaAssets(tok, resolvedVer);
+        String assetVer = WhatsAppUtils.validGraphVersion(assets != null ? (String) assets.get('apiVersion') : null);
+        if (assetVer != null) resolvedVer = assetVer;
+
+        String appName = tokInfo != null && tokInfo.get('application') != null ? String.valueOf(tokInfo.get('application')) : null;
+        String verifyTok = WhatsAppUtils.resolveVerifyToken();
+        if (String.isBlank(verifyTok)) {
+            verifyTok = 'qb_wa_' + newGroupId();
+        }
+
         delete sess;
+
         return new Map<String, Object>{
             'ok' => true,
             'pending' => false,
             'accessToken' => tok,
-            'appId' => appId,
-            'apiVersion' => ver
+            'appId' => resolvedAppId,
+            'appName' => appName,
+            'apiVersion' => resolvedVer,
+            'suggestedVerifyToken' => verifyTok,
+            'tokenInfo' => tokInfo,
+            'assets' => assets
         };
+    }
+
+    /** Clears all active Meta account credentials so the org returns cleanly to an unconfigured state. */
+    @AuraEnabled
+    public static String disconnectMetaAccount() {
+        requireEdit();
+        blockWhileApplying();
+        WhatsApp_Setting__mdt curSet = queryWhatsAppSetting();
+        Map<String, Object> clears = new Map<String, Object>{
+            'Active_Profile__c' => null,
+            'Account_Label__c' => null,
+            'Display_Phone_Number__c' => null,
+            'Meta_App_Id__c' => null,
+            'WABA_Id__c' => null,
+            'Phone_Number_Id__c' => null,
+            'Access_Token__c' => null,
+            'App_Secret__c' => null,
+            'Verify_Token__c' => null,
+            'Graph_API_Version__c' => null
+        };
+        String groupId = newGroupId();
+        List<Metadata.Metadata> records = new List<Metadata.Metadata>{
+            recordFor(WA_RECORD, curSet, WhatsApp_Setting__mdt.SObjectType, clears)
+        };
+        List<Intake_Config_Change__c> logs = new List<Intake_Config_Change__c>{
+            change(groupId, 'WhatsApp: Facebook / Meta account',
+                'Disconnected Meta account', WA_RECORD + '.Account_Label__c',
+                display(curSet?.Account_Label__c), 'Not Connected')
+        };
+        deploy(records, logs);
+        return groupId;
     }
 
     // ---- Saved Multi-Account Profiles & 1-Click Switching ----
@@ -1097,7 +1161,7 @@ public with sharing class WhatsAppConfigController {
         WhatsApp_Setting__mdt w = queryWhatsAppSetting();
         Map<String, Object> data = new Map<String, Object>{
             'Account_Name__c' => profileLabel.trim(),
-            'Display_Phone_Number__c' => w != null && String.isNotBlank(w.Display_Phone_Number__c) ? w.Display_Phone_Number__c.trim() : '+1 555-160-2331',
+            'Display_Phone_Number__c' => w != null && String.isNotBlank(w.Display_Phone_Number__c) ? w.Display_Phone_Number__c.trim() : null,
             'Meta_App_Id__c' => WhatsAppUtils.resolveAppId(),
             'WABA_Id__c' => WhatsAppUtils.resolveWabaId(),
             'Phone_Number_Id__c' => WhatsAppUtils.resolvePhoneId(),
@@ -1116,7 +1180,10 @@ public with sharing class WhatsAppConfigController {
         blockWhileApplying();
         if (profileData == null) throw error('Profile details are required.');
 
-        String label = String.valueOf(profileData.get('Account_Name__c') == null ? '' : profileData.get('Account_Name__c')).trim();
+        Object rawLabel = profileData.containsKey('Account_Name__c') && profileData.get('Account_Name__c') != null
+            ? profileData.get('Account_Name__c')
+            : profileData.get('Account_Label__c');
+        String label = String.valueOf(rawLabel == null ? '' : rawLabel).trim();
         if (String.isBlank(label)) throw error('Account Name is required for the saved profile.');
 
         String apiVer = String.valueOf(profileData.get('Graph_API_Version__c') == null ? '' : profileData.get('Graph_API_Version__c')).trim();
@@ -1135,20 +1202,34 @@ public with sharing class WhatsAppConfigController {
         ];
         WhatsApp_Meta_Profile__mdt curProf = existing.isEmpty() ? null : existing[0];
 
+        String targetAppId = cleanOrNull(profileData.get('Meta_App_Id__c'), 60);
+        String activeAppId = WhatsAppUtils.resolveAppId();
+        String rawVerify = cleanOrNull(profileData.get('Verify_Token__c'), 255);
+        String resolvedVerify = String.isNotBlank(rawVerify)
+            ? rawVerify
+            : (curProf != null && String.isNotBlank(curProf.Verify_Token__c)
+                ? curProf.Verify_Token__c
+                : ((targetAppId != null && targetAppId == activeAppId && String.isNotBlank(WhatsAppUtils.resolveVerifyToken()))
+                    ? WhatsAppUtils.resolveVerifyToken()
+                    : 'qb_wa_' + newGroupId()));
+
         Map<String, Object> profileChanges = new Map<String, Object>{
             'Account_Name__c' => label.left(100),
             'Display_Phone_Number__c' => cleanOrNull(profileData.get('Display_Phone_Number__c'), 40),
-            'Meta_App_Id__c' => cleanOrNull(profileData.get('Meta_App_Id__c'), 60),
+            'Meta_App_Id__c' => targetAppId,
             'WABA_Id__c' => cleanOrNull(profileData.get('WABA_Id__c'), 80),
             'Phone_Number_Id__c' => cleanOrNull(profileData.get('Phone_Number_Id__c'), 80),
-            'Verify_Token__c' => cleanOrNull(profileData.get('Verify_Token__c'), 255),
-            'Graph_API_Version__c' => String.isBlank(apiVer) ? WhatsAppUtils.DEFAULT_API_VERSION : apiVer,
+            'Verify_Token__c' => resolvedVerify,
+            'Graph_API_Version__c' => String.isBlank(apiVer) ? WhatsAppUtils.resolveApiVersion() : apiVer,
             'Notes__c' => cleanOrNull(profileData.get('Notes__c'), 255)
         };
         String newTok = cleanOrNull(profileData.get('Access_Token__c'), 2000);
         String newSec = cleanOrNull(profileData.get('App_Secret__c'), 255);
         profileChanges.put('Access_Token__c', String.isNotBlank(newTok) ? newTok : (curProf != null ? curProf.Access_Token__c : null));
-        profileChanges.put('App_Secret__c', String.isNotBlank(newSec) ? newSec : (curProf != null ? curProf.App_Secret__c : null));
+        String inheritedSecret = (curProf != null && String.isNotBlank(curProf.App_Secret__c))
+            ? curProf.App_Secret__c
+            : ((targetAppId != null && targetAppId == activeAppId) ? WhatsAppUtils.resolveAppSecret() : null);
+        profileChanges.put('App_Secret__c', String.isNotBlank(newSec) ? newSec : inheritedSecret);
 
         Metadata.CustomMetadata mdProf = recordFor(PROFILE_PREFIX + devName, curProf, WhatsApp_Meta_Profile__mdt.SObjectType, profileChanges);
         mdProf.label = label.left(40);
@@ -1252,8 +1333,7 @@ public with sharing class WhatsAppConfigController {
         requireEdit();
         String clean = String.isBlank(toPhone) ? null : toPhone.trim();
         if (String.isBlank(clean)) throw error('Enter a recipient WhatsApp phone number (e.g. 919876543210).');
-        String msg = 'Test message from Salesforce WhatsApp Configuration (' + UserInfo.getName() + ').\n\n'
-            + WhatsAppWebhook.DEFAULT_FINAL_FOOTER;
+        String msg = 'Test message from Salesforce WhatsApp Configuration (' + UserInfo.getName() + ').';
         return WhatsAppUtils.sendTextMessageSync(msg, clean);
     }
 
@@ -1288,6 +1368,338 @@ public with sharing class WhatsAppConfigController {
         return 0;
     }
 
+    // =====================================================================
+    // Dynamic Reply Templates (Phase 1 — zero hardcoded prompts)
+    // =====================================================================
+
+    @AuraEnabled
+    public static Map<String, Object> getReplyTemplates() {
+        List<Map<String, Object>> rows = new List<Map<String, Object>>();
+        for (WhatsApp_Reply_Template__c t : [
+            SELECT Id, Name, Event_Key__c, Body_Text__c, Buttons_JSON__c, Description__c,
+                   Is_Active__c, Is_System_Default__c, LastModifiedDate, LastModifiedBy.Name
+            FROM WhatsApp_Reply_Template__c
+            ORDER BY Is_Active__c DESC, Event_Key__c ASC, Name ASC
+        ]) {
+            rows.add(new Map<String, Object>{
+                'id' => t.Id,
+                'name' => t.Name,
+                'eventKey' => t.Event_Key__c,
+                'bodyText' => t.Body_Text__c,
+                'buttonsJson' => t.Buttons_JSON__c,
+                'description' => t.Description__c,
+                'isActive' => t.Is_Active__c,
+                'isSystemDefault' => t.Is_System_Default__c,
+                'lastModifiedDate' => t.LastModifiedDate,
+                'lastModifiedBy' => t.LastModifiedBy != null ? t.LastModifiedBy.Name : ''
+            });
+        }
+        return new Map<String, Object>{
+            'templates' => rows,
+            'catalog' => buildTemplateEventCatalog()
+        };
+    }
+
+    @AuraEnabled
+    public static Map<String, Object> seedDefaultReplyTemplates() {
+        requireEdit();
+        Set<String> alreadySeeded = new Set<String>();
+        for (WhatsApp_Reply_Template__c existing : [
+            SELECT Event_Key__c FROM WhatsApp_Reply_Template__c WHERE Is_System_Default__c = true
+        ]) {
+            if (String.isNotBlank(existing.Event_Key__c)) alreadySeeded.add(existing.Event_Key__c);
+        }
+
+        List<WhatsApp_Reply_Template__c> toInsert = new List<WhatsApp_Reply_Template__c>();
+        for (TemplateEventInfo info : buildTemplateEventCatalog()) {
+            if (alreadySeeded.contains(info.eventKey)) continue;
+            toInsert.add(new WhatsApp_Reply_Template__c(
+                Name = ('Standard — ' + info.label).left(80),
+                Event_Key__c = info.eventKey,
+                Body_Text__c = info.defaultBody,
+                Buttons_JSON__c = info.defaultButtonsJson,
+                Description__c = info.description == null ? null : info.description.left(255),
+                Is_Active__c = false,
+                Is_System_Default__c = true
+            ));
+        }
+        if (!toInsert.isEmpty()) {
+            insert toInsert;
+            Intake_Config_Change__c log = change(newGroupId(), 'WhatsApp: Reply templates',
+                'Imported built-in starter templates', 'ReplyTemplate.Seed', '0', String.valueOf(toInsert.size()) + ' templates');
+            log.Status__c = 'Applied';
+            insert log;
+        }
+        WhatsAppWebhook.clearTemplateCache();
+        return getReplyTemplates();
+    }
+
+    @AuraEnabled
+    public static Map<String, Object> saveReplyTemplate(String templateJson) {
+        requireEdit();
+        if (String.isBlank(templateJson)) throw error('Template payload cannot be empty.');
+        Map<String, Object> raw = (Map<String, Object>) JSON.deserializeUntyped(templateJson);
+        String recIdStr = raw.get('id') == null ? null : String.valueOf(raw.get('id')).trim();
+        Id recId = String.isBlank(recIdStr) ? null : (Id) recIdStr;
+        String name = raw.get('name') == null ? null : String.valueOf(raw.get('name')).trim();
+        String eventKey = raw.get('eventKey') == null ? null : String.valueOf(raw.get('eventKey')).trim();
+        String bodyText = raw.get('bodyText') == null ? null : String.valueOf(raw.get('bodyText')).trim();
+        String buttonsJson = raw.get('buttonsJson') == null ? null : String.valueOf(raw.get('buttonsJson')).trim();
+        String description = raw.get('description') == null ? null : String.valueOf(raw.get('description')).trim();
+        Boolean isActive = raw.get('isActive') == true;
+
+        if (String.isBlank(name)) throw error('Template Name is required.');
+        if (String.isBlank(eventKey)) throw error('Flow Step / Event Key is required.');
+        if (String.isBlank(bodyText)) throw error('Message Body cannot be blank.');
+
+        String normalizedButtons = normalizeButtonsJson(buttonsJson);
+
+        WhatsApp_Reply_Template__c target = recId != null
+            ? new WhatsApp_Reply_Template__c(Id = recId)
+            : new WhatsApp_Reply_Template__c(Is_System_Default__c = false);
+        target.Name = name.left(80);
+        target.Event_Key__c = eventKey.left(80);
+        target.Body_Text__c = bodyText.left(32000);
+        target.Buttons_JSON__c = normalizedButtons;
+        target.Description__c = String.isBlank(description) ? null : description.left(255);
+        target.Is_Active__c = isActive;
+
+        if (isActive) {
+            deactivateSiblingTemplates(target.Event_Key__c, recId);
+        }
+        upsert target;
+
+        Intake_Config_Change__c log = change(newGroupId(), 'WhatsApp: Reply templates',
+            target.Name + ' (' + target.Event_Key__c + ')',
+            'ReplyTemplate.' + target.Event_Key__c,
+            recId == null ? '(new)' : 'Updated',
+            (isActive ? '[Active] ' : '[Inactive] ') + target.Body_Text__c.left(200));
+        log.Status__c = 'Applied';
+        insert log;
+
+        WhatsAppWebhook.clearTemplateCache();
+        return getReplyTemplates();
+    }
+
+    @AuraEnabled
+    public static Map<String, Object> toggleReplyTemplateActive(Id templateId, Boolean active) {
+        requireEdit();
+        if (templateId == null) throw error('Template Id is required.');
+        WhatsApp_Reply_Template__c tpl = [
+            SELECT Id, Name, Event_Key__c, Is_Active__c
+            FROM WhatsApp_Reply_Template__c
+            WHERE Id = :templateId
+            LIMIT 1
+        ];
+        Boolean makeActive = (active == true);
+        if (makeActive) {
+            deactivateSiblingTemplates(tpl.Event_Key__c, tpl.Id);
+        }
+        String beforeState = tpl.Is_Active__c ? 'Active' : 'Inactive';
+        tpl.Is_Active__c = makeActive;
+        update tpl;
+
+        Intake_Config_Change__c log = change(newGroupId(), 'WhatsApp: Reply templates',
+            tpl.Name + ' (' + tpl.Event_Key__c + ')',
+            'ReplyTemplate.' + tpl.Event_Key__c,
+            beforeState, makeActive ? 'Active' : 'Inactive');
+        log.Status__c = 'Applied';
+        insert log;
+
+        WhatsAppWebhook.clearTemplateCache();
+        return getReplyTemplates();
+    }
+
+    @AuraEnabled
+    public static Map<String, Object> deleteReplyTemplate(Id templateId) {
+        requireEdit();
+        if (templateId == null) throw error('Template Id is required.');
+        WhatsApp_Reply_Template__c tpl = [
+            SELECT Id, Name, Event_Key__c
+            FROM WhatsApp_Reply_Template__c
+            WHERE Id = :templateId
+            LIMIT 1
+        ];
+        delete tpl;
+
+        Intake_Config_Change__c log = change(newGroupId(), 'WhatsApp: Reply templates',
+            tpl.Name + ' (' + tpl.Event_Key__c + ')',
+            'ReplyTemplate.' + tpl.Event_Key__c,
+            tpl.Name, '(deleted)');
+        log.Status__c = 'Applied';
+        insert log;
+
+        WhatsAppWebhook.clearTemplateCache();
+        return getReplyTemplates();
+    }
+
+    private static void deactivateSiblingTemplates(String eventKey, Id excludeId) {
+        List<WhatsApp_Reply_Template__c> siblings = [
+            SELECT Id, Is_Active__c
+            FROM WhatsApp_Reply_Template__c
+            WHERE Event_Key__c = :eventKey AND Is_Active__c = true AND Id != :excludeId
+        ];
+        if (!siblings.isEmpty()) {
+            for (WhatsApp_Reply_Template__c s : siblings) s.Is_Active__c = false;
+            update siblings;
+        }
+    }
+
+    private static String normalizeButtonsJson(String rawJson) {
+        if (String.isBlank(rawJson)) return null;
+        try {
+            Object parsedObj = JSON.deserializeUntyped(rawJson);
+            if (!(parsedObj instanceof List<Object>)) throw error('Buttons JSON must be a JSON array.');
+            List<Map<String, String>> out = new List<Map<String, String>>();
+            for (Object item : (List<Object>) parsedObj) {
+                if (!(item instanceof Map<String, Object>)) continue;
+                Map<String, Object> m = (Map<String, Object>) item;
+                String idVal = m.get('id') == null ? null : String.valueOf(m.get('id')).trim();
+                String titleVal = m.get('title') == null ? null : String.valueOf(m.get('title')).trim();
+                if (String.isBlank(idVal) || String.isBlank(titleVal)) {
+                    throw error('Each interactive button needs both an id and a title.');
+                }
+                if (titleVal.length() > 20) {
+                    throw error('WhatsApp button labels cannot exceed 20 characters ("' + titleVal + '").');
+                }
+                out.add(new Map<String, String>{ 'id' => idVal.left(256), 'title' => titleVal });
+            }
+            if (out.size() > 3) throw error('WhatsApp supports up to 3 interactive reply buttons per message.');
+            return out.isEmpty() ? null : JSON.serialize(out);
+        } catch (AuraHandledException ahe) {
+            throw ahe;
+        } catch (Exception e) {
+            throw error('Invalid interactive buttons format: ' + e.getMessage());
+        }
+    }
+
+    private static List<TemplateEventInfo> buildTemplateEventCatalog() {
+        List<TemplateEventInfo> items = new List<TemplateEventInfo>();
+        items.add(evInfo(WhatsAppWebhook.TPL_WELCOME_TITLE, 'Welcome card heading', 'Welcome',
+            'Bold heading shown at the top of the interactive Welcome menu card.',
+            WhatsAppWebhook.DEFAULT_WELCOME_TITLE, null, new List<String>()));
+        items.add(evInfo(WhatsAppWebhook.TPL_WELCOME_BODY, 'Welcome menu prompt & buttons', 'Welcome',
+            'Greeting body and up to 3 interactive choice buttons sent when someone says Hi.',
+            WhatsAppWebhook.DEFAULT_WELCOME_BODY,
+            JSON.serialize(new List<Map<String, String>>{
+                new Map<String, String>{ 'id' => WhatsAppWebhook.BTN_RESUME, 'title' => 'Resume' },
+                new Map<String, String>{ 'id' => WhatsAppWebhook.BTN_JD, 'title' => 'Job Description' },
+                new Map<String, String>{ 'id' => WhatsAppWebhook.BTN_TEXT, 'title' => 'Content Text' }
+            }),
+            new List<String>{ '{senderName}' }));
+        items.add(evInfo(WhatsAppWebhook.TPL_RECEIPT_DOC, 'Immediate receipt (Document)', 'Receipts',
+            'Sent immediately when a PDF or DOCX resume/JD arrives.',
+            WhatsAppWebhook.DEFAULT_RECEIPT_DOC, null, new List<String>{ '{fileName}' }));
+        items.add(evInfo(WhatsAppWebhook.TPL_RECEIPT_MSG, 'Immediate receipt (Long text)', 'Receipts',
+            'Sent immediately when a pasted long text resume or JD arrives.',
+            WhatsAppWebhook.DEFAULT_RECEIPT_MSG, null, new List<String>()));
+        items.add(evInfo(WhatsAppWebhook.TPL_MISSING_CONTACT, 'Ask for missing contact details', 'Follow-ups',
+            'Sent when a resume has a name but no Email, Phone, or LinkedIn.',
+            WhatsAppWebhook.DEFAULT_MISSING_CONTACT,
+            JSON.serialize(new List<Map<String, String>>{
+                new Map<String, String>{ 'id' => WhatsAppWebhook.BTN_CANCEL, 'title' => 'Cancel' }
+            }),
+            new List<String>{ '{candidateName}' }));
+        items.add(evInfo(WhatsAppWebhook.TPL_MISSING_FIELDS, 'Ask for remaining missing field (e.g. LinkedIn)', 'Follow-ups',
+            'Sent right after creating a Candidate when 1 or 2 contact fields are still blank.',
+            WhatsAppWebhook.DEFAULT_MISSING_FIELDS,
+            JSON.serialize(new List<Map<String, String>>{
+                new Map<String, String>{ 'id' => WhatsAppWebhook.BTN_DONE, 'title' => 'Done' }
+            }),
+            new List<String>{ '{candidateName}', '{link}', '{missingFields}', '{askLine}' }));
+        items.add(evInfo(WhatsAppWebhook.TPL_CANDIDATE_UPDATED, 'Candidate details updated confirmation', 'Updates & Closing',
+            'Confirmed single message sent after adding or correcting Email, Phone, or LinkedIn.',
+            WhatsAppWebhook.DEFAULT_CANDIDATE_UPDATED, null,
+            new List<String>{ '{candidateName}', '{link}', '{updatedFields}', '{actionSummary}', '{completionNote}' }));
+        items.add(evInfo(WhatsAppWebhook.TPL_CLOSING_REPLY, 'Closing reply (Done / skip / bye)', 'Updates & Closing',
+            'Warm closing message sent when the sender taps Done or types bye/skip.',
+            WhatsAppWebhook.DEFAULT_CLOSING_REPLY, null, new List<String>()));
+        items.add(evInfo(WhatsAppWebhook.TPL_MISSING_COMPANY, 'Ask for missing Client / Company', 'Follow-ups',
+            'Sent when a Job Description has no Client / Company name.',
+            WhatsAppWebhook.DEFAULT_MISSING_COMPANY,
+            JSON.serialize(new List<Map<String, String>>{
+                new Map<String, String>{ 'id' => WhatsAppWebhook.BTN_CANCEL, 'title' => 'Cancel' }
+            }),
+            new List<String>()));
+        items.add(evInfo(WhatsAppWebhook.TPL_JD_DECISION, 'Duplicate Job Description choice', 'Follow-ups',
+            'Asked when a matching Job Description Opportunity already exists.',
+            WhatsAppWebhook.DEFAULT_JD_DECISION,
+            JSON.serialize(new List<Map<String, String>>{
+                new Map<String, String>{ 'id' => WhatsAppWebhook.BTN_JD_EXISTING, 'title' => 'Use Existing' },
+                new Map<String, String>{ 'id' => WhatsAppWebhook.BTN_JD_NEW, 'title' => 'Create New' },
+                new Map<String, String>{ 'id' => WhatsAppWebhook.BTN_CANCEL, 'title' => 'Cancel' }
+            }),
+            new List<String>{ '{opportunityName}' }));
+        items.add(evInfo(WhatsAppWebhook.TPL_FINAL_INTRO, 'Final summary opening line', 'Summary & Security',
+            'Opening line of final outcome messages (Completed / Duplicate / Rejected).',
+            WhatsAppWebhook.DEFAULT_FINAL_INTRO, null, new List<String>()));
+        items.add(evInfo(WhatsAppWebhook.TPL_FINAL_FOOTER, 'Final summary closing line', 'Summary & Security',
+            'Closing footer at the bottom of final outcome messages.',
+            WhatsAppWebhook.DEFAULT_FINAL_FOOTER, null, new List<String>()));
+        items.add(evInfo(WhatsAppWebhook.TPL_UNAUTHORIZED, 'Unregistered sender reply', 'Summary & Security',
+            'Sent when internal-user restriction is enabled and an unregistered number messages.',
+            WhatsAppWebhook.DEFAULT_UNAUTHORIZED, null, new List<String>()));
+        items.add(evInfo(WhatsAppWebhook.TPL_TYPE_MISMATCH_RESUME, 'Mismatch: Sent JD when Resume chosen', 'Validation & Delete',
+            'Sent when Resume is selected in the menu but a Job Description is submitted.',
+            WhatsAppWebhook.DEFAULT_TYPE_MISMATCH_RESUME,
+            JSON.serialize(new List<Map<String, String>>{
+                new Map<String, String>{ 'id' => WhatsAppWebhook.BTN_MENU, 'title' => 'Change Option' }
+            }),
+            new List<String>{ '{requestedType}', '{detectedType}' }));
+        items.add(evInfo(WhatsAppWebhook.TPL_TYPE_MISMATCH_JD, 'Mismatch: Sent Resume when JD chosen', 'Validation & Delete',
+            'Sent when Job Description is selected in the menu but a Resume is submitted.',
+            WhatsAppWebhook.DEFAULT_TYPE_MISMATCH_JD,
+            JSON.serialize(new List<Map<String, String>>{
+                new Map<String, String>{ 'id' => WhatsAppWebhook.BTN_MENU, 'title' => 'Change Option' }
+            }),
+            new List<String>{ '{requestedType}', '{detectedType}' }));
+        items.add(evInfo(WhatsAppWebhook.TPL_CONTENT_TEXT_NO_FILES, 'Content Text: File attachment blocked', 'Validation & Delete',
+            'Sent when Content Text is selected and a PDF/DOCX/image file is sent instead of pasted text.',
+            WhatsAppWebhook.DEFAULT_CONTENT_TEXT_NO_FILES,
+            JSON.serialize(new List<Map<String, String>>{
+                new Map<String, String>{ 'id' => WhatsAppWebhook.BTN_MENU, 'title' => 'Change Option' }
+            }),
+            new List<String>()));
+        items.add(evInfo(WhatsAppWebhook.TPL_DELETE_CONFIRM, 'Delete record confirmation prompt', 'Validation & Delete',
+            '2-step confirmation asked before deleting a Candidate or Job Description from WhatsApp.',
+            WhatsAppWebhook.DEFAULT_DELETE_CONFIRM,
+            JSON.serialize(new List<Map<String, String>>{
+                new Map<String, String>{ 'id' => WhatsAppWebhook.BTN_CONFIRM_DELETE, 'title' => 'Confirm Delete' },
+                new Map<String, String>{ 'id' => WhatsAppWebhook.BTN_CANCEL, 'title' => 'Cancel' }
+            }),
+            new List<String>{ '{recordLabel}' }));
+        items.add(evInfo(WhatsAppWebhook.TPL_DELETE_CONFIRMED, 'Record deleted confirmation', 'Validation & Delete',
+            'Sent after a Candidate or Job Description record has been deleted from Salesforce.',
+            WhatsAppWebhook.DEFAULT_DELETE_CONFIRMED, null, new List<String>{ '{recordLabel}' }));
+        items.add(evInfo(WhatsAppWebhook.TPL_DELETE_NOT_FOUND, 'Delete record not found', 'Validation & Delete',
+            'Sent when no matching Candidate or Job Description created from this number is found.',
+            WhatsAppWebhook.DEFAULT_DELETE_NOT_FOUND, null, new List<String>()));
+        items.add(evInfo(WhatsAppWebhook.TPL_INVALID_LINKEDIN, 'Invalid LinkedIn URL validation', 'Validation & Delete',
+            'Sent when an invalid, non-personal (/company/), or external URL is submitted instead of a personal /in/ LinkedIn link.',
+            WhatsAppWebhook.DEFAULT_INVALID_LINKEDIN, null, new List<String>()));
+        return items;
+    }
+
+    private static TemplateEventInfo evInfo(
+        String eventKey,
+        String label,
+        String category,
+        String description,
+        String defaultBody,
+        String defaultButtonsJson,
+        List<String> tokens
+    ) {
+        TemplateEventInfo t = new TemplateEventInfo();
+        t.eventKey = eventKey;
+        t.label = label;
+        t.category = category;
+        t.description = description;
+        t.defaultBody = defaultBody;
+        t.defaultButtonsJson = defaultButtonsJson;
+        t.tokens = tokens;
+        return t;
+    }
+
     @AuraEnabled
     public static String restoreChange(Id changeId) {
         requireEdit();
@@ -1317,6 +1729,9 @@ public with sharing class WhatsAppConfigController {
     // =====================================================================
 
     private static WhatsApp_Setting__mdt queryWhatsAppSetting() {
+        if (Test.isRunningTest()) {
+            return WhatsAppUtils.getSetting();
+        }
         List<WhatsApp_Setting__mdt> rows = [
             SELECT DeveloperName, MasterLabel, WhatsApp_Enabled__c, Display_Phone_Number__c,
                    Account_Label__c, Active_Profile__c, Meta_App_Id__c, WABA_Id__c, Graph_API_Version__c,
@@ -1396,12 +1811,6 @@ public with sharing class WhatsAppConfigController {
         if (String.isBlank(val)) return '(blank)';
         String t = val.trim();
         return t.length() <= 4 ? '****' : '****' + t.right(4);
-    }
-
-    private static String safeMaskTail(String val) {
-        if (String.isBlank(val)) return 'blank';
-        String t = val.trim();
-        return t.length() <= 4 ? t : '...' + t.right(4);
     }
 
     private static String display(Object v) {

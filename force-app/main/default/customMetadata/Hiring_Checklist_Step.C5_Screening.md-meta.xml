@@ -3,16 +3,12 @@
     <label>Screening call</label>
     <protected>false</protected>
     <values>
-        <field>Level__c</field>
-        <value xsi:type="xsd:string">Candidate</value>
-    </values>
-    <values>
-        <field>Sort_Order__c</field>
-        <value xsi:type="xsd:double">5</value>
-    </values>
-    <values>
         <field>Action__c</field>
         <value xsi:type="xsd:string">LOG_CALL</value>
+    </values>
+    <values>
+        <field>Active__c</field>
+        <value xsi:type="xsd:boolean">true</value>
     </values>
     <values>
         <field>Auto_Rule__c</field>
@@ -20,10 +16,14 @@
     </values>
     <values>
         <field>Due_Days__c</field>
-        <value xsi:type="xsd:double">1</value>
+        <value xsi:type="xsd:double">1.0</value>
     </values>
     <values>
-        <field>Active__c</field>
-        <value xsi:type="xsd:boolean">true</value>
+        <field>Level__c</field>
+        <value xsi:type="xsd:string">Candidate</value>
+    </values>
+    <values>
+        <field>Sort_Order__c</field>
+        <value xsi:type="xsd:double">5.0</value>
     </values>
 </CustomMetadata>

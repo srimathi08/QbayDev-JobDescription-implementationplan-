@@ -28,4 +28,12 @@
         </sections>
     </layouts>
     <startsWith>Consonant</startsWith>
+    <validationRules>
+        <errorMessage><!-- Choose the client interview result (Awaiting Feedback is fine while waiting). --></errorMessage>
+        <name>Client_Result_Required</name>
+    </validationRules>
+    <validationRules>
+        <errorMessage><!-- Add the joining date. --></errorMessage>
+        <name>Joining_Date_Required</name>
+    </validationRules>
 </CustomObjectTranslation>

@@ -3,7 +3,6 @@
     <fullName>Auto_Done__c</fullName>
     <defaultValue>false</defaultValue>
     <description>Ticked by Match Center from a related record (resume, LinkedIn, interview, presented candidate), not by a person.</description>
-    <externalId>false</externalId>
     <label>Auto Done</label>
     <trackTrending>false</trackTrending>
     <type>Checkbox</type>

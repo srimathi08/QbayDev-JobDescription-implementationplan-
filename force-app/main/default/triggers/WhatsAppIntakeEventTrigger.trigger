@@ -5,8 +5,13 @@
  */
 trigger WhatsAppIntakeEventTrigger on WhatsApp_Intake_Event__e (after insert) {
     List<Id> routeNowIds = new List<Id>();
+    List<WhatsApp_Intake_Event__e> followUps = new List<WhatsApp_Intake_Event__e>();
     for (WhatsApp_Intake_Event__e ev : Trigger.new) {
         if (String.isBlank(ev.Service_Id__c)) continue;
+        if (String.isNotBlank(ev.Action__c)) {
+            followUps.add(ev);
+            continue;
+        }
         Id serviceId;
         try {
             serviceId = (Id) ev.Service_Id__c;
@@ -25,5 +30,8 @@ trigger WhatsAppIntakeEventTrigger on WhatsApp_Intake_Event__e (after insert) {
     }
     if (!routeNowIds.isEmpty()) {
         IntakeRouter.start(routeNowIds);
+    }
+    if (!followUps.isEmpty()) {
+        WhatsAppWebhook.handleFollowUpEvents(followUps);
     }
 }

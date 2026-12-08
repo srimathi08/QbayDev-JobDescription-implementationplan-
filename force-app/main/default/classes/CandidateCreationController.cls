@@ -388,7 +388,7 @@ public without sharing class CandidateCreationController {
             this.email = AiJson.normalizeEmail(AiJson.str(acc, 'email'));
             this.phone = AiJson.str(acc, 'phone');
             this.phoneKey = AiJson.digitsOnly(this.phone);
-            this.linkedIn = AiJson.str(acc, 'linkedin');
+            this.linkedIn = AiJson.validatePersonalLinkedIn(AiJson.str(acc, 'linkedin'));
             this.linkedInKey = AiJson.normalizeUrl(this.linkedIn);
             this.dob = AiJson.toDate(acc.get('dateofBirth'));
         }

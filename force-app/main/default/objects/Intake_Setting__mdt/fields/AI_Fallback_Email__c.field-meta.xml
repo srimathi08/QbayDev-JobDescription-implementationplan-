@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>AI_Fallback_Email__c</fullName>
+    <defaultValue>false</defaultValue>
+    <description>P10 Fallback for intake. On: email files wait and are retried hourly when the AI service fails temporarily (without using up Max Retries), files the AI cannot process are rejected at once, the team is told once an hour about Einstein setup problems, and AI calls pause after repeated failures. Off: previous behaviour.</description>
+    <fieldManageability>DeveloperControlled</fieldManageability>
+    <label>AI Fallback Email</label>
+    <type>Checkbox</type>
+</CustomField>

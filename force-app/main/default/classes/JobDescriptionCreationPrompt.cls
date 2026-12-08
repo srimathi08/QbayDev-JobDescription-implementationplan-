@@ -26,6 +26,16 @@ public without sharing class JobDescriptionCreationPrompt {
         execInput.inputParams = new Map<String, ConnectApi.WrappedValue>{ 'Input:Document' => docVal };
 
         if (Test.isRunningTest() && mockResponse == null) return null;
+        if (IntakeRouter.getSettings().sharedServicesCreation) {
+            // P12 (07-12-2026): same template, record input, application name and message through the shared AiService
+            AiService.Request r = new AiService.Request(TEMPLATE)
+                .input('Input:Document', new Map<String, String>{ 'id' => serviceId });
+            r.applicationName = 'PromptBuilderPreview';
+            r.emptyMessage = 'The JD prompt returned an empty response.';
+            r.mock = mockResponse;
+            r.source = 'JobDescriptionCreationPrompt';
+            return AiService.call(r);
+        }
         ConnectApi.EinsteinPromptTemplateGenerationsRepresentation output = Test.isRunningTest()
             ? CandidateCreationPrompt.fakeOutput(mockResponse)
             : ConnectApi.EinsteinLLM.generateMessagesForPromptTemplate(TEMPLATE, execInput);

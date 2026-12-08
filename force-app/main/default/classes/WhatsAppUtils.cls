@@ -71,16 +71,12 @@ public without sharing class WhatsAppUtils {
 
     public static String resolveAppSecret() {
         WhatsApp_Setting__mdt s = getSetting();
-        return (s != null && String.isNotBlank(s.App_Secret__c))
-            ? s.App_Secret__c.trim()
-            : (String.isNotBlank(System.Label.WHATSAPPSECRET) ? System.Label.WHATSAPPSECRET.trim() : null);
+        return (s != null && String.isNotBlank(s.App_Secret__c)) ? s.App_Secret__c.trim() : null;
     }
 
     public static String resolveVerifyToken() {
         WhatsApp_Setting__mdt s = getSetting();
-        return (s != null && String.isNotBlank(s.Verify_Token__c))
-            ? s.Verify_Token__c.trim()
-            : (String.isNotBlank(System.Label.WHATSAPP_VERIFY_TOKEN) ? System.Label.WHATSAPP_VERIFY_TOKEN.trim() : null);
+        return (s != null && String.isNotBlank(s.Verify_Token__c)) ? s.Verify_Token__c.trim() : null;
     }
 
     public static String resolveApiVersion() {
@@ -98,27 +94,12 @@ public without sharing class WhatsAppUtils {
 
     public static String resolveAccessToken() {
         WhatsApp_Setting__mdt s = getSetting();
-        if (s != null && String.isNotBlank(s.Access_Token__c)) {
-            return s.Access_Token__c.trim();
-        }
-        String token = System.Label.WhatsAppToken;
-        if (String.isBlank(token)) {
-            token = System.Label.WHATSAPPACCESSTOKEN;
-        }
-        return token != null ? token.trim() : null;
+        return (s != null && String.isNotBlank(s.Access_Token__c)) ? s.Access_Token__c.trim() : null;
     }
 
     public static String resolvePhoneId() {
         WhatsApp_Setting__mdt s = getSetting();
-        String phoneId = (s != null && String.isNotBlank(s.Phone_Number_Id__c))
-            ? s.Phone_Number_Id__c.trim()
-            : (System.Label.WHATSAPP_PHONE_ID != null ? System.Label.WHATSAPP_PHONE_ID.trim() : null);
-
-        // Auto-fallback to Phone Number ID if the custom label contains the WABA Account ID (1013077571894313)
-        if (String.isBlank(phoneId) || phoneId.equals('1013077571894313')) {
-            phoneId = '105666505595426';
-        }
-        return phoneId;
+        return (s != null && String.isNotBlank(s.Phone_Number_Id__c)) ? s.Phone_Number_Id__c.trim() : null;
     }
 
     @future(callout=true)
@@ -429,6 +410,8 @@ public without sharing class WhatsAppUtils {
 
         Map<String, Object> raw = sendGraphCall('GET', url, null, null, null);
         out.put('statusCode', raw.get('statusCode'));
+        String hdrVer = validGraphVersion((String) raw.get('apiVersionHeader'));
+        if (hdrVer != null) out.put('apiVersion', hdrVer);
         if (raw.get('ok') != true) {
             out.put('error', raw.get('error'));
             return out;
@@ -479,9 +462,12 @@ public without sharing class WhatsAppUtils {
             + '/me/businesses?fields=id,name';
         Map<String, Object> bizRes = sendGraphCall('GET', bizUrl, token, null, null);
         out.put('statusCode', bizRes.get('statusCode'));
+        String bizVer = validGraphVersion((String) bizRes.get('apiVersionHeader'));
+        if (bizVer != null) out.put('apiVersion', bizVer);
 
         List<Map<String, Object>> businesses = new List<Map<String, Object>>();
         List<Map<String, Object>> wabas = new List<Map<String, Object>>();
+        Set<String> seenWabaIds = new Set<String>();
 
         if (bizRes.get('ok') == true) {
             Map<String, Object> parsed = (Map<String, Object>) bizRes.get('json');
@@ -494,25 +480,28 @@ public without sharing class WhatsAppUtils {
                     String bName = String.valueOf(b.get('name'));
                     businesses.add(new Map<String, Object>{ 'id' => bId, 'name' => bName });
 
-                    String wabaUrl = 'https://graph.facebook.com/' + EncodingUtil.urlEncode(apiVer, 'UTF-8')
-                        + '/' + EncodingUtil.urlEncode(bId, 'UTF-8')
-                        + '/owned_whatsapp_business_accounts?fields=id,name,phone_numbers%7Bid,display_phone_number,verified_name,quality_rating%7D';
-                    Map<String, Object> wRes = sendGraphCall('GET', wabaUrl, token, null, null);
-                    if (wRes.get('ok') == true) {
+                    for (String edge : new List<String>{ 'owned_whatsapp_business_accounts', 'client_whatsapp_business_accounts' }) {
+                        String wabaUrl = 'https://graph.facebook.com/' + EncodingUtil.urlEncode(apiVer, 'UTF-8')
+                            + '/' + EncodingUtil.urlEncode(bId, 'UTF-8')
+                            + '/' + edge + '?fields=id,name,phone_numbers%7Bid,display_phone_number,verified_name,quality_rating%7D';
+                        Map<String, Object> wRes = sendGraphCall('GET', wabaUrl, token, null, null);
+                        if (wRes.get('ok') != true) continue;
                         Map<String, Object> wp = (Map<String, Object>) wRes.get('json');
                         List<Object> wList = wp != null ? (List<Object>) wp.get('data') : null;
-                        if (wList != null) {
-                            for (Object wo : wList) {
-                                Map<String, Object> wm = (Map<String, Object>) wo;
-                                List<Map<String, Object>> pClean = parsePhoneList((Map<String, Object>) wm.get('phone_numbers'));
-                                wabas.add(new Map<String, Object>{
-                                    'id' => wm.get('id'),
-                                    'name' => wm.get('name'),
-                                    'businessId' => bId,
-                                    'businessName' => bName,
-                                    'phoneNumbers' => pClean
-                                });
-                            }
+                        if (wList == null) continue;
+                        for (Object wo : wList) {
+                            Map<String, Object> wm = (Map<String, Object>) wo;
+                            String wId = String.valueOf(wm.get('id'));
+                            if (seenWabaIds.contains(wId)) continue;
+                            seenWabaIds.add(wId);
+                            List<Map<String, Object>> pClean = parsePhoneList((Map<String, Object>) wm.get('phone_numbers'));
+                            wabas.add(new Map<String, Object>{
+                                'id' => wm.get('id'),
+                                'name' => wm.get('name'),
+                                'businessId' => bId,
+                                'businessName' => bName,
+                                'phoneNumbers' => pClean
+                            });
                         }
                     }
                 }
@@ -616,6 +605,8 @@ public without sharing class WhatsAppUtils {
 
         Map<String, Object> shortRes = sendGraphCall('GET', tokenUrl, null, null, null);
         out.put('statusCode', shortRes.get('statusCode'));
+        String shortHdrVer = validGraphVersion((String) shortRes.get('apiVersionHeader'));
+        out.put('apiVersion', shortHdrVer != null ? shortHdrVer : apiVer);
         if (shortRes.get('ok') != true) {
             out.put('error', shortRes.get('error'));
             return out;
@@ -633,6 +624,8 @@ public without sharing class WhatsAppUtils {
             + '&client_secret=' + EncodingUtil.urlEncode(appSecret.trim(), 'UTF-8')
             + '&fb_exchange_token=' + EncodingUtil.urlEncode(shortTok, 'UTF-8');
         Map<String, Object> longRes = sendGraphCall('GET', longUrl, null, null, null);
+        String longHdrVer = validGraphVersion((String) longRes.get('apiVersionHeader'));
+        if (longHdrVer != null) out.put('apiVersion', longHdrVer);
         if (longRes.get('ok') == true) {
             Map<String, Object> lp = (Map<String, Object>) longRes.get('json');
             String longTok = lp != null ? (String) lp.get('access_token') : null;
@@ -647,6 +640,12 @@ public without sharing class WhatsAppUtils {
         out.put('accessToken', shortTok);
         out.put('isLongLived', false);
         return out;
+    }
+
+    public static String validGraphVersion(String raw) {
+        if (String.isBlank(raw)) return null;
+        String t = raw.trim();
+        return Pattern.matches('^v[0-9]{1,2}\\.[0-9]$', t) ? t : null;
     }
 
     private static List<Map<String, Object>> parsePhoneList(Map<String, Object> phonesWrap) {
@@ -678,6 +677,8 @@ public without sharing class WhatsAppUtils {
             HttpResponse res = new Http().send(req);
             out.put('statusCode', res.getStatusCode());
             out.put('body', res.getBody());
+            String apiVerHdr = res.getHeader('facebook-api-version');
+            if (String.isNotBlank(apiVerHdr)) out.put('apiVersionHeader', apiVerHdr.trim());
             if (res.getStatusCode() >= 200 && res.getStatusCode() < 300) {
                 out.put('ok', true);
                 if (String.isNotBlank(res.getBody())) {

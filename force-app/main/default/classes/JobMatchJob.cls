@@ -151,7 +151,16 @@ public without sharing class JobMatchJob implements Queueable, Database.AllowsCa
         return calls;
     }
 
+    @TestVisible
     static String callPrompt(String job, String person) {
+        if (IntakeRouter.getSettings().sharedServicesMatching) {
+            // P12 (07-12-2026): same template, inputs and empty-answer message through the shared AiService
+            AiService.Request r = new AiService.Request(TEMPLATE).input('Input:job', job).input('Input:candidate', person);
+            r.emptyMessage = 'The AI returned an empty answer.';
+            r.mock = mockResponse;
+            r.source = 'JobMatchJob';
+            return AiService.call(r);
+        }
         ConnectApi.WrappedValue j = new ConnectApi.WrappedValue();
         j.value = job;
         ConnectApi.WrappedValue c = new ConnectApi.WrappedValue();
@@ -166,7 +175,9 @@ public without sharing class JobMatchJob implements Queueable, Database.AllowsCa
         return CandidateCreationPrompt.textOf(out, 'The AI returned an empty answer.');
     }
 
+    @TestVisible
     static String cleanJson(String s) {
+        if (IntakeRouter.getSettings().sharedServicesMatching) return AiService.cleanJson(s);
         String t = s == null ? '' : s.replace('```json', '').replace('```', '').trim();
         Integer a = t.indexOf('{');
         Integer b = t.lastIndexOf('}');

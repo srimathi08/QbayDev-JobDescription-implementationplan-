@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomFieldTranslation xmlns="http://soap.sforce.com/2006/04/metadata">
+    <help><!-- Why the interview has this stage, for example: did not join the call, client cancelled the role. --></help>
+    <label><!-- Stage Reason --></label>
+    <name>Stage_Reason__c</name>
+</CustomFieldTranslation>

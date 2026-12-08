@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomMetadata xmlns="http://soap.sforce.com/2006/04/metadata" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+    <label>Ack Note Possible Dup Named</label>
+    <protected>false</protected>
+    <values>
+        <field>Default_Text__c</field>
+        <value xsi:type="xsd:string">This may be the same as the open requirement &quot;{0}&quot;. Please check.</value>
+    </values>
+    <values>
+        <field>Group__c</field>
+        <value xsi:type="xsd:string">Requirements</value>
+    </values>
+    <values>
+        <field>Message_Text__c</field>
+        <value xsi:nil="true"/>
+    </values>
+    <values>
+        <field>Placeholders__c</field>
+        <value xsi:type="xsd:string">{0}=Requirement name</value>
+    </values>
+    <values>
+        <field>Required_Text__c</field>
+        <value xsi:type="xsd:string">{0}</value>
+    </values>
+    <values>
+        <field>Situation__c</field>
+        <value xsi:type="xsd:string">Note: may be the same as a named open requirement</value>
+    </values>
+    <values>
+        <field>Sort_Order__c</field>
+        <value xsi:type="xsd:double">220.0</value>
+    </values>
+</CustomMetadata>

@@ -4,7 +4,7 @@
     <externalId>true</externalId>
     <label>Personal Email</label>
     <required>false</required>
-    <trackFeedHistory>false</trackFeedHistory>
+    <trackFeedHistory>true</trackFeedHistory>
     <type>Email</type>
     <unique>false</unique>
 </CustomField>

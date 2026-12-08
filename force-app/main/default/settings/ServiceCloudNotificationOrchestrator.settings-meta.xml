@@ -3,6 +3,7 @@
     <enableEmailNotifications>false</enableEmailNotifications>
     <enableInAppNotifications>false</enableInAppNotifications>
     <enableNotifications>false</enableNotifications>
+    <enablePortalNotifications>false</enablePortalNotifications>
     <enableSlackNotifications>false</enableSlackNotifications>
     <enableTeamsNotifications>false</enableTeamsNotifications>
 </ServiceCloudNotificationOrchestratorSettings>

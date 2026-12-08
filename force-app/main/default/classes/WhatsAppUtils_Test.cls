@@ -1,6 +1,16 @@
 @isTest
 public class WhatsAppUtils_Test {
 
+    private static void seedTestSetting() {
+        WhatsAppUtils.cachedSetting = new WhatsApp_Setting__mdt(
+            Phone_Number_Id__c = 'TEST_PHONE_123',
+            Access_Token__c = 'TEST_TOKEN_ABC',
+            App_Secret__c = 'TEST_SECRET_XYZ',
+            Verify_Token__c = 'TEST_VERIFY_123',
+            Graph_API_Version__c = 'v21.0'
+        );
+    }
+
     // 🔹 Mock class to simulate successful WhatsApp API responses
     private class WhatsAppMock implements HttpCalloutMock {
         public HttpResponse respond(HttpRequest req) {
@@ -45,6 +55,7 @@ public class WhatsAppUtils_Test {
     // ✅ Test 1: Successful sendTextMessage callout
     @isTest
     static void test_sendTextMessage_success() {
+        seedTestSetting();
         Test.setMock(HttpCalloutMock.class, new WhatsAppMock());
         Test.startTest();
         WhatsAppUtils.sendTextMessage('Hello from Salesforce!', '+911234567890');
@@ -55,6 +66,7 @@ public class WhatsAppUtils_Test {
     // ✅ Test 2: sendTextMessage CalloutException handling
     @isTest
     static void test_sendTextMessage_withException() {
+        seedTestSetting();
         Test.setMock(HttpCalloutMock.class, new ExceptionMock());
         Test.startTest();
         WhatsAppUtils.sendTextMessage('Test Exception', '+911234567890');
@@ -65,6 +77,7 @@ public class WhatsAppUtils_Test {
     // ✅ Test 3: getMedia() happy path
     @isTest
     static void test_getMedia_success() {
+        seedTestSetting();
         Test.setMock(HttpCalloutMock.class, new WhatsAppMock());
         Test.startTest();
         Blob mediaBlob = WhatsAppUtils.getMedia('mockMedia123');
@@ -76,6 +89,7 @@ public class WhatsAppUtils_Test {
     // ✅ Test 4: getMedia() failure case
     @isTest
     static void test_getMedia_failure() {
+        seedTestSetting();
         Test.setMock(HttpCalloutMock.class, new BadResponseMock());
         Test.startTest();
         try {
@@ -85,5 +99,17 @@ public class WhatsAppUtils_Test {
           //  System.assert(e.getMessage().contains('Server'), 'Expected simulated failure.');
         }
         Test.stopTest();
+    }
+
+    // ✅ Test 5: Zero hardcoded credentials when settings are empty
+    @isTest
+    static void test_noHardcodedFallbacksWhenUnconfigured() {
+        WhatsAppUtils.cachedSetting = new WhatsApp_Setting__mdt();
+        System.assertEquals(null, WhatsAppUtils.resolveAccessToken());
+        System.assertEquals(null, WhatsAppUtils.resolvePhoneId());
+        System.assertEquals(null, WhatsAppUtils.resolveAppSecret());
+        System.assertEquals(null, WhatsAppUtils.resolveVerifyToken());
+        System.assertEquals(null, WhatsAppUtils.resolveAppId());
+        System.assertEquals(null, WhatsAppUtils.resolveWabaId());
     }
 }

@@ -109,7 +109,7 @@ public without sharing class IntakeRouter implements Queueable, Database.AllowsC
         System.attachFinalizer(fin);
 
         List<Service__c> svcs = [
-            SELECT Id, Name, Status__c, Requested_Type__c, Detected_Type__c, Source_Channel__c
+            SELECT Id, Name, Status__c, Requested_Type__c, Detected_Type__c, Source_Channel__c, AI_Waiting_Since__c
             FROM Service__c WHERE Id = :serviceId
         ];
         // Only one run per record: anything not New was already handled
@@ -127,16 +127,32 @@ public without sharing class IntakeRouter implements Queueable, Database.AllowsC
         // A locked PDF is detected only when the AI could not read it (below), so a readable PDF that merely restricts
         // printing or copying is still processed (02-12-2026: restored the 30-11-2026 behaviour, IntakeFileCheck).
 
+        // P12 (07-12-2026): email intakes use the shared services (AiService, FileTextService) when the Intake Setting
+        // "Shared Services Email" is on. Same templates, inputs, checks and messages; off = the code below as before.
+        Boolean shared = email && getSettings().sharedServicesEmail;
+        // P10 (08-12-2026): AI fallback for email intakes when the Intake Setting "AI Fallback Email" is on
+        Boolean fallback = email && getSettings().aiFallbackEmail;
+
+        // Outage pause: after repeated temporary AI failures the file waits (no AI call) and the hourly job retries it
+        if (fallback && AiService.isPaused(getSettings().aiPauseMinutes)) {
+            waitForAi(svc, 'the AI service is paused for a few minutes after repeated failures');
+            return;
+        }
+
         // AI call first, before any DML in this transaction
         Classification c;
         try {
-            c = classify(file.ContentDocumentId);
+            c = classify(file.ContentDocumentId, shared);
         } catch (Exception e) {
             UtilityClass.createElog(e, 'IntakeRouter', 'classify');
             // A password-protected PDF can never be read: say so and do not retry it (30-11-2026)
-            if (IntakeFileCheck.isLockedPdf(file)) {
+            if (shared ? FileTextService.isLockedPdf(file) : IntakeFileCheck.isLockedPdf(file)) {
                 svc.Detected_Type__c = 'Other';
                 finish(svc, 'Rejected', PASSWORD_PDF_MESSAGE);
+                return;
+            }
+            if (fallback) {
+                handleAiFailure(svc, file, fin, shared, jdOnly, e);
                 return;
             }
             finish(svc, 'Failed', 'The AI service could not identify the file: ' + e.getMessage() + ' It will be retried automatically.');
@@ -146,13 +162,21 @@ public without sharing class IntakeRouter implements Queueable, Database.AllowsC
         // A Word file the AI could not read (empty, or read too early) gets a PDF text copy and is read again.
         // Same text copy as IntakeProcessor (Srimathi, 27-11-2026), which then reads the copy and links the original file.
         Boolean understood = c.documentType == IntakeController.TYPE_RESUME || c.documentType == IntakeController.TYPE_JD;
-        if (!jdOnly && !understood && needsTextCopy(file) && addTextCopyAndRetry(svc, file, fin)) return;
+        if (!jdOnly && !understood && needsTextCopy(file) && addTextCopyAndRetry(svc, file, fin, shared)) return;
 
+        Boolean strictExplicitType = (!email && String.isNotBlank(svc.Requested_Type__c));
         String why = String.isBlank(c.reason) ? '' : ' (' + c.reason + ')';
         if (jdOnly && c.documentType != IntakeController.TYPE_JD) {
             svc.Detected_Type__c = 'Other';
             finish(svc, 'Rejected', 'The email text is not a job description' + why
                 + '. The attached files are processed separately. Nothing was created from the email text.');
+        } else if (strictExplicitType
+                && (c.documentType == IntakeController.TYPE_RESUME || c.documentType == IntakeController.TYPE_JD)
+                && c.documentType != svc.Requested_Type__c) {
+            svc.Detected_Type__c = c.documentType;
+            svc.File_Checksum__c = null;
+            finish(svc, 'Rejected', 'You sent a ' + c.documentType + ', but you have ' + svc.Requested_Type__c
+                + ' selected' + why + '. Nothing was created.');
         } else if (c.documentType == IntakeController.TYPE_RESUME || c.documentType == IntakeController.TYPE_JD) {
             svc.Requested_Type__c = c.documentType;
             svc.Detected_Type__c = c.documentType;
@@ -164,7 +188,7 @@ public without sharing class IntakeRouter implements Queueable, Database.AllowsC
             if (!Test.isRunningTest() && !emailChain) {
                 System.enqueueJob(email ? new IntakeProcessor(svc.Id, false) : new IntakeProcessor(svc.Id));
             }
-        } else if (IntakeFileCheck.isLockedPdf(file)) {
+        } else if (shared ? FileTextService.isLockedPdf(file) : IntakeFileCheck.isLockedPdf(file)) {
             // the AI found nothing because the PDF is password-protected: tell the sender exactly that (30-11-2026)
             svc.Detected_Type__c = 'Other';
             finish(svc, 'Rejected', PASSWORD_PDF_MESSAGE);
@@ -188,24 +212,29 @@ public without sharing class IntakeRouter implements Queueable, Database.AllowsC
      * Reads the Word file's text in Apex (DocxText), saves it as a PDF text copy on the intake and identifies the
      * intake again in a new job (the AI then reads the copy). False when no text could be read: normal result follows.
      */
-    private Boolean addTextCopyAndRetry(Service__c svc, ContentVersion file, RouterFinalizer fin) {
+    private Boolean addTextCopyAndRetry(Service__c svc, ContentVersion file, RouterFinalizer fin, Boolean shared) {
         try {
-            // never a second copy for the same intake (loop guard)
-            String copyPattern = '%' + IntakeProcessor.TEXT_COPY_SUFFIX;
-            if ([SELECT COUNT() FROM ContentDocumentLink WHERE LinkedEntityId = :svc.Id
-                 AND ContentDocument.Title LIKE :copyPattern] > 0) return false;
-            List<ContentVersion> data = [SELECT VersionData FROM ContentVersion WHERE Id = :file.Id];
-            String text = data.isEmpty() ? null : DocxText.extract(data[0].VersionData);
-            data = null;
-            if (String.isBlank(text) || text.length() < 50) return false;
-            String title = (file.Title == null ? 'Document' : file.Title).left(200) + IntakeProcessor.TEXT_COPY_SUFFIX;
-            Blob pdf = parseEmail.bodyAsPdf(null, text);
-            insert new ContentVersion(
-                Title = title,
-                PathOnClient = title + (pdf != null ? '.pdf' : '.txt'),
-                VersionData = pdf != null ? pdf : Blob.valueOf(text),
-                FirstPublishLocationId = svc.Id
-            );
+            if (shared) {
+                // P12: the same steps in FileTextService (loop guard, Word text, 50-character minimum, PDF or .txt copy)
+                if (!FileTextService.createTextCopy(svc.Id, file, 50)) return false;
+            } else {
+                // never a second copy for the same intake (loop guard)
+                String copyPattern = '%' + IntakeProcessor.TEXT_COPY_SUFFIX;
+                if ([SELECT COUNT() FROM ContentDocumentLink WHERE LinkedEntityId = :svc.Id
+                     AND ContentDocument.Title LIKE :copyPattern] > 0) return false;
+                List<ContentVersion> data = [SELECT VersionData FROM ContentVersion WHERE Id = :file.Id];
+                String text = data.isEmpty() ? null : DocxText.extract(data[0].VersionData);
+                data = null;
+                if (String.isBlank(text) || text.length() < 50) return false;
+                String title = (file.Title == null ? 'Document' : file.Title).left(200) + IntakeProcessor.TEXT_COPY_SUFFIX;
+                Blob pdf = parseEmail.bodyAsPdf(null, text);
+                insert new ContentVersion(
+                    Title = title,
+                    PathOnClient = title + (pdf != null ? '.pdf' : '.txt'),
+                    VersionData = pdf != null ? pdf : Blob.valueOf(text),
+                    FirstPublishLocationId = svc.Id
+                );
+            }
             svc.Status_Message__c = 'The AI could not read this Word file directly, so a text copy of it is being read. Please wait.';
             update svc;
         } catch (Exception e) {
@@ -217,6 +246,74 @@ public without sharing class IntakeRouter implements Queueable, Database.AllowsC
         lastTextCopyFor = svc.Id;
         if (!Test.isRunningTest()) System.enqueueJob(new IntakeRouter(svc.Id, emailChain));
         return true;
+    }
+
+    // =====================================================================
+    // P10 Fallback for intake (08-12-2026), email, behind Intake Setting "AI Fallback Email"
+    // =====================================================================
+
+    /** Message start of an intake that waits for the AI service (the hourly job retries it). */
+    public static final String WAITING_FOR_AI_PREFIX = 'Waiting for the AI service';
+
+    @TestVisible private static Integer setupAlertsSent = 0;
+    @TestVisible private static String mockErrorInTests;
+
+    /**
+     * The AI call failed (and the file is not a locked PDF):
+     *   file problem  -> a Word file gets a text copy; anything else is rejected at once (no pointless retries);
+     *   setup problem -> waits like a temporary failure, and the team is told once per hour;
+     *   temporary     -> waits; the hourly job retries it without using up the normal retries.
+     */
+    private void handleAiFailure(Service__c svc, ContentVersion file, RouterFinalizer fin, Boolean shared, Boolean jdOnly, Exception e) {
+        String kind = AiService.errorKind(e);
+        if (kind == AiService.KIND_FILE) {
+            AiService.recordFailure(e, kind);
+            if (!jdOnly && needsTextCopy(file) && addTextCopyAndRetry(svc, file, fin, shared)) return;
+            svc.Detected_Type__c = 'Other';
+            finish(svc, 'Rejected', 'This file could not be read by the AI service (' + String.valueOf(e.getMessage()).left(200)
+                + '). Please send it again as a text-based PDF or DOCX. Nothing was created.');
+            return;
+        }
+        Boolean alertDue = kind == AiService.KIND_SETUP && AiService.setupAlertDue();
+        AiService.recordFailure(e, kind);
+        if (alertDue) notifySetupProblem(e);
+        waitForAi(svc, String.valueOf(e.getMessage()));
+    }
+
+    /** Marks the intake as waiting for the AI service (status Failed, so the hourly job picks it up). */
+    @TestVisible
+    private static void waitForAi(Service__c svc, String reason) {
+        svc.Status__c = 'Failed';
+        if (svc.AI_Waiting_Since__c == null) svc.AI_Waiting_Since__c = Datetime.now();
+        svc.Status_Message__c = (WAITING_FOR_AI_PREFIX + ' (' + (reason == null ? 'no answer' : reason.left(300))
+            + '). It will be retried automatically.').left(32000);
+        update svc;
+    }
+
+    /** One email to the failure-alert addresses: Einstein is not usable for the user running the intake. */
+    private static void notifySetupProblem(Exception e) {
+        Settings cfg = getSettings();
+        if (cfg.failureAlertEmails == null || cfg.failureAlertEmails.isEmpty()) return;
+        if (Test.isRunningTest()) { setupAlertsSent++; return; }
+        try {
+            Messaging.SingleEmailMessage m = new Messaging.SingleEmailMessage();
+            m.setToAddresses(cfg.failureAlertEmails);
+            m.setSubject('Email intake: the AI service is not available (setup)');
+            m.setPlainTextBody('The AI service (Einstein) refused a request because of its setup, so email files are waiting.\n\n'
+                + 'Error: ' + e.getMessage() + '\nUser running the intake: ' + UserInfo.getName() + ' (' + UserInfo.getUserName() + ')\n\n'
+                + 'Please check that Einstein / Prompt Builder is enabled and that this user has access to the prompt templates. '
+                + 'The waiting files are retried automatically every hour once it works again. '
+                + 'You get this message at most once an hour.\n\nThis is an automated message from Salesforce.');
+            m.setSaveAsActivity(false);
+            m.setUseSignature(false);
+            if (String.isNotBlank(cfg.acknowledgementFromAddress)) {
+                List<OrgWideEmailAddress> o = [SELECT Id FROM OrgWideEmailAddress WHERE Address = :cfg.acknowledgementFromAddress LIMIT 1];
+                if (!o.isEmpty()) m.setOrgWideEmailAddressId(o[0].Id);
+            }
+            Messaging.sendEmail(new List<Messaging.SingleEmailMessage>{ m }, false);
+        } catch (Exception ex) {
+            UtilityClass.createElog(ex, 'IntakeRouter', 'notifySetupProblem');
+        }
     }
 
     private static void finish(Service__c svc, String status, String message) {
@@ -306,19 +403,36 @@ public without sharing class IntakeRouter implements Queueable, Database.AllowsC
      * so the caller can mark the record Failed (retryable).
      */
     public static Classification classify(Id contentDocumentId) {
+        return classify(contentDocumentId, false);
+    }
+
+    /** useShared = true: the AI call goes through AiService (P12); the request and the reading of the answer are the same. */
+    public static Classification classify(Id contentDocumentId, Boolean useShared) {
         if (contentDocumentId == null) throw new IllegalArgumentException('No file was given to the classifier.');
+        // tests only: simulate an error coming back from Einstein (P10)
+        if (Test.isRunningTest() && mockErrorInTests != null) throw new CalloutException(mockErrorInTests);
 
-        ConnectApi.WrappedValue fileValue = new ConnectApi.WrappedValue();
-        fileValue.value = new Map<String, String>{ 'id' => contentDocumentId, 'type' => 'ContentDocument' };
-        ConnectApi.EinsteinPromptTemplateGenerationsInput input = new ConnectApi.EinsteinPromptTemplateGenerationsInput();
-        input.inputParams = new Map<String, ConnectApi.WrappedValue>{ 'Input:File' => fileValue };
-        input.additionalConfig = new ConnectApi.EinsteinLlmAdditionalConfigInput();
-        input.isPreview = false;
+        String text;
+        if (useShared == true) {
+            AiService.Request r = new AiService.Request(TEMPLATE)
+                .input('Input:File', AiService.fileInput(contentDocumentId));
+            r.emptyMessage = 'The file classifier returned an empty response.';
+            r.mock = mockResponse;
+            r.source = 'IntakeRouter';
+            text = AiService.call(r);
+        } else {
+            ConnectApi.WrappedValue fileValue = new ConnectApi.WrappedValue();
+            fileValue.value = new Map<String, String>{ 'id' => contentDocumentId, 'type' => 'ContentDocument' };
+            ConnectApi.EinsteinPromptTemplateGenerationsInput input = new ConnectApi.EinsteinPromptTemplateGenerationsInput();
+            input.inputParams = new Map<String, ConnectApi.WrappedValue>{ 'Input:File' => fileValue };
+            input.additionalConfig = new ConnectApi.EinsteinLlmAdditionalConfigInput();
+            input.isPreview = false;
 
-        ConnectApi.EinsteinPromptTemplateGenerationsRepresentation output = Test.isRunningTest()
-            ? CandidateCreationPrompt.fakeOutput(mockResponse)
-            : ConnectApi.EinsteinLLM.generateMessagesForPromptTemplate(TEMPLATE, input);
-        String text = CandidateCreationPrompt.textOf(output, 'The file classifier returned an empty response.');
+            ConnectApi.EinsteinPromptTemplateGenerationsRepresentation output = Test.isRunningTest()
+                ? CandidateCreationPrompt.fakeOutput(mockResponse)
+                : ConnectApi.EinsteinLLM.generateMessagesForPromptTemplate(TEMPLATE, input);
+            text = CandidateCreationPrompt.textOf(output, 'The file classifier returned an empty response.');
+        }
 
         Map<String, Object> parsed = AiJson.parse(text);
         if (parsed == null) throw new CalloutException('The file classifier response could not be read.');
@@ -355,13 +469,21 @@ public without sharing class IntakeRouter implements Queueable, Database.AllowsC
         Set<String> channels = cfg.retryChannels;
         Integer batchLimit = cfg.retryBatchSize;
 
+        // P10: email intakes waiting for the AI service are retried every run, without using up the normal retries,
+        // until AI Wait Hours have passed (only when the Intake Setting "AI Fallback Email" is on)
+        Boolean fallback = cfg.aiFallbackEmail;
+        Datetime waitStart = Datetime.now().addHours(-cfg.aiWaitHours);
+        Boolean paused = fallback && AiService.isPaused(cfg.aiPauseMinutes);
+
         List<Service__c> candidates = [
-            SELECT Id, Status__c, Requested_Type__c, Retry_Count__c, Status_Message__c, Source_Channel__c, Detected_Type__c
+            SELECT Id, Name, EmailFrom__c, Status__c, Requested_Type__c, Retry_Count__c, Status_Message__c, Source_Channel__c,
+                   Detected_Type__c, AI_Waiting_Since__c
             FROM Service__c
             WHERE Source_Channel__c IN :channels
               AND CreatedDate >= :since
               AND (
                     (Status__c = 'Failed' AND (Retry_Count__c = null OR Retry_Count__c < :maxRetries))
+                 OR (Status__c = 'Failed' AND AI_Waiting_Since__c != null)
                  OR (Status__c IN ('New', 'Queued') AND LastModifiedDate < :stuckBefore)
               )
             ORDER BY CreatedDate ASC
@@ -369,6 +491,7 @@ public without sharing class IntakeRouter implements Queueable, Database.AllowsC
         ];
 
         List<Service__c> toUpdate = new List<Service__c>();
+        List<Service__c> gaveUpWaiting = new List<Service__c>();
         List<Id> toRoute = new List<Id>();
         List<Id> toProcess = new List<Id>();
         Set<Id> emailIds = new Set<Id>();
@@ -376,6 +499,49 @@ public without sharing class IntakeRouter implements Queueable, Database.AllowsC
 
         for (Service__c s : candidates) {
             Decimal tries = s.Retry_Count__c == null ? 0 : s.Retry_Count__c;
+            Boolean waiting = false;
+            if (fallback && s.Source_Channel__c == EMAIL_CHANNEL && s.Status__c == 'Failed') {
+                // an AI failure in the processing step (resume / JD reading) starts waiting too, unless it is a file problem
+                if (s.AI_Waiting_Since__c == null && AiService.isAiFailureMessage(s.Status_Message__c)
+                        && AiService.errorKindFromText(s.Status_Message__c) != AiService.KIND_FILE) {
+                    s.AI_Waiting_Since__c = Datetime.now();
+                }
+                waiting = s.AI_Waiting_Since__c != null;
+            }
+            if (waiting) {
+                if (s.AI_Waiting_Since__c < waitStart) {
+                    // the AI service stayed unavailable for the whole waiting time: final
+                    s.Retry_Count__c = Math.max(tries, maxRetries);
+                    s.AI_Waiting_Since__c = null; // no longer waiting: final by the normal retry rule, never picked up again
+                    s.Status_Message__c = ('The AI service was not available for ' + cfg.aiWaitHours + ' hours, so this file '
+                        + 'could not be processed. Last message: ' + (s.Status_Message__c == null ? '' : s.Status_Message__c)).left(32000);
+                    toUpdate.add(s);
+                    gaveUpWaiting.add(s);
+                    continue;
+                }
+                if (paused) {
+                    // outage pause: keep waiting, nothing is sent to the AI this run (only saved if it just started waiting)
+                    toUpdate.add(s);
+                    continue;
+                }
+                if (room <= 0) break;
+                room--;
+                emailIds.add(s.Id);
+                Boolean readyToProcess = String.isNotBlank(s.Requested_Type__c) && s.Detected_Type__c != null;
+                String prevMsg = s.Status_Message__c == null ? '' : ' Previous message: ' + s.Status_Message__c;
+                s.Status_Message__c = ('Trying again (waiting for the AI service since '
+                    + s.AI_Waiting_Since__c.format('dd MMM yyyy HH:mm') + ').' + prevMsg).left(32000);
+                if (readyToProcess) {
+                    s.Status__c = 'Queued';
+                    toProcess.add(s.Id);
+                } else {
+                    s.Status__c = STATUS_NEW;
+                    toRoute.add(s.Id);
+                }
+                toUpdate.add(s);
+                continue;
+            }
+            if (s.AI_Waiting_Since__c != null && tries >= maxRetries && s.Status__c == 'Failed') continue; // fallback switched off later
             if (tries >= maxRetries) {
                 // stuck again after the last allowed retry: give up visibly
                 s.Status__c = 'Failed';
@@ -405,6 +571,14 @@ public without sharing class IntakeRouter implements Queueable, Database.AllowsC
         }
 
         if (!toUpdate.isEmpty()) update toUpdate;
+        // the status stays Failed, so the update does not fire the failure alert: send it here
+        if (!gaveUpWaiting.isEmpty()) {
+            try {
+                parseEmail.alertFinalFailures(gaveUpWaiting);
+            } catch (Exception e) {
+                UtilityClass.createElog(e, 'IntakeRouter', 'alertFinalFailures');
+            }
+        }
         if (!Test.isRunningTest()) {
             // Email: a retried file is processed on its own (no second chain next to a running one)
             for (Id i : toProcess) System.enqueueJob(emailIds.contains(i) ? new IntakeProcessor(i, false) : new IntakeProcessor(i));
@@ -463,6 +637,14 @@ public without sharing class IntakeRouter implements Queueable, Database.AllowsC
         public Integer scannedImageMinKb = 150;           // email images from this size are treated as scanned documents
         public Integer forwardedEmailMaxMb = 6;           // forwarded .eml files above this are not opened
         public Boolean useCustomWording = false;          // acknowledgement / alert texts from Intake_Message__mdt
+        public Boolean sharedServicesEmail = false;       // P12: email intakes use AiService / FileTextService (07-12-2026)
+        public Boolean sharedServicesCreation = false;    // P12: resume / JD prompts and IntakeProcessor files (Srimathi)
+        public Boolean sharedServicesWhatsApp = false;    // P12: WhatsApp locked-PDF check (Sathish)
+        public Boolean sharedServicesMatching = false;    // P12: JobMatchJob and LinkedInScoreJob AI calls (Srimathi)
+        public Boolean sharedServicesSearch = false;      // P12: DataAskService AI call (Srimathi)
+        public Boolean aiFallbackEmail = false;           // P10: email intakes wait and retry when the AI service fails (08-12-2026)
+        public Integer aiWaitHours = 24;                  // P10: how long a file waits for the AI service before it is final
+        public Integer aiPauseMinutes = 10;               // P10: outage pause window (5 temporary failures in it = pause)
 
         /** True when the address belongs to one of the acknowledgement domains. */
         public Boolean canAcknowledge(String address) {
@@ -510,6 +692,14 @@ public without sharing class IntakeRouter implements Queueable, Database.AllowsC
             if (rec.Scanned_Image_Min_KB__c != null && rec.Scanned_Image_Min_KB__c >= 1) s.scannedImageMinKb = rec.Scanned_Image_Min_KB__c.intValue();
             if (rec.Forwarded_Email_Max_MB__c != null && rec.Forwarded_Email_Max_MB__c >= 1) s.forwardedEmailMaxMb = rec.Forwarded_Email_Max_MB__c.intValue();
             s.useCustomWording = rec.Use_Custom_Wording__c == true;
+            s.sharedServicesEmail = rec.Shared_Services_Email__c == true;
+            s.sharedServicesCreation = rec.Shared_Services_Creation__c == true;
+            s.sharedServicesWhatsApp = rec.Shared_Services_WhatsApp__c == true;
+            s.sharedServicesMatching = rec.Shared_Services_Matching__c == true;
+            s.sharedServicesSearch = rec.Shared_Services_Search__c == true;
+            s.aiFallbackEmail = rec.AI_Fallback_Email__c == true;
+            if (rec.AI_Wait_Hours__c != null && rec.AI_Wait_Hours__c >= 1 && rec.AI_Wait_Hours__c <= 72) s.aiWaitHours = rec.AI_Wait_Hours__c.intValue();
+            if (rec.AI_Pause_Minutes__c != null && rec.AI_Pause_Minutes__c >= 0 && rec.AI_Pause_Minutes__c <= 60) s.aiPauseMinutes = rec.AI_Pause_Minutes__c.intValue();
         }
         cachedSettings = s;
         return s;

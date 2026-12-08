@@ -9,8 +9,6 @@
 public with sharing class CandidateWhatsAppService {
 
     public static final String DEFAULT_API_VERSION = 'v20.0';
-    private static final String FALLBACK_PHONE_ID = '105666505595426';
-    private static final String WABA_ALIAS_ID = '1013077571894313';
     @TestVisible private static WhatsAppConfig testConfigOverride;
 
     public class PhoneInfo {
@@ -51,50 +49,20 @@ public with sharing class CandidateWhatsAppService {
         public Integer statusCode = 0;
     }
 
-    /** Loads active WhatsApp configuration without compile-time coupling to uncommitted metadata. */
+    /** Loads active WhatsApp configuration from WhatsApp_Setting__mdt without hardcoded fallbacks. */
     public static WhatsAppConfig resolveConfig() {
         if (Test.isRunningTest() && testConfigOverride != null) {
             return testConfigOverride;
         }
         WhatsAppConfig cfg = new WhatsAppConfig();
-        try {
-            if (Schema.getGlobalDescribe().containsKey('WhatsApp_Setting__mdt')) {
-                List<SObject> rows = Database.query(
-                    'SELECT WhatsApp_Enabled__c, Graph_API_Version__c, Phone_Number_Id__c, '
-                    + 'WABA_Id__c, Access_Token__c, Display_Phone_Number__c '
-                    + 'FROM WhatsApp_Setting__mdt WHERE DeveloperName = \'Default\' LIMIT 1'
-                );
-                if (!rows.isEmpty()) {
-                    SObject row = rows[0];
-                    Object en = row.get('WhatsApp_Enabled__c');
-                    if (en instanceof Boolean) cfg.enabled = (Boolean) en;
-                    String ver = (String) row.get('Graph_API_Version__c');
-                    if (String.isNotBlank(ver)) cfg.apiVersion = ver.trim();
-                    String pid = (String) row.get('Phone_Number_Id__c');
-                    if (String.isNotBlank(pid)) cfg.phoneNumberId = pid.trim();
-                    String wid = (String) row.get('WABA_Id__c');
-                    if (String.isNotBlank(wid)) cfg.wabaId = wid.trim();
-                    String tok = (String) row.get('Access_Token__c');
-                    if (String.isNotBlank(tok)) cfg.accessToken = tok.trim();
-                    String disp = (String) row.get('Display_Phone_Number__c');
-                    if (String.isNotBlank(disp)) cfg.displayPhoneNumber = disp.trim();
-                }
-            }
-        } catch (Exception e) {
-            UtilityClass.createElog(e, 'CandidateWhatsAppService', 'resolveConfig');
-        }
-
-        if (String.isBlank(cfg.accessToken)) {
-            String lbl = System.Label.WhatsAppToken;
-            if (String.isBlank(lbl)) lbl = System.Label.WHATSAPPACCESSTOKEN;
-            cfg.accessToken = String.isNotBlank(lbl) ? lbl.trim() : null;
-        }
-        if (String.isBlank(cfg.phoneNumberId)) {
-            String lblPhone = System.Label.WHATSAPP_PHONE_ID;
-            cfg.phoneNumberId = String.isNotBlank(lblPhone) ? lblPhone.trim() : null;
-        }
-        if (String.isBlank(cfg.phoneNumberId) || cfg.phoneNumberId == WABA_ALIAS_ID) {
-            cfg.phoneNumberId = FALLBACK_PHONE_ID;
+        WhatsApp_Setting__mdt row = WhatsAppUtils.getSetting();
+        if (row != null) {
+            cfg.enabled = row.WhatsApp_Enabled__c != false;
+            if (String.isNotBlank(row.Graph_API_Version__c)) cfg.apiVersion = row.Graph_API_Version__c.trim();
+            if (String.isNotBlank(row.Phone_Number_Id__c)) cfg.phoneNumberId = row.Phone_Number_Id__c.trim();
+            if (String.isNotBlank(row.WABA_Id__c)) cfg.wabaId = row.WABA_Id__c.trim();
+            if (String.isNotBlank(row.Access_Token__c)) cfg.accessToken = row.Access_Token__c.trim();
+            if (String.isNotBlank(row.Display_Phone_Number__c)) cfg.displayPhoneNumber = row.Display_Phone_Number__c.trim();
         }
         return cfg;
     }

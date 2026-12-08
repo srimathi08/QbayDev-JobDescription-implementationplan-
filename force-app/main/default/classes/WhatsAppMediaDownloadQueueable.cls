@@ -73,8 +73,10 @@ public without sharing class WhatsAppMediaDownloadQueueable implements Queueable
             return;
         }
 
+        // P12 (07-12-2026): the same check through FileTextService when the WhatsApp switch is on
         Boolean passwordProtectedPdf = displayName.toLowerCase().endsWith('.pdf')
-            && IntakeRouter.isPasswordProtectedPdf(data);
+            && (IntakeRouter.getSettings().sharedServicesWhatsApp
+                ? FileTextService.isPasswordProtectedPdf(data) : IntakeRouter.isPasswordProtectedPdf(data));
 
         String title = displayName.contains('.')
             ? displayName.substringBeforeLast('.').left(255)

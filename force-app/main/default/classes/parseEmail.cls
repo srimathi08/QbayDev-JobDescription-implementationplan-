@@ -762,6 +762,10 @@ global without sharing class parseEmail implements Messaging.InboundEmailHandler
     private static Boolean isFinal(Service__c s, IntakeRouter.Settings cfg) {
         if (!FINAL_STATUSES.contains(s.Status__c)) return false;
         if (s.Status__c != 'Failed') return true;
+        // P10: waiting for the AI service (AI Fallback Email on) is not final until the waiting time is over
+        if (cfg.aiFallbackEmail && s.AI_Waiting_Since__c != null) {
+            return s.AI_Waiting_Since__c < Datetime.now().addHours(-cfg.aiWaitHours);
+        }
         Boolean retried = cfg.retryChannels.contains(s.Source_Channel__c);
         Decimal tries = s.Retry_Count__c == null ? 0 : s.Retry_Count__c;
         Boolean tooOld = s.CreatedDate != null && s.CreatedDate < Datetime.now().addDays(-cfg.retryLookbackDays);
@@ -850,7 +854,7 @@ global without sharing class parseEmail implements Messaging.InboundEmailHandler
     @TestVisible
     private static final String ACK_FIELDS = 'Id, Name, Status__c, Status_Message__c, Detected_Type__c, EmailFrom__c, '
         + 'Email_Subject__c, Email_Message_Key__c, Email_Message_Id__c, Acknowledged__c, CreatedDate, Source_Channel__c, '
-        + 'Retry_Count__c, Account__c, Account__r.Name, Account__r.Phone, Opportunity__c, Opportunity__r.Name, '
+        + 'Retry_Count__c, AI_Waiting_Since__c, Account__c, Account__r.Name, Account__r.Phone, Opportunity__c, Opportunity__r.Name, '
         + 'Opportunity__r.Account.Name';
 
     /** Tests: pretend this many sends failed (the records must then stay unacknowledged for the hourly retry). */
@@ -968,6 +972,13 @@ global without sharing class parseEmail implements Messaging.InboundEmailHandler
             UtilityClass.createElog(e, 'parseEmail', 'sendAcknowledgement');
         }
         return ok;
+    }
+
+    /** P10: failure alert for email records that became final without a status change (gave up waiting for the AI). */
+    public static void alertFinalFailures(List<Service__c> failed) {
+        List<Service__c> email = new List<Service__c>();
+        for (Service__c s : failed) if (s.Source_Channel__c == CHANNEL) email.add(s);
+        if (!email.isEmpty()) sendFailureAlert(email, IntakeRouter.getSettings());
     }
 
     /** One alert to the team when email records finally failed (after all automatic retries). */
@@ -1343,6 +1354,9 @@ global without sharing class parseEmail implements Messaging.InboundEmailHandler
         // "password-protected": the "not a resume" message mentions it as a hint (02-12-2026).
         new List<String>{ IntakeFileCheck.LOCKED_MARKER + '|is password-protected and cannot be read', 'could not be read (it is password-protected)',
             'Please send it again without a password, for example as a new PDF or as a Word file.', 'PASSWORD' },
+        // P10: the AI provider could not process the file (IntakeRouter, AI Fallback Email on)
+        new List<String>{ 'could not be read by the ai service', 'could not be read',
+            'Please check it is a readable PDF or DOCX file.', 'AI_UNREADABLE' },
         new List<String>{ 'is an image', 'could not be read (it is an image)',
             'Please send it as a PDF or DOCX file.', 'IMAGE' },
         new List<String>{ 'is larger than', 'is too large to process',

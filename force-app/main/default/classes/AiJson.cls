@@ -129,6 +129,23 @@ public class AiJson {
         return u.removeEnd('/');
     }
 
+    /**
+     * Validates a personal LinkedIn profile URL (/in/<slug>).
+     * Accepts https://www.linkedin.com/in/..., https://linkedin.com/in/...,
+     * www.linkedin.com/in/..., and linkedin.com/in/... (normalizing scheme to https://).
+     * Returns null when blank or invalid (/company/, non-LinkedIn URLs, linkedin.com/invalid).
+     */
+    public static String validatePersonalLinkedIn(String rawUrl) {
+        if (String.isBlank(rawUrl)) return null;
+        String clean = rawUrl.trim().replaceAll('[.,;)]+$', '');
+        Matcher m = Pattern.compile('(?i)^(?:https?://)?(?:[a-z0-9-]+\\.)?linkedin\\.com/in/([a-z0-9\\u00C0-\\u024F._%\\-]+)(?:/[^\\s?#]*)?(?:\\?[^\\s#]*)?(?:#.*)?$').matcher(clean);
+        if (!m.matches()) return null;
+        if (clean.toLowerCase().startsWith('http://')) {
+            return 'https://' + clean.substring(7);
+        }
+        return clean.toLowerCase().startsWith('https://') ? clean : ('https://' + clean);
+    }
+
     private static Integer monthOf(String m) {
         List<String> names = new List<String>{ 'jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec' };
         Integer i = names.indexOf(m.toLowerCase().left(3));

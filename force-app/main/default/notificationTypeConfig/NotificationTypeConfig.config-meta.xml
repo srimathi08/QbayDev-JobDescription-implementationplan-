@@ -682,4 +682,21 @@
         </notificationChannels>
         <notificationType>ya_contract_renewal_notify</notificationType>
     </notificationTypeSettings>
+    <notificationTypeSettings>
+        <appSettings>
+            <appType>CONNECTED_APP</appType>
+            <connectedAppName>sf_chttr_apps__Chatter_for_Android</connectedAppName>
+            <enabled>false</enabled>
+        </appSettings>
+        <appSettings>
+            <appType>CONNECTED_APP</appType>
+            <connectedAppName>sf_chttr_apps__Chatter_for_iOS</connectedAppName>
+            <enabled>false</enabled>
+        </appSettings>
+        <notificationChannels>
+            <desktopEnabled>true</desktopEnabled>
+            <mobileEnabled>true</mobileEnabled>
+        </notificationChannels>
+        <notificationType>Connect_Candidate_Reply_Notification</notificationType>
+    </notificationTypeSettings>
 </NotificationTypeConfig>

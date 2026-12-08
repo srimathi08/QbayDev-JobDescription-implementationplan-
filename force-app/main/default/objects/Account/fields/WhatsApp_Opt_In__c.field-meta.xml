@@ -4,6 +4,6 @@
     <defaultValue>false</defaultValue>
     <description>Indicates whether the candidate has explicitly opted in to receive WhatsApp messages from recruiters.</description>
     <label>WhatsApp Opt-In</label>
-    <trackFeedHistory>false</trackFeedHistory>
+    <trackFeedHistory>true</trackFeedHistory>
     <type>Checkbox</type>
 </CustomField>

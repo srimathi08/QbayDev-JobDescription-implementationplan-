@@ -3,6 +3,18 @@
     <label>Default</label>
     <protected>false</protected>
     <values>
+        <field>AI_Fallback_Email__c</field>
+        <value xsi:type="xsd:boolean">true</value>
+    </values>
+    <values>
+        <field>AI_Pause_Minutes__c</field>
+        <value xsi:nil="true"/>
+    </values>
+    <values>
+        <field>AI_Wait_Hours__c</field>
+        <value xsi:nil="true"/>
+    </values>
+    <values>
         <field>Acknowledgement_Domains__c</field>
         <value xsi:type="xsd:string">quadrobay.com</value>
     </values>
@@ -21,6 +33,10 @@
     <values>
         <field>Failure_Alert_Emails__c</field>
         <value xsi:type="xsd:string">anantha.vignesh@quadrobay.com</value>
+    </values>
+    <values>
+        <field>Forwarded_Email_Max_MB__c</field>
+        <value xsi:nil="true"/>
     </values>
     <values>
         <field>Max_Email_File_MB__c</field>
@@ -59,11 +75,55 @@
         <value xsi:type="xsd:boolean">true</value>
     </values>
     <values>
+        <field>Retry_Batch_Size__c</field>
+        <value xsi:nil="true"/>
+    </values>
+    <values>
         <field>Retry_Channels__c</field>
         <value xsi:type="xsd:string">Email,WhatsApp</value>
     </values>
     <values>
+        <field>Retry_Lookback_Days__c</field>
+        <value xsi:nil="true"/>
+    </values>
+    <values>
+        <field>Retry_Run_Minute__c</field>
+        <value xsi:nil="true"/>
+    </values>
+    <values>
+        <field>Scanned_Image_Min_KB__c</field>
+        <value xsi:nil="true"/>
+    </values>
+    <values>
         <field>Send_Acknowledgement__c</field>
         <value xsi:type="xsd:boolean">true</value>
+    </values>
+    <values>
+        <field>Shared_Services_Creation__c</field>
+        <value xsi:type="xsd:boolean">true</value>
+    </values>
+    <values>
+        <field>Shared_Services_Email__c</field>
+        <value xsi:type="xsd:boolean">true</value>
+    </values>
+    <values>
+        <field>Shared_Services_Matching__c</field>
+        <value xsi:type="xsd:boolean">true</value>
+    </values>
+    <values>
+        <field>Shared_Services_Search__c</field>
+        <value xsi:type="xsd:boolean">true</value>
+    </values>
+    <values>
+        <field>Shared_Services_WhatsApp__c</field>
+        <value xsi:type="xsd:boolean">true</value>
+    </values>
+    <values>
+        <field>Stuck_Minutes__c</field>
+        <value xsi:nil="true"/>
+    </values>
+    <values>
+        <field>Use_Custom_Wording__c</field>
+        <value xsi:type="xsd:boolean">false</value>
     </values>
 </CustomMetadata>

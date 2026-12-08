@@ -293,6 +293,25 @@
         </values>
     </picklistValues>
     <picklistValues>
+        <picklist>LinkedIn_Status__c</picklist>
+        <values>
+            <fullName>Captured</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Failed</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Not captured</fullName>
+            <default>false</default>
+        </values>
+        <values>
+            <fullName>Not found</fullName>
+            <default>false</default>
+        </values>
+    </picklistValues>
+    <picklistValues>
         <picklist>NDA_Status__c</picklist>
         <values>
             <fullName>Declined</fullName>

@@ -26,21 +26,73 @@ global without sharing class WhatsAppWebhook {
     private static final String SIGNATURE_NOT_VALID_MESSAGE = 'Signature could not be verified';
     private static final String DEFAULT_INTERNAL_DOMAIN     = 'quadrobay.com';
 
-    public static final String DEFAULT_RECEIPT_DOC  = 'Thank you! We have received your document ({0}) and queued it for processing.';
-    public static final String DEFAULT_RECEIPT_MSG  = 'Thank you! We have received your message and queued it for processing.';
-    public static final String DEFAULT_FINAL_INTRO  = 'Your WhatsApp submission has been processed in Salesforce.';
-    public static final String DEFAULT_FINAL_FOOTER = 'This is an automated message from Salesforce. Please do not reply.';
+    public static final String DEFAULT_RECEIPT_DOC  = 'Got it, thanks! I received *{0}* and am reading through it now...';
+    public static final String DEFAULT_RECEIPT_MSG  = 'Got it, thanks! I received your message and am processing it now...';
+    public static final String DEFAULT_FINAL_INTRO  = 'All set — your submission is now in Salesforce.';
+    public static final String DEFAULT_FINAL_FOOTER = 'Thanks! Send another resume or job description anytime.';
     public static final String DEFAULT_UNAUTHORIZED = 'Access restricted: your phone number is not registered to an active @quadrobay.com Salesforce user. '
         + 'Please ask your Salesforce admin to add your WhatsApp number to your User record.';
 
     public static final String DEFAULT_WELCOME_TITLE  = '👋 Welcome to Quadrobay Technologies Recruitment Process';
     public static final String DEFAULT_WELCOME_BODY   = 'Hi {0}, how can I assist you today?\nPlease choose what you would like to submit:';
-    public static final String DEFAULT_WELCOME_FOOTER = 'Quadrobay Recruitment · PDF, DOCX & Text';
 
-    public static final String BTN_RESUME = 'INTAKE_RESUME';
-    public static final String BTN_JD     = 'INTAKE_JD';
-    public static final String BTN_TEXT   = 'INTAKE_TEXT';
-    public static final String BTN_MENU   = 'INTAKE_MENU';
+    public static final String BTN_RESUME      = 'INTAKE_RESUME';
+    public static final String BTN_JD          = 'INTAKE_JD';
+    public static final String BTN_TEXT        = 'INTAKE_TEXT';
+    public static final String BTN_MENU        = 'INTAKE_MENU';
+    public static final String BTN_CANCEL      = 'INTAKE_CANCEL';
+    public static final String BTN_DONE        = 'INTAKE_DONE';
+    public static final String BTN_JD_EXISTING    = 'INTAKE_JD_EXISTING';
+    public static final String BTN_JD_NEW         = 'INTAKE_JD_NEW';
+    public static final String BTN_CONFIRM_DELETE = 'INTAKE_CONFIRM_DELETE';
+
+    public static final String STEP_CONTACT         = 'AWAITING_CONTACT';
+    public static final String STEP_COMPANY         = 'AWAITING_COMPANY';
+    public static final String STEP_JD_DECISION     = 'AWAITING_JD_DECISION';
+    public static final String STEP_MISSING_DETAILS = 'AWAITING_MISSING_DETAILS';
+    public static final String STEP_CONFIRM_DELETE  = 'AWAITING_CONFIRM_DELETE';
+
+    public static final String TPL_WELCOME_TITLE         = 'WELCOME_TITLE';
+    public static final String TPL_WELCOME_BODY          = 'WELCOME_BODY';
+    public static final String TPL_RECEIPT_DOC           = 'RECEIPT_DOC';
+    public static final String TPL_RECEIPT_MSG           = 'RECEIPT_MSG';
+    public static final String TPL_FINAL_INTRO           = 'FINAL_INTRO';
+    public static final String TPL_FINAL_FOOTER          = 'FINAL_FOOTER';
+    public static final String TPL_UNAUTHORIZED          = 'UNAUTHORIZED';
+    public static final String TPL_MISSING_CONTACT       = 'MISSING_CONTACT_PROMPT';
+    public static final String TPL_MISSING_FIELDS        = 'MISSING_FIELDS_PROMPT';
+    public static final String TPL_CANDIDATE_UPDATED     = 'CANDIDATE_UPDATED_OK';
+    public static final String TPL_CLOSING_REPLY         = 'CLOSING_REPLY';
+    public static final String TPL_MISSING_COMPANY       = 'MISSING_COMPANY_PROMPT';
+    public static final String TPL_JD_DECISION           = 'JD_DUPLICATE_PROMPT';
+    public static final String TPL_TYPE_MISMATCH_RESUME  = 'TYPE_MISMATCH_RESUME';
+    public static final String TPL_TYPE_MISMATCH_JD      = 'TYPE_MISMATCH_JD';
+    public static final String TPL_CONTENT_TEXT_NO_FILES = 'CONTENT_TEXT_NO_FILES';
+    public static final String TPL_DELETE_CONFIRM        = 'DELETE_CONFIRM_PROMPT';
+    public static final String TPL_DELETE_CONFIRMED      = 'DELETE_CONFIRMED_OK';
+    public static final String TPL_DELETE_NOT_FOUND      = 'DELETE_NOT_FOUND';
+    public static final String TPL_INVALID_LINKEDIN      = 'INVALID_LINKEDIN_URL';
+
+    public static final String DEFAULT_MISSING_CONTACT = 'I found {candidateName} on the resume, but I couldn\'t spot their email, phone number, or LinkedIn.\n\nCould you reply with whichever contact details you have? Once I have at least one, I\'ll create their Candidate profile right away.';
+    public static final String DEFAULT_MISSING_FIELDS  = 'Created Candidate: *{candidateName}* - {link}\n\n{askLine}\n\nOtherwise, tap *Done* (or just say *skip*) whenever you\'re all set.';
+    public static final String DEFAULT_CANDIDATE_UPDATED = '{actionSummary}\n\n{completionNote}';
+    public static final String DEFAULT_CLOSING_REPLY   = 'No problem at all — the profile is all set! Send another resume or job description anytime.';
+    public static final String DEFAULT_MISSING_COMPANY = 'I extracted the Job Description details, though the client or company name wasn\'t mentioned.\n\nWhich *Client / Company Name* is this role for?';
+    public static final String DEFAULT_JD_DECISION     = 'I found a matching Job Description already in Salesforce ({opportunityName}).\n\nWould you like me to update that one, or create a brand-new Job Description?';
+    public static final String DEFAULT_TYPE_MISMATCH_RESUME = 'You selected *Resume*, but the content you sent appears to be a *Job Description* — so nothing was created in Salesforce.\n\nPlease send a candidate\'s Resume, or tap *Change Option* to switch.';
+    public static final String DEFAULT_TYPE_MISMATCH_JD = 'You selected *Job Description*, but the content you sent appears to be a *Resume* — so nothing was created in Salesforce.\n\nPlease send a Job Description, or tap *Change Option* to switch.';
+    public static final String DEFAULT_CONTENT_TEXT_NO_FILES = 'You selected *Content Text*, which accepts only pasted text (attachments aren\'t processed in this mode).\n\nPlease paste the Resume or Job Description text here, or tap *Change Option* to send a file.';
+    public static final String DEFAULT_DELETE_CONFIRM = 'Just to make sure — do you want to permanently delete {recordLabel} from Salesforce?';
+    public static final String DEFAULT_DELETE_CONFIRMED = 'Done — {recordLabel} has been deleted from Salesforce. Send another resume or job description anytime!';
+    public static final String DEFAULT_DELETE_NOT_FOUND = 'I couldn\'t find a recent record created from this WhatsApp number matching that.\n\nTry sending `delete last` or include the exact name (for example: `delete Job Description : QA Testing Engineer`).';
+    public static final String DEFAULT_INVALID_LINKEDIN = 'That doesn\'t look like a valid personal LinkedIn profile URL.\n\nPlease send a personal `/in/` LinkedIn link (for example: `https://www.linkedin.com/in/john-doe` or `linkedin.com/in/john-doe`). Company pages (`/company/...`) and external links aren\'t accepted.';
+
+    @TestVisible
+    static Map<String, WhatsApp_Reply_Template__c> cachedTemplatesByKey;
+
+    public static void clearTemplateCache() {
+        cachedTemplatesByKey = null;
+    }
 
     private class InboundItem {
         Service__c service;
@@ -79,23 +131,20 @@ global without sharing class WhatsAppWebhook {
     private class CollectResult {
         List<InboundItem> items = new List<InboundItem>();
         List<ReplyNotice> unauthorizedReplies = new List<ReplyNotice>();
+        List<ReplyNotice> textReplies = new List<ReplyNotice>();
         List<WelcomeNotice> welcomeNotices = new List<WelcomeNotice>();
         List<InteractivePromptNotice> promptNotices = new List<InteractivePromptNotice>();
         Map<String, WhatsApp_Chat_Session__c> sessionsByDigits = new Map<String, WhatsApp_Chat_Session__c>();
+        List<WhatsApp_Intake_Event__e> followUpEvents = new List<WhatsApp_Intake_Event__e>();
     }
 
     @HttpGet
     global static void doGet() {
         RestResponse response = RestContext.response;
         RestRequest request = RestContext.request;
-        WhatsApp_Setting__mdt ws = WhatsAppUtils.getSetting();
-        String verifyToken = (ws != null && String.isNotBlank(ws.Verify_Token__c))
-            ? ws.Verify_Token__c.trim()
-            : (String.isNotBlank(System.Label.WHATSAPP_VERIFY_TOKEN)
-                ? System.Label.WHATSAPP_VERIFY_TOKEN.trim()
-                : 'WHATSAPPTOKEN');
+        String verifyToken = WhatsAppUtils.resolveVerifyToken();
 
-        if (request.params.get('hub.verify_token') == verifyToken) {
+        if (String.isNotBlank(verifyToken) && request.params.get('hub.verify_token') == verifyToken) {
             String challenge = request.params.get('hub.challenge');
             response.statusCode = 200;
             response.responseBody = Blob.valueOf(challenge != null ? challenge : '');
@@ -133,6 +182,9 @@ global without sharing class WhatsAppWebhook {
                 Database.upsert(collected.sessionsByDigits.values(), WhatsApp_Chat_Session__c.Fields.Phone_Digits__c, false);
             }
             dispatchInteractiveReplies(collected);
+            if (!collected.followUpEvents.isEmpty()) {
+                publishIntakeEvents(collected.followUpEvents, 'publishFollowUpEvent');
+            }
 
             List<InboundItem> items = collected.items;
             if (items.isEmpty()) {
@@ -196,13 +248,7 @@ global without sharing class WhatsAppWebhook {
                 }
             }
             if (!events.isEmpty()) {
-                List<Database.SaveResult> pubResults = EventBus.publish(events);
-                for (Database.SaveResult sr : pubResults) {
-                    if (!sr.isSuccess()) {
-                        String errMsg = sr.getErrors().isEmpty() ? 'Unknown Platform Event error' : sr.getErrors()[0].getMessage();
-                        UtilityClass.createElog(new DmlException(errMsg), 'WhatsAppWebhook', 'publishEvent');
-                    }
-                }
+                publishIntakeEvents(events, 'publishEvent');
             }
 
             for (InboundItem it : items) {
@@ -313,7 +359,7 @@ global without sharing class WhatsAppWebhook {
                     deniedPhonesNotified.add(replyTo);
                     out.unauthorizedReplies.add(new ReplyNotice(
                         replyTo,
-                        resolveWording(ws?.Unauthorized_Text__c, DEFAULT_UNAUTHORIZED)
+                        resolveDynamicBody(TPL_UNAUTHORIZED, ws?.Unauthorized_Text__c, DEFAULT_UNAUTHORIZED, null)
                     ));
                 }
                 continue;
@@ -325,17 +371,82 @@ global without sharing class WhatsAppWebhook {
                 : null;
 
             String interactiveId = extractInteractiveReplyId(msgMap);
+            Boolean sessionActive = (sess != null && sess.Expires_At__c != null && sess.Expires_At__c > Datetime.now());
+            Id pendingServiceId = (sessionActive && String.isNotBlank(sess.Pending_Service_Id__c)) ? safeId(sess.Pending_Service_Id__c) : null;
+            String pendingStep = (pendingServiceId != null) ? sess.Pending_Step__c : null;
+
             if (String.isNotBlank(interactiveId)) {
-                handleInteractiveReply(interactiveId, replyTo, digits, matchedUser, sess, ws, out);
+                handleInteractiveReply(interactiveId, replyTo, digits, matchedUser, sess, pendingServiceId, pendingStep, ws, out);
                 continue;
             }
 
             Boolean hasMedia = hasInboundMedia(msgMap);
             String rawText = extractBodyText(msgMap);
             String trimmedText = rawText == null ? '' : rawText.trim();
-            String activeSelection = (sess != null && sess.Expires_At__c != null && sess.Expires_At__c > Datetime.now())
-                ? sess.Selected_Type__c
-                : null;
+            String activeSelection = sessionActive ? sess.Selected_Type__c : null;
+
+            if (hasMedia && activeSelection == 'Content Text') {
+                out.promptNotices.add(buildPromptNotice(
+                    replyTo,
+                    resolveDynamicBody(TPL_CONTENT_TEXT_NO_FILES, null, DEFAULT_CONTENT_TEXT_NO_FILES, null),
+                    resolveDynamicButtons(TPL_CONTENT_TEXT_NO_FILES, menuSwitchButtonsJson())
+                ));
+                continue;
+            }
+
+            if (!hasMedia && pendingStep != STEP_CONFIRM_DELETE && !isMenuKeyword(trimmedText)) {
+                Map<String, String> delCmd = parseDeleteCommand(trimmedText);
+                if (delCmd != null) {
+                    handleDeleteRequest(delCmd, replyTo, digits, sess, out);
+                    continue;
+                }
+            }
+
+            if (!hasMedia && pendingServiceId != null && String.isNotBlank(pendingStep)) {
+                Boolean menuCmd = isMenuKeyword(trimmedText);
+                if (menuCmd) {
+                    if (sendWelcomeMenu) {
+                        out.welcomeNotices.add(buildWelcomeNotice(replyTo, matchedUser, ws, shouldIncludeGreetingImage(ws)));
+                        if (digits != null) {
+                            out.sessionsByDigits.put(digits, updatedSession(sess, digits, null, null, null, null, Datetime.now()));
+                        }
+                        continue;
+                    }
+                } else {
+                    handlePendingFollowUp(pendingServiceId, pendingStep, trimmedText, replyTo, digits, matchedUser, sess, out);
+                    continue;
+                }
+            }
+
+            if (!hasMedia && String.isBlank(activeSelection) && !isMenuKeyword(trimmedText) && !isClosingReply(trimmedText)) {
+                Integer maxCorrectionLen = Math.min(cfg.minBodyLength != null ? cfg.minBodyLength : 200, 200);
+                if (String.isNotBlank(trimmedText) && trimmedText.length() < maxCorrectionLen && digits != null) {
+                    Boolean explicitUpdate = hasExplicitUpdatePrefix(trimmedText);
+                    Map<String, String> parsedContact = parseFollowUpContact(trimmedText);
+                    if (String.isNotBlank(parsedContact.get('email'))
+                            || String.isNotBlank(parsedContact.get('phone'))
+                            || String.isNotBlank(parsedContact.get('linkedIn'))) {
+                        Service__c recentCandSvc = findRecentCompletedCandidateService(digits, explicitUpdate);
+                        if (recentCandSvc != null) {
+                            out.followUpEvents.add(buildFollowUpEvent(recentCandSvc.Id, STEP_MISSING_DETAILS, new Map<String, Object>{
+                                'email'    => parsedContact.get('email'),
+                                'phone'    => parsedContact.get('phone'),
+                                'linkedIn' => parsedContact.get('linkedIn'),
+                                'replyTo'  => replyTo,
+                                'digits'   => digits
+                            }));
+                            continue;
+                        }
+                    } else if (detectInvalidLinkedInAttempt(trimmedText)
+                            && findRecentCompletedCandidateService(digits, true) != null) {
+                        out.textReplies.add(new ReplyNotice(
+                            replyTo,
+                            resolveDynamicBody(TPL_INVALID_LINKEDIN, null, DEFAULT_INVALID_LINKEDIN, null)
+                        ));
+                        continue;
+                    }
+                }
+            }
 
             if (!hasMedia && sendWelcomeMenu && shouldShowWelcomeMenu(trimmedText, activeSelection, cfg)) {
                 if (String.isNotBlank(activeSelection) && !isMenuKeyword(trimmedText)) {
@@ -348,7 +459,7 @@ global without sharing class WhatsAppWebhook {
                     Boolean includeGreetingImg = shouldIncludeGreetingImage(ws);
                     out.welcomeNotices.add(buildWelcomeNotice(replyTo, matchedUser, ws, includeGreetingImg));
                     if (digits != null) {
-                        out.sessionsByDigits.put(digits, updatedSession(sess, digits, null, null, Datetime.now()));
+                        out.sessionsByDigits.put(digits, updatedSession(sess, digits, null, null, null, null, Datetime.now()));
                     }
                 }
                 continue;
@@ -360,9 +471,9 @@ global without sharing class WhatsAppWebhook {
             InboundItem item = buildInboundItem(msgMap, replyTo, reqKey, matchedUser, explicitRequestedType, cfg);
             if (item != null) {
                 out.items.add(item);
-                if (digits != null && String.isNotBlank(activeSelection)) {
+                if (digits != null && (String.isNotBlank(activeSelection) || pendingServiceId != null)) {
                     out.sessionsByDigits.put(digits, updatedSession(
-                        sess, digits, null, null, sess != null ? sess.Last_Welcomed_At__c : null
+                        sess, digits, null, null, null, null, sess != null ? sess.Last_Welcomed_At__c : null
                     ));
                 }
             }
@@ -462,10 +573,11 @@ global without sharing class WhatsAppWebhook {
                 serv.Status__c = IntakeRouter.STATUS_NEW;
                 serv.Status_Message__c = ('Received by WhatsApp from ' + senderLabel
                     + '. Waiting to download and identify whether it is a resume or a job description.').left(32000);
-                item.replyMessage = formatWording(
+                item.replyMessage = resolveDynamicBody(
+                    TPL_RECEIPT_DOC,
                     WhatsAppUtils.getSetting()?.Receipt_Document_Text__c,
                     DEFAULT_RECEIPT_DOC,
-                    displayName
+                    new Map<String, String>{ '0' => displayName, 'fileName' => displayName }
                 );
             } else {
                 String rejectMsg = ext == 'doc'
@@ -503,9 +615,11 @@ global without sharing class WhatsAppWebhook {
                 serv.Status__c = IntakeRouter.STATUS_NEW;
                 serv.Status_Message__c = ('Received by WhatsApp from ' + senderLabel
                     + '. Waiting to identify whether it is a resume or a job description.').left(32000);
-                item.replyMessage = resolveWording(
+                item.replyMessage = resolveDynamicBody(
+                    TPL_RECEIPT_MSG,
                     WhatsAppUtils.getSetting()?.Receipt_Message_Text__c,
-                    DEFAULT_RECEIPT_MSG
+                    DEFAULT_RECEIPT_MSG,
+                    null
                 );
             } else {
                 String rejectMsg = 'No resume or job description was found: the message has no PDF or DOCX '
@@ -538,18 +652,20 @@ global without sharing class WhatsAppWebhook {
             if (newList == null || newList.isEmpty()) return;
             IntakeRouter.Settings cfg = IntakeRouter.getSettings();
             Set<Id> notifyIds = new Set<Id>();
+            Set<Id> reviewIds = new Set<Id>();
 
             for (Service__c s : newList) {
-                if (s.Source_Channel__c != CHANNEL || s.Acknowledged__c == true
-                        || String.isBlank(s.whatsappfrom__c)) {
+                if (s.Source_Channel__c != CHANNEL || String.isBlank(s.whatsappfrom__c)) continue;
+                Service__c old = oldMap == null ? null : oldMap.get(s.Id);
+                Boolean statusChanged = (old == null || old.Status__c != s.Status__c);
+                if (!statusChanged) continue;
+
+                if (s.Status__c == IntakeProcessor.STATUS_NEEDS_REVIEW && s.Acknowledged__c != true) {
+                    reviewIds.add(s.Id);
                     continue;
                 }
-                Service__c old = oldMap == null ? null : oldMap.get(s.Id);
-                Boolean becameFinal = IntakeRouter.FINAL_STATUSES.contains(s.Status__c)
-                    && (old == null || old.Status__c != s.Status__c);
-                if (!becameFinal) continue;
+                if (s.Acknowledged__c == true || !IntakeRouter.FINAL_STATUSES.contains(s.Status__c)) continue;
 
-                // Wait to notify on Failed until automatic retries are exhausted
                 Decimal tries = s.Retry_Count__c == null ? 0 : s.Retry_Count__c;
                 if (s.Status__c == 'Failed' && cfg.retryChannels.contains(CHANNEL) && tries < cfg.maxRetries) {
                     continue;
@@ -557,24 +673,103 @@ global without sharing class WhatsAppWebhook {
                 notifyIds.add(s.Id);
             }
 
-            if (notifyIds.isEmpty()) return;
-            WhatsApp_Setting__mdt ws = WhatsAppUtils.getSetting();
-            if (ws != null && ws.Send_Final_Reply__c == false) return;
+            Set<Id> allIds = new Set<Id>(notifyIds);
+            allIds.addAll(reviewIds);
+            if (allIds.isEmpty()) return;
 
+            WhatsApp_Setting__mdt ws = WhatsAppUtils.getSetting();
+            Boolean sendFinal = (ws == null || ws.Send_Final_Reply__c != false);
+
+            List<Service__c> queried = [
+                SELECT Id, Name, Status__c, Status_Message__c, Requested_Type__c, Detected_Type__c, whatsappfrom__c, AI_Response__c,
+                       Account__c, Account__r.Name, Account__r.Personal_Email__c, Account__r.Phone, Account__r.LinkedIn__c,
+                       Opportunity__c, Opportunity__r.Name, Job_Description__c, Job_Description__r.Name
+                FROM Service__c
+                WHERE Id IN :allIds
+            ];
+
+            Set<String> phoneDigits = new Set<String>();
+            for (Service__c s : queried) {
+                String d = AiJson.digitsOnly(s.whatsappfrom__c);
+                if (d != null) phoneDigits.add(d);
+            }
+            Map<String, WhatsApp_Chat_Session__c> sessionsByDigits = loadChatSessions(phoneDigits);
+            Map<String, WhatsApp_Chat_Session__c> sessionUpdates = new Map<String, WhatsApp_Chat_Session__c>();
             List<Service__c> toMark = new List<Service__c>();
             String baseUrl = System.Url.getOrgDomainUrl().toExternalForm();
 
-            for (Service__c s : [
-                SELECT Id, Name, Status__c, Status_Message__c, Detected_Type__c, whatsappfrom__c,
-                       Account__c, Account__r.Name, Opportunity__c, Opportunity__r.Name,
-                       Job_Description__c, Job_Description__r.Name
-                FROM Service__c
-                WHERE Id IN :notifyIds
-            ]) {
+            for (Service__c s : queried) {
+                String digits = AiJson.digitsOnly(s.whatsappfrom__c);
+                WhatsApp_Chat_Session__c sess = digits != null ? sessionsByDigits.get(digits) : null;
+
+                if (reviewIds.contains(s.Id)) {
+                    String step = reviewStepFor(s);
+                    if (digits != null && step != null) {
+                        sessionUpdates.put(digits, updatedSession(
+                            sess, digits, null, String.valueOf(s.Id), step,
+                            Datetime.now().addHours(2), sess != null ? sess.Last_Welcomed_At__c : null
+                        ));
+                    }
+                    if (sendFinal) sendReviewPrompt(s, step);
+                    continue;
+                }
+
                 toMark.add(new Service__c(Id = s.Id, Acknowledged__c = true));
-                sendWhatsAppSafe(buildFinalSummary(s, baseUrl), s.whatsappfrom__c);
+
+                List<String> missingFields = (s.Status__c == 'Completed'
+                    && s.Detected_Type__c == IntakeController.TYPE_RESUME
+                    && s.Account__c != null
+                    && digits != null)
+                    ? missingCandidateFields(s.Account__r)
+                    : new List<String>();
+
+                if (!missingFields.isEmpty()) {
+                    sessionUpdates.put(digits, updatedSession(
+                        sess, digits, null, String.valueOf(s.Id), STEP_MISSING_DETAILS,
+                        Datetime.now().addMinutes(15), sess != null ? sess.Last_Welcomed_At__c : null
+                    ));
+                    if (sendFinal) {
+                        sendInteractivePromptSafe(
+                            buildCandidateCreatedFollowUpPrompt(s, baseUrl, missingFields),
+                            doneButtonJson(),
+                            s.whatsappfrom__c
+                        );
+                    }
+                } else if (isTypeMismatchRejection(s)) {
+                    if (digits != null && sess != null && (sess.Pending_Service_Id__c == String.valueOf(s.Id)
+                            || String.isNotBlank(sess.Pending_Step__c) || String.isNotBlank(sess.Selected_Type__c))) {
+                        sessionUpdates.put(digits, updatedSession(
+                            sess, digits, null, null, null, null, sess.Last_Welcomed_At__c
+                        ));
+                    }
+                    if (sendFinal) {
+                        String tplKey = s.Requested_Type__c == IntakeController.TYPE_RESUME
+                            ? TPL_TYPE_MISMATCH_RESUME : TPL_TYPE_MISMATCH_JD;
+                        String builtInMsg = s.Requested_Type__c == IntakeController.TYPE_RESUME
+                            ? DEFAULT_TYPE_MISMATCH_RESUME : DEFAULT_TYPE_MISMATCH_JD;
+                        sendInteractivePromptSafe(
+                            resolveDynamicBody(tplKey, null, builtInMsg, new Map<String, String>{
+                                'requestedType' => s.Requested_Type__c,
+                                'detectedType'  => s.Detected_Type__c
+                            }),
+                            resolveDynamicButtons(tplKey, menuSwitchButtonsJson()),
+                            s.whatsappfrom__c
+                        );
+                    }
+                } else {
+                    if (digits != null && sess != null && (sess.Pending_Service_Id__c == String.valueOf(s.Id)
+                            || String.isNotBlank(sess.Pending_Step__c) || String.isNotBlank(sess.Selected_Type__c))) {
+                        sessionUpdates.put(digits, updatedSession(
+                            sess, digits, null, null, null, null, sess.Last_Welcomed_At__c
+                        ));
+                    }
+                    if (sendFinal) sendWhatsAppSafe(buildFinalSummary(s, baseUrl), s.whatsappfrom__c);
+                }
             }
 
+            if (!sessionUpdates.isEmpty()) {
+                Database.upsert(sessionUpdates.values(), WhatsApp_Chat_Session__c.Fields.Phone_Digits__c, false);
+            }
             if (!toMark.isEmpty()) Database.update(toMark, false);
         } catch (Exception e) {
             UtilityClass.createElog(e, 'WhatsAppWebhook', 'onServiceAfterUpdate');
@@ -594,8 +789,8 @@ global without sharing class WhatsAppWebhook {
     @TestVisible
     private static String buildFinalSummary(Service__c s, String baseUrl) {
         WhatsApp_Setting__mdt ws = WhatsAppUtils.getSetting();
-        String intro = resolveWording(ws?.Final_Intro_Text__c, DEFAULT_FINAL_INTRO);
-        String footer = resolveWording(ws?.Final_Footer_Text__c, DEFAULT_FINAL_FOOTER);
+        String intro = resolveDynamicBody(TPL_FINAL_INTRO, ws?.Final_Intro_Text__c, DEFAULT_FINAL_INTRO, null);
+        String footer = resolveDynamicBody(TPL_FINAL_FOOTER, ws?.Final_Footer_Text__c, DEFAULT_FINAL_FOOTER, null);
         Boolean isCompleted = (s.Status__c == 'Completed');
         Boolean isDuplicate = (s.Status__c == 'Duplicate');
         Boolean hasCandLink = (s.Account__c != null && s.Detected_Type__c == IntakeController.TYPE_RESUME);
@@ -619,15 +814,19 @@ global without sharing class WhatsAppWebhook {
         if (hasOppLink) {
             lines.add(completedPrefix + 'Job Description: ' + s.Opportunity__r.Name + ' - ' + baseUrl + '/' + s.Opportunity__c);
         }
-        lines.add('');
-        lines.add(footer);
+        if (String.isNotBlank(footer)) {
+            lines.add('');
+            lines.add(footer);
+        }
         return String.join(lines, '\n');
     }
 
-    /** Sample WhatsApp messages built from saved wording settings for the WhatsApp Configuration preview. */
+    /** Sample WhatsApp messages built from active Reply Templates and saved wording settings. */
     public static Map<String, String> previewReplies() {
         String baseUrl = System.Url.getOrgDomainUrl().toExternalForm();
-        String receipt = formatWording(WhatsAppUtils.getSetting()?.Receipt_Document_Text__c, DEFAULT_RECEIPT_DOC, 'Priya_Resume.pdf');
+        WhatsApp_Setting__mdt ws = WhatsAppUtils.getSetting();
+        String receipt = resolveDynamicBody(TPL_RECEIPT_DOC, ws?.Receipt_Document_Text__c, DEFAULT_RECEIPT_DOC,
+            new Map<String, String>{ '0' => 'Priya_Resume.pdf', 'fileName' => 'Priya_Resume.pdf' });
 
         Service__c okSvc = new Service__c(
             Name = 'Priya_Resume.pdf',
@@ -635,7 +834,11 @@ global without sharing class WhatsAppWebhook {
             Detected_Type__c = IntakeController.TYPE_RESUME,
             Status_Message__c = 'Created candidate Priya Sharma.',
             Account__c = '001000000000001AAA',
-            Account__r = new Account(Name = 'Priya Sharma')
+            Account__r = new Account(
+                Name = 'Priya Sharma',
+                Personal_Email__c = 'priya.sharma@example.com',
+                Phone = '+91 98765 43210'
+            )
         );
         Service__c dupSvc = new Service__c(
             Name = 'Priya_Resume.pdf',
@@ -651,19 +854,29 @@ global without sharing class WhatsAppWebhook {
             Detected_Type__c = 'Other',
             Status_Message__c = 'Images are not supported. Please send resumes and job descriptions as PDF or DOCX. Nothing was created.'
         );
-        String titleText = resolveWording(WhatsAppUtils.getSetting()?.Welcome_Title_Text__c, DEFAULT_WELCOME_TITLE);
-        String bodyPrompt = resolveWording(WhatsAppUtils.getSetting()?.Welcome_Body_Text__c, DEFAULT_WELCOME_BODY)
-            .replace('{0}', 'Priya');
+        String titleText = resolveDynamicBody(TPL_WELCOME_TITLE, ws?.Welcome_Title_Text__c, DEFAULT_WELCOME_TITLE, null);
+        String bodyPrompt = resolveDynamicBody(TPL_WELCOME_BODY, ws?.Welcome_Body_Text__c, DEFAULT_WELCOME_BODY,
+            new Map<String, String>{ '0' => 'Priya', 'senderName' => 'Priya' });
+        String missingFollowUp = buildCandidateCreatedFollowUpPrompt(okSvc, baseUrl, new List<String>{ 'LinkedIn URL' });
+        String updatedConfirm = resolveDynamicBody(TPL_CANDIDATE_UPDATED, null, DEFAULT_CANDIDATE_UPDATED, new Map<String, String>{
+            'candidateName'  => 'Priya Sharma',
+            'link'           => baseUrl + '/001000000000001AAA',
+            'updatedFields'  => 'LinkedIn URL',
+            'actionSummary'  => 'Got it — I\'ve added *LinkedIn URL* to *Priya Sharma*\'s profile: ' + baseUrl + '/001000000000001AAA',
+            'completionNote' => 'Everything is complete now. Send another resume or job description anytime!'
+        });
         return new Map<String, String>{
             'welcomeTitle' => titleText,
             'welcomeBody' => bodyPrompt,
-            'welcomeFooter' => DEFAULT_WELCOME_FOOTER,
-            'welcomeLogoUrl' => resolveWelcomeLogoUrl(WhatsAppUtils.getSetting()),
-            'welcomeGreetingUrl' => resolveWelcomeGreetingUrl(WhatsAppUtils.getSetting()),
+            'welcomeButtonsJson' => resolveDynamicButtons(TPL_WELCOME_BODY, welcomeButtonsJson()),
+            'welcomeLogoUrl' => resolveWelcomeLogoUrl(ws),
+            'welcomeGreetingUrl' => resolveWelcomeGreetingUrl(ws),
             'receipt' => receipt,
             'ok' => buildFinalSummary(okSvc, baseUrl),
             'duplicate' => buildFinalSummary(dupSvc, baseUrl),
-            'rejected' => buildFinalSummary(rejSvc, baseUrl)
+            'rejected' => buildFinalSummary(rejSvc, baseUrl),
+            'missingFollowUp' => missingFollowUp,
+            'updatedConfirm' => updatedConfirm
         };
     }
 
@@ -675,7 +888,8 @@ global without sharing class WhatsAppWebhook {
         Map<String, WhatsApp_Chat_Session__c> byPhone = new Map<String, WhatsApp_Chat_Session__c>();
         if (phoneDigits == null || phoneDigits.isEmpty()) return byPhone;
         for (WhatsApp_Chat_Session__c cs : [
-            SELECT Id, Phone_Digits__c, Selected_Type__c, Expires_At__c, Last_Welcomed_At__c
+            SELECT Id, Phone_Digits__c, Selected_Type__c, Pending_Service_Id__c, Pending_Step__c,
+                   Expires_At__c, Last_Welcomed_At__c
             FROM WhatsApp_Chat_Session__c
             WHERE Phone_Digits__c IN :phoneDigits
         ]) {
@@ -688,6 +902,8 @@ global without sharing class WhatsAppWebhook {
         WhatsApp_Chat_Session__c existing,
         String digits,
         String selectedType,
+        String pendingServiceId,
+        String pendingStep,
         Datetime expiresAt,
         Datetime lastWelcomedAt
     ) {
@@ -696,9 +912,105 @@ global without sharing class WhatsAppWebhook {
             : new WhatsApp_Chat_Session__c(Phone_Digits__c = digits);
         cs.Phone_Digits__c = digits;
         cs.Selected_Type__c = selectedType;
+        cs.Pending_Service_Id__c = pendingServiceId;
+        cs.Pending_Step__c = pendingStep;
         cs.Expires_At__c = expiresAt;
         cs.Last_Welcomed_At__c = lastWelcomedAt;
         return cs;
+    }
+
+    private static Id safeId(String raw) {
+        try { return String.isBlank(raw) ? null : (Id) raw.trim(); }
+        catch (Exception e) { return null; }
+    }
+
+    private static String reviewStepFor(Service__c s) {
+        if (s == null) return null;
+        if (s.Detected_Type__c == IntakeController.TYPE_RESUME) return STEP_CONTACT;
+        if (s.Detected_Type__c == IntakeController.TYPE_JD) {
+            return s.Opportunity__c != null ? STEP_JD_DECISION : STEP_COMPANY;
+        }
+        return null;
+    }
+
+    private static void sendReviewPrompt(Service__c s, String step) {
+        if (s == null || String.isBlank(step) || String.isBlank(s.whatsappfrom__c)) return;
+        if (System.isFuture() || System.isBatch() || Limits.getFutureCalls() >= Limits.getLimitFutureCalls()) return;
+
+        if (step == STEP_CONTACT) {
+            String candName = extractAiCandidateName(s.AI_Response__c);
+            String who = String.isNotBlank(candName) ? ('*' + candName + '*') : 'the candidate';
+            String msg = resolveDynamicBody(TPL_MISSING_CONTACT, null, DEFAULT_MISSING_CONTACT, new Map<String, String>{
+                'candidateName' => who, '0' => who
+            });
+            WhatsAppUtils.sendInteractivePrompt(msg, resolveDynamicButtons(TPL_MISSING_CONTACT, cancelButtonJson()), s.whatsappfrom__c);
+        } else if (step == STEP_COMPANY) {
+            String msg = resolveDynamicBody(TPL_MISSING_COMPANY, null, DEFAULT_MISSING_COMPANY, null);
+            WhatsAppUtils.sendInteractivePrompt(msg, resolveDynamicButtons(TPL_MISSING_COMPANY, cancelButtonJson()), s.whatsappfrom__c);
+        } else if (step == STEP_JD_DECISION) {
+            String oppLabel = s.Opportunity__r != null && String.isNotBlank(s.Opportunity__r.Name)
+                ? ('*' + s.Opportunity__r.Name + '*')
+                : 'an existing Job Description';
+            String msg = resolveDynamicBody(TPL_JD_DECISION, null, DEFAULT_JD_DECISION, new Map<String, String>{
+                'opportunityName' => oppLabel, '0' => oppLabel
+            });
+            WhatsAppUtils.sendInteractivePrompt(msg, resolveDynamicButtons(TPL_JD_DECISION, jdDecisionButtonsJson()), s.whatsappfrom__c);
+        }
+    }
+
+    private static List<String> missingCandidateFields(Account acc) {
+        List<String> missing = new List<String>();
+        if (acc == null) return missing;
+        if (String.isBlank(acc.Personal_Email__c)) missing.add('Email');
+        if (String.isBlank(acc.Phone)) missing.add('Phone number');
+        if (String.isBlank(acc.LinkedIn__c)) missing.add('LinkedIn URL');
+        return missing;
+    }
+
+    private static String formatHumanList(List<String> items) {
+        if (items == null || items.isEmpty()) return '';
+        if (items.size() == 1) return items[0];
+        if (items.size() == 2) return items[0] + ' and ' + items[1];
+        return String.join(new List<String>{ items[0], items[1] }, ', ') + ', and ' + items[2];
+    }
+
+    private static Boolean isClosingReply(String rawText) {
+        if (String.isBlank(rawText)) return false;
+        String normalized = rawText.toLowerCase().replaceAll('[!.?,]+$', '').normalizeSpace();
+        return normalized == 'done' || normalized == 'skip' || normalized == 'no' || normalized == 'nope'
+            || normalized == 'na' || normalized == 'n/a' || normalized == 'bye' || normalized == 'goodbye'
+            || normalized == 'thanks' || normalized == 'thank you' || normalized == 'thx'
+            || normalized == 'later' || normalized == 'not now' || normalized == 'nothing'
+            || normalized == 'that\'s all' || normalized == 'thats all' || normalized == 'all set';
+    }
+
+    private static String buildCandidateCreatedFollowUpPrompt(Service__c s, String baseUrl, List<String> missingFields) {
+        String candName = (s.Account__r != null && String.isNotBlank(s.Account__r.Name))
+            ? s.Account__r.Name
+            : 'the candidate';
+        String link = baseUrl + '/' + s.Account__c;
+        String missingText = formatHumanList(missingFields);
+        String askLine = (missingFields.size() == 1)
+            ? ('By the way, I didn\'t catch their *' + missingText + '* — if you happen to have it, just reply here and I\'ll add it for you.')
+            : ('I\'m only missing their *' + missingText + '* — if you have them handy, feel free to reply here and I\'ll add them.');
+        return resolveDynamicBody(TPL_MISSING_FIELDS, null, DEFAULT_MISSING_FIELDS, new Map<String, String>{
+            'candidateName' => candName,
+            'link'          => link,
+            'missingFields' => missingText,
+            'askLine'       => askLine
+        });
+    }
+
+    private static String extractAiCandidateName(String rawJson) {
+        Map<String, Object> parsed = AiJson.parse(rawJson);
+        if (parsed == null) return null;
+        List<Map<String, Object>> resumes = AiJson.objList(parsed, 'resumes');
+        Map<String, Object> acc = !resumes.isEmpty() ? AiJson.obj(resumes[0], 'account') : AiJson.obj(parsed, 'account');
+        if (acc == null) return null;
+        String nm = AiJson.str(acc, 'name');
+        if (nm != null) return nm;
+        String fn = AiJson.str(acc, 'firstName'), ln = AiJson.str(acc, 'lastName');
+        return (fn != null || ln != null) ? ((fn == null ? '' : fn) + ' ' + (ln == null ? '' : ln)).trim() : null;
     }
 
     private static String extractInteractiveReplyId(Map<String, Object> msgMap) {
@@ -754,13 +1066,66 @@ global without sharing class WhatsAppWebhook {
         String digits,
         User matchedUser,
         WhatsApp_Chat_Session__c sess,
+        Id pendingServiceId,
+        String pendingStep,
         WhatsApp_Setting__mdt ws,
         CollectResult out
     ) {
+        if (replyId == BTN_DONE) {
+            if (digits != null) {
+                out.sessionsByDigits.put(digits, updatedSession(
+                    sess, digits, null, null, null, null, sess != null ? sess.Last_Welcomed_At__c : null
+                ));
+            }
+            out.textReplies.add(new ReplyNotice(replyTo, resolveDynamicBody(TPL_CLOSING_REPLY, null, DEFAULT_CLOSING_REPLY, null)));
+            return;
+        }
+        if (replyId == BTN_CONFIRM_DELETE) {
+            if (digits != null) {
+                out.sessionsByDigits.put(digits, updatedSession(
+                    sess, digits, null, null, null, null, sess != null ? sess.Last_Welcomed_At__c : null
+                ));
+            }
+            if (pendingServiceId == null) {
+                out.textReplies.add(new ReplyNotice(replyTo, 'No pending record to delete. Send `delete last` or `delete Job Description : <Name>`, or type *Hi* for the menu.'));
+                return;
+            }
+            out.followUpEvents.add(buildFollowUpEvent(pendingServiceId, STEP_CONFIRM_DELETE, new Map<String, Object>{
+                'replyTo' => replyTo,
+                'digits'  => digits
+            }));
+            return;
+        }
+        if (replyId == BTN_CANCEL) {
+            Boolean wasDelete = (pendingStep == STEP_CONFIRM_DELETE);
+            if (!wasDelete && pendingServiceId != null) {
+                cancelPendingService(pendingServiceId);
+            }
+            if (digits != null) {
+                out.sessionsByDigits.put(digits, updatedSession(
+                    sess, digits, null, null, null, null, sess != null ? sess.Last_Welcomed_At__c : null
+                ));
+            }
+            out.textReplies.add(new ReplyNotice(replyTo, wasDelete
+                ? 'No problem — nothing was deleted. The record stays in Salesforce.'
+                : 'Cancelled. Send a Resume or Job Description anytime, or type *Hi* to open the menu.'));
+            return;
+        }
+        if ((replyId == BTN_JD_EXISTING || replyId == BTN_JD_NEW) && pendingServiceId != null) {
+            if (ws == null || ws.Send_Receipt_Reply__c != false) {
+                out.textReplies.add(new ReplyNotice(replyTo, 'Thanks! Updating the Job Description in Salesforce now...'));
+            }
+            out.followUpEvents.add(buildFollowUpEvent(pendingServiceId, STEP_JD_DECISION, new Map<String, Object>{
+                'useExisting' => (replyId == BTN_JD_EXISTING),
+                'replyTo'     => replyTo,
+                'digits'      => digits
+            }));
+            return;
+        }
         if (replyId == BTN_MENU) {
             out.welcomeNotices.add(buildWelcomeNotice(replyTo, matchedUser, ws, false));
             if (digits != null) {
-                out.sessionsByDigits.put(digits, updatedSession(sess, digits, null, null, Datetime.now()));
+                out.sessionsByDigits.put(digits, updatedSession(sess, digits, null, null, null, null, Datetime.now()));
             }
             return;
         }
@@ -782,11 +1147,859 @@ global without sharing class WhatsAppWebhook {
         }
         if (digits != null) {
             out.sessionsByDigits.put(digits, updatedSession(
-                sess, digits, selection, Datetime.now().addMinutes(30),
+                sess, digits, selection, null, null, Datetime.now().addMinutes(30),
                 sess != null ? sess.Last_Welcomed_At__c : null
             ));
         }
         out.promptNotices.add(buildPromptNotice(replyTo, guidance, menuSwitchButtonsJson()));
+    }
+
+    private static void cancelPendingService(Id serviceId) {
+        try {
+            List<Service__c> rows = [SELECT Id, Status__c FROM Service__c WHERE Id = :serviceId LIMIT 1];
+            if (!rows.isEmpty() && rows[0].Status__c == IntakeProcessor.STATUS_NEEDS_REVIEW) {
+                update new Service__c(
+                    Id = serviceId,
+                    Status__c = 'Rejected',
+                    Acknowledged__c = true,
+                    Status_Message__c = 'Cancelled by sender on WhatsApp.'
+                );
+            }
+        } catch (Exception e) {
+            UtilityClass.createElog(e, 'WhatsAppWebhook', 'cancelPendingService');
+        }
+    }
+
+    private static void handlePendingFollowUp(
+        Id pendingServiceId,
+        String pendingStep,
+        String trimmedText,
+        String replyTo,
+        String digits,
+        User matchedUser,
+        WhatsApp_Chat_Session__c sess,
+        CollectResult out
+    ) {
+        if (pendingStep == STEP_CONFIRM_DELETE) {
+            String low = trimmedText == null ? '' : trimmedText.toLowerCase().replaceAll('[!.?,]+$', '').normalizeSpace();
+            if (low == 'confirm' || low == 'confirm delete' || low == 'yes' || low == 'delete' || low == 'ok') {
+                handleInteractiveReply(BTN_CONFIRM_DELETE, replyTo, digits, matchedUser, sess, pendingServiceId, pendingStep, null, out);
+            } else if (low == 'cancel' || low == 'no' || low == 'nope' || low == 'keep' || isClosingReply(trimmedText)) {
+                handleInteractiveReply(BTN_CANCEL, replyTo, digits, matchedUser, sess, pendingServiceId, pendingStep, null, out);
+            } else {
+                out.promptNotices.add(buildPromptNotice(
+                    replyTo,
+                    'Please tap *Confirm Delete* to remove that record from Salesforce, or *Cancel* to keep it.',
+                    confirmDeleteButtonsJson()
+                ));
+            }
+            return;
+        }
+        if (pendingStep == STEP_MISSING_DETAILS && (isClosingReply(trimmedText) || (trimmedText != null && trimmedText.toLowerCase().trim() == 'cancel'))) {
+            handleInteractiveReply(BTN_DONE, replyTo, digits, matchedUser, sess, pendingServiceId, pendingStep, null, out);
+            return;
+        }
+        if (trimmedText != null && trimmedText.toLowerCase().trim() == 'cancel') {
+            handleInteractiveReply(BTN_CANCEL, replyTo, digits, matchedUser, sess, pendingServiceId, pendingStep, null, out);
+            return;
+        }
+
+        List<Service__c> rows = [
+            SELECT Id, Name, Status__c, Detected_Type__c, Requested_Type__c, AI_Response__c, Client_Name__c,
+                   Account__c, Account__r.Name, Account__r.Personal_Email__c, Account__r.Phone, Account__r.LinkedIn__c,
+                   Opportunity__c, Opportunity__r.Name
+            FROM Service__c
+            WHERE Id = :pendingServiceId
+            LIMIT 1
+        ];
+        if (rows.isEmpty()) {
+            if (digits != null) {
+                out.sessionsByDigits.put(digits, updatedSession(
+                    sess, digits, null, null, null, null, sess != null ? sess.Last_Welcomed_At__c : null
+                ));
+            }
+            out.textReplies.add(new ReplyNotice(replyTo, 'That submission is no longer open. Send a file anytime, or type *Hi* for the menu.'));
+            return;
+        }
+        Service__c svc = rows[0];
+        WhatsApp_Setting__mdt ws = WhatsAppUtils.getSetting();
+        Boolean sendReceipt = (ws == null || ws.Send_Receipt_Reply__c != false);
+
+        if (pendingStep == STEP_MISSING_DETAILS) {
+            if (svc.Account__c == null) {
+                if (digits != null) {
+                    out.sessionsByDigits.put(digits, updatedSession(
+                        sess, digits, null, null, null, null, sess != null ? sess.Last_Welcomed_At__c : null
+                    ));
+                }
+                out.textReplies.add(new ReplyNotice(replyTo, 'This candidate profile is already set. Send a file anytime, or type *Hi* for the menu.'));
+                return;
+            }
+            Map<String, String> parsed = parseFollowUpContact(trimmedText);
+            String email = parsed.get('email');
+            String phone = parsed.get('phone');
+            String linkedIn = parsed.get('linkedIn');
+            if (String.isBlank(email) && String.isBlank(phone) && String.isBlank(linkedIn)) {
+                if (detectInvalidLinkedInAttempt(trimmedText)) {
+                    out.promptNotices.add(buildPromptNotice(
+                        replyTo,
+                        resolveDynamicBody(TPL_INVALID_LINKEDIN, null, DEFAULT_INVALID_LINKEDIN, null),
+                        doneButtonJson()
+                    ));
+                    return;
+                }
+                List<String> stillMissing = missingCandidateFields(svc.Account__r);
+                String needed = stillMissing.isEmpty() ? 'contact detail' : formatHumanList(stillMissing);
+                out.promptNotices.add(buildPromptNotice(replyTo,
+                    'I didn\'t spot a *' + needed + '* in that message.\nJust send it here (for example `linkedin.com/in/...`), or tap *Done* if you\'d like to skip it.',
+                    doneButtonJson()));
+                return;
+            }
+            if (digits != null) {
+                out.sessionsByDigits.put(digits, updatedSession(
+                    sess, digits, null, null, null, null, sess != null ? sess.Last_Welcomed_At__c : null
+                ));
+            }
+            out.followUpEvents.add(buildFollowUpEvent(svc.Id, STEP_MISSING_DETAILS, new Map<String, Object>{
+                'email'    => email,
+                'phone'    => phone,
+                'linkedIn' => linkedIn,
+                'replyTo'  => replyTo,
+                'digits'   => digits
+            }));
+            return;
+        }
+
+        if (svc.Status__c != IntakeProcessor.STATUS_NEEDS_REVIEW) {
+            if (digits != null) {
+                out.sessionsByDigits.put(digits, updatedSession(
+                    sess, digits, null, null, null, null, sess != null ? sess.Last_Welcomed_At__c : null
+                ));
+            }
+            out.textReplies.add(new ReplyNotice(replyTo, 'This submission is already finished. Type *Hi* anytime to start a new one.'));
+        } else if (pendingStep == STEP_CONTACT) {
+            Map<String, String> parsed = parseFollowUpContact(trimmedText);
+            String email = parsed.get('email');
+            String phone = parsed.get('phone');
+            String linkedIn = parsed.get('linkedIn');
+            if (String.isBlank(email) && String.isBlank(phone) && String.isBlank(linkedIn)) {
+                if (detectInvalidLinkedInAttempt(trimmedText)) {
+                    out.promptNotices.add(buildPromptNotice(
+                        replyTo,
+                        resolveDynamicBody(TPL_INVALID_LINKEDIN, null, DEFAULT_INVALID_LINKEDIN, null),
+                        cancelButtonJson()
+                    ));
+                    return;
+                }
+                out.promptNotices.add(buildPromptNotice(replyTo,
+                    'I didn\'t find a valid Email, Phone number, or LinkedIn link in that reply.\n'
+                    + 'Please send at least one (for example: `name@company.com`, `+91 9876543210`, or `linkedin.com/in/...`).',
+                    cancelButtonJson()));
+                return;
+            }
+            if (String.isBlank(svc.AI_Response__c)) {
+                out.textReplies.add(new ReplyNotice(replyTo, 'The original resume data could not be loaded. Please send the resume file again.'));
+                return;
+            }
+            if (sendReceipt) {
+                out.textReplies.add(new ReplyNotice(replyTo, 'Thanks! I\'ve got those details — creating the Candidate profile now...'));
+            }
+            out.followUpEvents.add(buildFollowUpEvent(svc.Id, STEP_CONTACT, new Map<String, Object>{
+                'email'    => email,
+                'phone'    => phone,
+                'linkedIn' => linkedIn,
+                'replyTo'  => replyTo,
+                'digits'   => digits
+            }));
+        } else if (pendingStep == STEP_COMPANY) {
+            String client = parseCompanyName(trimmedText);
+            if (String.isBlank(client) || client.length() < 2) {
+                out.promptNotices.add(buildPromptNotice(replyTo,
+                    'Please reply with the *Client / Company Name* (at least 2 characters).', cancelButtonJson()));
+                return;
+            }
+            if (String.isBlank(svc.AI_Response__c)) {
+                out.textReplies.add(new ReplyNotice(replyTo, 'The original Job Description data could not be loaded. Please send the file again.'));
+                return;
+            }
+            if (sendReceipt) {
+                out.textReplies.add(new ReplyNotice(replyTo, 'Thanks! Creating the Job Description for *' + client + '* now...'));
+            }
+            out.followUpEvents.add(buildFollowUpEvent(svc.Id, STEP_COMPANY, new Map<String, Object>{
+                'client'  => client,
+                'replyTo' => replyTo,
+                'digits'  => digits
+            }));
+        } else if (pendingStep == STEP_JD_DECISION) {
+            String low = trimmedText == null ? '' : trimmedText.toLowerCase().trim();
+            if (low == 'existing' || low == 'use existing' || low == '1' || low == 'new' || low == 'create new' || low == '2') {
+                Boolean useExisting = (low == 'existing' || low == 'use existing' || low == '1');
+                if (sendReceipt) {
+                    out.textReplies.add(new ReplyNotice(replyTo, 'Thanks! Updating the Job Description in Salesforce now...'));
+                }
+                out.followUpEvents.add(buildFollowUpEvent(svc.Id, STEP_JD_DECISION, new Map<String, Object>{
+                    'useExisting' => useExisting,
+                    'replyTo'     => replyTo,
+                    'digits'      => digits
+                }));
+            } else {
+                out.promptNotices.add(buildPromptNotice(replyTo,
+                    'Please tap *Use Existing* or *Create New* (or tap *Cancel*).', jdDecisionButtonsJson()));
+            }
+        }
+    }
+
+    /**
+     * Executes conversational follow-up completions from WhatsAppIntakeEventTrigger
+     * under the licensed internal user so ContentDocumentLink visibility and CRM DML succeed.
+     */
+    public static void handleFollowUpEvents(List<WhatsApp_Intake_Event__e> events) {
+        if (events == null || events.isEmpty()) return;
+
+        Set<Id> serviceIds = new Set<Id>();
+        Set<String> phoneDigits = new Set<String>();
+        List<Map<String, Object>> payloads = new List<Map<String, Object>>();
+
+        for (WhatsApp_Intake_Event__e ev : events) {
+            Id svcId = safeId(ev.Service_Id__c);
+            if (svcId != null) serviceIds.add(svcId);
+            Map<String, Object> p = new Map<String, Object>();
+            if (String.isNotBlank(ev.Payload__c)) {
+                try {
+                    p = (Map<String, Object>) JSON.deserializeUntyped(ev.Payload__c);
+                } catch (Exception ignore) {}
+            }
+            String d = (String) p.get('digits');
+            if (String.isNotBlank(d)) phoneDigits.add(d);
+            payloads.add(p);
+        }
+
+        Map<Id, Service__c> servicesById = serviceIds.isEmpty()
+            ? new Map<Id, Service__c>()
+            : new Map<Id, Service__c>([
+                SELECT Id, Name, Status__c, Detected_Type__c, Requested_Type__c, AI_Response__c, Client_Name__c,
+                       whatsappfrom__c, Account__c, Account__r.Name, Account__r.Personal_Email__c, Account__r.Phone, Account__r.LinkedIn__c,
+                       Opportunity__c, Opportunity__r.Name, Job_Description__c, Job_Description__r.Name
+                FROM Service__c
+                WHERE Id IN :serviceIds
+            ]);
+        Map<String, WhatsApp_Chat_Session__c> sessionsByDigits = loadChatSessions(phoneDigits);
+
+        for (Integer i = 0; i < events.size(); i++) {
+            WhatsApp_Intake_Event__e ev = events[i];
+            Map<String, Object> p = payloads[i];
+            Id svcId = safeId(ev.Service_Id__c);
+            Service__c svc = svcId != null ? servicesById.get(svcId) : null;
+            String replyTo = firstNonBlank((String) p.get('replyTo'), svc != null ? svc.whatsappfrom__c : null);
+            String digits = firstNonBlank((String) p.get('digits'), AiJson.digitsOnly(replyTo));
+            if (svc == null) continue;
+
+            WhatsApp_Chat_Session__c sess = digits != null ? sessionsByDigits.get(digits) : null;
+            if (ev.Action__c == STEP_CONTACT) {
+                completePendingResumeContact(svc, (String) p.get('email'), (String) p.get('phone'), (String) p.get('linkedIn'), replyTo);
+            } else if (ev.Action__c == STEP_COMPANY) {
+                completePendingJdCompany(svc, (String) p.get('client'), replyTo, digits, sess);
+            } else if (ev.Action__c == STEP_JD_DECISION) {
+                completePendingJdDecision(svc, p.get('useExisting') == true, replyTo, digits, sess);
+            } else if (ev.Action__c == STEP_MISSING_DETAILS) {
+                updateMissingCandidateFields(svc, (String) p.get('email'), (String) p.get('phone'), (String) p.get('linkedIn'), replyTo, digits, sess);
+            } else if (ev.Action__c == STEP_CONFIRM_DELETE) {
+                executeConfirmDelete(svc, replyTo, digits, sess);
+            }
+        }
+    }
+
+    private static Boolean isTypeMismatchRejection(Service__c s) {
+        return s != null
+            && s.Status__c == 'Rejected'
+            && String.isNotBlank(s.Requested_Type__c)
+            && String.isNotBlank(s.Detected_Type__c)
+            && s.Detected_Type__c != 'Other'
+            && s.Requested_Type__c != s.Detected_Type__c;
+    }
+
+    @TestVisible
+    private static Map<String, String> parseDeleteCommand(String rawText) {
+        if (String.isBlank(rawText)) return null;
+        String trimmed = rawText.normalizeSpace();
+        if (trimmed.length() > 160) return null;
+        String low = trimmed.toLowerCase();
+        if (!(low == 'delete' || low == 'remove'
+                || low.startsWith('delete ') || low.startsWith('remove ')
+                || low.startsWith('please delete ') || low.startsWith('please remove '))) {
+            return null;
+        }
+
+        String work = trimmed.replaceFirst('(?i)^(?:please\\s+)?(?:delete|remove)\\s*', '').trim();
+        work = work.replaceFirst('(?i)^(?:this|the|that|my|last|recent|latest)\\s*', '').trim();
+
+        String typeHint = null;
+        if (work.toLowerCase().startsWith('job description')) {
+            typeHint = IntakeController.TYPE_JD;
+            work = work.substring('job description'.length()).trim();
+        } else if (work.toLowerCase() == 'jd' || work.toLowerCase().startsWith('jd ') || work.toLowerCase().startsWith('jd:') || work.toLowerCase().startsWith('jd-')) {
+            typeHint = IntakeController.TYPE_JD;
+            work = work.substring(2).trim();
+        } else if (work.toLowerCase().startsWith('candidate')) {
+            typeHint = IntakeController.TYPE_RESUME;
+            work = work.substring('candidate'.length()).trim();
+        } else if (work.toLowerCase().startsWith('resume')) {
+            typeHint = IntakeController.TYPE_RESUME;
+            work = work.substring('resume'.length()).trim();
+        }
+
+        work = work.replaceFirst('^[:\\-]+\\s*', '').trim();
+        String nameHint = (String.isBlank(work)
+            || work.equalsIgnoreCase('record') || work.equalsIgnoreCase('it')
+            || work.equalsIgnoreCase('this') || work.equalsIgnoreCase('last'))
+            ? null : work;
+
+        return new Map<String, String>{
+            'typeHint' => typeHint,
+            'nameHint' => nameHint
+        };
+    }
+
+    private static void handleDeleteRequest(
+        Map<String, String> delCmd,
+        String replyTo,
+        String digits,
+        WhatsApp_Chat_Session__c sess,
+        CollectResult out
+    ) {
+        Service__c target = findDeleteTargetService(digits, delCmd.get('typeHint'), delCmd.get('nameHint'));
+        if (target == null) {
+            out.textReplies.add(new ReplyNotice(
+                replyTo,
+                resolveDynamicBody(TPL_DELETE_NOT_FOUND, null, DEFAULT_DELETE_NOT_FOUND, null)
+            ));
+            return;
+        }
+        String recLabel = formatDeleteRecordLabel(target);
+        if (digits != null) {
+            out.sessionsByDigits.put(digits, updatedSession(
+                sess, digits, null, String.valueOf(target.Id), STEP_CONFIRM_DELETE,
+                Datetime.now().addMinutes(10), sess != null ? sess.Last_Welcomed_At__c : null
+            ));
+        }
+        String body = resolveDynamicBody(TPL_DELETE_CONFIRM, null, DEFAULT_DELETE_CONFIRM, new Map<String, String>{
+            'recordLabel' => recLabel
+        });
+        out.promptNotices.add(buildPromptNotice(replyTo, body, confirmDeleteButtonsJson()));
+    }
+
+    private static Service__c findDeleteTargetService(String digits, String typeHint, String nameHint) {
+        if (String.isBlank(digits)) return null;
+        String needle = String.isBlank(nameHint) ? null : nameHint.toLowerCase().trim();
+        Service__c firstTypeMatch = null;
+        Service__c firstNameMatch = null;
+
+        for (Service__c s : [
+            SELECT Id, Name, Status__c, Detected_Type__c, whatsappfrom__c,
+                   Account__c, Account__r.Name, Opportunity__c, Opportunity__r.Name,
+                   Job_Description__c, Job_Description__r.Name, LastModifiedDate
+            FROM Service__c
+            WHERE Status__c = 'Completed'
+              AND Source_Channel__c = :CHANNEL
+              AND (Account__c != null OR Opportunity__c != null OR Job_Description__c != null)
+            ORDER BY LastModifiedDate DESC
+            LIMIT 100
+        ]) {
+            if (AiJson.digitsOnly(s.whatsappfrom__c) != digits) continue;
+            Boolean typeMatches = (typeHint == null || s.Detected_Type__c == typeHint);
+            if (!typeMatches) continue;
+
+            if (needle == null) {
+                return s;
+            }
+            if (firstTypeMatch == null) firstTypeMatch = s;
+
+            String oppName = s.Opportunity__r != null && s.Opportunity__r.Name != null ? s.Opportunity__r.Name.toLowerCase() : '';
+            String jdName = s.Job_Description__r != null && s.Job_Description__r.Name != null ? s.Job_Description__r.Name.toLowerCase() : '';
+            String accName = s.Account__r != null && s.Account__r.Name != null ? s.Account__r.Name.toLowerCase() : '';
+            String svcName = s.Name != null ? s.Name.toLowerCase() : '';
+
+            if (oppName == needle || jdName == needle || accName == needle || svcName == needle) {
+                return s;
+            }
+            if (firstNameMatch == null && (oppName.contains(needle) || jdName.contains(needle)
+                    || accName.contains(needle) || svcName.contains(needle))) {
+                firstNameMatch = s;
+            }
+        }
+        return firstNameMatch;
+    }
+
+    private static String formatDeleteRecordLabel(Service__c s) {
+        if (s == null) return 'this record';
+        if (s.Detected_Type__c == IntakeController.TYPE_JD) {
+            String jdTitle = (s.Opportunity__r != null && String.isNotBlank(s.Opportunity__r.Name))
+                ? s.Opportunity__r.Name
+                : ((s.Job_Description__r != null && String.isNotBlank(s.Job_Description__r.Name)) ? s.Job_Description__r.Name : s.Name);
+            return 'Job Description: *' + jdTitle + '*';
+        }
+        String candTitle = (s.Account__r != null && String.isNotBlank(s.Account__r.Name))
+            ? s.Account__r.Name : s.Name;
+        return 'Candidate: *' + candTitle + '*';
+    }
+
+    private static void executeConfirmDelete(
+        Service__c svc,
+        String replyTo,
+        String digits,
+        WhatsApp_Chat_Session__c sess
+    ) {
+        String recLabel = formatDeleteRecordLabel(svc);
+        try {
+            if (svc.Status__c != 'Completed' || (svc.Account__c == null && svc.Opportunity__c == null && svc.Job_Description__c == null)) {
+                sendWhatsAppSafe('That record has already been deleted or is no longer active.', replyTo);
+                return;
+            }
+
+            Id accId = svc.Account__c;
+            Id oppId = svc.Opportunity__c;
+            Id jdId = svc.Job_Description__c;
+            String dt = svc.Detected_Type__c;
+
+            // Unlink & reset checksum first so re-uploading the corrected file never hits a duplicate block
+            svc.Status__c = 'Rejected';
+            svc.Acknowledged__c = true;
+            svc.File_Checksum__c = null;
+            svc.Account__c = null;
+            svc.Opportunity__c = null;
+            svc.Job_Description__c = null;
+            svc.Status_Message__c = 'Deleted from Salesforce via WhatsApp.';
+            update svc;
+
+            if (dt == IntakeController.TYPE_RESUME && accId != null) {
+                Integer otherActiveRefs = [
+                    SELECT COUNT() FROM Service__c
+                    WHERE Account__c = :accId AND Id != :svc.Id AND Status__c = 'Completed'
+                ];
+                if (otherActiveRefs == 0) {
+                    List<Service__c> staleLinks = [SELECT Id FROM Service__c WHERE Account__c = :accId];
+                    for (Service__c st : staleLinks) st.Account__c = null;
+                    if (!staleLinks.isEmpty()) update staleLinks;
+                    delete new Account(Id = accId);
+                }
+            } else if (dt == IntakeController.TYPE_JD) {
+                if (jdId != null) {
+                    List<Opportunity> oppClear = [SELECT Id FROM Opportunity WHERE JD_Lookup__c = :jdId];
+                    for (Opportunity o : oppClear) o.JD_Lookup__c = null;
+                    if (!oppClear.isEmpty()) update oppClear;
+
+                    List<Service__c> staleJdLinks = [SELECT Id FROM Service__c WHERE Job_Description__c = :jdId];
+                    for (Service__c st : staleJdLinks) st.Job_Description__c = null;
+                    if (!staleJdLinks.isEmpty()) update staleJdLinks;
+                    delete new Job_Description__c(Id = jdId);
+                }
+                if (oppId != null) {
+                    Integer remainingJds = [SELECT COUNT() FROM Job_Description__c WHERE Opportunity__c = :oppId];
+                    Integer otherOppSvcs = [
+                        SELECT COUNT() FROM Service__c
+                        WHERE Opportunity__c = :oppId AND Id != :svc.Id AND Status__c = 'Completed'
+                    ];
+                    if (remainingJds == 0 && otherOppSvcs == 0) {
+                        List<Service__c> staleOppLinks = [SELECT Id FROM Service__c WHERE Opportunity__c = :oppId];
+                        for (Service__c st : staleOppLinks) st.Opportunity__c = null;
+                        if (!staleOppLinks.isEmpty()) update staleOppLinks;
+                        delete new Opportunity(Id = oppId);
+                    }
+                }
+            }
+
+            if (digits != null) {
+                Database.upsert(updatedSession(
+                    sess, digits, null, null, null, null, sess != null ? sess.Last_Welcomed_At__c : null
+                ), WhatsApp_Chat_Session__c.Fields.Phone_Digits__c, false);
+            }
+
+            String confirmBody = resolveDynamicBody(TPL_DELETE_CONFIRMED, null, DEFAULT_DELETE_CONFIRMED, new Map<String, String>{
+                'recordLabel' => recLabel
+            });
+            sendWhatsAppSafe(confirmBody, replyTo);
+        } catch (Exception e) {
+            UtilityClass.createElog(e, 'WhatsAppWebhook', 'executeConfirmDelete');
+            sendWhatsAppSafe('Could not delete ' + recLabel + ': ' + e.getMessage(), replyTo);
+        }
+    }
+
+    private static Boolean hasExplicitUpdatePrefix(String rawText) {
+        if (String.isBlank(rawText)) return false;
+        String low = rawText.normalizeSpace().toLowerCase();
+        return Pattern.matches('^(?:please\\s+)?(?:update|change|correct|edit|fix|add|set|wrong|actually|sorry)\\b.*', low);
+    }
+
+    private static Boolean detectInvalidLinkedInAttempt(String rawText) {
+        if (String.isBlank(rawText)) return false;
+        String low = rawText.normalizeSpace().toLowerCase();
+        if (low.contains('linkedin.com')
+                || Pattern.matches('^(?:please\\s+)?(?:update|change|correct|edit|fix|add|set)\\s+linkedin\\b.*', low)) {
+            return true;
+        }
+        return Pattern.compile('\\bhttps?://[^\\s]+').matcher(low).find();
+    }
+
+    private static Service__c findRecentCompletedCandidateService(String digits, Boolean explicitUpdate) {
+        if (String.isBlank(digits)) return null;
+        Datetime cutoff = explicitUpdate == true ? Datetime.now().addHours(-24) : Datetime.now().addHours(-2);
+        for (Service__c s : [
+            SELECT Id, Status__c, Detected_Type__c, whatsappfrom__c, Account__c, Account__r.Name, LastModifiedDate
+            FROM Service__c
+            WHERE Status__c = 'Completed'
+              AND LastModifiedDate >= :cutoff
+            ORDER BY LastModifiedDate DESC
+            LIMIT 50
+        ]) {
+            if (AiJson.digitsOnly(s.whatsappfrom__c) != digits) continue;
+            if (s.Detected_Type__c == IntakeController.TYPE_RESUME && s.Account__c != null) {
+                return s;
+            }
+            if (explicitUpdate != true) {
+                return null;
+            }
+        }
+        return null;
+    }
+
+    private static void updateMissingCandidateFields(
+        Service__c svc,
+        String email,
+        String phone,
+        String linkedIn,
+        String replyTo,
+        String digits,
+        WhatsApp_Chat_Session__c sess
+    ) {
+        if (svc.Account__c == null) return;
+        try {
+            List<Account> accs = [
+                SELECT Id, Name, Personal_Email__c, Phone, Phone_Normalized__c, LinkedIn__c
+                FROM Account
+                WHERE Id = :svc.Account__c
+                LIMIT 1
+            ];
+            if (accs.isEmpty()) return;
+            Account acc = accs[0];
+            List<String> added = new List<String>();
+            List<String> updatedFields = new List<String>();
+
+            Account updAcc = new Account(Id = acc.Id);
+            Boolean setEmail = false, setPhone = false, setLinkedIn = false;
+
+            if (String.isNotBlank(email)) {
+                String cleanEmail = email.left(80);
+                if (String.isBlank(acc.Personal_Email__c)) {
+                    updAcc.Personal_Email__c = cleanEmail;
+                    added.add('Email');
+                    setEmail = true;
+                } else if (!cleanEmail.equalsIgnoreCase(acc.Personal_Email__c.trim())) {
+                    updAcc.Personal_Email__c = cleanEmail;
+                    updatedFields.add('Email');
+                    setEmail = true;
+                }
+            }
+            if (String.isNotBlank(phone)) {
+                String cleanPhone = phone.left(40);
+                String newDigits = AiJson.digitsOnly(cleanPhone);
+                String oldDigits = AiJson.digitsOnly(acc.Phone);
+                if (String.isBlank(acc.Phone)) {
+                    updAcc.Phone = cleanPhone;
+                    updAcc.Phone_Normalized__c = newDigits;
+                    added.add('Phone number');
+                    setPhone = true;
+                } else if (newDigits != oldDigits || cleanPhone.trim() != acc.Phone.trim()) {
+                    updAcc.Phone = cleanPhone;
+                    updAcc.Phone_Normalized__c = newDigits;
+                    updatedFields.add('Phone number');
+                    setPhone = true;
+                }
+            }
+            if (String.isNotBlank(linkedIn)) {
+                String validLi = AiJson.validatePersonalLinkedIn(linkedIn);
+                if (validLi == null) {
+                    sendWhatsAppSafe(resolveDynamicBody(TPL_INVALID_LINKEDIN, null, DEFAULT_INVALID_LINKEDIN, null), replyTo);
+                    return;
+                }
+                String cleanLi = validLi.left(255);
+                String newLiNorm = AiJson.normalizeUrl(cleanLi);
+                String oldLiNorm = AiJson.normalizeUrl(acc.LinkedIn__c);
+                if (String.isBlank(acc.LinkedIn__c)) {
+                    updAcc.LinkedIn__c = cleanLi;
+                    added.add('LinkedIn URL');
+                    setLinkedIn = true;
+                } else if ((newLiNorm != null && newLiNorm != oldLiNorm)
+                        || !cleanLi.equalsIgnoreCase(acc.LinkedIn__c.trim())) {
+                    updAcc.LinkedIn__c = cleanLi;
+                    updatedFields.add('LinkedIn URL');
+                    setLinkedIn = true;
+                }
+            }
+
+            if (setEmail || setPhone || setLinkedIn) {
+                update updAcc;
+                List<Contact> cts = [
+                    SELECT Id, Email, Personal_Email__c, Phone, LinkedIn__c
+                    FROM Contact
+                    WHERE AccountId = :acc.Id AND Candidate_Contact__c = true
+                    LIMIT 1
+                ];
+                if (!cts.isEmpty()) {
+                    Contact ct = new Contact(Id = cts[0].Id);
+                    if (setEmail) {
+                        ct.Email = updAcc.Personal_Email__c;
+                        ct.Personal_Email__c = updAcc.Personal_Email__c;
+                    }
+                    if (setPhone) ct.Phone = updAcc.Phone;
+                    if (setLinkedIn) ct.LinkedIn__c = updAcc.LinkedIn__c;
+                    update ct;
+                }
+            }
+
+            if (digits != null) {
+                Database.upsert(updatedSession(
+                    sess, digits, null, null, null, null, sess != null ? sess.Last_Welcomed_At__c : null
+                ), WhatsApp_Chat_Session__c.Fields.Phone_Digits__c, false);
+            }
+
+            Account afterAcc = new Account(
+                Personal_Email__c = setEmail ? updAcc.Personal_Email__c : acc.Personal_Email__c,
+                Phone = setPhone ? updAcc.Phone : acc.Phone,
+                LinkedIn__c = setLinkedIn ? updAcc.LinkedIn__c : acc.LinkedIn__c
+            );
+            List<String> stillMissing = missingCandidateFields(afterAcc);
+
+            String baseUrl = System.Url.getOrgDomainUrl().toExternalForm();
+            String link = baseUrl + '/' + acc.Id;
+            String msg;
+            if (!updatedFields.isEmpty() || !added.isEmpty()) {
+                String actionSummary;
+                String changedSummary;
+                if (!updatedFields.isEmpty() && !added.isEmpty()) {
+                    changedSummary = formatHumanList(updatedFields) + ' and ' + formatHumanList(added);
+                    actionSummary = 'Got it — I\'ve updated *' + formatHumanList(updatedFields) + '* and added *' + formatHumanList(added)
+                        + '* on *' + acc.Name + '*\'s profile: ' + link;
+                } else if (!updatedFields.isEmpty()) {
+                    changedSummary = formatHumanList(updatedFields);
+                    actionSummary = 'Got it — I\'ve updated *' + changedSummary + '* on *' + acc.Name + '*\'s profile: ' + link;
+                } else {
+                    changedSummary = formatHumanList(added);
+                    actionSummary = 'Got it — I\'ve added *' + changedSummary + '* to *' + acc.Name + '*\'s profile: ' + link;
+                }
+                String completionNote = stillMissing.isEmpty()
+                    ? 'Everything is complete now. Send another resume or job description anytime!'
+                    : ('By the way, their *' + formatHumanList(stillMissing) + '* '
+                        + (stillMissing.size() == 1 ? 'is' : 'are') + ' still blank — reply with '
+                        + (stillMissing.size() == 1 ? 'it' : 'them') + ' if you\'d like, or send another file anytime.');
+                msg = resolveDynamicBody(TPL_CANDIDATE_UPDATED, null, DEFAULT_CANDIDATE_UPDATED, new Map<String, String>{
+                    'candidateName'  => acc.Name,
+                    'link'           => link,
+                    'updatedFields'  => changedSummary,
+                    'actionSummary'  => actionSummary,
+                    'completionNote' => completionNote
+                });
+            } else {
+                msg = '*' + acc.Name + '* already has those exact details saved: ' + link
+                    + '\n\nSend a corrected Email, Phone number, or LinkedIn URL anytime if you meant to change something.';
+            }
+            sendWhatsAppSafe(msg, replyTo);
+        } catch (Exception e) {
+            UtilityClass.createElog(e, 'WhatsAppWebhook', 'updateMissingCandidateFields');
+            sendWhatsAppSafe('Could not update candidate details: ' + e.getMessage(), replyTo);
+        }
+    }
+
+    private static void completePendingResumeContact(
+        Service__c svc,
+        String email,
+        String phone,
+        String linkedIn,
+        String replyTo
+    ) {
+        if (svc.Status__c != IntakeProcessor.STATUS_NEEDS_REVIEW || String.isBlank(svc.AI_Response__c)) {
+            if (String.isBlank(svc.AI_Response__c)) {
+                sendWhatsAppSafe('The original resume data could not be loaded. Please send the resume file again.', replyTo);
+            }
+            return;
+        }
+        ContentVersion file = IntakeProcessor.latestFile(svc.Id);
+        Id docIdToLink = file == null
+            ? null
+            : (IntakeProcessor.isTextCopy(file)
+                ? IntakeProcessor.originalDocumentId(svc.Id, file.ContentDocumentId)
+                : file.ContentDocumentId);
+
+        String patched = CandidateCreationController.withContact(svc.AI_Response__c, email, phone, linkedIn);
+        Savepoint sp = Database.setSavepoint();
+        try {
+            CandidateCreationController.Result r = CandidateCreationController.process(patched, docIdToLink, svc.Id, true);
+            svc.Account__c = r.primaryAccountId;
+            svc.Status__c = 'Completed';
+            svc.AI_Response__c = patched.left(131000);
+            svc.Status_Message__c = ('Contact details added via WhatsApp. ' + (r.summary == null ? '' : r.summary)).left(32000);
+            update svc;
+
+            Set<Id> people = new Set<Id>();
+            for (Account a : r.accounts) if (a.Id != null) people.add(a.Id);
+            if (r.primaryAccountId != null) people.add(r.primaryAccountId);
+            JobMatchJob.enqueueCandidates(people);
+        } catch (IntakeProcessor.DuplicateException dup) {
+            Database.rollback(sp);
+            svc.Account__c = dup.accountId;
+            svc.Status__c = 'Duplicate';
+            svc.AI_Response__c = patched.left(131000);
+            svc.Status_Message__c = dup.getMessage();
+            update svc;
+        } catch (IntakeProcessor.NeedsReviewException nr) {
+            Database.rollback(sp);
+            sendInteractivePromptSafe('Please send a valid Email, Phone number, or LinkedIn URL.', cancelButtonJson(), replyTo);
+        } catch (IntakeProcessor.RejectException rej) {
+            Database.rollback(sp);
+            svc.Status__c = 'Rejected';
+            svc.Status_Message__c = rej.getMessage();
+            update svc;
+        } catch (Exception e) {
+            Database.rollback(sp);
+            UtilityClass.createElog(e, 'WhatsAppWebhook', 'completePendingResumeContact');
+            sendWhatsAppSafe('Could not save the candidate: ' + e.getMessage(), replyTo);
+        }
+    }
+
+    private static void completePendingJdCompany(
+        Service__c svc,
+        String client,
+        String replyTo,
+        String digits,
+        WhatsApp_Chat_Session__c sess
+    ) {
+        if (svc.Status__c != IntakeProcessor.STATUS_NEEDS_REVIEW || String.isBlank(svc.AI_Response__c)) {
+            if (String.isBlank(svc.AI_Response__c)) {
+                sendWhatsAppSafe('The original Job Description data could not be loaded. Please send the file again.', replyTo);
+            }
+            return;
+        }
+
+        svc.Client_Name__c = client;
+        update svc;
+
+        Savepoint sp = Database.setSavepoint();
+        try {
+            JobDescriptionCreationController.Result r = JobDescriptionCreationController.process(svc.AI_Response__c, svc.Id, true);
+            svc.Account__c = r.accountId;
+            svc.Opportunity__c = r.opportunityId;
+            svc.Job_Description__c = r.jobDescriptionId;
+            svc.Detected_Type__c = IntakeController.TYPE_JD;
+            svc.Status__c = 'Completed';
+            svc.Status_Message__c = ('Client name "' + client + '" added via WhatsApp. ' + (r.summary == null ? '' : r.summary)).left(32000);
+            update svc;
+        } catch (IntakeProcessor.PossibleDuplicateJdException pd) {
+            Database.rollback(sp);
+            svc.Account__c = pd.accountId;
+            svc.Opportunity__c = pd.opportunityId;
+            svc.Status_Message__c = pd.getMessage();
+            update svc;
+            if (digits != null) {
+                Database.upsert(updatedSession(
+                    sess, digits, null, String.valueOf(svc.Id), STEP_JD_DECISION,
+                    Datetime.now().addHours(2), sess != null ? sess.Last_Welcomed_At__c : null
+                ), WhatsApp_Chat_Session__c.Fields.Phone_Digits__c, false);
+            }
+            sendInteractivePromptSafe(
+                pd.getMessage() + '\n\nWould you like to update the existing Job Description or create a new one?',
+                jdDecisionButtonsJson(), replyTo);
+        } catch (IntakeProcessor.RejectException rej) {
+            Database.rollback(sp);
+            svc.Status__c = 'Rejected';
+            svc.Status_Message__c = rej.getMessage();
+            update svc;
+        } catch (Exception e) {
+            Database.rollback(sp);
+            UtilityClass.createElog(e, 'WhatsAppWebhook', 'completePendingJdCompany');
+            sendWhatsAppSafe('Could not save the Job Description: ' + e.getMessage(), replyTo);
+        }
+    }
+
+    private static void completePendingJdDecision(
+        Service__c svc,
+        Boolean useExisting,
+        String replyTo,
+        String digits,
+        WhatsApp_Chat_Session__c sess
+    ) {
+        if (svc == null || svc.Status__c != IntakeProcessor.STATUS_NEEDS_REVIEW || String.isBlank(svc.AI_Response__c)) {
+            if (digits != null) {
+                Database.upsert(updatedSession(
+                    sess, digits, null, null, null, null, sess != null ? sess.Last_Welcomed_At__c : null
+                ), WhatsApp_Chat_Session__c.Fields.Phone_Digits__c, false);
+            }
+            sendWhatsAppSafe('That Job Description prompt is no longer waiting for a choice. Type *Hi* anytime to start again.', replyTo);
+            return;
+        }
+        String decision = useExisting ? JobDescriptionCreationController.DECISION_EXISTING : JobDescriptionCreationController.DECISION_NEW;
+        Savepoint sp = Database.setSavepoint();
+        try {
+            JobDescriptionCreationController.Result r = JobDescriptionCreationController.process(svc.AI_Response__c, svc.Id, true, decision);
+            svc.Account__c = r.accountId;
+            svc.Opportunity__c = r.opportunityId;
+            svc.Job_Description__c = r.jobDescriptionId;
+            svc.Detected_Type__c = IntakeController.TYPE_JD;
+            svc.Status__c = 'Completed';
+            svc.Status_Message__c = ((useExisting ? 'Updated existing Opportunity via WhatsApp. ' : 'Created new Opportunity via WhatsApp. ')
+                + (r.summary == null ? '' : r.summary)).left(32000);
+            update svc;
+        } catch (IntakeProcessor.RejectException rej) {
+            Database.rollback(sp);
+            svc.Status__c = 'Rejected';
+            svc.Status_Message__c = rej.getMessage();
+            update svc;
+        } catch (Exception e) {
+            Database.rollback(sp);
+            UtilityClass.createElog(e, 'WhatsAppWebhook', 'completePendingJdDecision');
+            sendWhatsAppSafe('Could not complete Job Description: ' + e.getMessage(), replyTo);
+        }
+    }
+
+    /** Extracts Email, LinkedIn URL, and Phone cleanly from free-form consecutive WhatsApp replies. */
+    @TestVisible
+    private static Map<String, String> parseFollowUpContact(String rawText) {
+        Map<String, String> res = new Map<String, String>{ 'email' => null, 'phone' => null, 'linkedIn' => null };
+        if (String.isBlank(rawText)) return res;
+        String work = rawText.trim();
+
+        Matcher em = Pattern.compile('(?i)[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}').matcher(work);
+        if (em.find()) {
+            String candidateEmail = AiJson.normalizeEmail(em.group(0));
+            if (candidateEmail != null) {
+                res.put('email', candidateEmail);
+                work = work.replace(em.group(0), ' ');
+            }
+        }
+
+        Matcher lm = Pattern.compile('(?i)(?:https?://)?(?:[a-z0-9-]+\\.)?linkedin\\.com/in/[^\\s,;>]+').matcher(work);
+        if (lm.find()) {
+            String validLi = AiJson.validatePersonalLinkedIn(lm.group(0));
+            if (validLi != null) {
+                res.put('linkedIn', validLi);
+            }
+            work = work.replace(lm.group(0), ' ');
+        }
+
+        Matcher pm = Pattern.compile('(?:\\+?\\d[\\d\\s().-]{6,}\\d)').matcher(work);
+        while (pm.find()) {
+            String rawPhone = pm.group(0).trim();
+            if (AiJson.digitsOnly(rawPhone) != null) {
+                res.put('phone', rawPhone);
+                break;
+            }
+        }
+        return res;
+    }
+
+    private static String parseCompanyName(String rawText) {
+        if (String.isBlank(rawText)) return null;
+        String cleaned = rawText.normalizeSpace();
+        cleaned = cleaned.replaceFirst('(?i)^(?:client|company)(?:\\s+name)?\\s*[:\\-]\\s*', '').trim();
+        return cleaned.left(255);
     }
 
     private static String activeReminderText(String selection, Integer minLen) {
@@ -804,13 +2017,15 @@ global without sharing class WhatsAppWebhook {
         String senderName = (matchedUser != null && String.isNotBlank(matchedUser.FirstName))
             ? matchedUser.FirstName
             : ((matchedUser != null && String.isNotBlank(matchedUser.Name)) ? matchedUser.Name : 'there');
-        String title = resolveWording(ws?.Welcome_Title_Text__c, DEFAULT_WELCOME_TITLE);
-        String bodyPrompt = resolveWording(ws?.Welcome_Body_Text__c, DEFAULT_WELCOME_BODY).replace('{0}', senderName);
+        String title = resolveDynamicBody(TPL_WELCOME_TITLE, ws?.Welcome_Title_Text__c, DEFAULT_WELCOME_TITLE, null);
+        String bodyPrompt = resolveDynamicBody(TPL_WELCOME_BODY, ws?.Welcome_Body_Text__c, DEFAULT_WELCOME_BODY, new Map<String, String>{
+            '0' => senderName, 'senderName' => senderName
+        });
         wn.bodyText = '*' + title + '*\n\n' + bodyPrompt;
-        wn.footerText = DEFAULT_WELCOME_FOOTER;
+        wn.footerText = null;
         wn.logoUrl = resolveWelcomeLogoUrl(ws);
         wn.greetingImageUrl = includeGreetingImg ? resolveWelcomeGreetingUrl(ws) : null;
-        wn.buttonsJson = welcomeButtonsJson();
+        wn.buttonsJson = resolveDynamicButtons(TPL_WELCOME_BODY, welcomeButtonsJson());
         return wn;
     }
 
@@ -848,6 +2063,33 @@ global without sharing class WhatsAppWebhook {
         });
     }
 
+    private static String cancelButtonJson() {
+        return JSON.serialize(new List<Map<String, String>>{
+            new Map<String, String>{ 'id' => BTN_CANCEL, 'title' => 'Cancel' }
+        });
+    }
+
+    private static String doneButtonJson() {
+        return resolveDynamicButtons(TPL_MISSING_FIELDS, JSON.serialize(new List<Map<String, String>>{
+            new Map<String, String>{ 'id' => BTN_DONE, 'title' => 'Done' }
+        }));
+    }
+
+    private static String confirmDeleteButtonsJson() {
+        return resolveDynamicButtons(TPL_DELETE_CONFIRM, JSON.serialize(new List<Map<String, String>>{
+            new Map<String, String>{ 'id' => BTN_CONFIRM_DELETE, 'title' => 'Confirm Delete' },
+            new Map<String, String>{ 'id' => BTN_CANCEL, 'title' => 'Cancel' }
+        }));
+    }
+
+    private static String jdDecisionButtonsJson() {
+        return JSON.serialize(new List<Map<String, String>>{
+            new Map<String, String>{ 'id' => BTN_JD_EXISTING, 'title' => 'Use Existing' },
+            new Map<String, String>{ 'id' => BTN_JD_NEW, 'title' => 'Create New' },
+            new Map<String, String>{ 'id' => BTN_CANCEL, 'title' => 'Cancel' }
+        });
+    }
+
     private static void dispatchInteractiveReplies(CollectResult collected) {
         if (System.isFuture() || System.isBatch()) return;
         for (WelcomeNotice wn : collected.welcomeNotices) {
@@ -858,6 +2100,70 @@ global without sharing class WhatsAppWebhook {
             if (String.isBlank(pn.toPhone) || Limits.getFutureCalls() >= Limits.getLimitFutureCalls()) break;
             WhatsAppUtils.sendInteractivePrompt(pn.bodyText, pn.buttonsJson, pn.toPhone);
         }
+        for (ReplyNotice rn : collected.textReplies) {
+            sendWhatsAppSafe(rn.body, rn.toPhone);
+        }
+    }
+
+    private static Map<String, WhatsApp_Reply_Template__c> activeTemplatesByKey() {
+        if (cachedTemplatesByKey != null) return cachedTemplatesByKey;
+        Map<String, WhatsApp_Reply_Template__c> byKey = new Map<String, WhatsApp_Reply_Template__c>();
+        try {
+            for (WhatsApp_Reply_Template__c t : [
+                SELECT Id, Name, Event_Key__c, Body_Text__c, Buttons_JSON__c, Is_Active__c
+                FROM WhatsApp_Reply_Template__c
+                WHERE Is_Active__c = true
+                ORDER BY LastModifiedDate DESC
+            ]) {
+                if (String.isNotBlank(t.Event_Key__c) && !byKey.containsKey(t.Event_Key__c)) {
+                    byKey.put(t.Event_Key__c, t);
+                }
+            }
+        } catch (Exception ignore) {}
+        cachedTemplatesByKey = byKey;
+        return cachedTemplatesByKey;
+    }
+
+    private static String renderTokens(String templateText, Map<String, String> tokens) {
+        if (templateText == null) return '';
+        String result = templateText;
+        if (tokens != null) {
+            for (String key : tokens.keySet()) {
+                String val = tokens.get(key);
+                result = result.replace('{' + key + '}', val == null ? '' : val);
+            }
+        }
+        return result;
+    }
+
+    public static String resolveDynamicBody(String eventKey, String customSettingVal, String builtIn, Map<String, String> tokens) {
+        WhatsApp_Reply_Template__c activeTpl = activeTemplatesByKey().get(eventKey);
+        String raw = (activeTpl != null && String.isNotBlank(activeTpl.Body_Text__c))
+            ? activeTpl.Body_Text__c.trim()
+            : resolveWording(customSettingVal, builtIn);
+        return renderTokens(raw, tokens);
+    }
+
+    public static String resolveDynamicButtons(String eventKey, String defaultButtonsJson) {
+        WhatsApp_Reply_Template__c activeTpl = activeTemplatesByKey().get(eventKey);
+        if (activeTpl == null || String.isBlank(activeTpl.Buttons_JSON__c)) {
+            return defaultButtonsJson;
+        }
+        try {
+            List<Object> parsed = (List<Object>) JSON.deserializeUntyped(activeTpl.Buttons_JSON__c);
+            List<Map<String, String>> cleaned = new List<Map<String, String>>();
+            for (Object item : parsed) {
+                if (!(item instanceof Map<String, Object>)) continue;
+                Map<String, Object> m = (Map<String, Object>) item;
+                String idVal = m.get('id') == null ? null : String.valueOf(m.get('id')).trim();
+                String titleVal = m.get('title') == null ? null : String.valueOf(m.get('title')).trim();
+                if (String.isNotBlank(idVal) && String.isNotBlank(titleVal)) {
+                    cleaned.add(new Map<String, String>{ 'id' => idVal.left(256), 'title' => titleVal.left(20) });
+                }
+            }
+            if (!cleaned.isEmpty()) return JSON.serialize(cleaned);
+        } catch (Exception ignore) {}
+        return defaultButtonsJson;
     }
 
     private static String resolveWording(String customVal, String builtIn) {
@@ -875,6 +2181,32 @@ global without sharing class WhatsAppWebhook {
     // =====================================================================
     // Helpers & signature validation
     // =====================================================================
+
+    private static WhatsApp_Intake_Event__e buildFollowUpEvent(Id serviceId, String action, Map<String, Object> payload) {
+        return new WhatsApp_Intake_Event__e(
+            Service_Id__c = String.valueOf(serviceId),
+            Action__c     = action,
+            Payload__c    = JSON.serialize(payload).left(32000)
+        );
+    }
+
+    private static void publishIntakeEvents(List<WhatsApp_Intake_Event__e> events, String methodTag) {
+        List<Database.SaveResult> pubResults = EventBus.publish(events);
+        for (Database.SaveResult sr : pubResults) {
+            if (!sr.isSuccess()) {
+                String errMsg = sr.getErrors().isEmpty() ? 'Unknown Platform Event error' : sr.getErrors()[0].getMessage();
+                UtilityClass.createElog(new DmlException(errMsg), 'WhatsAppWebhook', methodTag);
+            }
+        }
+    }
+
+    private static void sendInteractivePromptSafe(String bodyText, String buttonsJson, String toPhone) {
+        if (String.isBlank(bodyText) || String.isBlank(toPhone)) return;
+        if (System.isFuture() || System.isBatch() || Limits.getFutureCalls() >= Limits.getLimitFutureCalls()) {
+            return;
+        }
+        WhatsAppUtils.sendInteractivePrompt(bodyText, buttonsJson, toPhone);
+    }
 
     private static void sendWhatsAppSafe(String message, String toPhone) {
         if (String.isBlank(message) || String.isBlank(toPhone)) return;
@@ -912,10 +2244,7 @@ global without sharing class WhatsAppWebhook {
             return SIGNATURE_NOT_VALID_MESSAGE;
         }
         String whatsAppSignature = getHeaderIgnoreCase(request.headers, 'X-Hub-Signature-256');
-        WhatsApp_Setting__mdt ws = WhatsAppUtils.getSetting();
-        String whatsAppSecret = (ws != null && String.isNotBlank(ws.App_Secret__c))
-            ? ws.App_Secret__c.trim()
-            : System.Label.WHATSAPPSECRET;
+        String whatsAppSecret = WhatsAppUtils.resolveAppSecret();
         if (String.isBlank(whatsAppSignature) || String.isBlank(whatsAppSecret)) {
             return SIGNATURE_NOT_VALID_MESSAGE;
         }

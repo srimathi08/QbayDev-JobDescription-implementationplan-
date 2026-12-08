@@ -116,8 +116,20 @@ private class CandidateCommunicationControllerTest {
         }
     }
 
+    private static void seedWhatsAppSetting() {
+        WhatsAppUtils.cachedSetting = new WhatsApp_Setting__mdt(
+            WhatsApp_Enabled__c = true,
+            Graph_API_Version__c = 'v21.0',
+            Phone_Number_Id__c = 'TEST_PHONE_123',
+            WABA_Id__c = 'TEST_WABA_123',
+            Access_Token__c = 'TEST_TOKEN_ABC',
+            Display_Phone_Number__c = '+1 555 000 0000'
+        );
+    }
+
     @IsTest
     static void testWhatsAppTemplateSendSuccess() {
+        seedWhatsAppSetting();
         User recruiter = createAuthorizedRecruiter();
         System.runAs(recruiter) {
             Account cand = createCandidate('Priya Menon', 'priya@example.com', '+91 9811122233', true, false);
@@ -145,6 +157,7 @@ private class CandidateCommunicationControllerTest {
 
     @IsTest
     static void testWhatsAppTemplateSendFailure() {
+        seedWhatsAppSetting();
         User recruiter = createAuthorizedRecruiter();
         System.runAs(recruiter) {
             Account cand = createCandidate('Priya Menon', 'priya@example.com', '+91 9811122233', true, false);

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomPermission xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Can change the email ingestion settings on the Intake Configuration tab. Without it the tab is read-only.</description>
+    <isLicensed>false</isLicensed>
+    <label>Manage Intake Configuration</label>
+</CustomPermission>

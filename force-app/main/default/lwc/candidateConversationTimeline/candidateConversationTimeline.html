@@ -1,0 +1,150 @@
+<template>
+    <div class="cct-shell">
+        <div class="cct-header">
+            <div>
+                <h2 class="cct-title">CANDIDATE COMMUNICATION TIMELINE</h2>
+                <template if:true={context}>
+                    <div class="cct-sub">{context.candidateName} • {filteredMessagesCount} messages</div>
+                </template>
+            </div>
+            <lightning-button-icon
+                icon-name="utility:refresh"
+                alternative-text="Refresh Timeline"
+                title="Refresh Timeline"
+                variant="bare-inverse"
+                onclick={handleRefresh}
+                disabled={isLoading}>
+            </lightning-button-icon>
+        </div>
+
+        <template if:true={isLoading}>
+            <div class="slds-p-around_medium slds-is-relative" style="min-height: 90px;">
+                <lightning-spinner alternative-text="Loading Timeline" size="small"></lightning-spinner>
+            </div>
+        </template>
+
+        <template if:true={loadError}>
+            <div class="cct-body">
+                <div class="slds-notify slds-notify_alert slds-alert_error">{loadError}</div>
+            </div>
+        </template>
+
+        <template if:true={isReady}>
+            <div class="cct-toolbar">
+                <div class="cct-filter">
+                    <lightning-combobox
+                        label="Filter by Conversation"
+                        value={selectedRef}
+                        options={conversationFilterOptions}
+                        onchange={handleFilterChange}>
+                    </lightning-combobox>
+                </div>
+                <div class="cct-toolbar-actions">
+                    <template if:true={canContinueSelected}>
+                        <lightning-button
+                            label="Continue Conversation"
+                            variant="brand"
+                            icon-name="utility:reply"
+                            onclick={openContinueModal}>
+                        </lightning-button>
+                    </template>
+                    <template if:true={canCloseSelected}>
+                        <lightning-button
+                            label="Close Conversation"
+                            variant="destructive-text"
+                            icon-name="utility:lock"
+                            onclick={handleCloseConversation}>
+                        </lightning-button>
+                    </template>
+                </div>
+            </div>
+
+            <div class="cct-body">
+                <template if:true={hasMessages}>
+                    <div class="cct-thread">
+                        <template for:each={filteredMessages} for:item="msg">
+                            <div key={msg.id} class={msg.cardClass}>
+                                <div class="cct-msg-top">
+                                    <div class="cct-badges">
+                                        <span class={msg.directionBadgeClass}>{msg.directionLabel}</span>
+                                        <template if:true={msg.conversationRef}>
+                                            <span class="cct-badge cct-badge-ref">{msg.conversationRef}</span>
+                                        </template>
+                                        <span class={msg.statusBadgeClass}>{msg.displayStatus}</span>
+                                    </div>
+                                    <span class="slds-text-body_small slds-text-color_weak">{msg.sentDateFormatted}</span>
+                                </div>
+
+                                <div class="cct-subject">{msg.subject}</div>
+                                <div class="cct-meta">
+                                    <strong>From:</strong> {msg.senderLabel} •
+                                    <strong>To:</strong> {msg.recipient} •
+                                    <strong>Source:</strong> {msg.source}
+                                </div>
+
+                                <div class="cct-content">{msg.body}</div>
+
+                                <template if:true={msg.errorMessage}>
+                                    <div class="slds-text-color_error slds-text-body_small slds-m-top_x-small">
+                                        Error: {msg.errorMessage}
+                                    </div>
+                                </template>
+
+                                <div class="cct-foot">
+                                    <span>Recruiter: {msg.responsibleRecruiterName}</span>
+                                    <template if:true={msg.attachmentIds}>
+                                        <span>Attachment IDs: {msg.attachmentIds}</span>
+                                    </template>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </template>
+                <template if:false={hasMessages}>
+                    <div class="cct-empty">
+                        No two-way conversations logged for this candidate yet.
+                    </div>
+                </template>
+            </div>
+        </template>
+
+        <!-- Quick Continue Conversation Modal -->
+        <template if:true={continueOpen}>
+            <section role="dialog" tabindex="-1" aria-modal="true" class="slds-modal slds-fade-in-open">
+                <div class="slds-modal__container">
+                    <header class="slds-modal__header">
+                        <h2 class="slds-text-heading_medium">Continue Conversation ({selectedRef})</h2>
+                    </header>
+                    <div class="slds-modal__content slds-p-around_medium">
+                        <lightning-input
+                            type="text"
+                            label="Subject"
+                            value={replySubject}
+                            onchange={handleReplySubjectChange}
+                            required>
+                        </lightning-input>
+                        <div class="slds-m-top_small">
+                            <label class="slds-form-element__label">Message</label>
+                            <lightning-input-rich-text
+                                value={replyHtmlBody}
+                                onchange={handleReplyBodyChange}
+                                disabled-categories="INSERT_CONTENT">
+                            </lightning-input-rich-text>
+                        </div>
+                    </div>
+                    <footer class="slds-modal__footer">
+                        <lightning-button label="Cancel" onclick={closeContinueModal} disabled={isSending}></lightning-button>
+                        <lightning-button
+                            label="Send Follow-Up"
+                            variant="brand"
+                            class="slds-m-left_x-small"
+                            onclick={handleSendFollowUp}
+                            disabled={isSending}>
+                        </lightning-button>
+                    </footer>
+                </div>
+            </section>
+            <div class="slds-backdrop slds-backdrop_open"></div>
+        </template>
+    </div>
+</template>

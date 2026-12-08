@@ -3,16 +3,12 @@
     <label>Skills and budget confirmed</label>
     <protected>false</protected>
     <values>
-        <field>Level__c</field>
-        <value xsi:type="xsd:string">Job</value>
-    </values>
-    <values>
-        <field>Sort_Order__c</field>
-        <value xsi:type="xsd:double">2</value>
-    </values>
-    <values>
         <field>Action__c</field>
         <value xsi:nil="true"/>
+    </values>
+    <values>
+        <field>Active__c</field>
+        <value xsi:type="xsd:boolean">true</value>
     </values>
     <values>
         <field>Auto_Rule__c</field>
@@ -20,10 +16,14 @@
     </values>
     <values>
         <field>Due_Days__c</field>
-        <value xsi:type="xsd:double">1</value>
+        <value xsi:type="xsd:double">1.0</value>
     </values>
     <values>
-        <field>Active__c</field>
-        <value xsi:type="xsd:boolean">true</value>
+        <field>Level__c</field>
+        <value xsi:type="xsd:string">Job</value>
+    </values>
+    <values>
+        <field>Sort_Order__c</field>
+        <value xsi:type="xsd:double">2.0</value>
     </values>
 </CustomMetadata>

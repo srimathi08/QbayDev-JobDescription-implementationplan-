@@ -86,6 +86,8 @@ global without sharing class MetaOAuthCallbackRest {
             sess.Access_Token_1__c = tok.length() > 255 ? tok.substring(0, 255) : tok;
             sess.Access_Token_2__c = tok.length() > 255 ? (tok.length() > 510 ? tok.substring(255, 510) : tok.substring(255)) : null;
             sess.Access_Token_3__c = tok.length() > 510 ? tok.substring(510).left(255) : null;
+            String detectedVer = WhatsAppUtils.validGraphVersion((String) tokenRes.get('apiVersion'));
+            if (detectedVer != null) sess.Graph_API_Version__c = detectedVer;
             sess.Error_Message__c = null;
             update sess;
             out.success = true;

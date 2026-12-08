@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Shared_Services_Search__c</fullName>
+    <defaultValue>false</defaultValue>
+    <description>P12 Shared Apex Services. On: the DataAskService AI call uses AiService. Off: the previous code is used.</description>
+    <fieldManageability>DeveloperControlled</fieldManageability>
+    <label>Shared Services Search</label>
+    <type>Checkbox</type>
+</CustomField>

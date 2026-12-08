@@ -4,9 +4,9 @@
     <attachmentOption>All</attachmentOption>
     <authenticationFailureAction>Bounce</authenticationFailureAction>
     <authorizationFailureAction>Bounce</authorizationFailureAction>
-    <authorizedSenders>quadrobay.com</authorizedSenders>
+    <authorizedSenders>swapnapriya.r@quadrobay.com,anantha.vignesh@quadrobay.com,srimathi.saravanan@quadrobay.com,sathish.s@quadrobay.com,afroseahamed.mg@quadrobay.com</authorizedSenders>
     <emailServicesAddresses>
-        <authorizedSenders>quadrobay.com</authorizedSenders>
+        <authorizedSenders>swapnapriya.r@quadrobay.com,anantha.vignesh@quadrobay.com,srimathi.saravanan@quadrobay.com,sathish.s@quadrobay.com,afroseahamed.mg@quadrobay.com</authorizedSenders>
         <developerName>Service_mail_Swapna</developerName>
         <isActive>true</isActive>
         <localPart>service</localPart>
@@ -16,7 +16,7 @@
     <functionInactiveAction>Discard</functionInactiveAction>
     <functionName>Service</functionName>
     <isActive>true</isActive>
-    <isAuthenticationRequired>false</isAuthenticationRequired>
+    <isAuthenticationRequired>true</isAuthenticationRequired>
     <isErrorRoutingEnabled>true</isErrorRoutingEnabled>
     <isTextAttachmentsAsBinary>false</isTextAttachmentsAsBinary>
     <isTlsRequired>false</isTlsRequired>

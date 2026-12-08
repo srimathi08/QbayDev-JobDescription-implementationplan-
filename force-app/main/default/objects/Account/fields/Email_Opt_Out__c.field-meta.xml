@@ -4,6 +4,6 @@
     <defaultValue>false</defaultValue>
     <description>Indicates whether the candidate has opted out of receiving recruiter emails.</description>
     <label>Email Opt-Out</label>
-    <trackFeedHistory>false</trackFeedHistory>
+    <trackFeedHistory>true</trackFeedHistory>
     <type>Checkbox</type>
 </CustomField>

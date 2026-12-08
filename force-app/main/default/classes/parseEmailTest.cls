@@ -125,6 +125,8 @@ private class parseEmailTest {
 
     @isTest
     static void unreadableClassifierAnswerFailsAndIsRetried() {
+        // the normal retry rule (AI Fallback Email off); with it on, see retryJobRetriesWaitingFilesWithoutUsingUpRetries
+        IntakeRouter.getSettings().aiFallbackEmail = false;
         Messaging.InboundEmail e = mail('recruiter@quadrobay.com', 'CV', 'cv', '<m4@x>');
         e.binaryAttachments.add(att('cv.pdf', 'application/pdf', 'X', false));
         IntakeRouter.mockResponse = 'I think this is a resume';
@@ -1002,6 +1004,281 @@ private class parseEmailTest {
             + '(File content is unreadable or empty.). If it is a resume...'), 'https://example.com', IntakeRouter.getSettings());
         System.assertEquals('could not be read', l.text);
         System.assert(l.action.contains('opens normally'), l.action);
+    }
+
+    // ---------------- P12: email through the shared services (switch on) ----------------
+
+    @isTest
+    static void sharedServicesGiveTheSameClassification() {
+        Service__c s = emailDocx(docx('Karthik Iyer, Full Stack Developer, Chennai, karthik.iyer@example.com'));
+        Id doc = IntakeProcessor.latestFile(s.Id).ContentDocumentId;
+        for (String answer : new List<String>{
+                '{"documentType":"Resume","confidence":0.97,"reason":"Work history"}',
+                '{"documentType":"Job Description","confidence":0.8,"reason":"Hiring"}',
+                '{"documentType":"Other","confidence":0.1,"reason":"File content is unreadable or empty."}' }) {
+            IntakeRouter.mockResponse = answer;
+            IntakeRouter.Classification before = IntakeRouter.classify(doc);
+            IntakeRouter.Classification after = IntakeRouter.classify(doc, true);
+            System.assertEquals(before.documentType, after.documentType);
+            System.assertEquals(before.reason, after.reason);
+            System.assertEquals(before.confidence, after.confidence);
+            System.assertEquals(before.raw, after.raw);
+        }
+        // the same errors, with the same messages
+        for (String bad : new List<String>{ null, 'not json at all' }) {
+            IntakeRouter.mockResponse = bad;
+            String oldMsg, newMsg;
+            try { IntakeRouter.classify(doc); } catch (Exception e) { oldMsg = e.getTypeName() + ': ' + e.getMessage(); }
+            try { IntakeRouter.classify(doc, true); } catch (Exception e) { newMsg = e.getTypeName() + ': ' + e.getMessage(); }
+            System.assertNotEquals(null, newMsg);
+            System.assertEquals(oldMsg, newMsg);
+        }
+    }
+
+    @isTest
+    static void sharedEmailWordFileTheAiCannotReadGetsATextCopy() {
+        IntakeRouter.getSettings().sharedServicesEmail = true;
+        Service__c s = emailDocx(docx('Karthik Iyer, Full Stack Developer, Chennai, karthik.iyer@example.com, +91 90031 45678'));
+        IntakeRouter.mockResponse = '{"documentType":"Other","confidence":0.1,"reason":"File content is unreadable or empty."}';
+
+        Test.startTest();
+        System.enqueueJob(new IntakeRouter(s.Id, true));
+        Test.stopTest();
+
+        System.assertEquals(s.Id, IntakeRouter.lastTextCopyFor);
+        System.assertEquals(1, textCopiesOn(s.Id), 'one text copy added');
+        Service__c after = [SELECT Status__c, Status_Message__c FROM Service__c WHERE Id = :s.Id];
+        System.assertEquals('New', after.Status__c, 'not rejected: it is read again');
+        System.assert(after.Status_Message__c.contains('text copy'), after.Status_Message__c);
+    }
+
+    @isTest
+    static void sharedEmailTextlessWordFileIsRejectedAsBefore() {
+        IntakeRouter.getSettings().sharedServicesEmail = true;
+        Service__c s = emailDocx(docx('x'));
+        IntakeRouter.mockResponse = '{"documentType":"Other","confidence":0.1,"reason":"File content is unreadable or empty."}';
+        Test.startTest();
+        System.enqueueJob(new IntakeRouter(s.Id, true));
+        Test.stopTest();
+        System.assertEquals(0, textCopiesOn(s.Id), 'too little text: no copy');
+        System.assertEquals('Rejected', [SELECT Status__c FROM Service__c WHERE Id = :s.Id].Status__c);
+    }
+
+    @isTest
+    static void sharedEmailResumeIsQueued() {
+        IntakeRouter.getSettings().sharedServicesEmail = true;
+        Service__c s = emailDocx(docx('Karthik Iyer, Full Stack Developer, Chennai, karthik.iyer@example.com'));
+        IntakeRouter.mockResponse = '{"documentType":"Resume","confidence":0.97,"reason":"Work history"}';
+        Test.startTest();
+        System.enqueueJob(new IntakeRouter(s.Id, true));
+        Test.stopTest();
+        Service__c after = [SELECT Status__c, Detected_Type__c, Status_Message__c FROM Service__c WHERE Id = :s.Id];
+        System.assertEquals('Queued', after.Status__c);
+        System.assertEquals('Resume', after.Detected_Type__c);
+        System.assert(after.Status_Message__c.startsWith('Identified as Resume (Work history)'), after.Status_Message__c);
+    }
+
+    @isTest
+    static void sharedEmailLockedPdfIsRejectedWithTheSameMessage() {
+        IntakeRouter.getSettings().sharedServicesEmail = true;
+        Service__c s = new Service__c(Name = 'locked.pdf', Source_Channel__c = 'Email', Status__c = 'New',
+            Upload_Batch__c = 'EM-locked', Email_Message_Key__c = 'k-locked');
+        insert s;
+        insert new ContentVersion(Title = 'locked', PathOnClient = 'locked.pdf', FirstPublishLocationId = s.Id,
+            VersionData = Blob.valueOf('%PDF-1.7 trailer << /Encrypt 12 0 R /Filter /Standard /V 4 /O (a) /U (b) >> %%EOF'));
+        IntakeRouter.mockResponse = null; // the AI returns nothing for a locked file
+        Test.startTest();
+        System.enqueueJob(new IntakeRouter(s.Id, true));
+        Test.stopTest();
+        Service__c after = [SELECT Status__c, Status_Message__c FROM Service__c WHERE Id = :s.Id];
+        System.assertEquals('Rejected', after.Status__c);
+        System.assertEquals(IntakeRouter.PASSWORD_PDF_MESSAGE, after.Status_Message__c);
+    }
+
+    @isTest
+    static void sharedSwitchIsOffByDefault() {
+        IntakeRouter.cachedSettings = null;
+        // the switch is a new field: unless someone turned it on in the tab, email keeps the previous code path
+        Intake_Setting__mdt rec = Intake_Setting__mdt.getInstance('Default');
+        System.assertEquals(rec != null && rec.Shared_Services_Email__c == true, IntakeRouter.getSettings().sharedServicesEmail);
+    }
+
+    // ---------------- P10: fallback when the AI service fails (AI Fallback Email on) ----------------
+
+    private static Service__c emailPdf(String name) {
+        Service__c s = new Service__c(Name = name, Source_Channel__c = 'Email', Status__c = 'New',
+            Upload_Batch__c = 'EM-p10', Email_Message_Key__c = 'k-p10-' + name, EmailFrom__c = 'recruiter@quadrobay.com',
+            Email_Subject__c = 'CV');
+        insert s;
+        insert new ContentVersion(Title = name.substringBefore('.'), PathOnClient = name, FirstPublishLocationId = s.Id,
+            VersionData = Blob.valueOf('%PDF-1.7 a normal resume ' + name));
+        return s;
+    }
+
+    private static Service__c reload(Id id) {
+        return [SELECT Status__c, Status_Message__c, Retry_Count__c, AI_Waiting_Since__c, Detected_Type__c, Acknowledged__c
+                FROM Service__c WHERE Id = :id];
+    }
+
+    private static void fallbackOn() {
+        IntakeRouter.Settings cfg = IntakeRouter.getSettings();
+        cfg.aiFallbackEmail = true;
+        cfg.sendAcknowledgement = true;
+        cfg.acknowledgementDomains = new Set<String>{ 'quadrobay.com' };
+        cfg.failureAlertEmails = new List<String>{ 'team@example.com' };
+        cfg.retryChannels = new Set<String>{ 'Email' };
+        cfg.maxRetries = 2;
+        cfg.enabled = true;
+    }
+
+    @isTest
+    static void temporaryAiFailureWaitsAndNoAcknowledgementYet() {
+        fallbackOn();
+        Service__c s = emailPdf('a.pdf');
+        IntakeRouter.mockErrorInTests = 'Read timed out';
+        Test.startTest();
+        System.enqueueJob(new IntakeRouter(s.Id, true));
+        Test.stopTest();
+        Service__c r = reload(s.Id);
+        System.assertEquals('Failed', r.Status__c);
+        System.assertNotEquals(null, r.AI_Waiting_Since__c);
+        System.assert(r.Status_Message__c.startsWith(IntakeRouter.WAITING_FOR_AI_PREFIX), r.Status_Message__c);
+        System.assertEquals(0, parseEmail.ackSentCount, 'the sender is told only when the file is finished');
+        System.assertEquals(0, parseEmail.alertSentCount);
+        System.assertEquals(false, r.Acknowledged__c);
+    }
+
+    @isTest
+    static void sameFailureWithTheSwitchOffBehavesAsBefore() {
+        IntakeRouter.getSettings().aiFallbackEmail = false;
+        Service__c s = emailPdf('b.pdf');
+        IntakeRouter.mockErrorInTests = 'Read timed out';
+        Test.startTest();
+        System.enqueueJob(new IntakeRouter(s.Id, true));
+        Test.stopTest();
+        Service__c r = reload(s.Id);
+        System.assertEquals('Failed', r.Status__c);
+        System.assertEquals(null, r.AI_Waiting_Since__c);
+        System.assertEquals('The AI service could not identify the file: Read timed out It will be retried automatically.', r.Status_Message__c);
+    }
+
+    @isTest
+    static void fileTheAiCannotProcessIsAnsweredAtOnce() {
+        fallbackOn();
+        Service__c s = emailPdf('c.pdf');
+        IntakeRouter.mockErrorInTests = 'Unhandled provider error: The uploaded file could not be processed. Please try again with a different file.';
+        Test.startTest();
+        System.enqueueJob(new IntakeRouter(s.Id, true));
+        Test.stopTest();
+        Service__c r = reload(s.Id);
+        System.assertEquals('Rejected', r.Status__c, 'no pointless retries');
+        System.assertEquals(null, r.AI_Waiting_Since__c);
+        System.assert(r.Status_Message__c.startsWith('This file could not be read by the AI service'), r.Status_Message__c);
+        System.assertEquals('could not be read', parseEmail.lineFor(new Service__c(Name = 'c.pdf', Status__c = 'Rejected',
+            Status_Message__c = r.Status_Message__c), 'https://example.com', IntakeRouter.getSettings()).text);
+    }
+
+    @isTest
+    static void wordFileTheProviderCannotProcessGetsATextCopy() {
+        fallbackOn();
+        Service__c s = emailDocx(docx('Karthik Iyer, Full Stack Developer, Chennai, karthik.iyer@example.com, +91 90031 45678'));
+        IntakeRouter.mockErrorInTests = 'Unhandled provider error: The uploaded file could not be processed. Please try again with a different file.';
+        Test.startTest();
+        System.enqueueJob(new IntakeRouter(s.Id, true));
+        Test.stopTest();
+        System.assertEquals(s.Id, IntakeRouter.lastTextCopyFor);
+        System.assertEquals(1, textCopiesOn(s.Id));
+        System.assertEquals('New', reload(s.Id).Status__c, 'read again from the text copy');
+    }
+
+    @isTest
+    static void setupProblemWaitsAndTellsTheTeamOnce() {
+        fallbackOn();
+        AiService.setupAlertSentInTests = false;
+        Service__c s = emailPdf('d.pdf');
+        IntakeRouter.mockErrorInTests = 'Insufficient Privileges: This feature is not currently enabled for this user.';
+        Test.startTest();
+        System.enqueueJob(new IntakeRouter(s.Id, true));
+        Test.stopTest();
+        Service__c r = reload(s.Id);
+        System.assertEquals('Failed', r.Status__c);
+        System.assertNotEquals(null, r.AI_Waiting_Since__c);
+        System.assertEquals(1, IntakeRouter.setupAlertsSent);
+    }
+
+    @isTest
+    static void duringAnOutagePauseNoAiCallIsMade() {
+        fallbackOn();
+        AiService.recentFailuresInTests = AiService.PAUSE_AFTER_FAILURES;
+        Service__c s = emailPdf('e.pdf');
+        IntakeRouter.mockResponse = '{"documentType":"Resume","confidence":0.9,"reason":"cv"}'; // would succeed if called
+        Test.startTest();
+        System.enqueueJob(new IntakeRouter(s.Id, true));
+        Test.stopTest();
+        Service__c r = reload(s.Id);
+        System.assertEquals('Failed', r.Status__c);
+        System.assert(r.Status_Message__c.contains('paused'), r.Status_Message__c);
+    }
+
+    @isTest
+    static void retryJobRetriesWaitingFilesWithoutUsingUpRetries() {
+        fallbackOn();
+        List<Service__c> recs = new List<Service__c>{
+            // waiting for 1 hour, normal retries already used up: still retried
+            new Service__c(Name = 'w1.pdf', Source_Channel__c = 'Email', Status__c = 'Failed', Retry_Count__c = 2,
+                AI_Waiting_Since__c = Datetime.now().addHours(-1), Status_Message__c = 'Waiting for the AI service (timeout).'),
+            // AI failed in the processing step: starts waiting, processed again, retries not used
+            new Service__c(Name = 'w2.pdf', Source_Channel__c = 'Email', Status__c = 'Failed', Retry_Count__c = 0,
+                Requested_Type__c = 'Resume', Detected_Type__c = 'Resume',
+                Status_Message__c = 'The AI service could not read the file: Read timed out'),
+            // waited longer than AI Wait Hours: final, team alerted
+            new Service__c(Name = 'w3.pdf', Source_Channel__c = 'Email', Status__c = 'Failed', Retry_Count__c = 0,
+                AI_Waiting_Since__c = Datetime.now().addHours(-30), EmailFrom__c = 'recruiter@quadrobay.com',
+                Status_Message__c = 'Waiting for the AI service (timeout).')
+        };
+        insert recs;
+        Test.setCreatedDate(recs[0].Id, Datetime.now().addHours(-2));
+        Test.setCreatedDate(recs[1].Id, Datetime.now().addHours(-2));
+        Test.setCreatedDate(recs[2].Id, Datetime.now().addHours(-31));
+
+        Integer restarted = IntakeRouter.runRetry();
+
+        Service__c w1 = reload(recs[0].Id), w2 = reload(recs[1].Id), w3 = reload(recs[2].Id);
+        System.assertEquals(2, restarted);
+        System.assertEquals('New', w1.Status__c, 'identified again');
+        System.assertEquals(2, w1.Retry_Count__c, 'not counted');
+        System.assertEquals('Queued', w2.Status__c, 'processed again');
+        System.assertEquals(0, w2.Retry_Count__c, 'not counted');
+        System.assertNotEquals(null, w2.AI_Waiting_Since__c, 'now waiting');
+        System.assertEquals('Failed', w3.Status__c);
+        System.assertEquals(null, w3.AI_Waiting_Since__c, 'no longer waiting: final');
+        System.assert(w3.Status_Message__c.contains('was not available for 24 hours'), w3.Status_Message__c);
+        System.assertEquals(1, parseEmail.alertSentCount, 'team told once');
+    }
+
+    @isTest
+    static void retryJobWaitsDuringAnOutagePause() {
+        fallbackOn();
+        AiService.recentFailuresInTests = AiService.PAUSE_AFTER_FAILURES;
+        Service__c s = new Service__c(Name = 'p.pdf', Source_Channel__c = 'Email', Status__c = 'Failed', Retry_Count__c = 0,
+            AI_Waiting_Since__c = Datetime.now().addHours(-1), Status_Message__c = 'Waiting for the AI service (timeout).');
+        insert s;
+        System.assertEquals(0, IntakeRouter.runRetry());
+        System.assertEquals('Failed', reload(s.Id).Status__c);
+    }
+
+    @isTest
+    static void waitingFileIsNotFinalUntilTheWaitIsOver() {
+        IntakeRouter.Settings cfg = IntakeRouter.getSettings();
+        cfg.aiFallbackEmail = true;
+        Service__c s = new Service__c(Status__c = 'Failed', Source_Channel__c = 'Email', Retry_Count__c = 5,
+            AI_Waiting_Since__c = Datetime.now().addHours(-1));
+        System.assertEquals(false, parseEmail.isFinal(s, cfg));
+        s.AI_Waiting_Since__c = Datetime.now().addHours(-25);
+        System.assertEquals(true, parseEmail.isFinal(s, cfg));
+        cfg.aiFallbackEmail = false;
+        s.AI_Waiting_Since__c = Datetime.now().addHours(-1);
+        System.assertEquals(true, parseEmail.isFinal(s, cfg), 'switch off: the normal retry rule decides');
     }
 
     @isTest

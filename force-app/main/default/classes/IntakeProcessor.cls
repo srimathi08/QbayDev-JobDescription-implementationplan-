@@ -213,14 +213,15 @@ public without sharing class IntakeProcessor implements Queueable, Database.Allo
                 finish(svc, 'Rejected', IntakeRouter.PASSWORD_PDF_MESSAGE, rawJson);
                 return;
             }
-            // JD without a company: Qbay Home asks the recruiter for the client name (no new AI call)
+            // JD without a company: Qbay Home / WhatsApp asks the recruiter for the client name (no new AI call)
             svc.Detected_Type__c = 'Job Description';
             svc.Requested_Type__c = IntakeController.TYPE_JD;
-            finish(svc, svc.Source_Channel__c == CHANNEL_UI ? STATUS_NEEDS_REVIEW : 'Rejected', nc.getMessage(), rawJson);
+            Boolean keepJdOpen = (svc.Source_Channel__c == CHANNEL_UI || svc.Source_Channel__c == WhatsAppWebhook.CHANNEL);
+            finish(svc, keepJdOpen ? STATUS_NEEDS_REVIEW : 'Rejected', nc.getMessage(), rawJson);
         } catch (NeedsReviewException nr) {
             Database.rollback(sp);
             svc.Detected_Type__c = 'Resume';
-            if (svc.Source_Channel__c == CHANNEL_UI) {
+            if (svc.Source_Channel__c == CHANNEL_UI || svc.Source_Channel__c == WhatsAppWebhook.CHANNEL) {
                 finish(svc, STATUS_NEEDS_REVIEW, reviewMessage(nr.candidateName), rawJson);
             } else {
                 finish(svc, 'Rejected', nr.getMessage(), rawJson);
@@ -255,7 +256,7 @@ public without sharing class IntakeProcessor implements Queueable, Database.Allo
     }
 
     /** The uploaded file of an intake (not the text copy). */
-    private static Id originalDocumentId(Id serviceId, Id fallback) {
+    public static Id originalDocumentId(Id serviceId, Id fallback) {
         for (ContentDocumentLink l : [
             SELECT ContentDocumentId, ContentDocument.Title FROM ContentDocumentLink
             WHERE LinkedEntityId = :serviceId ORDER BY SystemModstamp ASC
@@ -270,17 +271,22 @@ public without sharing class IntakeProcessor implements Queueable, Database.Allo
      * reads the copy. Returns false when the text cannot be read; the normal rejection then follows.
      */
     private Boolean requeueWithTextCopy(Service__c svc, ContentVersion file) {
-        List<ContentVersion> data = [SELECT VersionData FROM ContentVersion WHERE Id = :file.Id];
-        String text = data.isEmpty() ? null : DocxText.extract(data[0].VersionData);
-        if (String.isBlank(text) || text.length() < 50) return false;
-        String title = (file.Title == null ? 'Document' : file.Title).left(200) + TEXT_COPY_SUFFIX;
-        Blob pdf = parseEmail.bodyAsPdf(file.Title, text);
-        insert new ContentVersion(
-            Title = title,
-            PathOnClient = title + (pdf != null ? '.pdf' : '.txt'),
-            VersionData = pdf != null ? pdf : Blob.valueOf(text),
-            FirstPublishLocationId = svc.Id
-        );
+        if (IntakeRouter.getSettings().sharedServicesCreation) {
+            // P12 (07-12-2026): the same copy (file title printed in the PDF, 50-character minimum) via FileTextService
+            if (!FileTextService.createTextCopy(svc.Id, file, 50, file.Title, false)) return false;
+        } else {
+            List<ContentVersion> data = [SELECT VersionData FROM ContentVersion WHERE Id = :file.Id];
+            String text = data.isEmpty() ? null : DocxText.extract(data[0].VersionData);
+            if (String.isBlank(text) || text.length() < 50) return false;
+            String title = (file.Title == null ? 'Document' : file.Title).left(200) + TEXT_COPY_SUFFIX;
+            Blob pdf = parseEmail.bodyAsPdf(file.Title, text);
+            insert new ContentVersion(
+                Title = title,
+                PathOnClient = title + (pdf != null ? '.pdf' : '.txt'),
+                VersionData = pdf != null ? pdf : Blob.valueOf(text),
+                FirstPublishLocationId = svc.Id
+            );
+        }
         svc.Status_Message__c = 'The AI could not read this Word file directly, so a text copy of it is being read. Please wait.';
         update svc;
         lastTextCopyFor = svc.Id;
@@ -302,7 +308,7 @@ public without sharing class IntakeProcessor implements Queueable, Database.Allo
                 && (hasAnyCandidateData(rawJson) || JobDescriptionCreationController.hasJobContent(rawJson))) {
             return false;
         }
-        return IntakeFileCheck.isLockedPdf(file);
+        return IntakeRouter.getSettings().sharedServicesCreation ? FileTextService.isLockedPdf(file) : IntakeFileCheck.isLockedPdf(file);
     }
     public static String reviewMessage(String name) {
         return 'Found the name "' + name + '" but no email, phone number or LinkedIn profile in this file '

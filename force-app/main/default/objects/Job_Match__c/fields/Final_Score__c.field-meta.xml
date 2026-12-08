@@ -4,12 +4,12 @@
     <description>Match Center (03-12-2026): the one score used everywhere. Verified score when LinkedIn was checked, otherwise the resume score.</description>
     <externalId>false</externalId>
     <formula>IF(NOT(ISBLANK(Verified_Score__c)), Verified_Score__c, Match_Score__c)</formula>
-    <formulaTreatBlanksAs>BlankAsBlank</formulaTreatBlanksAs>
     <inlineHelpText>Verified score when LinkedIn was checked, otherwise the resume score.</inlineHelpText>
     <label>Final Score</label>
     <precision>18</precision>
     <required>false</required>
     <scale>0</scale>
+    <trackHistory>false</trackHistory>
     <trackTrending>false</trackTrending>
     <type>Number</type>
     <unique>false</unique>

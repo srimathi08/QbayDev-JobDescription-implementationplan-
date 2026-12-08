@@ -3,12 +3,12 @@
     <label>Default</label>
     <protected>false</protected>
     <values>
-        <field>Enabled__c</field>
-        <value xsi:type="xsd:boolean">true</value>
-    </values>
-    <values>
         <field>Daily_Limit__c</field>
         <value xsi:type="xsd:double">60.0</value>
+    </values>
+    <values>
+        <field>Enabled__c</field>
+        <value xsi:type="xsd:boolean">true</value>
     </values>
     <values>
         <field>Retention_Months__c</field>

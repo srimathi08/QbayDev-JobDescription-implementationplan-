@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomNotificationType xmlns="http://soap.sforce.com/2006/04/metadata">
+    <customNotifTypeName>iBRAVE Connect Candidate Reply</customNotifTypeName>
+    <description>In-app and mobile notification sent to the responsible recruiter when a candidate replies via iBRAVE Connect.</description>
+    <desktop>true</desktop>
+    <masterLabel>iBRAVE Connect Candidate Reply</masterLabel>
+    <mobile>true</mobile>
+    <slack>false</slack>
+</CustomNotificationType>

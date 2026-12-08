@@ -11,6 +11,10 @@
         <translation><!-- Candidate NOT Interested --></translation>
     </picklistValues>
     <picklistValues>
+        <masterLabel>No Show</masterLabel>
+        <translation><!-- No Show --></translation>
+    </picklistValues>
+    <picklistValues>
         <masterLabel>On Hold</masterLabel>
         <translation><!-- On Hold --></translation>
     </picklistValues>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<AuthProvider xmlns="http://soap.sforce.com/2006/04/metadata">
+    <authorizeUrl>https://innovation-dream-9744--qbaydev.sandbox.my.salesforce.com/services/oauth2/authorize</authorizeUrl>
+    <consumerKey>3MVG9Wr8x2TEhDdKFDdWsMpe5XGd7szniYhmvNKqHw7LaS6OL9HvfQF4FgduCoWvnnwf5RAxVTzipvsxuMdUV</consumerKey>
+    <consumerSecret>Placeholder_Value</consumerSecret>
+    <defaultScopes>api refresh_token</defaultScopes>
+    <friendlyName>Intake Self</friendlyName>
+    <includeOrgIdInIdentifier>true</includeOrgIdInIdentifier>
+    <isPkceEnabled>true</isPkceEnabled>
+    <providerType>Salesforce</providerType>
+    <requireMfa>false</requireMfa>
+    <sendAccessTokenInHeader>false</sendAccessTokenInHeader>
+    <sendClientCredentialsInHeader>false</sendClientCredentialsInHeader>
+    <sendSecretInApis>true</sendSecretInApis>
+    <tokenUrl>https://innovation-dream-9744--qbaydev.sandbox.my.salesforce.com/services/oauth2/token</tokenUrl>
+</AuthProvider>

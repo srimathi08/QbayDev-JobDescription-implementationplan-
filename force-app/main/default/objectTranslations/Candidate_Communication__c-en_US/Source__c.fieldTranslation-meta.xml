@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomFieldTranslation xmlns="http://soap.sforce.com/2006/04/metadata">
+    <label><!-- Source --></label>
+    <name>Source__c</name>
+    <picklistValues>
+        <masterLabel>Candidate Reply Portal</masterLabel>
+        <translation><!-- Candidate Reply Portal --></translation>
+    </picklistValues>
+    <picklistValues>
+        <masterLabel>Email Reply</masterLabel>
+        <translation><!-- Email Reply --></translation>
+    </picklistValues>
+    <picklistValues>
+        <masterLabel>Recruiter Console</masterLabel>
+        <translation><!-- Recruiter Console --></translation>
+    </picklistValues>
+    <picklistValues>
+        <masterLabel>WhatsApp</masterLabel>
+        <translation><!-- WhatsApp --></translation>
+    </picklistValues>
+</CustomFieldTranslation>

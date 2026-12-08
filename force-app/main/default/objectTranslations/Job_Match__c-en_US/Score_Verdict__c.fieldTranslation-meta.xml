@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomFieldTranslation xmlns="http://soap.sforce.com/2006/04/metadata">
+    <label><!-- Score Verdict --></label>
+    <name>Score_Verdict__c</name>
+    <picklistValues>
+        <masterLabel>Consistent</masterLabel>
+        <translation><!-- Consistent --></translation>
+    </picklistValues>
+    <picklistValues>
+        <masterLabel>LinkedIn stronger</masterLabel>
+        <translation><!-- LinkedIn stronger --></translation>
+    </picklistValues>
+    <picklistValues>
+        <masterLabel>Mismatch</masterLabel>
+        <translation><!-- Mismatch --></translation>
+    </picklistValues>
+    <picklistValues>
+        <masterLabel>Resume overstated</masterLabel>
+        <translation><!-- Resume overstated --></translation>
+    </picklistValues>
+    <picklistValues>
+        <masterLabel>Unverified</masterLabel>
+        <translation><!-- Unverified --></translation>
+    </picklistValues>
+</CustomFieldTranslation>

@@ -32,5 +32,13 @@ private class AiJsonTest {
         Assert.areEqual('a.b@x.com', AiJson.normalizeEmail(' A.B@X.com '));
         Assert.isNull(AiJson.normalizeEmail('abgmailcom'));
         Assert.areEqual('linkedin.com/in/abc', AiJson.normalizeUrl('https://www.LinkedIn.com/in/abc/'));
+        Assert.areEqual('https://www.linkedin.com/in/john-doe/', AiJson.validatePersonalLinkedIn('https://www.linkedin.com/in/john-doe/'));
+        Assert.areEqual('https://linkedin.com/in/john-doe', AiJson.validatePersonalLinkedIn('https://linkedin.com/in/john-doe'));
+        Assert.areEqual('https://www.linkedin.com/in/john-doe', AiJson.validatePersonalLinkedIn('www.linkedin.com/in/john-doe'));
+        Assert.areEqual('https://linkedin.com/in/john-doe', AiJson.validatePersonalLinkedIn('linkedin.com/in/john-doe'));
+        Assert.isNull(AiJson.validatePersonalLinkedIn('https://www.linkedin.com/company/abc/'));
+        Assert.isNull(AiJson.validatePersonalLinkedIn('https://google.com'));
+        Assert.isNull(AiJson.validatePersonalLinkedIn('linkedin.com/invalid'));
+        Assert.isNull(AiJson.validatePersonalLinkedIn(''));
     }
 }

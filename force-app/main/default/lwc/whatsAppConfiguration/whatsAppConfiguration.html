@@ -108,6 +108,95 @@
                         </div>
                     </template>
 
+                    <!-- ========== Dynamic Reply Templates Library (top of Reply wording) ========== -->
+                    <template lwc:if={isWording}>
+                        <div class="slds-card card">
+                            <div class="card-head">
+                                <div>
+                                    <h3 class="card-title">Reply Templates Library (Dynamic &amp; Zero-Hardcoded)</h3>
+                                    <p class="muted">Create, customize, or switch templates for every intake prompt, button label, validation warning, and confirmation message right from Salesforce.</p>
+                                </div>
+                                <div class="button-row">
+                                    <template lwc:if={canEdit}>
+                                        <lightning-button label="Load built-in templates" icon-name="utility:download"
+                                            onclick={handleSeedTemplates} disabled={templatesLoading}></lightning-button>
+                                        <lightning-button variant="brand" label="+ New Template" icon-name="utility:add"
+                                            onclick={openNewTemplateModal} disabled={templatesLoading}></lightning-button>
+                                    </template>
+                                </div>
+                            </div>
+
+                            <div class="tpl-toolbar">
+                                <div class="chip-row">
+                                    <template for:each={templateCategoryChips} for:item="chip">
+                                        <button key={chip.value} class={chip.cls} data-cat={chip.value}
+                                            onclick={handleTemplateCategoryClick}>{chip.label}</button>
+                                    </template>
+                                </div>
+                                <lightning-input type="search" label="Search templates" variant="label-hidden"
+                                    placeholder="Search template name, step, or wording..." value={templateSearch}
+                                    onchange={handleTemplateSearch} class="tpl-search"></lightning-input>
+                            </div>
+
+                            <template lwc:if={templatesLoading}>
+                                <lightning-spinner alternative-text="Loading templates" size="small"></lightning-spinner>
+                            </template>
+
+                            <template lwc:if={hasFilteredReplyTemplates}>
+                                <div class="tpl-list">
+                                    <template for:each={filteredReplyTemplates} for:item="tpl">
+                                        <div key={tpl.id} class="tpl-card">
+                                            <div class="tpl-card-head">
+                                                <div>
+                                                    <div class="tpl-title-row">
+                                                        <span class="tpl-name">{tpl.name}</span>
+                                                        <span class={tpl.statusCls}>{tpl.statusLabel}</span>
+                                                        <span class="tpl-key-pill">{tpl.eventLabel}</span>
+                                                    </div>
+                                                    <template lwc:if={tpl.description}>
+                                                        <p class="muted tpl-desc">{tpl.description}</p>
+                                                    </template>
+                                                </div>
+                                                <template lwc:if={canEdit}>
+                                                    <div class="button-row">
+                                                        <lightning-button variant={tpl.toggleVariant} label={tpl.toggleLabel}
+                                                            data-id={tpl.id} onclick={handleToggleTemplateActive}
+                                                            disabled={templatesLoading}></lightning-button>
+                                                        <lightning-button label="Edit" icon-name="utility:edit"
+                                                            data-id={tpl.id} onclick={openEditTemplateModal}
+                                                            disabled={templatesLoading}></lightning-button>
+                                                        <lightning-button label="Clone" icon-name="utility:copy"
+                                                            data-id={tpl.id} onclick={openCloneTemplateModal}
+                                                            disabled={templatesLoading}></lightning-button>
+                                                        <lightning-button label="Delete" icon-name="utility:delete"
+                                                            data-id={tpl.id} onclick={handleDeleteTemplate}
+                                                            disabled={templatesLoading}></lightning-button>
+                                                    </div>
+                                                </template>
+                                            </div>
+                                            <div class="tpl-body-preview">{tpl.bodyText}</div>
+                                            <template lwc:if={tpl.hasButtons}>
+                                                <div class="wa-btn-row">
+                                                    <template for:each={tpl.btnTitles} for:item="bt">
+                                                        <span key={bt} class="wa-btn-pill">{bt}</span>
+                                                    </template>
+                                                </div>
+                                            </template>
+                                        </div>
+                                    </template>
+                                </div>
+                            </template>
+                            <template lwc:else>
+                                <div class="tpl-empty">
+                                    <p class="muted">
+                                        No saved templates in this view yet. Click <b>Load built-in templates</b> to import all
+                                        built-in flow prompts into your library, or click <b>+ New Template</b> to create one from scratch.
+                                    </p>
+                                </div>
+                            </template>
+                        </div>
+                    </template>
+
                     <!-- ========== Settings sections ========== -->
                     <template lwc:if={isSettingsSection}>
                         <!-- Active Facebook / Meta Account Summary & Switcher (under Facebook / Meta account) -->
@@ -121,7 +210,7 @@
                                                 <span class="badge badge_ready">{activeProfileLabel}</span>
                                             </template>
                                         </h3>
-                                        <p class="muted">Inspect token health, sign in with Facebook OAuth, switch saved profiles in 1 click, or push webhook setup directly to Meta.</p>
+                                        <p class="muted">Inspect token health, sign in with Facebook, switch between saved profiles, or push webhook setup directly to Meta.</p>
                                     </div>
                                     <div class="button-row meta-action-row">
                                         <lightning-button label="Verify current account" icon-name="utility:connected_apps"
@@ -129,11 +218,11 @@
                                         <lightning-button label="Inspect token" icon-name="utility:shield"
                                             onclick={handleInspectCurrentToken} disabled={connectionBusy}></lightning-button>
                                         <lightning-button label="Login with Facebook" variant="neutral" icon-name="utility:user"
-                                            onclick={handleFacebookOAuthLogin} disabled={jobButtonsDisabled}></lightning-button>
+                                            onclick={handleMainCardFacebookLogin} disabled={jobButtonsDisabled}></lightning-button>
                                         <lightning-button label="Switch / Add account" variant="brand" icon-name="utility:replace"
                                             onclick={openAccountModal} disabled={jobButtonsDisabled}></lightning-button>
                                         <template lwc:if={hasCustomAccountOverrides}>
-                                            <lightning-button label="Reset to default" variant="neutral"
+                                            <lightning-button label="Disconnect" variant="neutral"
                                                 onclick={handleResetToCustomLabels} disabled={jobButtonsDisabled}></lightning-button>
                                         </template>
                                     </div>
@@ -157,7 +246,7 @@
                                 <div class="fact"><span class="fact-label">Meta App ID</span><span class="fact-value">{connectionAppId}</span></div>
                                 <div class="fact"><span class="fact-label">WhatsApp Business Account (WABA) ID</span><span class="fact-value">{connectionWabaId}</span></div>
                                 <div class="fact"><span class="fact-label">Meta Phone Number ID</span><span class="fact-value">{connectionPhoneId}</span></div>
-                                <div class="fact"><span class="fact-label">Permanent Access Token</span><span class="fact-value">{connectionTokenPreview}</span></div>
+                                <div class="fact"><span class="fact-label">Meta Access Token</span><span class="fact-value">{connectionTokenPreview}</span></div>
                                 <div class="fact"><span class="fact-label">App Secret &amp; Graph API</span><span class="fact-value">{connectionSecretSource} · Graph {connectionApiVersion}</span></div>
                                 <template lwc:if={oauthRedirectUri}>
                                     <div class="fact">
@@ -182,12 +271,12 @@
                                 </div>
                             </div>
 
-                            <!-- Saved Multi-Account Profiles (1-Click Switching) -->
+                            <!-- Saved Multi-Account Profiles -->
                             <div class="slds-card card">
                                 <div class="card-head">
                                     <div>
                                         <h3 class="card-title">Saved Facebook / Meta account profiles ({savedProfiles.length})</h3>
-                                        <p class="muted">Store multiple Meta Business / Sandbox / Production accounts securely and switch between them in 1 click.</p>
+                                        <p class="muted">Store multiple Meta Business / Sandbox / Production accounts securely and switch between them anytime.</p>
                                     </div>
                                     <div class="button-row meta-action-row">
                                         <lightning-button label="Save current as profile" icon-name="utility:save"
@@ -250,7 +339,7 @@
                                                                 onclick={openEditProfileModal} disabled={jobButtonsDisabled}></lightning-button>
                                                         </template>
                                                         <template lwc:else>
-                                                            <lightning-button label="Switch in 1 click" variant="brand" data-dev={p.developerName}
+                                                            <lightning-button label="Switch account" variant="brand" data-dev={p.developerName}
                                                                 onclick={handleActivateProfile} disabled={jobButtonsDisabled} class="slds-m-right_xx-small"></lightning-button>
                                                             <lightning-button label="Edit" variant="neutral" data-dev={p.developerName}
                                                                 onclick={openEditProfileModal} disabled={jobButtonsDisabled}></lightning-button>
@@ -501,11 +590,13 @@
                                         </template>
                                         <div class="wa-welcome-title">{preview.welcomeTitle}</div>
                                         <div>{preview.welcomeBody}</div>
-                                        <div class="wa-welcome-footer">{preview.welcomeFooter}</div>
+                                        <template lwc:if={preview.welcomeFooter}>
+                                            <div class="wa-welcome-footer">{preview.welcomeFooter}</div>
+                                        </template>
                                         <div class="wa-btn-row">
-                                            <span class="wa-btn-pill">Resume</span>
-                                            <span class="wa-btn-pill">Job Description</span>
-                                            <span class="wa-btn-pill">Content Text</span>
+                                            <template for:each={previewWelcomeButtons} for:item="wb">
+                                                <span key={wb} class="wa-btn-pill">{wb}</span>
+                                            </template>
                                         </div>
                                     </div>
                                     <div class="wa-bubble">
@@ -516,6 +607,18 @@
                                         <div class="wa-bubble-tag">2a. Created / Updated (OK)</div>
                                         {preview.ok}
                                     </div>
+                                    <template lwc:if={preview.missingFollowUp}>
+                                        <div class="wa-bubble">
+                                            <div class="wa-bubble-tag">2a-ii. Missing Detail Follow-up</div>
+                                            {preview.missingFollowUp}
+                                        </div>
+                                    </template>
+                                    <template lwc:if={preview.updatedConfirm}>
+                                        <div class="wa-bubble">
+                                            <div class="wa-bubble-tag">2a-iii. Contact Updated Confirmation</div>
+                                            {preview.updatedConfirm}
+                                        </div>
+                                    </template>
                                     <div class="wa-bubble">
                                         <div class="wa-bubble-tag">2b. Exact Duplicate (ALREADY EXISTS)</div>
                                         {preview.duplicate}
@@ -686,19 +789,16 @@
                     </div>
                     <div class="slds-modal__content slds-p-around_medium">
                         <div class="portal-box portal-box_modal">
-                            <div class="portal-title">Step 1: Connect with Facebook OAuth or open Meta Developer Portal</div>
-                            <p class="muted">Enter your <b>Meta App ID</b> &amp; <b>App Secret</b> below and click <b>Login with Facebook</b> to pull your token &amp; WABAs inside Salesforce, or copy your System User token from Meta.</p>
+                            <div class="portal-title">Step 1: Connect your Facebook / Meta App</div>
+                            <p class="muted">Enter your <b>Meta App ID</b> &amp; <b>App Secret</b> below and click <b>Login with Facebook</b>. Once you sign in, Salesforce automatically captures your Access Token, WABA ID, Phone Number ID, Display Number, Graph API version, and Webhook setup.</p>
                             <div class="button-row">
-                                <lightning-button label="Login with Facebook (OAuth)" variant="brand" icon-name="utility:user"
+                                <lightning-button label="Login with Facebook" variant="brand" icon-name="utility:user"
                                     onclick={handleFacebookOAuthLogin} disabled={modalVerifyBusy}></lightning-button>
-                                <lightning-button label="Discover WABAs &amp; Numbers" icon-name="utility:search"
-                                    onclick={handleDiscoverAssetsInModal} disabled={modalVerifyBusy}></lightning-button>
                                 <lightning-button label="Open Meta Developer Portal" icon-name="utility:new_window" data-portal="devPortal" onclick={openMetaPortal}></lightning-button>
-                                <lightning-button label="Business Settings" icon-name="utility:new_window" data-portal="bizUsers" onclick={openMetaPortal}></lightning-button>
                             </div>
                         </div>
 
-                        <p class="muted tip"><b>Step 2:</b> Pick a discovered Phone Number chip below, use <b>Load numbers from WABA</b>, or enter credentials manually and click <b>Verify with Meta</b>.</p>
+                        <p class="muted tip"><b>Step 2:</b> Review the auto-captured details below (or paste a manual Access Token and click <b>Verify &amp; Fetch Details</b>), then save.</p>
 
                         <template lwc:if={modalVerifyResult}>
                             <div class={modalVerifyResultClass}>
@@ -719,56 +819,145 @@
                         </template>
 
                         <div class="modal-grid">
-                            <lightning-input type="text" label="Facebook / Meta Account / Profile Name" value={accountForm.Account_Label__c}
-                                placeholder="e.g. Quadrobay Production or Sandbox Test" data-field="Account_Label__c"
-                                onchange={handleAccountFieldChange}></lightning-input>
                             <lightning-input type="text" label="Meta App ID" value={accountForm.Meta_App_Id__c}
-                                placeholder="e.g. 1367258445362752" data-field="Meta_App_Id__c"
+                                placeholder="Enter Meta App ID from developers.facebook.com" data-field="Meta_App_Id__c"
                                 onchange={handleAccountFieldChange}></lightning-input>
                             <lightning-input type="password" label="Meta App Secret" value={accountForm.App_Secret__c}
-                                placeholder="Paste App Secret (leave blank to keep existing)" data-field="App_Secret__c"
+                                placeholder="Enter Meta App Secret (leave blank only if keeping saved secret)" data-field="App_Secret__c"
+                                onchange={handleAccountFieldChange}></lightning-input>
+                            <lightning-input type="text" label="Account Name (Profile Name)" value={accountForm.Account_Label__c}
+                                placeholder="Auto-filled from Meta verified business name" data-field="Account_Label__c"
                                 onchange={handleAccountFieldChange}></lightning-input>
                             <lightning-input type="password" label="Meta Access Token" value={accountForm.Access_Token__c}
-                                placeholder="Auto-filled on Facebook login, or paste System User token" data-field="Access_Token__c"
+                                placeholder="Auto-captured on Facebook login" data-field="Access_Token__c"
                                 onchange={handleAccountFieldChange}></lightning-input>
                             <lightning-input type="text" label="WhatsApp Business Account (WABA) ID" value={accountForm.WABA_Id__c}
-                                placeholder="e.g. 1363367269107003" data-field="WABA_Id__c"
+                                placeholder="Auto-captured on Facebook login" data-field="WABA_Id__c"
                                 onchange={handleAccountFieldChange}></lightning-input>
                             <lightning-input type="text" label="Meta Phone Number ID" value={accountForm.Phone_Number_Id__c}
-                                placeholder="Auto-filled when picking number" data-field="Phone_Number_Id__c"
+                                placeholder="Auto-captured when picking number" data-field="Phone_Number_Id__c"
                                 onchange={handleAccountFieldChange}></lightning-input>
                             <lightning-input type="text" label="WhatsApp Business Display Number" value={accountForm.Display_Phone_Number__c}
-                                placeholder="Auto-filled on verify, e.g. +1 555-160-2331" data-field="Display_Phone_Number__c"
+                                placeholder="Auto-captured from Meta" data-field="Display_Phone_Number__c"
                                 onchange={handleAccountFieldChange}></lightning-input>
                             <lightning-input type="text" label="Webhook Verify Token" value={accountForm.Verify_Token__c}
-                                placeholder="Leave blank to keep existing Verify Token" data-field="Verify_Token__c"
+                                placeholder="Auto-generated on connect if blank" data-field="Verify_Token__c"
                                 onchange={handleAccountFieldChange}></lightning-input>
                             <lightning-input type="text" label="Meta Graph API Version" value={accountForm.Graph_API_Version__c}
-                                placeholder="v20.0" data-field="Graph_API_Version__c"
+                                placeholder="Auto-detected from Meta header" data-field="Graph_API_Version__c"
                                 onchange={handleAccountFieldChange}></lightning-input>
                             <lightning-input type="text" label="Profile Notes (optional)" value={accountForm.Notes__c}
-                                placeholder="e.g. Client production WABA" data-field="Notes__c"
+                                placeholder="Optional notes for this profile" data-field="Notes__c"
                                 onchange={handleAccountFieldChange}></lightning-input>
                         </div>
 
                         <div class="save-profile-toggle">
-                            <lightning-input type="checkbox" label="Save as reusable 1-click Profile for switching back anytime"
+                            <lightning-input type="checkbox" label="Save this account as a profile so you can switch back anytime"
                                 checked={saveAsProfileFlag} onchange={handleSaveAsProfileToggle}></lightning-input>
                         </div>
                         <p class="muted tip">All changes are saved atomically and logged under <b>Change history</b> (secrets are masked).</p>
                     </div>
                     <div class="slds-modal__footer modal-footer-between">
                         <div class="button-row modal-verify-row">
-                            <lightning-button label="Load numbers from WABA" icon-name="utility:download"
-                                onclick={handleFetchFromWaba} disabled={modalVerifyBusy}></lightning-button>
-                            <lightning-button label="Verify with Meta &amp; auto-fill" icon-name="utility:connected_apps"
-                                onclick={verifyAccountModalWithMeta} disabled={modalVerifyBusy}></lightning-button>
+                            <lightning-button label="Verify &amp; Fetch Details" icon-name="utility:connected_apps"
+                                onclick={handleVerifyAndFetchInModal} disabled={modalVerifyBusy}></lightning-button>
                         </div>
                         <div>
                             <lightning-button label="Cancel" onclick={closeAccountModal} disabled={saving}></lightning-button>
                             <lightning-button variant="brand" label={modalSaveLabel} onclick={saveAccountModal}
                                 disabled={saving} class="slds-m-left_x-small"></lightning-button>
                         </div>
+                    </div>
+                </div>
+            </section>
+            <div class="slds-backdrop slds-backdrop_open"></div>
+        </template>
+
+        <!-- New / Edit Reply Template Modal -->
+        <template lwc:if={templateModalOpen}>
+            <section role="dialog" tabindex="-1" aria-modal="true" class="slds-modal slds-fade-in-open slds-modal_medium">
+                <div class="slds-modal__container">
+                    <div class="slds-modal__header">
+                        <h2 class="slds-text-heading_medium">{templateModalTitle}</h2>
+                        <p class="muted tip">Changes take effect immediately when active — no code changes or deployment needed.</p>
+                    </div>
+                    <div class="slds-modal__content slds-p-around_medium modal-scroll">
+                        <div class="modal-grid">
+                            <lightning-input type="text" label="Template Name" required value={templateForm.name}
+                                placeholder="e.g. Friendly Missing LinkedIn Prompt" data-field="name"
+                                onchange={handleTemplateInputChange}></lightning-input>
+                            <lightning-combobox label="Flow Step / Event" value={templateEventComboValue}
+                                options={templateEventOptions} onchange={handleTemplateEventChange}></lightning-combobox>
+                            <template lwc:if={templateCustomKeyMode}>
+                                <lightning-input type="text" label="Custom Event Key" required value={templateForm.eventKey}
+                                    placeholder="e.g. CUSTOM_INTERVIEW_REMINDER" data-field="eventKey"
+                                    onchange={handleTemplateInputChange}></lightning-input>
+                            </template>
+                            <lightning-input type="text" label="Notes / When to use (optional)" value={templateForm.description}
+                                placeholder="Short note for teammates" data-field="description"
+                                onchange={handleTemplateInputChange}></lightning-input>
+                        </div>
+
+                        <template lwc:if={hasSelectedTemplateTokens}>
+                            <div class="chip-row slds-m-top_small">
+                                <span class="muted">Click to insert dynamic token:</span>
+                                <template for:each={selectedTemplateTokens} for:item="tok">
+                                    <button key={tok} class="chip" data-token={tok} onclick={insertTemplateToken}>{tok}</button>
+                                </template>
+                            </div>
+                        </template>
+
+                        <div class="slds-m-top_small">
+                            <lightning-textarea label="WhatsApp Message Body" required value={templateForm.bodyText}
+                                max-length="4000" data-field="bodyText" onchange={handleTemplateInputChange}
+                                class="tpl-textarea"></lightning-textarea>
+                        </div>
+
+                        <div class="tpl-buttons-editor">
+                            <div class="card-head">
+                                <span class="label">Interactive Quick-Reply Buttons (optional, up to 3)</span>
+                                <template lwc:if={canAddTemplateButton}>
+                                    <lightning-button label="+ Add button" onclick={handleAddTemplateButton}></lightning-button>
+                                </template>
+                            </div>
+                            <template lwc:if={hasTemplateButtonDrafts}>
+                                <template for:each={templateButtonDrafts} for:item="btn" for:index="idx">
+                                    <div key={btn.key} class="tpl-btn-row">
+                                        <lightning-input type="text" label="Button Label (max 20 chars)" max-length="20"
+                                            value={btn.title} data-index={idx} onchange={handleTemplateButtonTitleChange}></lightning-input>
+                                        <lightning-input type="text" label="Action ID" value={btn.id}
+                                            data-index={idx} onchange={handleTemplateButtonIdChange}></lightning-input>
+                                        <lightning-button icon-name="utility:close" variant="base" label="Remove"
+                                            data-index={idx} onclick={handleRemoveTemplateButton}></lightning-button>
+                                    </div>
+                                </template>
+                            </template>
+                        </div>
+
+                        <div class="save-profile-toggle">
+                            <lightning-input type="checkbox" label="Set as Active template for this Flow Step"
+                                checked={templateForm.isActive} data-field="isActive"
+                                onchange={handleTemplateInputChange}></lightning-input>
+                        </div>
+
+                        <div class="tpl-live-preview">
+                            <div class="wa-bubble-tag">Live WhatsApp Preview</div>
+                            <div class="wa-bubble">
+                                <div>{templateLivePreview}</div>
+                                <template lwc:if={hasTemplateButtonDrafts}>
+                                    <div class="wa-btn-row">
+                                        <template for:each={templateButtonDrafts} for:item="b">
+                                            <span key={b.key} class="wa-btn-pill">{b.title}</span>
+                                        </template>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="slds-modal__footer">
+                        <lightning-button label="Cancel" onclick={closeTemplateModal} disabled={saving}></lightning-button>
+                        <lightning-button variant="brand" label="Save Template" onclick={handleSaveTemplateModal}
+                            disabled={saving} class="slds-m-left_x-small"></lightning-button>
                     </div>
                 </div>
             </section>

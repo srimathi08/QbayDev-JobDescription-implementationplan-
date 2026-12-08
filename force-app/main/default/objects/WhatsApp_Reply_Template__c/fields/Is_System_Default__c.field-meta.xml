@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Is_System_Default__c</fullName>
+    <defaultValue>false</defaultValue>
+    <description>Indicates a starter template seeded from the built-in Salesforce defaults.</description>
+    <label>System Starter</label>
+    <trackTrending>false</trackTrending>
+    <type>Checkbox</type>
+</CustomField>

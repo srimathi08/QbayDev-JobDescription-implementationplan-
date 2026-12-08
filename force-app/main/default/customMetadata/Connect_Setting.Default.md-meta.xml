@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomMetadata xmlns="http://soap.sforce.com/2006/04/metadata" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+    <label>Default</label>
+    <protected>false</protected>
+    <values>
+        <field>Connect_Enabled__c</field>
+        <value xsi:type="xsd:boolean">true</value>
+    </values>
+    <values>
+        <field>Max_Attachment_MB__c</field>
+        <value xsi:type="xsd:double">5.0</value>
+    </values>
+    <values>
+        <field>Max_Replies_Per_Hour__c</field>
+        <value xsi:type="xsd:double">10.0</value>
+    </values>
+    <values>
+        <field>Portal_Base_Url__c</field>
+        <value xsi:type="xsd:string">https://innovation-dream-9744--qbaydev.sandbox.my.site.com/CandidatePortal</value>
+    </values>
+    <values>
+        <field>Token_Expiry_Hours__c</field>
+        <value xsi:type="xsd:double">168.0</value>
+    </values>
+</CustomMetadata>

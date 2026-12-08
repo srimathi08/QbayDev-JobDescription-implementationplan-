@@ -3,16 +3,12 @@
     <label>Internal interview</label>
     <protected>false</protected>
     <values>
-        <field>Level__c</field>
-        <value xsi:type="xsd:string">Candidate</value>
-    </values>
-    <values>
-        <field>Sort_Order__c</field>
-        <value xsi:type="xsd:double">6</value>
-    </values>
-    <values>
         <field>Action__c</field>
         <value xsi:type="xsd:string">SCHEDULE_INTERVIEW</value>
+    </values>
+    <values>
+        <field>Active__c</field>
+        <value xsi:type="xsd:boolean">true</value>
     </values>
     <values>
         <field>Auto_Rule__c</field>
@@ -20,10 +16,14 @@
     </values>
     <values>
         <field>Due_Days__c</field>
-        <value xsi:type="xsd:double">3</value>
+        <value xsi:type="xsd:double">3.0</value>
     </values>
     <values>
-        <field>Active__c</field>
-        <value xsi:type="xsd:boolean">true</value>
+        <field>Level__c</field>
+        <value xsi:type="xsd:string">Candidate</value>
+    </values>
+    <values>
+        <field>Sort_Order__c</field>
+        <value xsi:type="xsd:double">6.0</value>
     </values>
 </CustomMetadata>

@@ -243,7 +243,16 @@ public with sharing class DataAskService {
     // 3. Prompt call
     // =====================================================================
 
+    @TestVisible
     private static String callPrompt(String question, String schemaText) {
+        if (IntakeRouter.getSettings().sharedServicesSearch) {
+            // P12 (07-12-2026): same template, inputs and empty-answer message through the shared AiService
+            AiService.Request r = new AiService.Request(TEMPLATE).input('Input:question', question).input('Input:schema', schemaText);
+            r.emptyMessage = 'The AI returned an empty answer.';
+            r.mock = mockResponse;
+            r.source = 'DataAskService';
+            return AiService.call(r);
+        }
         ConnectApi.WrappedValue q = new ConnectApi.WrappedValue();
         q.value = question;
         ConnectApi.WrappedValue s = new ConnectApi.WrappedValue();

@@ -21,7 +21,13 @@ import completeMetaOAuth from '@salesforce/apex/WhatsAppConfigController.complet
 import saveCurrentAsProfile from '@salesforce/apex/WhatsAppConfigController.saveCurrentAsProfile';
 import saveMetaProfile from '@salesforce/apex/WhatsAppConfigController.saveMetaProfile';
 import activateMetaProfile from '@salesforce/apex/WhatsAppConfigController.activateMetaProfile';
+import disconnectMetaAccount from '@salesforce/apex/WhatsAppConfigController.disconnectMetaAccount';
 import sendTestWhatsApp from '@salesforce/apex/WhatsAppConfigController.sendTestWhatsApp';
+import getReplyTemplates from '@salesforce/apex/WhatsAppConfigController.getReplyTemplates';
+import seedDefaultReplyTemplates from '@salesforce/apex/WhatsAppConfigController.seedDefaultReplyTemplates';
+import saveReplyTemplate from '@salesforce/apex/WhatsAppConfigController.saveReplyTemplate';
+import toggleReplyTemplateActive from '@salesforce/apex/WhatsAppConfigController.toggleReplyTemplateActive';
+import deleteReplyTemplate from '@salesforce/apex/WhatsAppConfigController.deleteReplyTemplate';
 
 const SECTIONS = [
     { name: 'overview', label: 'Overview', icon: 'utility:home', help: 'Health of WhatsApp intake at a glance.' },
@@ -65,6 +71,7 @@ export default class WhatsAppConfiguration extends NavigationMixin(LightningElem
     pollTimer;
     pollCount = 0;
     pendingGroup;
+    pendingWebhookSync;
     @track submissionPage;
     subPageNumber = 1;
     subPageSize = 15;
@@ -86,6 +93,15 @@ export default class WhatsAppConfiguration extends NavigationMixin(LightningElem
     oauthPollTimer;
     oauthNonce;
     oauthPopup;
+    @track replyTemplates = [];
+    @track templateCatalog = [];
+    templatesLoading = false;
+    templateCategoryFilter = 'All';
+    templateSearch = '';
+    templateModalOpen = false;
+    @track templateForm = {};
+    @track templateButtonDrafts = [];
+    templateCustomKeyMode = false;
 
     connectedCallback() {
         this.load();
@@ -161,17 +177,63 @@ export default class WhatsAppConfiguration extends NavigationMixin(LightningElem
         }
     }
 
-    afterApplied(rows) {
+    async afterApplied(rows) {
         this.pendingGroup = undefined;
         const failed = (rows || []).filter((h) => h.Status__c === 'Failed');
+        const syncReq = this.pendingWebhookSync;
+        this.pendingWebhookSync = undefined;
+
         if (failed.length) {
             this.toast('Some changes could not be applied', failed[0].Result_Message__c || 'See Change history for details.', 'error', 'sticky');
+        } else if (syncReq) {
+            await this.runPostSaveWebhookSync(syncReq);
         } else {
             this.toast('Changes applied', 'Your WhatsApp settings are now live.', 'success');
         }
         this.drafts = {};
         this.clearedSecrets = {};
         if (this.preview) this.loadPreview();
+    }
+
+    async runPostSaveWebhookSync(syncReq) {
+        this.connectionBusy = true;
+        try {
+            const hookRes = await registerMetaWebhook({
+                appId: syncReq.appId || '',
+                appSecret: syncReq.appSecret || '',
+                callbackUrl: this.webhookUrl || '',
+                verifyToken: syncReq.verifyToken || '',
+                apiVersion: syncReq.apiVersion || ''
+            });
+            const subRes = syncReq.wabaId
+                ? await checkAndSubscribeWaba({
+                    wabaId: syncReq.wabaId,
+                    accessToken: '',
+                    apiVersion: syncReq.apiVersion || '',
+                    subscribeNow: true
+                })
+                : { ok: false, error: 'Missing WABA ID' };
+
+            if (hookRes.ok && subRes.ok) {
+                this.webhookActionResult = {
+                    ok: true,
+                    text: 'Meta credentials saved, Webhook URL registered, and WABA subscribed automatically.'
+                };
+                this.toast('Meta App Connected!', 'All Meta details captured, Webhook registered, and WABA subscribed.', 'success');
+            } else {
+                const detail = (!hookRes.ok ? hookRes.error : subRes.error) || 'Partial webhook registration.';
+                this.webhookActionResult = {
+                    ok: false,
+                    text: `Credentials saved, but automatic webhook setup returned: ${detail}`
+                };
+                this.toast('Credentials saved — check Webhook setup', detail, 'warning', 'sticky');
+            }
+        } catch (e) {
+            this.webhookActionResult = { ok: false, text: this.message(e) };
+            this.toast('Credentials saved — webhook setup warning', this.message(e), 'warning', 'sticky');
+        } finally {
+            this.connectionBusy = false;
+        }
     }
 
     // ---------------------------------------------------------------- navigation
@@ -193,18 +255,27 @@ export default class WhatsAppConfiguration extends NavigationMixin(LightningElem
             this.toast('Unsaved changes', 'Save or cancel your changes, or they will remain drafted until you leave the tab.', 'warning');
         }
         this.section = name;
+        if (name === 'wording') {
+            this.loadTemplates();
+        }
         if ((name === 'replies' || name === 'wording') && !this.preview) {
             this.loadPreview();
         }
     }
 
     goTo(event) {
-        this.section = event.currentTarget.dataset.name;
+        const next = event.currentTarget.dataset.name;
+        this.section = next;
+        if (next === 'wording') {
+            this.loadTemplates();
+            if (!this.preview) this.loadPreview();
+        }
     }
 
     get isOverview() { return this.section === 'overview'; }
     get isSettingsSection() { return SETTING_SECTIONS.includes(this.section); }
     get isSenders() { return this.section === 'senders'; }
+    get isWording() { return this.section === 'wording'; }
     get isRetry() { return this.section === 'retry'; }
     get isConnection() { return this.section === 'connection'; }
     get isActivity() { return this.section === 'activity'; }
@@ -214,7 +285,7 @@ export default class WhatsAppConfiguration extends NavigationMixin(LightningElem
     get canEdit() { return this.config && this.config.canEdit; }
     get readOnly() { return !this.canEdit; }
     get applying() { return this.config && this.config.applying; }
-    get displayNumber() { return this.config && this.config.displayPhoneNumber; }
+    get displayNumber() { return (this.config && this.config.displayPhoneNumber) || '(not connected)'; }
     get webhookUrl() { return this.config && this.config.webhookUrl; }
 
     // ---------------------------------------------------------------- header & overview
@@ -544,10 +615,10 @@ export default class WhatsAppConfiguration extends NavigationMixin(LightningElem
 
     // ---------------------------------------------------------------- connection diagnostics & preview
 
-    get connectionAccountLabel() { return this.config?.connectionInfo?.accountLabel || 'Default'; }
+    get connectionAccountLabel() { return this.config?.connectionInfo?.accountLabel || 'Not Connected'; }
     get connectionAppId() { return this.config?.connectionInfo?.appId || '(not set)'; }
     get connectionWabaId() { return this.config?.connectionInfo?.wabaId || '(not set)'; }
-    get connectionApiVersion() { return this.config?.connectionInfo?.apiVersion || 'v20.0'; }
+    get connectionApiVersion() { return this.config?.connectionInfo?.apiVersion || '(auto)'; }
     get connectionVerifyToken() { return this.config?.connectionInfo?.verifyToken || '(not set)'; }
     get connectionPhoneId() { return this.config?.connectionInfo?.phoneId || '(not set)'; }
     get connectionPhoneIdSource() { return this.config?.connectionInfo?.phoneIdSource || ''; }
@@ -571,7 +642,7 @@ export default class WhatsAppConfiguration extends NavigationMixin(LightningElem
         const r = this.connectionTestResult;
         if (!r) return '';
         return r.ok
-            ? `Connected to Meta Graph API (${r.apiVersion || 'v20.0'}) · Phone: ${r.displayPhoneNumber || r.phoneId} · Verified Name: ${r.verifiedName || 'N/A'}`
+            ? `Connected to Meta Graph API${r.apiVersion ? ' (' + r.apiVersion + ')' : ''} · Phone: ${r.displayPhoneNumber || r.phoneId} · Verified Name: ${r.verifiedName || 'N/A'}`
             : `Connection failed (HTTP ${r.statusCode}): ${r.error}`;
     }
 
@@ -580,8 +651,9 @@ export default class WhatsAppConfiguration extends NavigationMixin(LightningElem
     get modalVerifyMessage() {
         const r = this.modalVerifyResult;
         if (!r) return '';
+        if (r.customText) return r.customText;
         return r.ok
-            ? `Verified with Meta (${r.apiVersion || 'v20.0'}) · Verified Name: ${r.verifiedName || 'N/A'} · Display Number: ${r.displayPhoneNumber || r.phoneId} · Quality: ${r.qualityRating || 'N/A'}`
+            ? `Verified with Meta${r.apiVersion ? ' (' + r.apiVersion + ')' : ''} · Verified Name: ${r.verifiedName || 'N/A'} · Display Number: ${r.displayPhoneNumber || r.phoneId}`
             : `Verification failed (HTTP ${r.statusCode}): ${r.error}`;
     }
 
@@ -651,12 +723,12 @@ export default class WhatsAppConfiguration extends NavigationMixin(LightningElem
         window.open(url, '_blank', 'noopener,noreferrer');
     }
 
-    // ---- Saved Multi-Account Profiles (1-Click Switch) ----
+    // ---- Saved Multi-Account Profiles ----
 
     toggleSaveSnapshot() {
         this.saveSnapshotOpen = !this.saveSnapshotOpen;
         if (this.saveSnapshotOpen && !this.snapshotLabel) {
-            this.snapshotLabel = this.connectionAccountLabel !== 'Default' ? this.connectionAccountLabel : '';
+            this.snapshotLabel = this.connectionAccountLabel !== 'Not Connected' ? this.connectionAccountLabel : '';
         }
     }
     handleSnapshotLabelChange(event) { this.snapshotLabel = event.detail.value; }
@@ -675,7 +747,7 @@ export default class WhatsAppConfiguration extends NavigationMixin(LightningElem
             });
             this.saveSnapshotOpen = false;
             this.snapshotNotes = '';
-            this.toast('Saving profile...', 'Snapshotting the active Meta account for 1-click switching.', 'info');
+            this.toast('Saving profile...', 'Saving the active Meta account so you can switch back anytime.', 'info');
             await this.load(false);
             this.startPolling(groupId);
         } catch (e) {
@@ -690,7 +762,7 @@ export default class WhatsAppConfiguration extends NavigationMixin(LightningElem
         this.saving = true;
         try {
             const groupId = await activateMetaProfile({ developerName });
-            this.toast('Switching Meta account...', 'Applying saved Facebook / Meta profile in 1 click.', 'info');
+            this.toast('Switching Meta account...', 'Applying saved Facebook / Meta profile.', 'info');
             await this.load(false);
             this.startPolling(groupId);
         } catch (e) {
@@ -718,7 +790,7 @@ export default class WhatsAppConfiguration extends NavigationMixin(LightningElem
             Access_Token__c: '',
             App_Secret__c: '',
             Verify_Token__c: prof.verifyToken || '',
-            Graph_API_Version__c: prof.apiVersion || 'v20.0',
+            Graph_API_Version__c: prof.apiVersion || '',
             Notes__c: prof.notes || ''
         };
         this.accountModalOpen = true;
@@ -732,15 +804,15 @@ export default class WhatsAppConfiguration extends NavigationMixin(LightningElem
         this.wabaPhones = [];
         this.discoveredWabas = [];
         this.accountForm = {
-            Account_Label__c: this.fieldRawValue('Account_Label__c'),
-            Meta_App_Id__c: this.fieldRawValue('Meta_App_Id__c'),
-            Display_Phone_Number__c: this.fieldRawValue('Display_Phone_Number__c'),
-            WABA_Id__c: this.fieldRawValue('WABA_Id__c'),
-            Phone_Number_Id__c: this.fieldRawValue('Phone_Number_Id__c'),
+            Account_Label__c: '',
+            Meta_App_Id__c: '',
+            Display_Phone_Number__c: '',
+            WABA_Id__c: '',
+            Phone_Number_Id__c: '',
             Access_Token__c: '',
             App_Secret__c: '',
-            Verify_Token__c: this.fieldRawValue('Verify_Token__c'),
-            Graph_API_Version__c: this.fieldRawValue('Graph_API_Version__c') || 'v20.0',
+            Verify_Token__c: '',
+            Graph_API_Version__c: '',
             Notes__c: ''
         };
         this.accountModalOpen = true;
@@ -825,37 +897,116 @@ export default class WhatsAppConfiguration extends NavigationMixin(LightningElem
         }
     }
 
-    async handleDiscoverAssetsInModal() {
+    formatDiscoveredWabas(rawWabas) {
+        const wabas = (rawWabas || []).map((w) => ({
+            ...w,
+            phones: (w.phoneNumbers || []).map((p) => ({
+                ...p,
+                wabaId: w.id,
+                wabaName: w.name,
+                chipLabel: `${w.name || w.id} -> ${p.displayPhoneNumber || p.id}${p.verifiedName ? ' (' + p.verifiedName + ')' : ''}`
+            }))
+        }));
+        const flatPhones = [];
+        for (const w of wabas) flatPhones.push(...w.phones);
+        return {
+            wabas,
+            flatPhones: flatPhones.map((fp) => ({ ...fp, label: fp.chipLabel }))
+        };
+    }
+
+    async handleVerifyAndFetchInModal() {
         this.modalVerifyBusy = true;
+        this.wabaPhones = [];
         this.discoveredWabas = [];
         try {
-            const tok = this.accountForm.Access_Token__c || '';
-            const ver = this.accountForm.Graph_API_Version__c || '';
+            const phoneId = String(this.accountForm.Phone_Number_Id__c || '').trim();
+            const wabaId = String(this.accountForm.WABA_Id__c || '').trim();
+            const tok = String(this.accountForm.Access_Token__c || '').trim();
+            const ver = String(this.accountForm.Graph_API_Version__c || '').trim();
+
+            if (phoneId && tok) {
+                const res = await verifyDraftMetaConnection({ phoneId, accessToken: tok, apiVersion: ver });
+                this.modalVerifyResult = res;
+                if (res.ok) {
+                    const updated = { ...this.accountForm };
+                    if (res.displayPhoneNumber) updated.Display_Phone_Number__c = res.displayPhoneNumber;
+                    if (res.apiVersion && !String(updated.Graph_API_Version__c || '').trim()) {
+                        updated.Graph_API_Version__c = res.apiVersion;
+                    }
+                    if (res.verifiedName && !String(updated.Account_Label__c || '').trim()) {
+                        updated.Account_Label__c = res.verifiedName;
+                    }
+                    this.accountForm = updated;
+                }
+                return;
+            }
+
+            if (wabaId) {
+                const res = await fetchWabaAccountDetails({ wabaId, accessToken: tok, apiVersion: ver });
+                if (!res.ok) {
+                    this.modalVerifyResult = { ok: false, statusCode: res.statusCode, error: res.error || 'Could not load WABA details from Meta.' };
+                    return;
+                }
+                const list = (res.phoneNumbers || []).map((p) => ({
+                    ...p,
+                    wabaId: res.wabaId,
+                    wabaName: res.wabaName,
+                    label: `${p.displayPhoneNumber || p.id}${p.verifiedName ? ' · ' + p.verifiedName : ''}`
+                }));
+                this.wabaPhones = list;
+                const updated = { ...this.accountForm };
+                if (res.apiVersion && !String(updated.Graph_API_Version__c || '').trim()) {
+                    updated.Graph_API_Version__c = res.apiVersion;
+                }
+                if (list.length === 1) {
+                    updated.Phone_Number_Id__c = list[0].id;
+                    if (list[0].displayPhoneNumber) updated.Display_Phone_Number__c = list[0].displayPhoneNumber;
+                    if ((list[0].verifiedName || res.wabaName) && !String(updated.Account_Label__c || '').trim()) {
+                        updated.Account_Label__c = list[0].verifiedName || res.wabaName;
+                    }
+                } else if (res.wabaName && !String(updated.Account_Label__c || '').trim()) {
+                    updated.Account_Label__c = res.wabaName;
+                }
+                this.accountForm = updated;
+                this.modalVerifyResult = {
+                    ok: true,
+                    statusCode: res.statusCode,
+                    apiVersion: res.apiVersion,
+                    customText: list.length === 1
+                        ? `Verified with Meta${res.apiVersion ? ' (' + res.apiVersion + ')' : ''} · Display Number: ${list[0].displayPhoneNumber || list[0].id} · Account Name: ${updated.Account_Label__c || 'N/A'}`
+                        : `Connected to Meta${res.apiVersion ? ' (' + res.apiVersion + ')' : ''} · Found ${list.length} phone number(s) — pick one below`
+                };
+                return;
+            }
+
             const res = await discoverMetaAssets({ accessToken: tok, apiVersion: ver });
             if (!res.ok) {
                 this.modalVerifyResult = { ok: false, statusCode: res.statusCode, error: res.error || 'Could not list Meta Business / WABA accounts.' };
                 return;
             }
-            const wabas = (res.wabas || []).map((w) => ({
-                ...w,
-                phones: (w.phoneNumbers || []).map((p) => ({
-                    ...p,
-                    wabaId: w.id,
-                    wabaName: w.name,
-                    chipLabel: `${w.name || w.id} -> ${p.displayPhoneNumber || p.id}${p.verifiedName ? ' (' + p.verifiedName + ')' : ''}`
-                }))
-            }));
+            const { wabas, flatPhones } = this.formatDiscoveredWabas(res.wabas);
             this.discoveredWabas = wabas;
-            const flatPhones = [];
-            for (const w of wabas) flatPhones.push(...w.phones);
-            this.wabaPhones = flatPhones.map((fp) => ({ ...fp, label: fp.chipLabel }));
+            this.wabaPhones = flatPhones;
+            const updated = { ...this.accountForm };
+            if (res.apiVersion && !String(updated.Graph_API_Version__c || '').trim()) {
+                updated.Graph_API_Version__c = res.apiVersion;
+            }
+            if (flatPhones.length === 1) {
+                const only = flatPhones[0];
+                if (only.wabaId) updated.WABA_Id__c = only.wabaId;
+                updated.Phone_Number_Id__c = only.id;
+                if (only.displayPhoneNumber) updated.Display_Phone_Number__c = only.displayPhoneNumber;
+                if ((only.verifiedName || only.wabaName) && !String(updated.Account_Label__c || '').trim()) {
+                    updated.Account_Label__c = only.verifiedName || only.wabaName;
+                }
+            }
+            this.accountForm = updated;
             this.modalVerifyResult = {
                 ok: true,
                 statusCode: res.statusCode,
                 apiVersion: res.apiVersion,
-                verifiedName: `Found ${wabas.length} WABA(s)`,
-                displayPhoneNumber: `${flatPhones.length} phone number(s) discovered`,
-                qualityRating: flatPhones.length > 0 ? 'PICK ONE BELOW' : 'NO PHONES'
+                customText: `Connected to Meta Graph API${res.apiVersion ? ' (' + res.apiVersion + ')' : ''} · Found ${wabas.length} WABA(s) · ${flatPhones.length} phone number(s) discovered`
             };
         } catch (e) {
             this.modalVerifyResult = { ok: false, statusCode: 0, error: this.message(e) };
@@ -864,13 +1015,23 @@ export default class WhatsAppConfiguration extends NavigationMixin(LightningElem
         }
     }
 
-    // ---- Option B: Sign in with Facebook (OAuth) inside Salesforce ----
+    // ---- Facebook Login inside Salesforce ----
 
     stopOAuthPolling() {
         if (this.oauthPollTimer) {
             clearInterval(this.oauthPollTimer);
             this.oauthPollTimer = undefined;
         }
+    }
+
+    handleMainCardFacebookLogin() {
+        const ci = this.config?.connectionInfo || {};
+        if (!ci.appId || !ci.hasSecret) {
+            this.openAccountModal();
+            this.toast('Enter Meta App ID & Secret', 'Enter the Meta App ID and App Secret from developers.facebook.com, then click Login with Facebook.', 'info');
+            return;
+        }
+        this.handleFacebookOAuthLogin();
     }
 
     async handleFacebookOAuthLogin() {
@@ -923,67 +1084,102 @@ export default class WhatsAppConfiguration extends NavigationMixin(LightningElem
                 this.toast('Facebook login failed', res.error || 'OAuth did not complete.', 'error', 'sticky');
                 return;
             }
-            if (!this.accountModalOpen) {
-                this.openAccountModal();
-            }
-            this.accountForm = {
-                ...this.accountForm,
-                Meta_App_Id__c: res.appId || this.accountForm.Meta_App_Id__c,
-                Access_Token__c: res.accessToken,
-                Graph_API_Version__c: res.apiVersion || this.accountForm.Graph_API_Version__c
+
+            const { wabas, flatPhones } = this.formatDiscoveredWabas(res.assets?.wabas);
+            this.discoveredWabas = wabas;
+            this.wabaPhones = flatPhones;
+
+            const baseForm = this.accountModalOpen ? { ...this.accountForm } : {
+                Account_Label__c: '',
+                Meta_App_Id__c: '',
+                Display_Phone_Number__c: '',
+                WABA_Id__c: '',
+                Phone_Number_Id__c: '',
+                Access_Token__c: '',
+                App_Secret__c: '',
+                Verify_Token__c: '',
+                Graph_API_Version__c: '',
+                Notes__c: ''
             };
-            this.toast('Facebook connected!', 'OAuth token received. Loading your WABAs and WhatsApp phone numbers...', 'success');
-            await this.handleDiscoverAssetsInModal();
+
+            const nextForm = {
+                ...baseForm,
+                Meta_App_Id__c: res.appId || baseForm.Meta_App_Id__c,
+                Access_Token__c: res.accessToken,
+                Graph_API_Version__c: res.apiVersion || baseForm.Graph_API_Version__c,
+                Verify_Token__c: baseForm.Verify_Token__c || res.suggestedVerifyToken || ''
+            };
+
+            if (flatPhones.length === 1) {
+                const only = flatPhones[0];
+                nextForm.WABA_Id__c = only.wabaId || nextForm.WABA_Id__c;
+                nextForm.Phone_Number_Id__c = only.id || nextForm.Phone_Number_Id__c;
+                nextForm.Display_Phone_Number__c = only.displayPhoneNumber || nextForm.Display_Phone_Number__c;
+                if (!String(nextForm.Account_Label__c || '').trim()) {
+                    nextForm.Account_Label__c = only.verifiedName || only.wabaName || res.appName || 'WhatsApp Business';
+                }
+                this.accountForm = nextForm;
+                if (this.canEdit) {
+                    await this.autoSaveConnectedAccount();
+                    return;
+                }
+            } else if (!String(nextForm.Account_Label__c || '').trim() && res.appName) {
+                nextForm.Account_Label__c = res.appName;
+            }
+
+            this.accountForm = nextForm;
+            if (!this.accountModalOpen) {
+                this.saveAsProfileFlag = true;
+                this.accountModalOpen = true;
+            }
+
+            if (flatPhones.length > 1) {
+                this.modalVerifyResult = {
+                    ok: true,
+                    apiVersion: res.apiVersion,
+                    customText: `Connected to Meta Graph API${res.apiVersion ? ' (' + res.apiVersion + ')' : ''} · Found ${wabas.length} WABA(s) · ${flatPhones.length} phone numbers found — pick one below and Save.`
+                };
+                this.toast('Facebook connected!', 'Select the WhatsApp phone number you want to activate.', 'success');
+            } else {
+                const assetErr = res.assets?.error || 'No WABAs or WhatsApp phone numbers returned by Meta for this login.';
+                this.modalVerifyResult = { ok: false, statusCode: res.assets?.statusCode || 0, error: assetErr };
+                this.toast('OAuth token received', assetErr, 'warning', 'sticky');
+            }
         } catch (e) {
             this.stopOAuthPolling();
             this.toast('OAuth completion error', this.message(e), 'error');
         }
     }
 
-    async handleFetchFromWaba() {
-        this.modalVerifyBusy = true;
-        this.wabaPhones = [];
+    async autoSaveConnectedAccount() {
+        this.saving = true;
         try {
-            const res = await fetchWabaAccountDetails({
-                wabaId: this.accountForm.WABA_Id__c,
-                accessToken: this.accountForm.Access_Token__c,
-                apiVersion: this.accountForm.Graph_API_Version__c
+            const groupId = await saveMetaProfile({
+                developerName: this.editingProfileDevName,
+                profileData: {
+                    ...this.accountForm,
+                    Account_Name__c: this.accountForm.Account_Label__c
+                },
+                activateNow: true
             });
-            if (!res.ok) {
-                this.modalVerifyResult = { ok: false, statusCode: res.statusCode, error: res.error || 'Could not load WABA details from Meta.' };
-                return;
-            }
-            const list = (res.phoneNumbers || []).map((p) => ({
-                ...p,
-                wabaId: res.wabaId,
-                wabaName: res.wabaName,
-                label: `${p.displayPhoneNumber || p.id}${p.verifiedName ? ' · ' + p.verifiedName : ''}${p.qualityRating ? ' (' + p.qualityRating + ')' : ''}`
-            }));
-            this.wabaPhones = list;
-            const updated = { ...this.accountForm };
-            if (res.wabaName && !String(updated.Account_Label__c || '').trim()) {
-                updated.Account_Label__c = res.wabaName;
-            }
-            if (list.length === 1) {
-                updated.Phone_Number_Id__c = list[0].id;
-                if (list[0].displayPhoneNumber) updated.Display_Phone_Number__c = list[0].displayPhoneNumber;
-                if (list[0].verifiedName && !String(updated.Account_Label__c || '').trim()) {
-                    updated.Account_Label__c = list[0].verifiedName;
-                }
-            }
-            this.accountForm = updated;
-            this.modalVerifyResult = {
-                ok: true,
-                statusCode: res.statusCode,
-                apiVersion: res.apiVersion,
-                verifiedName: res.wabaName || (list[0] && list[0].verifiedName) || 'WABA Loaded',
-                displayPhoneNumber: list.length === 1 ? list[0].displayPhoneNumber : `${list.length} phone number(s) found — pick one below`,
-                qualityRating: list.length === 1 ? list[0].qualityRating : 'READY'
+            this.pendingWebhookSync = {
+                appId: this.accountForm.Meta_App_Id__c || '',
+                appSecret: this.accountForm.App_Secret__c || '',
+                apiVersion: this.accountForm.Graph_API_Version__c || '',
+                verifyToken: this.accountForm.Verify_Token__c || '',
+                wabaId: this.accountForm.WABA_Id__c || ''
             };
+            this.accountModalOpen = false;
+            this.editingProfileDevName = null;
+            this.modalVerifyResult = undefined;
+            this.toast('Facebook connected — saving into Salesforce...', 'Captured App ID, Token, WABA, Phone ID, and Graph API version. Registering webhook automatically next.', 'info');
+            await this.load(false);
+            this.startPolling(groupId);
         } catch (e) {
-            this.modalVerifyResult = { ok: false, statusCode: 0, error: this.message(e) };
+            if (!this.accountModalOpen) this.accountModalOpen = true;
+            this.toast('Could not auto-save connected Meta account', this.message(e), 'error', 'sticky');
         } finally {
-            this.modalVerifyBusy = false;
+            this.saving = false;
         }
     }
 
@@ -1000,44 +1196,32 @@ export default class WhatsAppConfiguration extends NavigationMixin(LightningElem
         this.accountForm = updated;
     }
 
-    async verifyAccountModalWithMeta() {
-        this.modalVerifyBusy = true;
-        try {
-            const res = await verifyDraftMetaConnection({
-                phoneId: this.accountForm.Phone_Number_Id__c,
-                accessToken: this.accountForm.Access_Token__c,
-                apiVersion: this.accountForm.Graph_API_Version__c
-            });
-            this.modalVerifyResult = res;
-            if (res.ok) {
-                const updated = { ...this.accountForm };
-                if (res.displayPhoneNumber) updated.Display_Phone_Number__c = res.displayPhoneNumber;
-                if (res.verifiedName && !String(updated.Account_Label__c || '').trim()) {
-                    updated.Account_Label__c = res.verifiedName;
-                }
-                this.accountForm = updated;
-            }
-        } catch (e) {
-            this.modalVerifyResult = { ok: false, statusCode: 0, error: this.message(e) };
-        } finally {
-            this.modalVerifyBusy = false;
-        }
-    }
-
     async saveAccountModal() {
         if (this.saveAsProfileFlag) {
             const label = String(this.accountForm.Account_Label__c || '').trim();
             if (!label) {
-                this.toast('Account Name required', 'Enter a Facebook / Meta Account Name so it can be saved as a 1-click profile.', 'warning');
+                this.toast('Account Name required', 'Enter an Account Name so this profile can be saved to switch back anytime.', 'warning');
                 return;
             }
             this.saving = true;
             try {
                 const groupId = await saveMetaProfile({
                     developerName: this.editingProfileDevName,
-                    profileData: this.accountForm,
+                    profileData: {
+                        ...this.accountForm,
+                        Account_Name__c: label
+                    },
                     activateNow: true
                 });
+                if (this.accountForm.Meta_App_Id__c && this.accountForm.WABA_Id__c && (this.accountForm.App_Secret__c || this.config?.connectionInfo?.hasSecret)) {
+                    this.pendingWebhookSync = {
+                        appId: this.accountForm.Meta_App_Id__c || '',
+                        appSecret: this.accountForm.App_Secret__c || '',
+                        apiVersion: this.accountForm.Graph_API_Version__c || '',
+                        verifyToken: this.accountForm.Verify_Token__c || '',
+                        wabaId: this.accountForm.WABA_Id__c || ''
+                    };
+                }
                 this.accountModalOpen = false;
                 this.editingProfileDevName = null;
                 this.modalVerifyResult = undefined;
@@ -1128,35 +1312,17 @@ export default class WhatsAppConfiguration extends NavigationMixin(LightningElem
     }
 
     async handleResetToCustomLabels() {
-        const waChanges = {};
-        const waOriginal = {};
-        for (const f of this.config?.fields || []) {
-            if (f.record !== 'whatsapp' || f.section !== 'connection' || f.apiName === 'Display_Phone_Number__c') continue;
-            if (f.kind === 'secret') {
-                if (f.hasSecret) waChanges[f.apiName] = '';
-            } else if (String(f.value || '').trim() !== '') {
-                waChanges[f.apiName] = '';
-                waOriginal[f.apiName] = f.value;
-            }
-        }
-        if (Object.keys(waChanges).length === 0) {
-            this.toast('Already at defaults', 'All Meta settings are already at default values.', 'info');
-            return;
-        }
         this.saving = true;
         try {
-            const groupId = await saveAll({
-                waChanges,
-                settingChanges: null,
-                waOriginal,
-                settingOriginal: {},
-                section: 'Facebook / Meta account'
-            });
-            this.toast('Resetting...', 'Restoring default Meta settings.', 'info');
+            const groupId = await disconnectMetaAccount();
+            this.connectionTestResult = undefined;
+            this.tokenInspectResult = undefined;
+            this.webhookActionResult = undefined;
+            this.toast('Disconnecting Meta account...', 'Clearing saved Meta credentials.', 'info');
             await this.load(false);
             this.startPolling(groupId);
         } catch (e) {
-            this.toast('Could not reset', this.message(e), 'error', 'sticky');
+            this.toast('Could not disconnect account', this.message(e), 'error', 'sticky');
         } finally {
             this.saving = false;
         }
@@ -1217,6 +1383,392 @@ export default class WhatsAppConfiguration extends NavigationMixin(LightningElem
             this.toast('Preview failed', this.message(e), 'error');
         } finally {
             this.previewLoading = false;
+        }
+    }
+
+    get previewWelcomeButtons() {
+        const fallback = ['Resume', 'Job Description', 'Content Text'];
+        const raw = this.preview?.welcomeButtonsJson;
+        if (!raw) return fallback;
+        try {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+                return parsed.map((b) => b.title).filter((t) => t);
+            }
+        } catch (ignore) {}
+        return fallback;
+    }
+
+    // ---------------------------------------------------------------- Dynamic Reply Templates
+
+    async loadTemplates() {
+        this.templatesLoading = true;
+        try {
+            const res = await getReplyTemplates();
+            this.replyTemplates = res?.templates || [];
+            this.templateCatalog = res?.catalog || [];
+        } catch (e) {
+            this.toast('Could not load reply templates', this.message(e), 'error');
+        } finally {
+            this.templatesLoading = false;
+        }
+    }
+
+    async handleSeedTemplates() {
+        this.templatesLoading = true;
+        try {
+            const res = await seedDefaultReplyTemplates();
+            this.replyTemplates = res?.templates || [];
+            this.templateCatalog = res?.catalog || [];
+            this.toast('Built-in templates loaded', 'You can now edit, clone, or activate any template below.', 'success');
+        } catch (e) {
+            this.toast('Could not load built-in templates', this.message(e), 'error');
+        } finally {
+            this.templatesLoading = false;
+        }
+    }
+
+    get hasReplyTemplates() {
+        return (this.replyTemplates || []).length > 0;
+    }
+
+    get templateCategoryChips() {
+        const cats = ['All', 'Welcome', 'Receipts', 'Follow-ups', 'Updates & Closing', 'Validation & Delete', 'Summary & Security'];
+        const counts = { All: (this.replyTemplates || []).length };
+        const catByKey = {};
+        for (const item of this.templateCatalog || []) {
+            catByKey[item.eventKey] = item.category;
+        }
+        for (const t of this.replyTemplates || []) {
+            const c = catByKey[t.eventKey] || 'Custom';
+            counts[c] = (counts[c] || 0) + 1;
+            if (!cats.includes(c)) cats.push(c);
+        }
+        return cats
+            .filter((c) => c === 'All' || (counts[c] || 0) > 0 || ['Welcome', 'Receipts', 'Follow-ups', 'Updates & Closing', 'Validation & Delete', 'Summary & Security'].includes(c))
+            .map((c) => ({
+                value: c,
+                label: `${c} (${counts[c] || 0})`,
+                cls: 'filter-chip' + (this.templateCategoryFilter === c ? ' filter-chip_active' : '')
+            }));
+    }
+
+    get filteredReplyTemplates() {
+        const catByKey = {};
+        const labelByKey = {};
+        for (const item of this.templateCatalog || []) {
+            catByKey[item.eventKey] = item.category;
+            labelByKey[item.eventKey] = item.label;
+        }
+        const q = (this.templateSearch || '').trim().toLowerCase();
+        return (this.replyTemplates || [])
+            .map((t) => {
+                let btnTitles = [];
+                if (t.buttonsJson) {
+                    try {
+                        const arr = JSON.parse(t.buttonsJson);
+                        if (Array.isArray(arr)) btnTitles = arr.map((b) => b.title).filter((x) => x);
+                    } catch (ignore) {}
+                }
+                const category = catByKey[t.eventKey] || 'Custom';
+                return {
+                    ...t,
+                    category,
+                    eventLabel: labelByKey[t.eventKey] || t.eventKey,
+                    statusLabel: t.isActive ? 'Active' : 'Saved',
+                    statusCls: 'badge ' + (t.isActive ? 'badge_applied' : 'badge_unsaved'),
+                    toggleLabel: t.isActive ? 'Deactivate' : 'Activate',
+                    toggleVariant: t.isActive ? 'neutral' : 'brand-outline',
+                    btnTitles,
+                    hasButtons: btnTitles.length > 0
+                };
+            })
+            .filter((t) => this.templateCategoryFilter === 'All' || t.category === this.templateCategoryFilter)
+            .filter((t) => !q || (t.name || '').toLowerCase().includes(q)
+                || (t.eventLabel || '').toLowerCase().includes(q)
+                || (t.eventKey || '').toLowerCase().includes(q)
+                || (t.bodyText || '').toLowerCase().includes(q));
+    }
+
+    get hasFilteredReplyTemplates() {
+        return this.filteredReplyTemplates.length > 0;
+    }
+
+    handleTemplateCategoryClick(event) {
+        this.templateCategoryFilter = event.currentTarget.dataset.cat || 'All';
+    }
+
+    handleTemplateSearch(event) {
+        this.templateSearch = event.detail.value || '';
+    }
+
+    get templateEventOptions() {
+        const opts = (this.templateCatalog || []).map((c) => ({
+            label: `${c.category}: ${c.label}`,
+            value: c.eventKey
+        }));
+        opts.push({ label: 'Custom / Other Event Key', value: '__CUSTOM__' });
+        return opts;
+    }
+
+    get selectedTemplateCatalogItem() {
+        return (this.templateCatalog || []).find((c) => c.eventKey === this.templateForm.eventKey) || null;
+    }
+
+    get selectedTemplateTokens() {
+        return this.selectedTemplateCatalogItem?.tokens || [];
+    }
+
+    get hasSelectedTemplateTokens() {
+        return this.selectedTemplateTokens.length > 0;
+    }
+
+    get hasTemplateButtonDrafts() {
+        return (this.templateButtonDrafts || []).length > 0;
+    }
+
+    get canAddTemplateButton() {
+        return (this.templateButtonDrafts || []).length < 3;
+    }
+
+    get templateModalTitle() {
+        return this.templateForm.id ? 'Edit Reply Template' : 'New Reply Template';
+    }
+
+    get templateLivePreview() {
+        const body = this.templateForm.bodyText || '';
+        const samples = {
+            '{0}': 'Priya',
+            '{senderName}': 'Priya',
+            '{fileName}': 'Priya_Resume.pdf',
+            '{candidateName}': 'Priya Sharma',
+            '{link}': 'https://your-org.my.salesforce.com/001000000000001AAA',
+            '{missingFields}': 'LinkedIn URL',
+            '{askLine}': 'By the way, I didn\'t catch their *LinkedIn URL* — if you happen to have it, just reply here and I\'ll add it for you.',
+            '{updatedFields}': 'LinkedIn URL',
+            '{actionSummary}': 'Got it — I\'ve added *LinkedIn URL* to *Priya Sharma*\'s profile: https://your-org.my.salesforce.com/001000000000001AAA',
+            '{completionNote}': 'Everything is complete now. Send another resume or job description anytime!',
+            '{opportunityName}': 'Salesforce Architect - Acme Cloud',
+            '{requestedType}': 'Resume',
+            '{detectedType}': 'Job Description',
+            '{recordLabel}': 'Job Description: *QA Testing Engineer*'
+        };
+        let out = body;
+        for (const [tok, val] of Object.entries(samples)) {
+            out = out.split(tok).join(val);
+        }
+        return out;
+    }
+
+    openNewTemplateModal() {
+        const defaultInfo = (this.templateCatalog || [])[0] || {
+            eventKey: 'RECEIPT_DOC',
+            defaultBody: '',
+            defaultButtonsJson: null,
+            description: ''
+        };
+        this.templateCustomKeyMode = false;
+        this.templateForm = {
+            id: null,
+            name: '',
+            eventKey: defaultInfo.eventKey,
+            bodyText: defaultInfo.defaultBody || '',
+            description: defaultInfo.description || '',
+            isActive: true
+        };
+        this.loadButtonDraftsFromJson(defaultInfo.defaultButtonsJson);
+        this.templateModalOpen = true;
+    }
+
+    openEditTemplateModal(event) {
+        const id = event.currentTarget.dataset.id;
+        const tpl = (this.replyTemplates || []).find((t) => t.id === id);
+        if (!tpl) return;
+        const known = (this.templateCatalog || []).some((c) => c.eventKey === tpl.eventKey);
+        this.templateCustomKeyMode = !known;
+        this.templateForm = {
+            id: tpl.id,
+            name: tpl.name || '',
+            eventKey: tpl.eventKey || '',
+            bodyText: tpl.bodyText || '',
+            description: tpl.description || '',
+            isActive: tpl.isActive === true
+        };
+        this.loadButtonDraftsFromJson(tpl.buttonsJson);
+        this.templateModalOpen = true;
+    }
+
+    openCloneTemplateModal(event) {
+        const id = event.currentTarget.dataset.id;
+        const tpl = (this.replyTemplates || []).find((t) => t.id === id);
+        if (!tpl) return;
+        const known = (this.templateCatalog || []).some((c) => c.eventKey === tpl.eventKey);
+        this.templateCustomKeyMode = !known;
+        this.templateForm = {
+            id: null,
+            name: `${tpl.name || 'Template'} (Custom)`,
+            eventKey: tpl.eventKey || '',
+            bodyText: tpl.bodyText || '',
+            description: tpl.description || '',
+            isActive: false
+        };
+        this.loadButtonDraftsFromJson(tpl.buttonsJson);
+        this.templateModalOpen = true;
+    }
+
+    closeTemplateModal() {
+        this.templateModalOpen = false;
+    }
+
+    loadButtonDraftsFromJson(rawJson) {
+        if (!rawJson) {
+            this.templateButtonDrafts = [];
+            return;
+        }
+        try {
+            const parsed = JSON.parse(rawJson);
+            if (Array.isArray(parsed)) {
+                this.templateButtonDrafts = parsed.map((b, idx) => ({
+                    key: `btn-${idx}-${b.id || idx}`,
+                    id: b.id || '',
+                    title: b.title || ''
+                }));
+                return;
+            }
+        } catch (ignore) {}
+        this.templateButtonDrafts = [];
+    }
+
+    get templateEventComboValue() {
+        return this.templateCustomKeyMode ? '__CUSTOM__' : (this.templateForm.eventKey || '');
+    }
+
+    handleTemplateEventChange(event) {
+        const val = event.detail.value;
+        if (val === '__CUSTOM__') {
+            this.templateCustomKeyMode = true;
+            this.templateForm = { ...this.templateForm, eventKey: '' };
+            return;
+        }
+        this.templateCustomKeyMode = false;
+        const info = (this.templateCatalog || []).find((c) => c.eventKey === val);
+        const nextForm = { ...this.templateForm, eventKey: val };
+        if (!this.templateForm.id) {
+            nextForm.bodyText = info?.defaultBody || '';
+            nextForm.description = info?.description || '';
+            this.loadButtonDraftsFromJson(info?.defaultButtonsJson || null);
+        } else if (info?.defaultButtonsJson && (this.templateButtonDrafts || []).length === 0) {
+            this.loadButtonDraftsFromJson(info.defaultButtonsJson);
+        }
+        this.templateForm = nextForm;
+    }
+
+    handleTemplateInputChange(event) {
+        const field = event.currentTarget.dataset.field;
+        const val = event.target.type === 'checkbox' ? event.target.checked : event.detail.value;
+        this.templateForm = { ...this.templateForm, [field]: val };
+    }
+
+    insertTemplateToken(event) {
+        const token = event.currentTarget.dataset.token;
+        if (!token) return;
+        const cur = this.templateForm.bodyText || '';
+        const sep = cur && !/\s$/.test(cur) ? ' ' : '';
+        this.templateForm = { ...this.templateForm, bodyText: cur + sep + token };
+    }
+
+    handleTemplateButtonTitleChange(event) {
+        const idx = parseInt(event.currentTarget.dataset.index, 10);
+        const val = event.detail.value || '';
+        this.templateButtonDrafts = (this.templateButtonDrafts || []).map((b, i) =>
+            i === idx ? { ...b, title: val } : b
+        );
+    }
+
+    handleTemplateButtonIdChange(event) {
+        const idx = parseInt(event.currentTarget.dataset.index, 10);
+        const val = event.detail.value || '';
+        this.templateButtonDrafts = (this.templateButtonDrafts || []).map((b, i) =>
+            i === idx ? { ...b, id: val } : b
+        );
+    }
+
+    handleAddTemplateButton() {
+        const cur = this.templateButtonDrafts || [];
+        if (cur.length >= 3) return;
+        this.templateButtonDrafts = [
+            ...cur,
+            { key: `btn-new-${Date.now()}`, id: `CUSTOM_BTN_${cur.length + 1}`, title: 'Button' }
+        ];
+    }
+
+    handleRemoveTemplateButton(event) {
+        const idx = parseInt(event.currentTarget.dataset.index, 10);
+        this.templateButtonDrafts = (this.templateButtonDrafts || []).filter((_, i) => i !== idx);
+    }
+
+    async handleSaveTemplateModal() {
+        const btns = (this.templateButtonDrafts || [])
+            .map((b) => ({ id: (b.id || '').trim(), title: (b.title || '').trim() }))
+            .filter((b) => b.id || b.title);
+        const payload = {
+            ...this.templateForm,
+            buttonsJson: btns.length > 0 ? JSON.stringify(btns) : ''
+        };
+        this.saving = true;
+        try {
+            const res = await saveReplyTemplate({ templateJson: JSON.stringify(payload) });
+            this.replyTemplates = res?.templates || [];
+            this.templateCatalog = res?.catalog || [];
+            this.templateModalOpen = false;
+            this.toast('Template saved', `${this.templateForm.name} saved cleanly.`, 'success');
+            await Promise.all([this.loadPreview(), this.load(true)]);
+        } catch (e) {
+            this.toast('Could not save template', this.message(e), 'error', 'sticky');
+        } finally {
+            this.saving = false;
+        }
+    }
+
+    async handleToggleTemplateActive(event) {
+        const id = event.currentTarget.dataset.id;
+        const tpl = (this.replyTemplates || []).find((t) => t.id === id);
+        if (!tpl) return;
+        const nextActive = !tpl.isActive;
+        this.templatesLoading = true;
+        try {
+            const res = await toggleReplyTemplateActive({ templateId: id, active: nextActive });
+            this.replyTemplates = res?.templates || [];
+            this.templateCatalog = res?.catalog || [];
+            this.toast(
+                nextActive ? 'Template activated' : 'Template deactivated',
+                nextActive
+                    ? `${tpl.name} is now live for ${tpl.eventKey}.`
+                    : `${tpl.name} deactivated; built-in/custom wording fallback will apply.`,
+                'success'
+            );
+            await Promise.all([this.loadPreview(), this.load(true)]);
+        } catch (e) {
+            this.toast('Could not update template status', this.message(e), 'error');
+        } finally {
+            this.templatesLoading = false;
+        }
+    }
+
+    async handleDeleteTemplate(event) {
+        const id = event.currentTarget.dataset.id;
+        const tpl = (this.replyTemplates || []).find((t) => t.id === id);
+        this.templatesLoading = true;
+        try {
+            const res = await deleteReplyTemplate({ templateId: id });
+            this.replyTemplates = res?.templates || [];
+            this.templateCatalog = res?.catalog || [];
+            this.toast('Template deleted', `${tpl ? tpl.name : 'Template'} removed.`, 'success');
+            await Promise.all([this.loadPreview(), this.load(true)]);
+        } catch (e) {
+            this.toast('Could not delete template', this.message(e), 'error');
+        } finally {
+            this.templatesLoading = false;
         }
     }
 

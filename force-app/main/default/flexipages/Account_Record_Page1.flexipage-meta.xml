@@ -13,18 +13,6 @@
                 <identifier>c_projectTimeline</identifier>
             </componentInstance>
         </itemInstances>
-        <itemInstances>
-            <componentInstance>
-                <componentName>employeeSkillChart</componentName>
-                <identifier>c_employeeSkillChart</identifier>
-            </componentInstance>
-        </itemInstances>
-        <itemInstances>
-            <componentInstance>
-                <componentName>candidateCommunicationCenter</componentName>
-                <identifier>c_candidateCommunicationCenter</identifier>
-            </componentInstance>
-        </itemInstances>
         <name>leftsidebar</name>
         <type>Region</type>
     </flexiPageRegions>
@@ -684,6 +672,22 @@
     <flexiPageRegions>
         <itemInstances>
             <componentInstance>
+                <componentName>candidateSendMessage</componentName>
+                <identifier>c_candidateSendMessage</identifier>
+            </componentInstance>
+        </itemInstances>
+        <itemInstances>
+            <componentInstance>
+                <componentName>candidateConversationTimeline</componentName>
+                <identifier>c_candidateConversationTimeline</identifier>
+            </componentInstance>
+        </itemInstances>
+        <name>Facet-ibrave-connect-tab</name>
+        <type>Facet</type>
+    </flexiPageRegions>
+    <flexiPageRegions>
+        <itemInstances>
+            <componentInstance>
                 <componentInstanceProperties>
                     <name>active</name>
                     <value>true</value>
@@ -802,6 +806,20 @@
                 <identifier>flexipage_tab6</identifier>
             </componentInstance>
         </itemInstances>
+        <itemInstances>
+            <componentInstance>
+                <componentInstanceProperties>
+                    <name>body</name>
+                    <value>Facet-ibrave-connect-tab</value>
+                </componentInstanceProperties>
+                <componentInstanceProperties>
+                    <name>title</name>
+                    <value>iBRAVE Connect</value>
+                </componentInstanceProperties>
+                <componentName>flexipage:tab</componentName>
+                <identifier>flexipage_tab_ibrave_connect</identifier>
+            </componentInstance>
+        </itemInstances>
         <name>maintabs</name>
         <type>Facet</type>
     </flexiPageRegions>
@@ -852,7 +870,7 @@
             <componentInstance>
                 <componentInstanceProperties>
                     <name>active</name>
-                    <value>true</value>
+                    <value>false</value>
                 </componentInstanceProperties>
                 <componentInstanceProperties>
                     <name>body</name>
@@ -868,6 +886,10 @@
         </itemInstances>
         <itemInstances>
             <componentInstance>
+                <componentInstanceProperties>
+                    <name>active</name>
+                    <value>true</value>
+                </componentInstanceProperties>
                 <componentInstanceProperties>
                     <name>body</name>
                     <value>feedTabContent</value>
@@ -893,6 +915,9 @@
                             <value>Account.Generate_Quadrobay_Resume</value>
                         </valueListItems>
                         <valueListItems>
+                            <value>Account.Send_Candidate_Update</value>
+                        </valueListItems>
+                        <valueListItems>
                             <value>ChangeRecordType</value>
                         </valueListItems>
                     </valueList>
@@ -911,7 +936,7 @@
                 </componentInstanceProperties>
                 <componentInstanceProperties>
                     <name>hideChatterActions</name>
-                    <value>true</value>
+                    <value>false</value>
                 </componentInstanceProperties>
                 <componentInstanceProperties>
                     <name>hideSlackAction</name>
@@ -919,7 +944,7 @@
                 </componentInstanceProperties>
                 <componentInstanceProperties>
                     <name>numVisibleActions</name>
-                    <value>2</value>
+                    <value>3</value>
                 </componentInstanceProperties>
                 <componentName>force:highlightsPanel</componentName>
                 <identifier>force_highlightsPanel</identifier>

@@ -6,6 +6,38 @@ public class WhatsAppWebhook_Test {
     private static final String INACTIVE_USER_PHONE = '919999000555';
     private static final String UNAUTH_PHONE = '919999000222';
     private static final String EXTERNAL_DOMAIN_PHONE = '919999000333';
+    private static final String TEST_APP_SECRET = 'test_webhook_secret_key';
+    private static final String TEST_VERIFY_TOKEN = 'test_webhook_verify_token';
+
+    private static void ensureTestSettings() {
+        if (WhatsAppUtils.cachedSetting == null) {
+            WhatsAppUtils.cachedSetting = new WhatsApp_Setting__mdt(
+                WhatsApp_Enabled__c = true,
+                Send_Receipt_Reply__c = true,
+                Send_Final_Reply__c = true,
+                Send_Welcome_Menu__c = true,
+                Send_Welcome_Image__c = true,
+                App_Secret__c = TEST_APP_SECRET,
+                Verify_Token__c = TEST_VERIFY_TOKEN,
+                Phone_Number_Id__c = 'TEST_PHONE_ID',
+                Access_Token__c = 'TEST_ACCESS_TOKEN',
+                Graph_API_Version__c = 'v21.0'
+            );
+            return;
+        }
+        if (String.isBlank(WhatsAppUtils.cachedSetting.App_Secret__c)) {
+            WhatsAppUtils.cachedSetting.App_Secret__c = TEST_APP_SECRET;
+        }
+        if (String.isBlank(WhatsAppUtils.cachedSetting.Verify_Token__c)) {
+            WhatsAppUtils.cachedSetting.Verify_Token__c = TEST_VERIFY_TOKEN;
+        }
+        if (String.isBlank(WhatsAppUtils.cachedSetting.Phone_Number_Id__c)) {
+            WhatsAppUtils.cachedSetting.Phone_Number_Id__c = 'TEST_PHONE_ID';
+        }
+        if (String.isBlank(WhatsAppUtils.cachedSetting.Access_Token__c)) {
+            WhatsAppUtils.cachedSetting.Access_Token__c = 'TEST_ACCESS_TOKEN';
+        }
+    }
 
     @TestSetup
     static void setupUsers() {
@@ -78,6 +110,7 @@ public class WhatsAppWebhook_Test {
     }
 
     private static void initContext(String method, String body, Map<String, String> headers) {
+        ensureTestSettings();
         RestRequest req = new RestRequest();
         RestResponse res = new RestResponse();
         req.requestURI = '/services/apexrest/whatsapp/webhooks/v1';
@@ -89,17 +122,19 @@ public class WhatsAppWebhook_Test {
     }
 
     private static String signBody(String body) {
-        String secret = System.Label.WHATSAPPSECRET != null ? System.Label.WHATSAPPSECRET.trim() : '';
+        ensureTestSettings();
+        String secret = WhatsAppUtils.resolveAppSecret();
         Blob mac = Crypto.generateMac('hmacSHA256', Blob.valueOf(body), Blob.valueOf(secret));
         return 'sha256=' + EncodingUtil.convertToHex(mac);
     }
 
     @IsTest
     static void test_doGet_success() {
+        ensureTestSettings();
         RestRequest req = new RestRequest();
         RestResponse res = new RestResponse();
         req.httpMethod = 'GET';
-        req.params.put('hub.verify_token', System.Label.WHATSAPP_VERIFY_TOKEN);
+        req.params.put('hub.verify_token', TEST_VERIFY_TOKEN);
         req.params.put('hub.challenge', '1234');
         RestContext.request = req;
         RestContext.response = res;
@@ -151,7 +186,12 @@ public class WhatsAppWebhook_Test {
 
     @IsTest
     static void test_doPost_shortTextMessageIsRejected() {
-        WhatsAppUtils.cachedSetting = new WhatsApp_Setting__mdt(Send_Welcome_Menu__c = false);
+        WhatsAppUtils.cachedSetting = new WhatsApp_Setting__mdt(
+            WhatsApp_Enabled__c = true,
+            Send_Receipt_Reply__c = true,
+            Send_Final_Reply__c = true,
+            Send_Welcome_Menu__c = false
+        );
         String body = '{"entry":[{"changes":[{"value":{"messages":[{"id":"wamid.TEXT1","from":"' + AUTH_PHONE
             + '","type":"text","text":{"body":"Hello"}}],"contacts":[{"wa_id":"' + AUTH_PHONE + '"}]}}]}]}';
 
@@ -420,7 +460,8 @@ public class WhatsAppWebhook_Test {
         System.assert(!resumeMsg.contains('OK:'), resumeMsg);
         System.assert(!resumeMsg.contains('Created candidate '), resumeMsg);
         System.assert(resumeMsg.contains('\nCreated Candidate: Priya Kumar - https://example.my.salesforce.com/' + cand.Id), resumeMsg);
-        System.assert(resumeMsg.endsWith('This is an automated message from Salesforce. Please do not reply.'), resumeMsg);
+        System.assert(resumeMsg.endsWith(WhatsAppWebhook.DEFAULT_FINAL_FOOTER), resumeMsg);
+        System.assert(!resumeMsg.contains('Please do not reply'), resumeMsg);
         System.assert(!resumeMsg.contains('Intake record:'), resumeMsg);
 
         queried.Status__c = 'Duplicate';
@@ -686,8 +727,178 @@ public class WhatsAppWebhook_Test {
         System.assertEquals(true, ndaDone.Acknowledged__c);
 
         Service__c noContactDone = [SELECT Status__c, Acknowledged__c FROM Service__c WHERE Id = :noContactSvc.Id];
-        System.assertEquals('Rejected', noContactDone.Status__c);
-        System.assertEquals(true, noContactDone.Acknowledged__c);
+        System.assertEquals(IntakeProcessor.STATUS_NEEDS_REVIEW, noContactDone.Status__c);
+        System.assertEquals(false, noContactDone.Acknowledged__c);
+        WhatsApp_Chat_Session__c sess = [
+            SELECT Pending_Service_Id__c, Pending_Step__c
+            FROM WhatsApp_Chat_Session__c
+            WHERE Phone_Digits__c = :AiJson.digitsOnly(AUTH_PHONE)
+        ];
+        System.assertEquals(String.valueOf(noContactSvc.Id), sess.Pending_Service_Id__c);
+        System.assertEquals(WhatsAppWebhook.STEP_CONTACT, sess.Pending_Step__c);
+    }
+
+    @IsTest
+    static void test_conversationalFollowUp_resumeCompanyAndPostCandidate() {
+        User authUser = getAuthorizedUser();
+        WhatsAppMockCallout mock = new WhatsAppMockCallout();
+        Test.setMock(HttpCalloutMock.class, mock);
+
+        // 1. Resume waiting in Needs Review (no email/phone/LinkedIn) + Job Description missing company
+        Service__c noContactSvc = new Service__c(
+            Name = 'karthik_cv.pdf',
+            OwnerId = authUser.Id,
+            Source_Channel__c = 'WhatsApp',
+            Requested_Type__c = 'Resume',
+            Detected_Type__c = 'Resume',
+            Status__c = IntakeProcessor.STATUS_NEEDS_REVIEW,
+            whatsappfrom__c = AUTH_PHONE,
+            AI_Response__c = '{"documentType":"Resume","resumes":[{"account":{"name":"Karthik Raj"}}]}'
+        );
+        Service__c noCompanySvc = new Service__c(
+            Name = 'cloud_jd.pdf',
+            OwnerId = authUser.Id,
+            Source_Channel__c = 'WhatsApp',
+            Requested_Type__c = 'Job Description',
+            Detected_Type__c = 'Job Description',
+            Status__c = IntakeProcessor.STATUS_NEEDS_REVIEW,
+            whatsappfrom__c = AUTH_LANDLINE_PHONE,
+            AI_Response__c = IntakeTestData.jdJson(null, 'Salesforce Architect', 'Job Description')
+        );
+        insert new List<Service__c>{ noContactSvc, noCompanySvc };
+        insert new List<ContentVersion>{
+            new ContentVersion(Title = 'karthik_cv', PathOnClient = 'karthik_cv.pdf', VersionData = Blob.valueOf('CV'), FirstPublishLocationId = noContactSvc.Id),
+            new ContentVersion(Title = 'cloud_jd', PathOnClient = 'cloud_jd.pdf', VersionData = Blob.valueOf('JD'), FirstPublishLocationId = noCompanySvc.Id)
+        };
+
+        insert new List<WhatsApp_Chat_Session__c>{
+            new WhatsApp_Chat_Session__c(
+                Phone_Digits__c = AiJson.digitsOnly(AUTH_PHONE),
+                Pending_Service_Id__c = String.valueOf(noContactSvc.Id),
+                Pending_Step__c = WhatsAppWebhook.STEP_CONTACT,
+                Expires_At__c = Datetime.now().addHours(1)
+            ),
+            new WhatsApp_Chat_Session__c(
+                Phone_Digits__c = AiJson.digitsOnly(AUTH_LANDLINE_PHONE),
+                Pending_Service_Id__c = String.valueOf(noCompanySvc.Id),
+                Pending_Step__c = WhatsAppWebhook.STEP_COMPANY,
+                Expires_At__c = Datetime.now().addHours(1)
+            )
+        };
+
+        String followContactBody = '{"entry":[{"changes":[{"value":{"messages":[{"id":"wamid.FC1","from":"' + AUTH_PHONE
+            + '","type":"text","text":{"body":"karthik.raj@example.com, +91 98765 43210, https://linkedin.com/in/karthikraj99"}}]}}]}]}';
+        String freshAfterCompleteBody = '{"entry":[{"changes":[{"value":{"messages":[{"id":"wamid.FC2","from":"' + AUTH_PHONE
+            + '","type":"text","text":{"body":"bye"}}]}}]}]}';
+        String followCompanyBody = '{"entry":[{"changes":[{"value":{"messages":[{"id":"wamid.FJ1","from":"' + AUTH_LANDLINE_PHONE
+            + '","type":"text","text":{"body":"Client: Acme Cloud Corp"}}]}}]}]}';
+
+        Test.startTest();
+        initContext('POST', followContactBody, new Map<String, String>{ 'X-Hub-Signature-256' => signBody(followContactBody) });
+        WhatsAppWebhook.doPost();
+        Test.getEventBus().deliver();
+
+        WhatsApp_Chat_Session__c clearedSess = [
+            SELECT Pending_Service_Id__c, Pending_Step__c, Expires_At__c
+            FROM WhatsApp_Chat_Session__c
+            WHERE Phone_Digits__c = :AiJson.digitsOnly(AUTH_PHONE)
+        ];
+        System.assertEquals(null, clearedSess.Pending_Service_Id__c, 'Session must clear once candidate completes');
+        System.assertEquals(null, clearedSess.Pending_Step__c);
+
+        initContext('POST', freshAfterCompleteBody, new Map<String, String>{ 'X-Hub-Signature-256' => signBody(freshAfterCompleteBody) });
+        WhatsAppWebhook.doPost();
+
+        initContext('POST', followCompanyBody, new Map<String, String>{ 'X-Hub-Signature-256' => signBody(followCompanyBody) });
+        WhatsAppWebhook.doPost();
+        Test.stopTest();
+
+        Service__c doneCand = [SELECT Status__c, Account__c, Acknowledged__c FROM Service__c WHERE Id = :noContactSvc.Id];
+        System.assertEquals('Completed', doneCand.Status__c);
+        System.assertNotEquals(null, doneCand.Account__c);
+        System.assertEquals(true, doneCand.Acknowledged__c);
+
+        Account createdAcc = [SELECT Personal_Email__c, Phone, LinkedIn__c FROM Account WHERE Id = :doneCand.Account__c];
+        System.assertEquals('karthik.raj@example.com', createdAcc.Personal_Email__c);
+        System.assertEquals('https://linkedin.com/in/karthikraj99', createdAcc.LinkedIn__c);
+
+        Service__c doneJd = [SELECT Status__c, Status_Message__c, Client_Name__c, Opportunity__c, Acknowledged__c FROM Service__c WHERE Id = :noCompanySvc.Id];
+        System.assertEquals('Completed', doneJd.Status__c, doneJd.Status_Message__c);
+        System.assertEquals('Acme Cloud Corp', doneJd.Client_Name__c);
+        System.assertNotEquals(null, doneJd.Opportunity__c);
+
+        String allSent = String.join(mock.capturedPostBodies, '\n');
+        System.assert(!allSent.contains('Reply with an *Email*'), 'Should start fresh instead of asking to add more to completed candidate');
+        System.assert(!allSent.contains('Please do not reply'), allSent);
+        System.assert(allSent.contains('I\'ve got those details'), allSent);
+        System.assert(allSent.contains('Creating the Job Description for *Acme Cloud Corp* now'), allSent);
+        System.assert(allSent.contains(WhatsAppWebhook.DEFAULT_FINAL_FOOTER), allSent);
+    }
+
+    @IsTest
+    static void test_resumeDocxWithTextCopyFollowUpLinksOriginalFile() {
+        User authUser = getAuthorizedUser();
+        WhatsAppMockCallout mock = new WhatsAppMockCallout();
+        Test.setMock(HttpCalloutMock.class, mock);
+
+        Service__c svc = new Service__c(
+            Name = 'vikram_singh_resume.docx',
+            OwnerId = authUser.Id,
+            Source_Channel__c = 'WhatsApp',
+            Requested_Type__c = 'Resume',
+            Detected_Type__c = 'Resume',
+            Status__c = IntakeProcessor.STATUS_NEEDS_REVIEW,
+            whatsappfrom__c = AUTH_PHONE,
+            AI_Response__c = '{"documentType":"Resume","resumes":[{"account":{"name":"VIKRAM SINGH","designation":"Frontend Developer","experience":"2 years"},"skills":[{"name":"React.js","proficiency":"Intermediate","Category":"Technical"}]}]}'
+        );
+        insert svc;
+
+        ContentVersion origCv = new ContentVersion(
+            Title = 'vikram_singh_resume',
+            PathOnClient = 'vikram_singh_resume.docx',
+            VersionData = Blob.valueOf('DOCX'),
+            FirstPublishLocationId = svc.Id
+        );
+        insert origCv;
+        ContentVersion textCopyCv = new ContentVersion(
+            Title = 'vikram_singh_resume' + IntakeProcessor.TEXT_COPY_SUFFIX,
+            PathOnClient = 'vikram_singh_resume (text copy).pdf',
+            VersionData = Blob.valueOf('PDF text copy'),
+            FirstPublishLocationId = svc.Id
+        );
+        insert textCopyCv;
+
+        insert new WhatsApp_Chat_Session__c(
+            Phone_Digits__c = AiJson.digitsOnly(AUTH_PHONE),
+            Pending_Service_Id__c = String.valueOf(svc.Id),
+            Pending_Step__c = WhatsAppWebhook.STEP_CONTACT,
+            Expires_At__c = Datetime.now().addHours(2)
+        );
+
+        String replyBody = '{"entry":[{"changes":[{"value":{"messages":[{"id":"wamid.VIK1","from":"' + AUTH_PHONE
+            + '","type":"text","text":{"body":"vikram.singh@example.com, 91 9000525786"}}]}}]}]}';
+
+        Test.startTest();
+        initContext('POST', replyBody, new Map<String, String>{ 'X-Hub-Signature-256' => signBody(replyBody) });
+        WhatsAppWebhook.doPost();
+        Test.stopTest();
+
+        Service__c done = [SELECT Status__c, Account__c, Acknowledged__c FROM Service__c WHERE Id = :svc.Id];
+        System.assertEquals('Completed', done.Status__c);
+        System.assertNotEquals(null, done.Account__c);
+        System.assertEquals(true, done.Acknowledged__c);
+
+        Account cand = [SELECT Name, Personal_Email__c, Phone, FileName__c FROM Account WHERE Id = :done.Account__c];
+        System.assertEquals('Vikram Singh', cand.Name);
+        System.assertEquals('vikram.singh@example.com', cand.Personal_Email__c);
+        System.assertEquals('91 9000525786', cand.Phone);
+        System.assertEquals('vikram_singh_resume.docx', cand.FileName__c, 'Should link original DOCX, not the (text copy)');
+
+        List<ContentDocumentLink> accLinks = [
+            SELECT ContentDocument.Title FROM ContentDocumentLink WHERE LinkedEntityId = :cand.Id
+        ];
+        System.assertEquals(1, accLinks.size());
+        System.assertEquals('vikram_singh_resume', accLinks[0].ContentDocument.Title);
     }
 
     @IsTest
@@ -982,6 +1193,7 @@ public class WhatsAppWebhook_Test {
     static void test_welcomeMenuAndInteractiveSelectionFlow() {
         WhatsAppUtils.cachedSiteBaseUrl = 'https://example.my.site.com/Whatsapp';
         WhatsAppUtils.cachedSetting = new WhatsApp_Setting__mdt(
+            WhatsApp_Enabled__c = true,
             Send_Welcome_Menu__c = true,
             Send_Welcome_Image__c = true,
             Send_Receipt_Reply__c = true,
@@ -1166,6 +1378,7 @@ public class WhatsAppWebhook_Test {
         System.assert(allSent.contains('"type":"sticker"'), allSent);
         System.assert(allSent.contains('QBFullLogo'), allSent);
         System.assert(allSent.contains(WhatsAppWebhook.DEFAULT_WELCOME_TITLE), allSent);
+        System.assert(!allSent.contains('PDF, DOCX & Text'), allSent);
         System.assert(allSent.contains(WhatsAppWebhook.BTN_RESUME), allSent);
         System.assert(allSent.contains(WhatsAppWebhook.BTN_JD), allSent);
         System.assert(allSent.contains(WhatsAppWebhook.BTN_TEXT), allSent);
@@ -1173,5 +1386,651 @@ public class WhatsAppWebhook_Test {
         Map<String, String> prev = WhatsAppWebhook.previewReplies();
         System.assertEquals(WhatsAppWebhook.DEFAULT_WELCOME_TITLE, prev.get('welcomeTitle'));
         System.assert(prev.get('welcomeLogoUrl').contains('QBFullLogo'));
+    }
+
+    @IsTest
+    static void test_humanoidMissingDetails_promptsAndUpdatesMissingLinkedIn() {
+        User authUser = getAuthorizedUser();
+        WhatsAppMockCallout mock = new WhatsAppMockCallout();
+        Test.setMock(HttpCalloutMock.class, mock);
+
+        Service__c svc = new Service__c(
+            Name = 'divya_nair_resume.docx',
+            OwnerId = authUser.Id,
+            Source_Channel__c = 'WhatsApp',
+            Requested_Type__c = 'Resume',
+            Detected_Type__c = 'Resume',
+            Status__c = IntakeProcessor.STATUS_NEEDS_REVIEW,
+            whatsappfrom__c = AUTH_PHONE,
+            AI_Response__c = '{"documentType":"Resume","resumes":[{"account":{"name":"DIVYA NAIR"}}]}'
+        );
+        insert svc;
+        insert new ContentVersion(
+            Title = 'divya_nair_resume',
+            PathOnClient = 'divya_nair_resume.docx',
+            VersionData = Blob.valueOf('Divya Resume'),
+            FirstPublishLocationId = svc.Id
+        );
+        insert new WhatsApp_Chat_Session__c(
+            Phone_Digits__c = AiJson.digitsOnly(AUTH_PHONE),
+            Pending_Service_Id__c = String.valueOf(svc.Id),
+            Pending_Step__c = WhatsAppWebhook.STEP_CONTACT,
+            Expires_At__c = Datetime.now().addHours(1)
+        );
+
+        String emailPhoneBody = '{"entry":[{"changes":[{"value":{"messages":[{"id":"wamid.DN1","from":"' + AUTH_PHONE
+            + '","type":"text","text":{"body":"divyanair@gmail.com, 916788876907"}}]}}]}]}';
+        String linkedInBody = '{"entry":[{"changes":[{"value":{"messages":[{"id":"wamid.DN2","from":"' + AUTH_PHONE
+            + '","type":"text","text":{"body":"linkedin.com/in/divya-nair"}}]}}]}]}';
+
+        Test.startTest();
+        initContext('POST', emailPhoneBody, new Map<String, String>{ 'X-Hub-Signature-256' => signBody(emailPhoneBody) });
+        WhatsAppWebhook.doPost();
+        Test.getEventBus().deliver();
+
+        WhatsApp_Chat_Session__c midSess = [
+            SELECT Pending_Service_Id__c, Pending_Step__c
+            FROM WhatsApp_Chat_Session__c
+            WHERE Phone_Digits__c = :AiJson.digitsOnly(AUTH_PHONE)
+        ];
+        System.assertEquals(String.valueOf(svc.Id), midSess.Pending_Service_Id__c);
+        System.assertEquals(WhatsAppWebhook.STEP_MISSING_DETAILS, midSess.Pending_Step__c);
+
+        initContext('POST', linkedInBody, new Map<String, String>{ 'X-Hub-Signature-256' => signBody(linkedInBody) });
+        WhatsAppWebhook.doPost();
+        Test.getEventBus().deliver();
+        Test.stopTest();
+
+        Service__c doneSvc = [SELECT Status__c, Account__c, Acknowledged__c FROM Service__c WHERE Id = :svc.Id];
+        System.assertEquals('Completed', doneSvc.Status__c);
+        System.assertEquals(true, doneSvc.Acknowledged__c);
+
+        Account candAcc = [SELECT Personal_Email__c, Phone, LinkedIn__c FROM Account WHERE Id = :doneSvc.Account__c];
+        System.assertEquals('divyanair@gmail.com', candAcc.Personal_Email__c);
+        System.assertEquals('https://linkedin.com/in/divya-nair', candAcc.LinkedIn__c);
+
+        Contact candCt = [SELECT LinkedIn__c FROM Contact WHERE AccountId = :candAcc.Id AND Candidate_Contact__c = true LIMIT 1];
+        System.assertEquals('https://linkedin.com/in/divya-nair', candCt.LinkedIn__c);
+
+        WhatsApp_Chat_Session__c endSess = [
+            SELECT Pending_Service_Id__c, Pending_Step__c
+            FROM WhatsApp_Chat_Session__c
+            WHERE Phone_Digits__c = :AiJson.digitsOnly(AUTH_PHONE)
+        ];
+        System.assertEquals(null, endSess.Pending_Service_Id__c);
+        System.assertEquals(null, endSess.Pending_Step__c);
+
+        String allSent = String.join(mock.capturedPostBodies, '\n');
+        System.assert(allSent.contains('LinkedIn URL'), allSent);
+        System.assert(allSent.contains(WhatsAppWebhook.BTN_DONE), allSent);
+        System.assert(allSent.contains('Added') || allSent.contains('added *LinkedIn URL*'), allSent);
+    }
+
+    @IsTest
+    static void test_humanoidMissingDetails_doneButtonAndClosingWordsClearSession() {
+        User authUser = getAuthorizedUser();
+        WhatsAppMockCallout mock = new WhatsAppMockCallout();
+        Test.setMock(HttpCalloutMock.class, mock);
+
+        Id candRt = Schema.SObjectType.Account.getRecordTypeInfosByDeveloperName().get('Candidates').getRecordTypeId();
+        Account acc = new Account(
+            Name = 'Meera Krishnan',
+            RecordTypeId = candRt,
+            Personal_Email__c = 'meera.k@example.com',
+            Phone = '+91 9811122233'
+        );
+        insert acc;
+
+        Service__c svc = new Service__c(
+            Name = 'meera.pdf',
+            OwnerId = authUser.Id,
+            Source_Channel__c = 'WhatsApp',
+            Detected_Type__c = 'Resume',
+            Status__c = 'Queued',
+            whatsappfrom__c = AUTH_PHONE
+        );
+        insert svc;
+
+        Test.startTest();
+        svc.Status__c = 'Completed';
+        svc.Account__c = acc.Id;
+        update svc;
+
+        WhatsApp_Chat_Session__c sess1 = [
+            SELECT Pending_Service_Id__c, Pending_Step__c
+            FROM WhatsApp_Chat_Session__c
+            WHERE Phone_Digits__c = :AiJson.digitsOnly(AUTH_PHONE)
+        ];
+        System.assertEquals(WhatsAppWebhook.STEP_MISSING_DETAILS, sess1.Pending_Step__c);
+
+        String randomText = '{"entry":[{"changes":[{"value":{"messages":[{"id":"wamid.MK1","from":"' + AUTH_PHONE
+            + '","type":"text","text":{"body":"wait checking"}}]}}]}]}';
+        initContext('POST', randomText, new Map<String, String>{ 'X-Hub-Signature-256' => signBody(randomText) });
+        WhatsAppWebhook.doPost();
+
+        WhatsApp_Chat_Session__c stillWaiting = [
+            SELECT Pending_Step__c FROM WhatsApp_Chat_Session__c WHERE Phone_Digits__c = :AiJson.digitsOnly(AUTH_PHONE)
+        ];
+        System.assertEquals(WhatsAppWebhook.STEP_MISSING_DETAILS, stillWaiting.Pending_Step__c);
+
+        String byeText = '{"entry":[{"changes":[{"value":{"messages":[{"id":"wamid.MK2","from":"' + AUTH_PHONE
+            + '","type":"text","text":{"body":"bye"}}]}}]}]}';
+        initContext('POST', byeText, new Map<String, String>{ 'X-Hub-Signature-256' => signBody(byeText) });
+        WhatsAppWebhook.doPost();
+
+        WhatsApp_Chat_Session__c clearedByBye = [
+            SELECT Pending_Service_Id__c, Pending_Step__c
+            FROM WhatsApp_Chat_Session__c
+            WHERE Phone_Digits__c = :AiJson.digitsOnly(AUTH_PHONE)
+        ];
+        System.assertEquals(null, clearedByBye.Pending_Service_Id__c);
+        System.assertEquals(null, clearedByBye.Pending_Step__c);
+
+        // Also verify tapping Done button directly clears an active STEP_MISSING_DETAILS session
+        upsert new WhatsApp_Chat_Session__c(
+            Phone_Digits__c = AiJson.digitsOnly(AUTH_PHONE),
+            Pending_Service_Id__c = String.valueOf(svc.Id),
+            Pending_Step__c = WhatsAppWebhook.STEP_MISSING_DETAILS,
+            Expires_At__c = Datetime.now().addMinutes(15)
+        ) WhatsApp_Chat_Session__c.Fields.Phone_Digits__c;
+
+        String doneBtn = '{"entry":[{"changes":[{"value":{"messages":[{"id":"wamid.MK3","from":"' + AUTH_PHONE
+            + '","type":"interactive","interactive":{"type":"button_reply","button_reply":{"id":"'
+            + WhatsAppWebhook.BTN_DONE + '","title":"Done"}}}]}}]}]}';
+        initContext('POST', doneBtn, new Map<String, String>{ 'X-Hub-Signature-256' => signBody(doneBtn) });
+        WhatsAppWebhook.doPost();
+        Test.stopTest();
+
+        WhatsApp_Chat_Session__c clearedByBtn = [
+            SELECT Pending_Service_Id__c, Pending_Step__c
+            FROM WhatsApp_Chat_Session__c
+            WHERE Phone_Digits__c = :AiJson.digitsOnly(AUTH_PHONE)
+        ];
+        System.assertEquals(null, clearedByBtn.Pending_Service_Id__c);
+        System.assertEquals(null, clearedByBtn.Pending_Step__c);
+
+        String allSent = String.join(mock.capturedPostBodies, '\n');
+        System.assert(allSent.contains('didn\'t catch their *LinkedIn URL*'), allSent);
+        System.assert(allSent.contains('No problem at all'), allSent);
+    }
+
+    @IsTest
+    static void test_humanoidContactCorrection_updatesAccountAndContactBeforeAndAfterCompletion() {
+        User authUser = getAuthorizedUser();
+        WhatsAppMockCallout mock = new WhatsAppMockCallout();
+        Test.setMock(HttpCalloutMock.class, mock);
+
+        Id candRt = Schema.SObjectType.Account.getRecordTypeInfosByDeveloperName().get('Candidates').getRecordTypeId();
+        Account acc = new Account(
+            Name = 'Divya Nair',
+            RecordTypeId = candRt,
+            Personal_Email__c = 'wrong.divya@gmail.com',
+            Phone = '910000000000',
+            Phone_Normalized__c = '910000000000'
+        );
+        insert acc;
+        Contact ct = new Contact(
+            AccountId = acc.Id,
+            FirstName = 'Divya',
+            LastName = 'Nair',
+            Email = 'wrong.divya@gmail.com',
+            Personal_Email__c = 'wrong.divya@gmail.com',
+            Phone = '910000000000',
+            Candidate_Contact__c = true,
+            Contact_Type__c = 'Candidates'
+        );
+        insert ct;
+
+        Service__c svc = new Service__c(
+            Name = 'divya_typo.docx',
+            OwnerId = authUser.Id,
+            Source_Channel__c = 'WhatsApp',
+            Detected_Type__c = 'Resume',
+            Status__c = 'Completed',
+            Acknowledged__c = true,
+            Account__c = acc.Id,
+            whatsappfrom__c = AUTH_PHONE
+        );
+        insert svc;
+
+        // 1. Active STEP_MISSING_DETAILS session: user corrects wrong email & phone while LinkedIn is still missing
+        insert new WhatsApp_Chat_Session__c(
+            Phone_Digits__c = AiJson.digitsOnly(AUTH_PHONE),
+            Pending_Service_Id__c = String.valueOf(svc.Id),
+            Pending_Step__c = WhatsAppWebhook.STEP_MISSING_DETAILS,
+            Expires_At__c = Datetime.now().addMinutes(15)
+        );
+
+        String fixInStepBody = '{"entry":[{"changes":[{"value":{"messages":[{"id":"wamid.FIX1","from":"' + AUTH_PHONE
+            + '","type":"text","text":{"body":"sorry wrong email & number: divya.corrected@gmail.com, +91 98765 43210"}}]}}]}]}';
+        // 2. After session cleared: user sends another phone/email correction + LinkedIn
+        String fixPostCompleteBody = '{"entry":[{"changes":[{"value":{"messages":[{"id":"wamid.FIX2","from":"' + AUTH_PHONE
+            + '","type":"text","text":{"body":"actually use +91 99887 76655, final.divya@gmail.com, linkedin.com/in/divya-final"}}]}}]}]}';
+
+        Test.startTest();
+        initContext('POST', fixInStepBody, new Map<String, String>{ 'X-Hub-Signature-256' => signBody(fixInStepBody) });
+        WhatsAppWebhook.doPost();
+        Test.getEventBus().deliver();
+
+        Account afterStep1 = [SELECT Personal_Email__c, Phone, Phone_Normalized__c, LinkedIn__c FROM Account WHERE Id = :acc.Id];
+        System.assertEquals('divya.corrected@gmail.com', afterStep1.Personal_Email__c);
+        System.assertEquals('+91 98765 43210', afterStep1.Phone);
+        System.assertEquals('9876543210', afterStep1.Phone_Normalized__c);
+        System.assertEquals(null, afterStep1.LinkedIn__c);
+
+        initContext('POST', fixPostCompleteBody, new Map<String, String>{ 'X-Hub-Signature-256' => signBody(fixPostCompleteBody) });
+        WhatsAppWebhook.doPost();
+        Test.getEventBus().deliver();
+        Test.stopTest();
+
+        Account afterStep2 = [SELECT Personal_Email__c, Phone, Phone_Normalized__c, LinkedIn__c FROM Account WHERE Id = :acc.Id];
+        System.assertEquals('final.divya@gmail.com', afterStep2.Personal_Email__c);
+        System.assertEquals('+91 99887 76655', afterStep2.Phone);
+        System.assertEquals('9988776655', afterStep2.Phone_Normalized__c);
+        System.assertEquals('https://linkedin.com/in/divya-final', afterStep2.LinkedIn__c);
+
+        Contact ctAfter = [SELECT Email, Personal_Email__c, Phone, LinkedIn__c FROM Contact WHERE Id = :ct.Id];
+        System.assertEquals('final.divya@gmail.com', ctAfter.Email);
+        System.assertEquals('final.divya@gmail.com', ctAfter.Personal_Email__c);
+        System.assertEquals('+91 99887 76655', ctAfter.Phone);
+        System.assertEquals('https://linkedin.com/in/divya-final', ctAfter.LinkedIn__c);
+
+        String allSent = String.join(mock.capturedPostBodies, '\n');
+        System.assertEquals(2, mock.capturedPostBodies.size(), 'Each contact update should send only one confirmed message: ' + allSent);
+        System.assert(!allSent.contains('Adding those details'), allSent);
+        System.assert(!allSent.contains('contact details in Salesforce now'), allSent);
+        System.assert(allSent.contains('updated *Email and Phone number*'), allSent);
+        System.assert(allSent.contains('Everything is complete now'), allSent);
+    }
+
+    @IsTest
+    static void test_dynamicReplyTemplateOverridesPromptsAndButtons() {
+        User authUser = getAuthorizedUser();
+        WhatsAppMockCallout mock = new WhatsAppMockCallout();
+        Test.setMock(HttpCalloutMock.class, mock);
+
+        insert new List<WhatsApp_Reply_Template__c>{
+            new WhatsApp_Reply_Template__c(
+                Name = 'Custom Missing Fields',
+                Event_Key__c = WhatsAppWebhook.TPL_MISSING_FIELDS,
+                Body_Text__c = 'Saved {candidateName} at {link}! Still need {missingFields}.',
+                Buttons_JSON__c = JSON.serialize(new List<Map<String, String>>{
+                    new Map<String, String>{ 'id' => WhatsAppWebhook.BTN_DONE, 'title' => 'All Good' }
+                }),
+                Is_Active__c = true
+            ),
+            new WhatsApp_Reply_Template__c(
+                Name = 'Custom Updated Confirmation',
+                Event_Key__c = WhatsAppWebhook.TPL_CANDIDATE_UPDATED,
+                Body_Text__c = 'Sweet! {candidateName} now has {updatedFields} ({link}).',
+                Is_Active__c = true
+            )
+        };
+        WhatsAppWebhook.clearTemplateCache();
+
+        Id candRt = Schema.SObjectType.Account.getRecordTypeInfosByDeveloperName().get('Candidates').getRecordTypeId();
+        Account acc = new Account(
+            Name = 'Aarav Mehta',
+            RecordTypeId = candRt,
+            Personal_Email__c = 'aarav@example.com',
+            Phone = '+91 9822233344'
+        );
+        insert acc;
+
+        Service__c svc = new Service__c(
+            Name = 'aarav.pdf',
+            OwnerId = authUser.Id,
+            Source_Channel__c = 'WhatsApp',
+            Detected_Type__c = 'Resume',
+            Status__c = 'Queued',
+            whatsappfrom__c = AUTH_PHONE
+        );
+        insert svc;
+
+        Test.startTest();
+        svc.Status__c = 'Completed';
+        svc.Account__c = acc.Id;
+        update svc;
+
+        String liReply = '{"entry":[{"changes":[{"value":{"messages":[{"id":"wamid.TPL1","from":"' + AUTH_PHONE
+            + '","type":"text","text":{"body":"linkedin.com/in/aarav-mehta"}}]}}]}]}';
+        initContext('POST', liReply, new Map<String, String>{ 'X-Hub-Signature-256' => signBody(liReply) });
+        WhatsAppWebhook.doPost();
+        Test.getEventBus().deliver();
+        Test.stopTest();
+
+        String allSent = String.join(mock.capturedPostBodies, '\n');
+        System.assert(allSent.contains('Saved Aarav Mehta at '), allSent);
+        System.assert(allSent.contains('Still need LinkedIn URL.'), allSent);
+        System.assert(allSent.contains('All Good'), allSent);
+        System.assert(allSent.contains('Sweet! Aarav Mehta now has LinkedIn URL'), allSent);
+    }
+
+    @IsTest
+    static void test_strictMenuTypeValidation_resumeRejectsJd_andContentTextNoFiles() {
+        User authUser = getAuthorizedUser();
+        WhatsAppMockCallout mock = new WhatsAppMockCallout();
+        Test.setMock(HttpCalloutMock.class, mock);
+
+        // 1. Resume selected -> JD submitted => IntakeRouter must reject before creating JD
+        Service__c resChosenJdSent = new Service__c(
+            Name = 'qa_jd.pdf',
+            OwnerId = authUser.Id,
+            Source_Channel__c = 'WhatsApp',
+            Requested_Type__c = IntakeController.TYPE_RESUME,
+            Status__c = IntakeRouter.STATUS_NEW,
+            File_Checksum__c = 'chk-mismatch-1',
+            whatsappfrom__c = AUTH_PHONE
+        );
+        insert resChosenJdSent;
+        insert new ContentVersion(
+            Title = 'qa_jd', PathOnClient = 'qa_jd.pdf',
+            VersionData = Blob.valueOf('QA Engineer JD'), FirstPublishLocationId = resChosenJdSent.Id
+        );
+
+        // 2. Content Text selected -> file attached => rejected immediately at doPost
+        insert new WhatsApp_Chat_Session__c(
+            Phone_Digits__c = AiJson.digitsOnly(AUTH_PHONE),
+            Selected_Type__c = 'Content Text',
+            Expires_At__c = Datetime.now().addMinutes(30)
+        );
+        String fileInTextMode = '{"entry":[{"changes":[{"value":{"messages":[{"id":"wamid.TXTFILE1","from":"' + AUTH_PHONE
+            + '","type":"document","document":{"id":"docTextMode","mime_type":"application/pdf","filename":"attached.pdf"}}]}}]}]}';
+
+        Test.startTest();
+        IntakeRouter.mockResponse = '{"documentType":"Job Description","confidence":0.95,"reason":"JD role"}';
+        System.enqueueJob(new IntakeRouter(resChosenJdSent.Id));
+
+        initContext('POST', fileInTextMode, new Map<String, String>{ 'X-Hub-Signature-256' => signBody(fileInTextMode) });
+        WhatsAppWebhook.doPost();
+
+        // Also exercise onServiceAfterUpdate -> @future interactive mismatch reply directly in synchronous test scope
+        Service__c directMismatch = new Service__c(
+            Name = 'direct_jd.pdf',
+            OwnerId = authUser.Id,
+            Source_Channel__c = 'WhatsApp',
+            Requested_Type__c = IntakeController.TYPE_RESUME,
+            Detected_Type__c = IntakeController.TYPE_JD,
+            Status__c = 'Queued',
+            Acknowledged__c = false,
+            whatsappfrom__c = AUTH_PHONE
+        );
+        insert directMismatch;
+        directMismatch.Status__c = 'Rejected';
+        update directMismatch;
+        Test.stopTest();
+
+        Service__c r1 = [SELECT Status__c, Detected_Type__c, File_Checksum__c FROM Service__c WHERE Id = :resChosenJdSent.Id];
+        System.assertEquals('Rejected', r1.Status__c);
+        System.assertEquals(IntakeController.TYPE_JD, r1.Detected_Type__c);
+        System.assertEquals(null, r1.File_Checksum__c, 'Checksum should clear so user can resubmit under Job Description');
+
+        System.assertEquals(0, [SELECT COUNT() FROM Service__c WHERE Name = 'attached.pdf'],
+            'Content Text mode must not accept document attachments');
+
+        String allSent = String.join(mock.capturedPostBodies, '\n');
+        System.assert(allSent.contains('You selected *Resume*, but the content you sent appears to be a *Job Description*'), allSent);
+        System.assert(allSent.contains('You selected *Content Text*, which accepts only pasted text'), allSent);
+    }
+
+    @IsTest
+    static void test_strictMenuTypeValidation_jdRejectsResume() {
+        User authUser = getAuthorizedUser();
+        WhatsAppMockCallout mock = new WhatsAppMockCallout();
+        Test.setMock(HttpCalloutMock.class, mock);
+
+        Service__c jdChosenResSent = new Service__c(
+            Name = 'cand_cv.pdf',
+            OwnerId = authUser.Id,
+            Source_Channel__c = 'WhatsApp',
+            Requested_Type__c = IntakeController.TYPE_JD,
+            Status__c = IntakeRouter.STATUS_NEW,
+            File_Checksum__c = 'chk-mismatch-2',
+            whatsappfrom__c = AUTH_PHONE
+        );
+        Service__c directMismatch = new Service__c(
+            Name = 'direct_cv.pdf',
+            OwnerId = authUser.Id,
+            Source_Channel__c = 'WhatsApp',
+            Requested_Type__c = IntakeController.TYPE_JD,
+            Detected_Type__c = IntakeController.TYPE_RESUME,
+            Status__c = 'Queued',
+            Acknowledged__c = false,
+            whatsappfrom__c = AUTH_PHONE
+        );
+        insert new List<Service__c>{ jdChosenResSent, directMismatch };
+        insert new ContentVersion(
+            Title = 'cand_cv', PathOnClient = 'cand_cv.pdf',
+            VersionData = Blob.valueOf('Candidate Resume'), FirstPublishLocationId = jdChosenResSent.Id
+        );
+
+        Test.startTest();
+        IntakeRouter.mockResponse = '{"documentType":"Resume","confidence":0.95,"reason":"CV"}';
+        System.enqueueJob(new IntakeRouter(jdChosenResSent.Id));
+        directMismatch.Status__c = 'Rejected';
+        update directMismatch;
+        Test.stopTest();
+
+        Service__c r2 = [SELECT Status__c, Detected_Type__c, File_Checksum__c FROM Service__c WHERE Id = :jdChosenResSent.Id];
+        System.assertEquals('Rejected', r2.Status__c);
+        System.assertEquals(IntakeController.TYPE_RESUME, r2.Detected_Type__c);
+        System.assertEquals(null, r2.File_Checksum__c);
+
+        String allSent = String.join(mock.capturedPostBodies, '\n');
+        System.assert(allSent.contains('You selected *Job Description*, but the content you sent appears to be a *Resume*'), allSent);
+    }
+
+    @IsTest
+    static void test_whatsappDeleteCreatedRecord_confirmAndCancelSafety() {
+        User authUser = getAuthorizedUser();
+        WhatsAppMockCallout mock = new WhatsAppMockCallout();
+        Test.setMock(HttpCalloutMock.class, mock);
+
+        Id candRt = Schema.SObjectType.Account.getRecordTypeInfosByDeveloperName().get('Candidates').getRecordTypeId();
+        Id clientRt = Schema.SObjectType.Account.getRecordTypeInfosByDeveloperName().get('Direct_Customers').getRecordTypeId();
+        Account clientAcc = new Account(Name = 'Nexora Technologies Pvt. Ltd.', RecordTypeId = clientRt);
+        Account candAcc = new Account(
+            Name = 'Rohan Kulkarni',
+            RecordTypeId = candRt,
+            Personal_Email__c = 'rohan@example.com'
+        );
+        insert new List<Account>{ clientAcc, candAcc };
+
+        Contact candCt = new Contact(
+            AccountId = candAcc.Id,
+            FirstName = 'Rohan',
+            LastName = 'Kulkarni',
+            Email = 'rohan@example.com',
+            Candidate_Contact__c = true
+        );
+        Opportunity opp = new Opportunity(
+            Name = 'QA Testing Engineer',
+            AccountId = clientAcc.Id,
+            StageName = 'Discovery',
+            CloseDate = Date.today().addDays(30)
+        );
+        insert new List<SObject>{ candCt, opp };
+
+        Job_Description__c jd = new Job_Description__c(
+            Name = 'QA Testing Engineer',
+            Opportunity__c = opp.Id
+        );
+        insert jd;
+        opp.JD_Lookup__c = jd.Id;
+        update opp;
+
+        Service__c jdSvc = new Service__c(
+            Name = 'WhatsAppMessage.pdf',
+            OwnerId = authUser.Id,
+            Source_Channel__c = 'WhatsApp',
+            Detected_Type__c = IntakeController.TYPE_JD,
+            Status__c = 'Completed',
+            Acknowledged__c = true,
+            File_Checksum__c = 'jd-del-chk',
+            Account__c = clientAcc.Id,
+            Opportunity__c = opp.Id,
+            Job_Description__c = jd.Id,
+            whatsappfrom__c = AUTH_PHONE
+        );
+        Service__c candSvc = new Service__c(
+            Name = 'rohan_cv.pdf',
+            OwnerId = authUser.Id,
+            Source_Channel__c = 'WhatsApp',
+            Detected_Type__c = IntakeController.TYPE_RESUME,
+            Status__c = 'Completed',
+            Acknowledged__c = true,
+            File_Checksum__c = 'cand-del-chk',
+            Account__c = candAcc.Id,
+            whatsappfrom__c = AUTH_PHONE
+        );
+        insert new List<Service__c>{ jdSvc, candSvc };
+
+        String delMissing = '{"entry":[{"changes":[{"value":{"messages":[{"id":"wamid.DEL0","from":"' + AUTH_PHONE
+            + '","type":"text","text":{"body":"delete Job Description : Nonexistent Role"}}]}}]}]}';
+        String delJd = '{"entry":[{"changes":[{"value":{"messages":[{"id":"wamid.DEL1","from":"' + AUTH_PHONE
+            + '","type":"text","text":{"body":"delete this Job Description : QA Testing Engineer"}}]}}]}]}';
+        String cancelBtn = '{"entry":[{"changes":[{"value":{"messages":[{"id":"wamid.DELC","from":"' + AUTH_PHONE
+            + '","type":"interactive","interactive":{"type":"button_reply","button_reply":{"id":"'
+            + WhatsAppWebhook.BTN_CANCEL + '","title":"Cancel"}}}]}}]}]}';
+        String delJdAgain = '{"entry":[{"changes":[{"value":{"messages":[{"id":"wamid.DEL2","from":"' + AUTH_PHONE
+            + '","type":"text","text":{"body":"delete this Job Description : QA Testing Engineer"}}]}}]}]}';
+        String confirmBtn = '{"entry":[{"changes":[{"value":{"messages":[{"id":"wamid.DELOK","from":"' + AUTH_PHONE
+            + '","type":"interactive","interactive":{"type":"button_reply","button_reply":{"id":"'
+            + WhatsAppWebhook.BTN_CONFIRM_DELETE + '","title":"Confirm Delete"}}}]}}]}]}';
+        String delCand = '{"entry":[{"changes":[{"value":{"messages":[{"id":"wamid.DEL3","from":"' + AUTH_PHONE
+            + '","type":"text","text":{"body":"delete Candidate : Rohan Kulkarni"}}]}}]}]}';
+        String confirmText = '{"entry":[{"changes":[{"value":{"messages":[{"id":"wamid.DEL4","from":"' + AUTH_PHONE
+            + '","type":"text","text":{"body":"confirm"}}]}}]}]}';
+
+        Test.startTest();
+        // 1. Unmatched record -> polite not found
+        initContext('POST', delMissing, new Map<String, String>{ 'X-Hub-Signature-256' => signBody(delMissing) });
+        WhatsAppWebhook.doPost();
+
+        // 2. Delete JD -> Cancel keeps record
+        initContext('POST', delJd, new Map<String, String>{ 'X-Hub-Signature-256' => signBody(delJd) });
+        WhatsAppWebhook.doPost();
+        initContext('POST', cancelBtn, new Map<String, String>{ 'X-Hub-Signature-256' => signBody(cancelBtn) });
+        WhatsAppWebhook.doPost();
+        System.assertEquals(1, [SELECT COUNT() FROM Job_Description__c WHERE Id = :jd.Id], 'Cancel must keep JD');
+        System.assertEquals(1, [SELECT COUNT() FROM Opportunity WHERE Id = :opp.Id], 'Cancel must keep Opportunity');
+
+        // 3. Delete JD -> Confirm deletes JD & Opportunity, keeps Client Account
+        initContext('POST', delJdAgain, new Map<String, String>{ 'X-Hub-Signature-256' => signBody(delJdAgain) });
+        WhatsAppWebhook.doPost();
+        initContext('POST', confirmBtn, new Map<String, String>{ 'X-Hub-Signature-256' => signBody(confirmBtn) });
+        WhatsAppWebhook.doPost();
+        Test.getEventBus().deliver();
+
+        // 4. Delete Candidate -> Confirm via text deletes Account & Contact
+        initContext('POST', delCand, new Map<String, String>{ 'X-Hub-Signature-256' => signBody(delCand) });
+        WhatsAppWebhook.doPost();
+        initContext('POST', confirmText, new Map<String, String>{ 'X-Hub-Signature-256' => signBody(confirmText) });
+        WhatsAppWebhook.doPost();
+        Test.getEventBus().deliver();
+        Test.stopTest();
+
+        System.assertEquals(0, [SELECT COUNT() FROM Job_Description__c WHERE Id = :jd.Id]);
+        System.assertEquals(0, [SELECT COUNT() FROM Opportunity WHERE Id = :opp.Id]);
+        System.assertEquals(1, [SELECT COUNT() FROM Account WHERE Id = :clientAcc.Id], 'Shared Client Account must remain safe');
+        System.assertEquals(0, [SELECT COUNT() FROM Account WHERE Id = :candAcc.Id]);
+        System.assertEquals(0, [SELECT COUNT() FROM Contact WHERE Id = :candCt.Id]);
+
+        Service__c jdSvcAfter = [SELECT Status__c, File_Checksum__c, Opportunity__c, Job_Description__c FROM Service__c WHERE Id = :jdSvc.Id];
+        System.assertEquals('Rejected', jdSvcAfter.Status__c);
+        System.assertEquals(null, jdSvcAfter.File_Checksum__c);
+        System.assertEquals(null, jdSvcAfter.Opportunity__c);
+        System.assertEquals(null, jdSvcAfter.Job_Description__c);
+
+        WhatsApp_Chat_Session__c sessAfter = [
+            SELECT Pending_Step__c, Pending_Service_Id__c
+            FROM WhatsApp_Chat_Session__c
+            WHERE Phone_Digits__c = :AiJson.digitsOnly(AUTH_PHONE)
+        ];
+        System.assertEquals(null, sessAfter.Pending_Step__c);
+        System.assertEquals(null, sessAfter.Pending_Service_Id__c);
+
+        String allSent = String.join(mock.capturedPostBodies, '\n');
+        System.assert(allSent.contains('couldn\'t find a recent record'), allSent);
+        System.assert(allSent.contains('permanently delete'), allSent);
+        System.assert(allSent.contains('nothing was deleted'), allSent);
+        System.assert(allSent.contains('has been deleted from Salesforce'), allSent);
+    }
+
+    @IsTest
+    static void test_linkedInValidationRules_andExplicitLateUpdate() {
+        User authUser = getAuthorizedUser();
+        WhatsAppMockCallout mock = new WhatsAppMockCallout();
+        Test.setMock(HttpCalloutMock.class, mock);
+
+        Id candRt = Schema.SObjectType.Account.getRecordTypeInfosByDeveloperName().get('Candidates').getRecordTypeId();
+
+        // Blank LinkedIn must be accepted so it can be updated later
+        Account blankAcc = new Account(Name = 'Pavina', RecordTypeId = candRt, Personal_Email__c = 'pavina22@gmail.com');
+        insert blankAcc;
+        Contact ct = new Contact(
+            AccountId = blankAcc.Id, FirstName = 'Pavina', LastName = 'Candidate',
+            Email = 'pavina22@gmail.com', Personal_Email__c = 'pavina22@gmail.com',
+            Candidate_Contact__c = true
+        );
+        insert ct;
+
+        // Invalid URLs rejected by Salesforce Validation Rule on Account & Contact
+        for (String badUrl : new List<String>{
+            'https://www.linkedin.com/company/abc/',
+            'https://google.com',
+            'linkedin.com/invalid'
+        }) {
+            Boolean failed = false;
+            try {
+                update new Account(Id = blankAcc.Id, LinkedIn__c = badUrl);
+            } catch (DmlException e) {
+                failed = true;
+            }
+            System.assertEquals(true, failed, 'Salesforce Validation Rule must reject: ' + badUrl);
+        }
+
+        // Completed resume from > 30 mins ago: explicit "Update linkedin : ..." must still update cleanly
+        Service__c svc = new Service__c(
+            Name = 'Pavina_QA_Resume.pdf',
+            OwnerId = authUser.Id,
+            Source_Channel__c = 'WhatsApp',
+            Detected_Type__c = IntakeController.TYPE_RESUME,
+            Status__c = 'Completed',
+            Acknowledged__c = true,
+            Account__c = blankAcc.Id,
+            whatsappfrom__c = AUTH_PHONE
+        );
+        insert svc;
+
+        String badCompanyMsg = '{"entry":[{"changes":[{"value":{"messages":[{"id":"wamid.LI1","from":"' + AUTH_PHONE
+            + '","type":"text","text":{"body":"Update linkedin : https://www.linkedin.com/company/abc/"}}]}}]}]}';
+        String badGoogleMsg = '{"entry":[{"changes":[{"value":{"messages":[{"id":"wamid.LI2","from":"' + AUTH_PHONE
+            + '","type":"text","text":{"body":"Update linkedin : https://google.com"}}]}}]}]}';
+        String badSlugMsg = '{"entry":[{"changes":[{"value":{"messages":[{"id":"wamid.LI3","from":"' + AUTH_PHONE
+            + '","type":"text","text":{"body":"Update linkedin : linkedin.com/invalid"}}]}}]}]}';
+        String validUpdateMsg = '{"entry":[{"changes":[{"value":{"messages":[{"id":"wamid.LI4","from":"' + AUTH_PHONE
+            + '","type":"text","text":{"body":"Update linkedin : linkedin.com/in/pavina-22-demo"}}]}}]}]}';
+
+        Test.startTest();
+        initContext('POST', badCompanyMsg, new Map<String, String>{ 'X-Hub-Signature-256' => signBody(badCompanyMsg) });
+        WhatsAppWebhook.doPost();
+        initContext('POST', badGoogleMsg, new Map<String, String>{ 'X-Hub-Signature-256' => signBody(badGoogleMsg) });
+        WhatsAppWebhook.doPost();
+        initContext('POST', badSlugMsg, new Map<String, String>{ 'X-Hub-Signature-256' => signBody(badSlugMsg) });
+        WhatsAppWebhook.doPost();
+        initContext('POST', validUpdateMsg, new Map<String, String>{ 'X-Hub-Signature-256' => signBody(validUpdateMsg) });
+        WhatsAppWebhook.doPost();
+        Test.getEventBus().deliver();
+        Test.stopTest();
+
+        Account accAfter = [SELECT LinkedIn__c FROM Account WHERE Id = :blankAcc.Id];
+        Contact ctAfter = [SELECT LinkedIn__c FROM Contact WHERE Id = :ct.Id];
+        System.assertEquals('https://linkedin.com/in/pavina-22-demo', accAfter.LinkedIn__c);
+        System.assertEquals('https://linkedin.com/in/pavina-22-demo', ctAfter.LinkedIn__c);
+
+        String allSent = String.join(mock.capturedPostBodies, '\n');
+        System.assert(allSent.contains('personal LinkedIn profile URL'), allSent);
+        System.assert(allSent.contains('LinkedIn URL'), allSent);
     }
 }

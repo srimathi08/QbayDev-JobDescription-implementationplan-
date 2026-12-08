@@ -202,7 +202,17 @@ public with sharing class LinkedInScoreJob implements Queueable, Database.Allows
         return String.join(out, '\n');
     }
 
+    @TestVisible
     static String callPrompt(String template, Map<String, String> params, String mock) {
+        if (IntakeRouter.getSettings().sharedServicesMatching) {
+            // P12 (07-12-2026): same template, inputs and empty-answer message through the shared AiService
+            AiService.Request r = new AiService.Request(template);
+            for (String k : params.keySet()) r.input(k, params.get(k));
+            r.emptyMessage = 'The AI returned an empty answer.';
+            r.mock = mock;
+            r.source = 'LinkedInScoreJob';
+            return AiService.call(r);
+        }
         ConnectApi.EinsteinPromptTemplateGenerationsInput input = new ConnectApi.EinsteinPromptTemplateGenerationsInput();
         input.inputParams = new Map<String, ConnectApi.WrappedValue>();
         for (String k : params.keySet()) {
@@ -218,7 +228,9 @@ public with sharing class LinkedInScoreJob implements Queueable, Database.Allows
         return CandidateCreationPrompt.textOf(out, 'The AI returned an empty answer.');
     }
 
+    @TestVisible
     static Map<String, Object> parseJson(String s) {
+        if (IntakeRouter.getSettings().sharedServicesMatching) return AiService.parseJson(s);
         String t = s == null ? '' : s.replace('```json', '').replace('```', '').trim();
         Integer a = t.indexOf('{');
         Integer b = t.lastIndexOf('}');
