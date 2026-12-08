@@ -11,8 +11,6 @@ import getRelated from '@salesforce/apex/CmWorkspaceController.getRelated';
 import postFeed from '@salesforce/apex/CmWorkspaceController.postFeed';
 
 import USER_ID from '@salesforce/user/Id';
-import CURRENCY from '@salesforce/i18n/currency';
-import LOCALE from '@salesforce/i18n/locale';
 
 const PAGE = 50;
 const BOARD_PAGE = 20;
@@ -29,14 +27,6 @@ function errorText(e) {
     if (e.body && e.body.message) return e.body.message;
     if (e.body && e.body.output && e.body.output.errors && e.body.output.errors.length) return e.body.output.errors[0].message;
     return e.message || String(e);
-}
-/** CM-Q2e: amounts in the user's currency and locale, no decimals */
-function money(v) {
-    try {
-        return new Intl.NumberFormat(LOCALE, { style: 'currency', currency: CURRENCY, maximumFractionDigits: 0 }).format(v || 0);
-    } catch (e) {
-        return String(Math.round(v || 0));
-    }
 }
 function flat(field) {
     return field.replace(/\./g, '_');
@@ -98,7 +88,6 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
     criteria = {};
     days = '';
     view = 'table';
-    overStage; // CM-Q2e: the board column a card is being dragged over
     rows;
     loading = false;
     limit = PAGE;
@@ -256,7 +245,7 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
     }
     get fields() {
         const f = this.activeColumns.map((c) => c.field);
-        if (this.objectApiName === 'Opportunity') f.push('RecordType.DeveloperName', 'StageName', 'Is_On_Hold__c', 'Account.Name', 'CloseDate', 'Amount');
+        if (this.objectApiName === 'Opportunity') f.push('RecordType.DeveloperName', 'StageName', 'Is_On_Hold__c', 'Account.Name', 'CloseDate');
         return Array.from(new Set(f));
     }
     get queryKey() {
@@ -444,21 +433,17 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
         const rows = this.rows || [];
         return stages.map((s) => {
             const all = rows.filter((r) => r.StageName === s);
-            // CM-Q2e: amount total per stage, shown under the stage name
-            const total = all.reduce((sum, r) => sum + (Number(r.Amount) || 0), 0);
             return {
                 key: s,
                 label: s,
                 count: all.length,
-                total: money(total),
                 cards: all.slice(0, BOARD_PAGE).map((r) => ({
                     ...r,
                     meta: [r.Account_Name, r.CloseDate ? 'closes ' + r.CloseDate : null].filter(Boolean).join(' · '),
-                    amount: r.Amount ? money(r.Amount) : '',
                     cls: 'cm-ws-card' + (r.Is_On_Hold__c ? ' is-hold' : '')
                 })),
                 more: all.length > BOARD_PAGE ? all.length - BOARD_PAGE + ' more - use the table' : '',
-                cls: 'cm-ws-col' + (/^Closed/.test(s) ? ' is-closed' : '') + (s === this.overStage ? ' is-over' : '')
+                cls: 'cm-ws-col' + (/^Closed/.test(s) ? ' is-closed' : '')
             };
         });
     }
@@ -471,15 +456,9 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
     }
     dragOver(event) {
         event.preventDefault();
-        const stage = event.currentTarget.dataset.stage;
-        if (stage !== this.overStage) this.overStage = stage;
-    }
-    dragEnd() {
-        this.overStage = undefined;
     }
     async drop(event) {
         event.preventDefault();
-        this.overStage = undefined;
         const stage = event.currentTarget.dataset.stage;
         const id = this._dragId;
         const row = (this.rows || []).find((r) => r.Id === id);

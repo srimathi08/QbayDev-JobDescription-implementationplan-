@@ -58,13 +58,11 @@
                     <template for:each={boardColumns} for:item="c">
                         <div key={c.key} class={c.cls} data-stage={c.key} ondragover={dragOver} ondrop={drop}>
                             <div class="cm-ws-col-head"><b>{c.label}</b><span class="cm-muted">{c.count}</span></div>
-                            <div class="cm-ws-col-total" title="Total amount in this stage">{c.total}</div>
                             <template for:each={c.cards} for:item="r">
-                                <div key={r.Id} class={r.cls} draggable="true" data-id={r.Id} ondragstart={dragStart} ondragend={dragEnd} onclick={openCard}
+                                <div key={r.Id} class={r.cls} draggable="true" data-id={r.Id} ondragstart={dragStart} onclick={openCard}
                                     role="button" tabindex="0" title="Drag to another stage, or click to open">
                                     <b>{r.Name}</b>
                                     <span class="cm-muted">{r.meta}</span>
-                                    <template lwc:if={r.amount}><span class="cm-ws-amount">{r.amount}</span></template>
                                     <template lwc:if={r.Is_On_Hold__c}><span class="cm-pill tone-wait">On hold</span></template>
                                 </div>
                             </template>
