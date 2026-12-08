@@ -7,40 +7,51 @@
  * Use it with  @import 'c/candidateMatchingStyles';  at the top of a component's CSS.
  */
 :host {
-    /* CM-TH (07-12-2026): CRM-style palette - navy panel, blue accent, light grey page, white cards.
-       The token names stay "teal" so no component CSS has to change; the values are now the blue family.
-       Contrast on white: ink 13.9:1, muted 5.3:1, accent-700 6.2:1, white on accent-600 4.6:1 (WCAG AA). */
-    --cm-teal-800: #1b3f8b;
-    --cm-teal-700: #2458c6;
-    --cm-teal-600: #2f6fe4;
-    --cm-teal-500: #3d7ff0;
-    --cm-teal-200: #c4d5f7;
-    --cm-teal-100: #e0e9fc;
-    --cm-teal-50: #f2f6fe;
-    --cm-ink: #1f2a44;
-    --cm-muted: #5c6a80;
-    --cm-line: #e2e7ef;
-    --cm-line-strong: #cdd5e1;
+    /* CM-T1 (08-12-2026): RecruitPro orange palette - white menu, orange accent (primary #F47700, hover #C95700),
+       charcoal text, light grey page, white cards. The token names stay "teal" so component CSS does not change.
+       (Before: CM-TH navy / blue, 07-12-2026.) */
+    --cm-teal-800: #9e4500;
+    --cm-teal-700: #c95700;
+    --cm-teal-600: #f47700;
+    --cm-teal-500: #f68b2c;
+    --cm-teal-200: #f9cda8;
+    --cm-teal-100: #fcede5;
+    --cm-teal-50: #fff5ed;
+    --cm-ink: #242424;
+    --cm-muted: #555555;
+    --cm-line: #e8e8e7;
+    --cm-line-strong: #d6d6d4;
     --cm-white: #ffffff;
-    --cm-page: #f4f6f9;
-    --cm-rail-bg: #1f2a44;
-    --cm-rail-hover: #2a3757;
-    --cm-rail-active: #33426a;
-    --cm-rail-text: #e8edf5;
-    --cm-rail-muted: #9eabc2;
-    --cm-amber: #d9a441;
-    --cm-rose: #c8707a;
+    --cm-page: #f7f7f6;
+    --cm-rail-bg: #ffffff;
+    --cm-rail-hover: #fff5ed;
+    --cm-rail-active: #fcede5;
+    --cm-rail-text: #242424;
+    --cm-rail-muted: #777777;
+    --cm-amber: #855400;
+    --cm-rose: #b42318;
+    /* CM-T1 (08-12-2026): status and accent colours of the RecruitPro palette */
+    --cm-faint: #777777;
+    --cm-success: #067647;
+    --cm-success-bg: #ecfdf3;
+    --cm-info: #175cd3;
+    --cm-info-bg: #eff8ff;
+    --cm-warning: #855400;
+    --cm-warning-bg: #fffaeb;
+    --cm-error: #b42318;
+    --cm-error-bg: #fef3f2;
+    --cm-accent: #7a5af8;
     --cm-radius: 12px;
     --cm-radius-sm: 8px;
-    --cm-lift: 0 8px 24px rgba(31, 42, 68, 0.08), 0 1px 2px rgba(31, 42, 68, 0.05);
+    --cm-lift: 0 8px 24px rgba(36, 36, 36, 0.08), 0 1px 2px rgba(36, 36, 36, 0.05);
     --cm-ease: 160ms ease;
 
     /* Lightning base components inside our own templates follow the same rule */
-    --slds-c-button-brand-color-background: var(--cm-white);
-    --slds-c-button-brand-color-border: var(--cm-line-strong);
-    --slds-c-button-brand-text-color: var(--cm-teal-700);
-    --slds-c-button-brand-color-background-hover: var(--cm-teal-600);
-    --slds-c-button-brand-color-border-hover: var(--cm-teal-600);
+    --slds-c-button-brand-color-background: var(--cm-teal-600);
+    --slds-c-button-brand-color-border: var(--cm-teal-600);
+    --slds-c-button-brand-text-color: var(--cm-white);
+    --slds-c-button-brand-color-background-hover: var(--cm-teal-700);
+    --slds-c-button-brand-color-border-hover: var(--cm-teal-700);
     --slds-c-button-brand-text-color-hover: var(--cm-white);
     --slds-c-button-neutral-color-border: var(--cm-line-strong);
     --slds-c-button-text-color: var(--cm-ink);
@@ -340,4 +351,40 @@ tr:hover .cm-bar > i,
     width: 5.2rem;
     height: 5.2rem;
     font-size: 1.6rem;
+}
+/* ---------- CM-T1 (08-12-2026): status badges in the semantic colours, scores as light-orange chips ---------- */
+.cm-pill.tone-good {
+    color: var(--cm-success);
+    background: var(--cm-success-bg);
+    border-color: #abefc6;
+}
+.cm-pill.tone-good::before {
+    background: var(--cm-success);
+}
+.cm-pill.tone-wait {
+    color: var(--cm-warning);
+    background: var(--cm-warning-bg);
+    border-color: #fedf89;
+}
+.cm-pill.tone-wait::before {
+    background: var(--cm-warning);
+}
+.cm-pill.tone-bad {
+    color: var(--cm-error);
+    background: var(--cm-error-bg);
+    border-color: #fecdca;
+}
+.cm-pill.tone-bad::before {
+    background: var(--cm-error);
+}
+.cm-pill.tone-info {
+    color: var(--cm-info);
+    background: var(--cm-info-bg);
+    border-color: #b2ddff;
+}
+.cm-pill.tone-info::before {
+    background: var(--cm-info);
+}
+.cm-score {
+    color: var(--cm-teal-700);
 }

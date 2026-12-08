@@ -226,7 +226,7 @@
     background: var(--cm-white);
     border: 1px solid var(--cm-line);
     border-radius: 12px;
-    box-shadow: 0 12px 32px rgba(20, 39, 43, 0.14);
+    box-shadow: 0 12px 32px rgba(36, 36, 36, 0.14);
     padding: 0.7rem 0.85rem 0.6rem;
     pointer-events: none;
     opacity: 0;
@@ -1238,4 +1238,84 @@ tr.is-past td {
         padding-top: 0.1rem;
         padding-bottom: 0.1rem;
     }
+}
+/* ---------- CM-T1 (08-12-2026): RecruitPro look - white menu, light-orange current place, orange accents ---------- */
+.cm-rail {
+    background: var(--cm-white);
+    border-right: 1px solid var(--cm-line);
+    color: var(--cm-ink);
+    scrollbar-color: var(--cm-line-strong) transparent;
+}
+.cm-brand-text,
+.cm-brand-text b {
+    color: var(--cm-ink);
+}
+.cm-brand-text span {
+    color: var(--cm-faint);
+}
+.cm-logo {
+    background: var(--cm-teal-600);
+    border-color: var(--cm-teal-600);
+    --slds-c-icon-color-foreground-default: var(--cm-white);
+}
+.cm-group-name {
+    color: var(--cm-faint);
+}
+.cm-group-line {
+    background: var(--cm-line);
+}
+.cm-nav {
+    color: var(--cm-ink);
+}
+.cm-nav-icon {
+    --slds-c-icon-color-foreground-default: var(--cm-muted);
+}
+.cm-nav:hover,
+.cm-nav:focus-visible {
+    color: var(--cm-teal-700);
+    background: var(--cm-teal-50);
+}
+.cm-nav:hover .cm-nav-icon,
+.cm-nav:focus-visible .cm-nav-icon {
+    --slds-c-icon-color-foreground-default: var(--cm-teal-700);
+}
+.cm-nav.is-on {
+    color: var(--cm-teal-700);
+    font-weight: 700;
+    background: var(--cm-teal-100);
+}
+.cm-nav.is-on .cm-nav-icon {
+    --slds-c-icon-color-foreground-default: var(--cm-teal-700);
+}
+.cm-nav.is-on::before {
+    background: var(--cm-teal-600);
+}
+.cm-badge {
+    color: var(--cm-white);
+    background: var(--cm-teal-600);
+    border-color: var(--cm-white);
+}
+/* collapse / expand: orange ring on the white menu, filled orange on hover */
+.cm-collapse,
+.cm-expand {
+    color: var(--cm-teal-700);
+    background: var(--cm-white);
+    border: 1.5px solid var(--cm-teal-600);
+    --slds-c-icon-color-foreground-default: var(--cm-teal-700);
+    box-shadow: none;
+}
+.cm-collapse:hover,
+.cm-collapse:focus-visible,
+.cm-expand:hover,
+.cm-expand:focus-visible {
+    color: var(--cm-white);
+    background: var(--cm-teal-600);
+    border-color: var(--cm-teal-600);
+    --slds-c-icon-color-foreground-default: var(--cm-white);
+}
+.cm-seg button.is-on,
+.cm-seg .is-on {
+    color: var(--cm-teal-700);
+    background: var(--cm-teal-100);
+    border-color: var(--cm-teal-200);
 }

@@ -8,7 +8,7 @@
     padding: 0;
 }
 .cm360 {
-    background: #f7fafa;
+    background: #f7f7f6;
     border-radius: var(--cm-radius);
     padding: 0 0 1.25rem;
     max-height: 90vh;
@@ -213,8 +213,8 @@
     border-color: var(--cm-teal-100);
 }
 .cm360-tag.is-no {
-    color: #9b4a53;
-    border-color: #f1dde0;
+    color: #b42318;
+    border-color: #fef3f2;
 }
 .cm360-skills {
     display: flex;
@@ -292,7 +292,7 @@
 }
 .cm360-text {
     font-size: 0.78rem;
-    color: #3d5156;
+    color: #555555;
     margin: 0.3rem 0 0;
 }
 .cm360-pre {
@@ -507,35 +507,35 @@
     align-items: center;
     gap: 0.375rem;
     padding: 0.3rem 0.7rem;
-    border: 1px solid var(--cm-line-strong, #cdd5e1);
+    border: 1px solid var(--cm-line-strong, #d6d6d4);
     border-radius: 999px;
     background: #fff;
-    color: var(--cm-ink, #1f2a44);
+    color: var(--cm-ink, #242424);
     font-size: 0.75rem;
     font-weight: 600;
     cursor: pointer;
 }
 .cm360-quick:hover {
-    border-color: var(--cm-teal-600, #2f6fe4);
-    color: var(--cm-teal-700, #2458c6);
-    background: var(--cm-teal-50, #f2f6fe);
+    border-color: var(--cm-teal-600, #f47700);
+    color: var(--cm-teal-700, #c95700);
+    background: var(--cm-teal-50, #fff5ed);
 }
 .cm-card-title .cm360-add {
     margin-left: auto;
 }
 .cm360-add {
     padding: 0.125rem 0.5rem;
-    border: 1px dashed var(--cm-teal-500, #3d7ff0);
+    border: 1px dashed var(--cm-teal-500, #f68b2c);
     border-radius: 0.375rem;
     background: transparent;
-    color: var(--cm-teal-700, #2458c6);
+    color: var(--cm-teal-700, #c95700);
     font-size: 0.75rem;
     font-weight: 600;
     cursor: pointer;
     white-space: nowrap;
 }
 .cm360-add:hover {
-    background: var(--cm-teal-50, #f2f6fe);
+    background: var(--cm-teal-50, #fff5ed);
     border-style: solid;
 }
 .cm360-qmodal {
@@ -555,13 +555,13 @@
     justify-content: space-between;
     padding: 0.75rem 1rem;
     background: #fff;
-    border-bottom: 1px solid var(--cm-line, #e2e7ef);
+    border-bottom: 1px solid var(--cm-line, #e8e8e7);
     border-radius: 0.5rem 0.5rem 0 0;
 }
 .cm360-qhead h3 {
     font-size: 1rem;
     font-weight: 700;
-    color: var(--cm-ink, #1f2a44);
+    color: var(--cm-ink, #242424);
 }
 .cm360-qbody {
     background: #fff;
@@ -584,5 +584,5 @@
     gap: 0.5rem;
     margin-top: 1rem;
     padding-top: 0.75rem;
-    border-top: 1px solid var(--cm-line, #e2e7ef);
+    border-top: 1px solid var(--cm-line, #e8e8e7);
 }

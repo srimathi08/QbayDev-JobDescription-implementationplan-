@@ -77,7 +77,7 @@
     scrollbar-width: thin;
 }
 .cm-ws-col {
-    background: #f7fafa;
+    background: #f7f7f6;
     border: 1px solid var(--cm-line);
     border-radius: var(--cm-radius-sm);
     padding: 0.5rem;
@@ -125,7 +125,7 @@
     position: fixed;
     inset: 0;
     z-index: 9000;
-    background: rgba(20, 39, 43, 0.18);
+    background: rgba(36, 36, 36, 0.18);
 }
 .cm-ws-drawer {
     position: fixed;
@@ -138,7 +138,7 @@
     flex-direction: column;
     background: var(--cm-white);
     border-left: 1px solid var(--cm-line);
-    box-shadow: -16px 0 40px rgba(20, 39, 43, 0.14);
+    box-shadow: -16px 0 40px rgba(36, 36, 36, 0.14);
     font-size: 0.9rem;
 }
 .cm-ws-drawer-head {

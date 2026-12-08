@@ -138,7 +138,7 @@
     color: var(--cm-rose);
 }
 .cm-cell.is-warn {
-    color: #9a6b12;
+    color: #855400;
     font-weight: 600;
 }
 .cm-cell.is-muted {
@@ -309,8 +309,8 @@
     border-color: var(--cm-teal-100);
 }
 .cm-tag.is-no {
-    color: #9b4a53;
-    border-color: #f1dde0;
+    color: #b42318;
+    border-color: #fef3f2;
 }
 .cm-rank-why {
     margin-top: 0.35rem;
