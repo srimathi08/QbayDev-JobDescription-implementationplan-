@@ -229,4 +229,20 @@ private class CandidateMatchingControllerTest {
         for (MatchCenterController.MatchRow m : rows) System.assertNotEquals(null, m.candidateId);
     }
 
+    // CM-TC-018 (09-12-2026): Re-score shows how many Einstein calls it will make
+    @isTest
+    static void rescoreEstimateCountsChangedTopMatches() {
+        Opportunity j = job();
+        System.assertEquals(2, CandidateMatchingController.estimateRescoreCalls(j.Id), 'two top matches without an AI answer');
+        Opportunity held = [SELECT Id FROM Opportunity WHERE Name = 'Java Developer' LIMIT 1];
+        System.assertEquals(JobMatchEngine.AI_TOP_N, CandidateMatchingController.estimateRescoreCalls(held.Id), 'never scored: up to the top N');
+        System.assertEquals(0, CandidateMatchingController.estimateRescoreCalls(null));
+
+        // an AI answer for unchanged input is not counted again
+        Job_Match__c m = [SELECT Id, Candidate_Name__c FROM Job_Match__c WHERE Opportunity_Name__c = :j.Id AND Candidate_Name__r.Name = 'Priya Sharma'];
+        String jobText = JobMatchEngine.jobText(JobMatchEngine.jobProfile(JobMatchEngine.queryJobs(new Set<Id>{ j.Id }, false)[0]));
+        String personText = JobMatchEngine.personText(JobMatchEngine.personProfile(JobMatchEngine.queryPeople(new Set<Id>{ m.Candidate_Name__c })[0]));
+        update new Job_Match__c(Id = m.Id, AI_Fit_Score__c = 80, AI_Input_Hash__c = JobMatchEngine.fingerprint(jobText, personText));
+        System.assertEquals(1, CandidateMatchingController.estimateRescoreCalls(j.Id));
+    }
 }

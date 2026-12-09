@@ -13,6 +13,8 @@ import presentCandidates from '@salesforce/apex/CandidateMatchingController.pres
 import getMatches from '@salesforce/apex/MatchCenterController.getMatches';
 import shortlistText from '@salesforce/apex/MatchCenterController.shortlistText';
 import rescoreJob from '@salesforce/apex/MatchCenterController.rescoreJob';
+import estimateRescoreCalls from '@salesforce/apex/CandidateMatchingController.estimateRescoreCalls';
+import LightningConfirm from 'lightning/confirm';
 
 const TABS = [
     { key: 'j360', label: 'Job 360' },
@@ -64,6 +66,17 @@ function verdictCls(v) {
 }
 const PRESENTED_FIELDS = ['Status__c', 'Client_Interview_Date_Time__c', 'Client_Interview_Result__c', 'Joining_Date__c', 'Remark__c'];
 
+/** CM-TC-018: the Re-score confirmation text with the expected number of Einstein calls. */
+function rescoreMessage(calls) {
+    if (calls === null || calls === undefined) {
+        return 'Re-score may use up to 10 Einstein AI calls (one per top candidate whose details changed). Continue?';
+    }
+    if (calls === 0) {
+        return 'Re-score refreshes the quick-fit scores. About 0 Einstein AI calls are expected: nothing changed for the top candidates. Continue?';
+    }
+    return 'Re-score will use about ' + calls + ' Einstein AI call' + (calls === 1 ? '' : 's')
+        + ' (one per top candidate whose details changed). Continue?';
+}
 function errorText(e) {
     if (!e) return 'Unknown error';
     if (e.body && e.body.message) return e.body.message;
@@ -263,6 +276,19 @@ export default class CandidateMatchingJob extends NavigationMixin(LightningEleme
     async handleRescore() {
         this.busy = true;
         try {
+            // CM-TC-018: say how many Einstein calls this will use before it runs
+            let calls = null;
+            try {
+                calls = await estimateRescoreCalls({ jobId: this._jobId });
+            } catch (e) {
+                calls = null;
+            }
+            const ok = await LightningConfirm.open({
+                label: 'Re-score this job?',
+                theme: 'warning',
+                message: rescoreMessage(calls)
+            });
+            if (!ok) return;
             await rescoreJob({ jobId: this._jobId });
             this.toast('Re-scoring started', 'Refresh in a minute to see the new scores.', 'success');
         } catch (e) {

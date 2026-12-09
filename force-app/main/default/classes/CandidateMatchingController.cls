@@ -592,6 +592,43 @@ public with sharing class CandidateMatchingController {
     // ------------------------------------------------------------------ candidate 360
 
     /** Everything about one candidate for the 360 popup. Each card loads on its own, so one problem never blanks the rest. */
+    /**
+     * CM-TC-018 (09-12-2026): about how many Einstein calls a Re-score of this job will make, shown before it runs.
+     * Same rule as JobMatchJob: the top AI_TOP_N matches with quick fit >= AI_MIN_QUICK, minus those whose AI input did not
+     * change since their last AI answer. A job nobody was scored for yet counts as up to AI_TOP_N. Read only.
+     */
+    @AuraEnabled
+    public static Integer estimateRescoreCalls(Id jobId) {
+        if (jobId == null) return 0;
+        List<Opportunity> jobs = JobMatchEngine.queryJobs(new Set<Id>{ jobId }, false);
+        if (jobs.isEmpty()) return 0;
+        Integer scored = [SELECT COUNT() FROM Job_Match__c WHERE Opportunity_Name__c = :jobId AND Match_Key__c != null];
+        if (scored == 0) return JobMatchEngine.AI_TOP_N;
+        String jobText = JobMatchEngine.jobText(JobMatchEngine.jobProfile(jobs[0]));
+        Integer topN = JobMatchEngine.AI_TOP_N;
+        Integer minQuick = JobMatchEngine.AI_MIN_QUICK;
+        List<Job_Match__c> top = [
+            SELECT Candidate_Name__c, AI_Fit_Score__c, AI_Input_Hash__c FROM Job_Match__c
+            WHERE Opportunity_Name__c = :jobId AND Match_Key__c != null AND Candidate_Name__c != null
+              AND Quick_Fit_Score__c >= :minQuick
+            ORDER BY Quick_Fit_Score__c DESC, Scored_On__c DESC
+            LIMIT :topN
+        ];
+        Set<Id> people = new Set<Id>();
+        for (Job_Match__c m : top) people.add(m.Candidate_Name__c);
+        Map<Id, String> personText = new Map<Id, String>();
+        for (Account a : JobMatchEngine.queryPeople(people)) {
+            personText.put(a.Id, JobMatchEngine.personText(JobMatchEngine.personProfile(a)));
+        }
+        Integer calls = 0;
+        for (Job_Match__c m : top) {
+            String p = personText.get(m.Candidate_Name__c);
+            if (p == null) continue;
+            if (m.AI_Fit_Score__c == null || m.AI_Input_Hash__c != JobMatchEngine.fingerprint(jobText, p)) calls++;
+        }
+        return calls;
+    }
+
     @AuraEnabled
     public static Candidate360 getCandidate360(Id candidateId) {
         if (candidateId == null) throw aura('No candidate was given.');
