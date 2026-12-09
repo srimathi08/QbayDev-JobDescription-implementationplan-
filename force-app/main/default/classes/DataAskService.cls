@@ -9,6 +9,11 @@
  * 4. Safety: SELECT only, one main object the user can read, no semicolons, LIMIT 200 enforced,
  *    run in USER MODE (the user's own sharing and field access), so nobody sees more than they already could.
  * 5. The count is computed with a COUNT() query of the same filter.
+ *
+ * 09-12-2026 (fixes 1, 2, 3, 13): MagicSearchRules answers record type / picklist / open-closed / owner / date / city
+ * questions on any object without Einstein ("show me the Direct Customers records", "opportunities in Qualified stage",
+ * "open cases", "leads with status Working"). Only questions the rules cannot fully read still go to Einstein.
+ * Every answer says how it was understood, and offers the matching list view.
  */
 public with sharing class DataAskService {
 
@@ -55,6 +60,22 @@ public with sharing class DataAskService {
         @AuraEnabled public List<Column> columns = new List<Column>();
         @AuraEnabled public List<Map<String, Object>> rows = new List<Map<String, Object>>();
         @AuraEnabled public String soql;
+        /** "Understood as: Accounts where record type is Direct Customers." */
+        @AuraEnabled public String understood;
+        @AuraEnabled public Boolean usedAi = false;
+        /** Fix 13: list view to open the same kind of records in the standard list (filters, inline edit, Chatter). */
+        @AuraEnabled public String listViewApiName;
+        @AuraEnabled public String listViewLabel;
+        /** True when the list view has the same filter (its name matches); false = the object's "All" view. */
+        @AuraEnabled public Boolean listViewExact = false;
+    }
+
+    /** Fix 3: what the search box will do, shown to the user before any people / data search runs. */
+    public class RoutePlan {
+        @AuraEnabled public String kind;
+        @AuraEnabled public String understood;
+        /** People search: the Account record types to search in (Candidates, Employee, Contractor), when the question names one. */
+        @AuraEnabled public List<String> recordTypes = new List<String>();
     }
 
     // =====================================================================
@@ -66,6 +87,9 @@ public with sharing class DataAskService {
         if (String.isBlank(question)) throw error('Please type a question.');
         if (question.length() > 500) throw error('Please keep the question under 500 characters.');
         List<String> objects = pickObjects(question);
+        // fixes 1, 2: rules first - no AI call when the question is fully understood
+        MagicSearchRules.Plan rules = MagicSearchRules.parse(question, objects);
+        if (rules != null && rules.complete()) return answerFromRules(rules);
         if (objects.isEmpty()) {
             throw error('I could not tell which records you mean. Try naming them, for example "opportunities", "clients", "interviews" or "job descriptions".');
         }
@@ -82,6 +106,7 @@ public with sharing class DataAskService {
         if (soql == null) throw error('The AI could not turn this question into a search. Try rephrasing it with the record name and a date or status.');
 
         Answer a = new Answer();
+        a.usedAi = true;
         a.title = AiJson.str(parsed, 'title');
         a.note = AiJson.str(parsed, 'note');
         String safe = makeSafe(soql);
@@ -100,7 +125,51 @@ public with sharing class DataAskService {
             throw error('The search could not run: ' + e.getMessage().left(200) + ' Try rephrasing the question.');
         }
         fillTable(a, records, d);
+        a.understood = 'Understood by Einstein' + (String.isBlank(a.note) ? '.' : ': ' + a.note);
+        addListView(a, rules != null && rules.objectApiName == a.objectApiName ? rules : null);
         return a;
+    }
+
+    /** Fixes 1, 2: the rules understood the whole question; run it in user mode, no AI. */
+    @TestVisible
+    private static Answer answerFromRules(MagicSearchRules.Plan plan) {
+        Answer a = new Answer();
+        String q = MagicSearchRules.soql(plan, MAX_ROWS);
+        a.soql = q;
+        a.objectApiName = plan.objectApiName;
+        Schema.DescribeSObjectResult d = Schema.getGlobalDescribe().get(a.objectApiName.toLowerCase()).getDescribe(SObjectDescribeOptions.DEFERRED);
+        a.objectLabel = d.getLabelPlural();
+        a.title = (plan.recordTypeLabel != null ? plan.recordTypeLabel + ' ' : '') + a.objectLabel;
+        a.understood = plan.understoodText();
+        a.note = a.understood;
+        List<SObject> records;
+        try {
+            records = Database.query(q, AccessLevel.USER_MODE);
+            a.totalCount = Database.countQuery(countQueryOf(q), AccessLevel.USER_MODE);
+        } catch (Exception e) {
+            UtilityClass.createElog(e, 'DataAskService', 'rules: ' + q.left(200));
+            throw error('The search could not run: ' + e.getMessage().left(200));
+        }
+        fillTable(a, records, d);
+        addListView(a, plan);
+        return a;
+    }
+
+    private static void addListView(Answer a, MagicSearchRules.Plan plan) {
+        try {
+            MagicSearchRules.Plan p = plan;
+            if (p == null) {
+                p = new MagicSearchRules.Plan();
+                p.objectApiName = a.objectApiName;
+            }
+            ListView v = MagicSearchRules.listViewFor(p);
+            if (v == null) return;
+            a.listViewApiName = v.DeveloperName;
+            a.listViewLabel = v.Name;
+            a.listViewExact = p.listViewHint != null && v.Name.toLowerCase().contains(p.listViewHint.toLowerCase());
+        } catch (Exception e) {
+            // no list view is not an error
+        }
     }
 
     private static final Pattern DATA_INTENT = Pattern.compile(
@@ -113,12 +182,46 @@ public with sharing class DataAskService {
      */
     @AuraEnabled
     public static String route(String question) {
-        if (String.isBlank(question)) return 'people';
-        List<String> objects = pickObjects(question);
-        if (objects.isEmpty()) return 'people';
-        // the best-matching object decides: people objects without a date / count / status word = people search
-        if (!PEOPLE_OBJECTS.contains(objects[0])) return 'data';
-        return DATA_INTENT.matcher(question).find() ? 'data' : 'people';
+        return plan(question).kind;
+    }
+
+    /**
+     * Fixes 1, 3 (09-12-2026): decides people vs data with the rules, and says so.
+     *  - a record type that is not people (Direct Customers, Channel Partners, Resourcing) = data;
+     *  - Candidates / Employee / Contractor with skill words left = people search in that record type;
+     *  - any other question the rules fully understand (status, stage, dates, open, my ...) = data;
+     *  - otherwise the earlier rule (object words + date / count / status words).
+     */
+    @AuraEnabled
+    public static RoutePlan plan(String question) {
+        RoutePlan r = new RoutePlan();
+        r.kind = 'people';
+        if (String.isBlank(question)) return r;
+        try {
+            List<String> objects = pickObjects(question);
+            MagicSearchRules.Plan p = MagicSearchRules.parse(question, objects);
+            if (p != null) {
+                if (p.isPeopleRecordType() && !p.leftover.isEmpty()) {
+                    r.recordTypes.add(p.recordTypeDeveloperName);
+                    r.understood = 'Searching ' + p.recordTypeLabel + ' by skills and experience: ' + String.join(p.leftover, ', ') + '.';
+                    return r;
+                }
+                if (p.recordTypeLabel != null || p.complete()) {
+                    r.kind = 'data';
+                    r.understood = p.understoodText();
+                    return r;
+                }
+            }
+            if (objects.isEmpty()) return r;
+            // the best-matching object decides: people objects without a date / count / status word = people search
+            if (!PEOPLE_OBJECTS.contains(objects[0]) || DATA_INTENT.matcher(question).find()) {
+                r.kind = 'data';
+                r.understood = 'Asking Einstein about ' + Schema.getGlobalDescribe().get(objects[0].toLowerCase()).getDescribe(SObjectDescribeOptions.DEFERRED).getLabelPlural() + '.';
+            }
+        } catch (Exception e) {
+            UtilityClass.createElog(e, 'DataAskService', 'plan');
+        }
+        return r;
     }
 
     // =====================================================================

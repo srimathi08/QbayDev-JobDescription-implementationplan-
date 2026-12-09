@@ -22,11 +22,22 @@ private class DataAskServiceTest {
 
     @IsTest
     static void routesPeopleSearchesAndDataQuestions() {
-        Assert.areEqual('data', DataAskService.route('How many opportunities were created last week?'));
-        Assert.areEqual('data', DataAskService.route('show me all accounts'));
-        Assert.areEqual('people', DataAskService.route('Salesforce developer Chennai 5+ years'));
-        Assert.areEqual('people', DataAskService.route('candidates with Apex and LWC'));
-        Assert.areEqual('data', DataAskService.route('candidates created this month'));
+        Map<String, String> expected = new Map<String, String>{
+            'How many opportunities were created last week?' => 'data',
+            'show me all accounts' => 'data',
+            'Salesforce developer Chennai 5+ years' => 'people',
+            'candidates with Apex and LWC' => 'people',
+            'candidates created this month' => 'data'
+        };
+        for (String q : expected.keySet()) {
+            Assert.areEqual(expected.get(q), DataAskService.route(q), q + ' -> ' + describe(q));
+        }
+    }
+
+    static String describe(String q) {
+        List<String> objects = DataAskService.pickObjects(q);
+        MagicSearchRules.Plan p = MagicSearchRules.parse(q, objects);
+        return 'objects ' + objects + (p == null ? ' no plan' : ' plan ' + p.objectApiName + ' conditions ' + p.conditions + ' leftover ' + p.leftover);
     }
 
     @IsTest
@@ -40,7 +51,10 @@ private class DataAskServiceTest {
     @IsTest
     static void answersAQuestionWithRowsAndCount() {
         DataAskService.mockResponse = '{"soql": "SELECT Id, Name, StageName, Account.Name, CreatedDate FROM Opportunity WHERE CreatedDate = THIS_WEEK ORDER BY CreatedDate DESC LIMIT 5", "title": "Opportunities created this week", "note": ""}';
-        DataAskService.Answer a = DataAskService.ask('How many opportunities were created this week?');
+        // "zebra" is not a status, stage, date or record type, so this one goes to Einstein (the mock)
+        DataAskService.Answer a = DataAskService.ask('How many zebra opportunities were created this week?');
+        Assert.isTrue(a.usedAi);
+        Assert.isTrue(a.understood.startsWith('Understood by Einstein'));
         Assert.areEqual('Opportunity', a.objectApiName);
         Assert.areEqual(1, a.totalCount);
         Assert.areEqual(1, a.rows.size());
@@ -80,5 +94,79 @@ private class DataAskServiceTest {
     static void countQueryDropsOrderAndLimit() {
         Assert.areEqual('SELECT COUNT() FROM Opportunity WHERE CreatedDate = LAST_WEEK',
             DataAskService.countQueryOf('SELECT Id, Name FROM Opportunity WHERE CreatedDate = LAST_WEEK ORDER BY CreatedDate DESC LIMIT 200'));
+    }
+
+    // ---------------------------------------------------------------- 09-12-2026: fixes 1, 2, 3, 13 (no AI)
+
+    @IsTest
+    static void recordTypeQuestionIsAnsweredWithoutAi() {
+        // the team lead's example: before, this was a people search over candidates
+        String q = 'show me the Direct Customers record types records';
+        Assert.areEqual('data', DataAskService.route(q), describe(q));
+        DataAskService.mockResponse = 'not json'; // would fail if Einstein were asked
+        DataAskService.Answer a = DataAskService.ask('show me the Direct Customers record types records');
+        Assert.isFalse(a.usedAi);
+        Assert.areEqual('Account', a.objectApiName);
+        Assert.areEqual(1, a.totalCount);
+        Assert.areEqual('Acme Client', a.rows[0].get('Name'));
+        Assert.isTrue(a.soql.contains('RecordType.DeveloperName = \'Direct_Customers\''), a.soql);
+        Assert.isTrue(a.understood.contains('Direct Customers'), a.understood);
+    }
+
+    @IsTest
+    static void statusStageOpenMyAndDatesAreRead() {
+        DataAskService.mockResponse = 'not json';
+        String q = 'my open opportunities in Discovery stage created this month';
+        Assert.isTrue(MagicSearchRules.parse(q, DataAskService.pickObjects(q)).complete(), describe(q));
+        DataAskService.Answer a = DataAskService.ask(q);
+        Assert.isFalse(a.usedAi);
+        Assert.areEqual(1, a.totalCount, a.soql);
+        Assert.isTrue(a.soql.contains('StageName = \'Discovery\''), a.soql);
+        Assert.isTrue(a.soql.contains('IsClosed = false'), a.soql);
+        Assert.isTrue(a.soql.contains('OwnerId = '), a.soql);
+        Assert.isTrue(a.soql.contains('CreatedDate = THIS_MONTH'), a.soql);
+
+        MagicSearchRules.Plan p = MagicSearchRules.parse('opportunities closing next month', new List<String>{ 'Opportunity' });
+        Assert.isTrue(p.complete());
+        Assert.isTrue(String.join(p.conditions, ' ').contains('CloseDate = NEXT_MONTH'), String.join(p.conditions, ' '));
+        p = MagicSearchRules.parse('leads modified in the last 7 days', new List<String>{ 'Lead' });
+        Assert.isTrue(String.join(p.conditions, ' ').contains('LastModifiedDate = LAST_N_DAYS:7'), String.join(p.conditions, ' '));
+        p = MagicSearchRules.parse('closed won opportunities', new List<String>{ 'Opportunity' });
+        Assert.isTrue(p.complete(), String.join(p.leftover, ','));
+    }
+
+    @IsTest
+    static void peopleRecordTypesStayAPeopleSearch() {
+        DataAskService.RoutePlan r = DataAskService.plan('employees with Oracle skills');
+        Assert.areEqual('people', r.kind);
+        Assert.areEqual(new List<String>{ 'Employee' }, r.recordTypes);
+        Assert.isTrue(r.understood.contains('oracle'), r.understood);
+        Assert.areEqual('people', DataAskService.plan('Salesforce developer Chennai 5+ years').kind);
+        // a non-people record type with a city is a data question
+        DataAskService.RoutePlan c = DataAskService.plan('channel partners in Chennai');
+        Assert.areEqual('data', c.kind);
+        Assert.isTrue(c.understood.contains('Channel Partners') && c.understood.contains('chennai'), c.understood);
+    }
+
+    @IsTest
+    static void unknownWordsGoToEinstein() {
+        MagicSearchRules.Plan p = MagicSearchRules.parse('opportunities for banking clients with big budgets', new List<String>{ 'Opportunity' });
+        Assert.isFalse(p.complete());
+        Assert.isTrue(p.leftover.contains('banking'), String.join(p.leftover, ','));
+        Assert.isNull(MagicSearchRules.parse('blue sky thinking', new List<String>()));
+        Assert.areEqual(new List<String>{ 'direct', 'customer' }, MagicSearchRules.words('Direct Customers'));
+    }
+
+    @IsTest
+    static void listViewIsOffered() {
+        MagicSearchRules.Plan p = new MagicSearchRules.Plan();
+        p.objectApiName = 'Opportunity';
+        p.listViewHint = 'zzz no such view';
+        ListView v = MagicSearchRules.listViewFor(p);
+        // every org has an "All Opportunities" view; tests can read list views
+        if (v != null) Assert.isTrue(v.DeveloperName.startsWithIgnoreCase('All'), v.DeveloperName);
+        DataAskService.Answer a = DataAskService.ask('open opportunities');
+        Assert.areEqual(v == null ? null : v.DeveloperName, a.listViewApiName);
+        Assert.isFalse(a.listViewExact);
     }
 }

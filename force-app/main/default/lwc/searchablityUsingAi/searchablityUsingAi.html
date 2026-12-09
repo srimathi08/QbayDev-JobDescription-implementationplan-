@@ -44,6 +44,9 @@
                 <div class="qb-muted">{loadingText}</div>
             </div>
         </template>
+        <template lwc:if={switchNote}>
+            <div class="qb-muted switch-note" role="status">{switchNote}</div>
+        </template>
         <template lwc:if={errorMessage}>
             <div class="qb-empty error">{errorMessage}</div>
         </template>
@@ -63,8 +66,14 @@
                 <div class="answer-text">
                     <div class="qb-title">{dataTitle}</div>
                     <div class="qb-muted">{dataCountText}</div>
-                    <template lwc:if={understoodText}><div class="qb-muted">{understoodText}</div></template>
+                    <template lwc:if={understoodText}><div class="understood">{understoodText}</div></template>
                 </div>
+                <template lwc:if={hasListView}>
+                    <div class="list-view">
+                        <lightning-button label={listViewButton} icon-name="utility:list" onclick={handleOpenListView}></lightning-button>
+                        <template lwc:if={listViewHint}><div class="qb-muted">{listViewHint}</div></template>
+                    </div>
+                </template>
             </div>
             <template lwc:if={hasDataRows}>
                 <div class="table">
@@ -75,7 +84,7 @@
             <details class="how">
                 <summary>How this was searched</summary>
                 <code>{querySoql}</code>
-                <p class="qb-muted">Run with your own access: you only see records you are allowed to open.</p>
+                <p class="qb-muted">{howText}</p>
             </details>
         </template>
 
@@ -97,7 +106,10 @@
                     </template>
                 </div>
                 <template lwc:if={answerLoading}>
-                    <div class="slds-is-relative spinner-box"><lightning-spinner alternative-text="Thinking" size="small"></lightning-spinner></div>
+                    <div class="answer-progress" role="status">
+                        <div class="slds-is-relative spinner-box"><lightning-spinner alternative-text="Thinking" size="small"></lightning-spinner></div>
+                        <span class="qb-muted">{answerProgress}</span>
+                    </div>
                 </template>
                 <template lwc:if={answerHtml}>
                     <div class="ai-answer"><lightning-formatted-rich-text value={answerHtml}></lightning-formatted-rich-text></div>

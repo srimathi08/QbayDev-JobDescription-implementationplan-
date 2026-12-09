@@ -335,4 +335,37 @@
 }
 .none {
     font-size: 0.8rem;
+}/* ---------- 09-12-2026: fixes 3, 4, 13 ---------- */
+.answer-text {
+    flex: 1;
+}
+.understood {
+    margin-top: 0.2rem;
+    font-size: 0.8rem;
+    color: var(--qb-plum);
+}
+.list-view {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.25rem;
+    max-width: 18rem;
+    text-align: right;
+    font-size: 0.75rem;
+}
+.switch-note {
+    margin-top: 1rem;
+    padding: 0.6rem 0.9rem;
+    border-left: 3px solid var(--qb-plum);
+    background: var(--qb-canvas);
+    border-radius: 6px;
+}
+.answer-progress {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 0.5rem;
+}
+.answer-progress .spinner-box {
+    width: 2rem;
 }

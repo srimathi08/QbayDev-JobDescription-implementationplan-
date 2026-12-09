@@ -1,11 +1,15 @@
 import { LightningElement } from 'lwc';
+import { NavigationMixin } from 'lightning/navigation';
 import search from '@salesforce/apex/CandidateSearchController.search';
 import summarize from '@salesforce/apex/CandidateSearchController.summarize';
 import candidate360 from '@salesforce/apex/CandidateSearchController.candidate360';
-import route from '@salesforce/apex/DataAskService.route';
+import plan from '@salesforce/apex/DataAskService.plan';
 import ask from '@salesforce/apex/DataAskService.ask';
 
 const PAGE_SIZE = 10;
+// fix 4 (09-12-2026): the AI answer gives up waiting after 30 seconds
+const AI_TIMEOUT_MS = 30000;
+const LOCATION_STOP = new Set(['the', 'and', 'for', 'with', 'who', 'top', 'best', 'role', 'senior', 'junior', 'years', 'year', 'developer', 'compare', 'these', 'them']);
 const EXAMPLES = [
     'How many opportunities were created last week?',
     'Salesforce developer Chennai 5+ years',
@@ -21,7 +25,7 @@ const ASK_EXAMPLES = ['Who is the best fit for a senior LWC role?', 'Compare the
  *  - Data question ("How many opportunities were created last week?"): Einstein writes a query from the
  *    real field list of the matching objects; it runs with the user's own access (DataAskService).
  */
-export default class SearchablityUsingAi extends LightningElement {
+export default class SearchablityUsingAi extends NavigationMixin(LightningElement) {
     searchKey = '';
     lastQuery = '';
     types = ['Candidates'];
@@ -36,6 +40,13 @@ export default class SearchablityUsingAi extends LightningElement {
     answerLoading = false;
     // data
     dataAnswer;
+    // fix 3: how the question was read, and a visible note when the search changed course
+    routeText = '';
+    switchNote = '';
+    // fix 4: AI answer progress
+    answerProgress = '';
+    _answerTimer;
+    _answerToken = 0;
     // shared
     searched = false;
     isLoading = false;
@@ -87,7 +98,10 @@ export default class SearchablityUsingAi extends LightningElement {
     }
     get understoodText() {
         if (this.mode === 'data') {
-            return this.dataAnswer && this.dataAnswer.note ? this.dataAnswer.note : '';
+            if (!this.dataAnswer) {
+                return '';
+            }
+            return this.dataAnswer.understood || this.dataAnswer.note || '';
         }
         const parts = [];
         if (this.keywords.length) {
@@ -96,7 +110,8 @@ export default class SearchablityUsingAi extends LightningElement {
         if (this.minYears !== undefined && this.minYears !== null) {
             parts.push(`at least ${this.minYears} years of experience`);
         }
-        return parts.length ? 'Searched people for ' + parts.join('; ') + '.' : '';
+        const own = parts.length ? 'Searched people for ' + parts.join('; ') + '.' : '';
+        return [this.routeText, own].filter((x) => x).join(' ');
     }
     get countText() {
         const n = this.results.length;
@@ -190,6 +205,34 @@ export default class SearchablityUsingAi extends LightningElement {
     get querySoql() {
         return this.dataAnswer ? this.dataAnswer.soql : '';
     }
+    get howText() {
+        if (!this.dataAnswer) {
+            return '';
+        }
+        return this.dataAnswer.usedAi
+            ? 'Einstein wrote this query from your question (1 AI call). It ran with your own access.'
+            : 'Read by rules from your question - no AI call. It ran with your own access.';
+    }
+    // fix 13: open the same records as a standard list view (filters, sorting, inline edit, Chatter on each record)
+    get hasListView() {
+        return !!(this.dataAnswer && this.dataAnswer.listViewApiName);
+    }
+    get listViewButton() {
+        return this.dataAnswer ? 'Open list view: ' + this.dataAnswer.listViewLabel : '';
+    }
+    get listViewHint() {
+        if (!this.dataAnswer || this.dataAnswer.listViewExact) {
+            return '';
+        }
+        return 'No list view has this exact filter yet, so this opens "' + this.dataAnswer.listViewLabel + '". Use its filter panel to narrow it.';
+    }
+    handleOpenListView() {
+        this[NavigationMixin.Navigate]({
+            type: 'standard__objectPage',
+            attributes: { objectApiName: this.dataAnswer.objectApiName, actionName: 'list' },
+            state: { filterName: this.dataAnswer.listViewApiName }
+        });
+    }
 
     // ---------------- actions ----------------
 
@@ -221,6 +264,8 @@ export default class SearchablityUsingAi extends LightningElement {
         this.keywords = [];
         this.minYears = null;
         this.dataAnswer = undefined;
+        this.routeText = '';
+        this.switchNote = '';
         this.searched = false;
         this.errorMessage = '';
         this.question = '';
@@ -240,23 +285,28 @@ export default class SearchablityUsingAi extends LightningElement {
         this.answerHtml = '';
         this.dataAnswer = undefined;
         this.results = [];
+        this.routeText = '';
+        this.switchNote = '';
         try {
-            const kind = await route({ question: q });
-            if (kind === 'data') {
-                this.loadingText = 'Asking Einstein and searching your records...';
+            const p = await plan({ question: q });
+            this.routeText = p.understood || '';
+            if (p.kind === 'data') {
+                this.loadingText = p.understood ? p.understood + ' Searching...' : 'Searching your records...';
                 try {
                     this.dataAnswer = await ask({ question: q });
                     this.mode = 'data';
                 } catch (e) {
-                    // not about a record type after all: fall back to the people search
+                    // fix 3: no silent switch - say that it became a people search, and why
                     if (this.errorText(e).includes('which records')) {
-                        await this.peopleSearch(q);
+                        this.switchNote = 'This did not name a kind of record (for example accounts, opportunities, leads, cases), so it was searched as a people search instead.';
+                        this.routeText = '';
+                        await this.peopleSearch(q, p.recordTypes);
                     } else {
                         throw e;
                     }
                 }
             } else {
-                await this.peopleSearch(q);
+                await this.peopleSearch(q, p.recordTypes);
             }
             this.searched = true;
         } catch (e) {
@@ -267,8 +317,12 @@ export default class SearchablityUsingAi extends LightningElement {
         }
     }
 
-    async peopleSearch(q) {
+    async peopleSearch(q, recordTypes) {
         this.loadingText = 'Searching people...';
+        // fix 1: "employees with Oracle" searches the Employee record type
+        if (recordTypes && recordTypes.length) {
+            this.types = [...recordTypes];
+        }
         const resp = await search({ query: q, recordTypes: this.types });
         this.mode = 'people';
         this.results = resp.results || [];
@@ -295,13 +349,65 @@ export default class SearchablityUsingAi extends LightningElement {
         this.answerLoading = true;
         this.answerHtml = '';
         const q = this.question && this.question.trim() ? this.question.trim() : 'Summarise these results: ' + this.lastQuery;
+        // fix 4: a place named in the search or the question narrows the people first (CM-TC-032), so Einstein
+        // ranks only people in that place and reads fewer profiles
+        const people = this.peopleForAsk(q + ' ' + this.lastQuery);
+        const token = ++this._answerToken;
+        const started = Date.now();
+        const tick = () => {
+            const s = Math.round((Date.now() - started) / 1000);
+            this.answerProgress = `Einstein is reading ${Math.min(people.list.length, 20)} profile${people.list.length === 1 ? '' : 's'}`
+                + (people.place ? ` in ${people.place}` : '') + `... ${s} s`;
+        };
+        tick();
+        this.stopAnswerTimer();
+        // eslint-disable-next-line @lwc/lwc/no-async-operation
+        this._answerTimer = setInterval(tick, 1000);
+        let timeoutId;
+        const timeout = new Promise((resolve, reject) => {
+            // eslint-disable-next-line @lwc/lwc/no-async-operation
+            timeoutId = setTimeout(() => reject(new Error('Einstein did not answer within 30 seconds. Please try again, or ask about fewer people.')), AI_TIMEOUT_MS);
+        });
         try {
-            this.answerHtml = await summarize({ query: q, accountIds: this.results.map((r) => r.id) });
+            const html = await Promise.race([summarize({ query: q, accountIds: people.list.map((r) => r.id) }), timeout]);
+            if (token === this._answerToken) {
+                this.answerHtml = (people.place ? `<p><em>Only people in ${people.place} were compared (${people.list.length} of ${this.results.length}).</em></p>` : '') + html;
+            }
         } catch (e) {
-            this.answerHtml = `<p>${this.errorText(e)}</p>`;
+            if (token === this._answerToken) {
+                this.answerHtml = `<p>${this.errorText(e)}</p>`;
+            }
         } finally {
-            this.answerLoading = false;
+            clearTimeout(timeoutId);
+            if (token === this._answerToken) {
+                this.stopAnswerTimer();
+                this.answerLoading = false;
+            }
         }
+    }
+
+    /** Fix 4: the results whose location contains a place word of the question; all results when no place matches. */
+    peopleForAsk(text) {
+        const all = this.results;
+        const words = (text || '').toLowerCase().split(/[^a-z]+/).filter((w) => w.length >= 3 && !LOCATION_STOP.has(w));
+        for (const w of words) {
+            const inPlace = all.filter((r) => r.location && r.location.toLowerCase().includes(w));
+            if (inPlace.length > 0 && inPlace.length < all.length) {
+                return { list: inPlace, place: w.charAt(0).toUpperCase() + w.slice(1) };
+            }
+        }
+        return { list: all, place: '' };
+    }
+
+    stopAnswerTimer() {
+        if (this._answerTimer) {
+            clearInterval(this._answerTimer);
+            this._answerTimer = undefined;
+        }
+    }
+
+    disconnectedCallback() {
+        this.stopAnswerTimer();
     }
 
     // ---------------- candidate 360 ----------------
