@@ -41,6 +41,11 @@ private class JobMatchEngine_Test {
     static void normalisesSynonymsAndRanges() {
         System.assertEquals('lwc', JobMatchEngine.norm('Lightning Web Components'));
         System.assertEquals('rest api', JobMatchEngine.norm('RESTful APIs'));
+        // CM-TC-017
+        System.assertEquals(JobMatchEngine.norm('REST API'), JobMatchEngine.norm('REST API integration'));
+        System.assertEquals('rest api', JobMatchEngine.norm('REST API Integrations'));
+        System.assertEquals('sfdx', JobMatchEngine.norm('Salesforce DX'));
+        System.assertEquals(JobMatchEngine.norm('SFDX'), JobMatchEngine.norm('Salesforce DX'));
         System.assertEquals('cicd', JobMatchEngine.norm('CI/CD'));
         System.assertEquals('bengaluru karnataka', JobMatchEngine.norm('Bangalore, Karnataka'));
         Decimal[] r = JobMatchEngine.parseRange('3-5 Years');

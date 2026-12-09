@@ -30,6 +30,9 @@ public without sharing class JobMatchEngine {
         new String[]{ 'google cloud', 'gcp' }, new String[]{ 'microsoft azure', 'azure' },
         new String[]{ 'restful apis', 'rest api' }, new String[]{ 'restful api', 'rest api' },
         new String[]{ 'rest apis', 'rest api' }, new String[]{ 'restful', 'rest' },
+        // CM-TC-017 (09-12-2026): "REST API integration" = "REST API", "Salesforce DX" = "SFDX"
+        new String[]{ 'rest api integrations', 'rest api' }, new String[]{ 'rest api integration', 'rest api' },
+        new String[]{ 'salesforce dx', 'sfdx' },
         new String[]{ 'cicd pipelines', 'cicd' }, new String[]{ 'cicd pipeline', 'cicd' },
         new String[]{ 'continuous integration', 'cicd' },
         new String[]{ 'machine learning', 'ml' }, new String[]{ 'artificial intelligence', 'ai' },
