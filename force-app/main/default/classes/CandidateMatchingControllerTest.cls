@@ -235,7 +235,7 @@ private class CandidateMatchingControllerTest {
         Opportunity j = job();
         System.assertEquals(2, CandidateMatchingController.estimateRescoreCalls(j.Id), 'two top matches without an AI answer');
         Opportunity held = [SELECT Id FROM Opportunity WHERE Name = 'Java Developer' LIMIT 1];
-        System.assertEquals(JobMatchEngine.AI_TOP_N, CandidateMatchingController.estimateRescoreCalls(held.Id), 'never scored: up to the top N');
+        System.assertEquals(JobMatchEngine.settings().topPerJob, CandidateMatchingController.estimateRescoreCalls(held.Id), 'never scored: up to the top N');
         System.assertEquals(0, CandidateMatchingController.estimateRescoreCalls(null));
 
         // an AI answer for unchanged input is not counted again

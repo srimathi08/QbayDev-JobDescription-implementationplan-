@@ -594,8 +594,8 @@ public with sharing class CandidateMatchingController {
     /** Everything about one candidate for the 360 popup. Each card loads on its own, so one problem never blanks the rest. */
     /**
      * CM-TC-018 (09-12-2026): about how many Einstein calls a Re-score of this job will make, shown before it runs.
-     * Same rule as JobMatchJob: the top AI_TOP_N matches with quick fit >= AI_MIN_QUICK, minus those whose AI input did not
-     * change since their last AI answer. A job nobody was scored for yet counts as up to AI_TOP_N. Read only.
+     * Same queue as JobMatchJob (JobMatchEngine.jobQueue, limits from Match Setting), minus those whose AI input did not
+     * change since their last AI answer. A job nobody was scored for yet counts as up to the per-job limit. Read only.
      */
     @AuraEnabled
     public static Integer estimateRescoreCalls(Id jobId) {
@@ -603,16 +603,13 @@ public with sharing class CandidateMatchingController {
         List<Opportunity> jobs = JobMatchEngine.queryJobs(new Set<Id>{ jobId }, false);
         if (jobs.isEmpty()) return 0;
         Integer scored = [SELECT COUNT() FROM Job_Match__c WHERE Opportunity_Name__c = :jobId AND Match_Key__c != null];
-        if (scored == 0) return JobMatchEngine.AI_TOP_N;
+        if (scored == 0) return JobMatchEngine.settings().topPerJob;
         String jobText = JobMatchEngine.jobText(JobMatchEngine.jobProfile(jobs[0]));
-        Integer topN = JobMatchEngine.AI_TOP_N;
-        Integer minQuick = JobMatchEngine.AI_MIN_QUICK;
+        // Fix 15 (09-12-2026): the same queue the re-score builds (JobMatchEngine.jobQueue), so estimate and run agree.
+        // Before, ties were sorted by Scored_On__c, which the re-score itself changes, so a different person could make the top list.
+        Set<Id> queued = new Map<Id, Job_Match__c>(JobMatchEngine.jobQueue(new Set<Id>{ jobId })).keySet();
         List<Job_Match__c> top = [
-            SELECT Candidate_Name__c, AI_Fit_Score__c, AI_Input_Hash__c FROM Job_Match__c
-            WHERE Opportunity_Name__c = :jobId AND Match_Key__c != null AND Candidate_Name__c != null
-              AND Quick_Fit_Score__c >= :minQuick
-            ORDER BY Quick_Fit_Score__c DESC, Scored_On__c DESC
-            LIMIT :topN
+            SELECT Candidate_Name__c, AI_Fit_Score__c, AI_Input_Hash__c FROM Job_Match__c WHERE Id IN :queued
         ];
         Set<Id> people = new Set<Id>();
         for (Job_Match__c m : top) people.add(m.Candidate_Name__c);
@@ -623,7 +620,7 @@ public with sharing class CandidateMatchingController {
         Integer calls = 0;
         for (Job_Match__c m : top) {
             String p = personText.get(m.Candidate_Name__c);
-            if (p == null) continue;
+            if (p == null) continue; // JobMatchJob.aiScore skips these too (person no longer in the pool)
             if (m.AI_Fit_Score__c == null || m.AI_Input_Hash__c != JobMatchEngine.fingerprint(jobText, p)) calls++;
         }
         return calls;

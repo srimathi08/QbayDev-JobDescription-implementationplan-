@@ -69,7 +69,7 @@ const PRESENTED_FIELDS = ['Status__c', 'Client_Interview_Date_Time__c', 'Client_
 /** CM-TC-018: the Re-score confirmation text with the expected number of Einstein calls. */
 function rescoreMessage(calls) {
     if (calls === null || calls === undefined) {
-        return 'Re-score may use up to 10 Einstein AI calls (one per top candidate whose details changed). Continue?';
+        return 'Re-score may use up to 5 Einstein AI calls (one per top candidate whose details changed). Continue?';
     }
     if (calls === 0) {
         return 'Re-score refreshes the quick-fit scores. About 0 Einstein AI calls are expected: nothing changed for the top candidates. Continue?';
