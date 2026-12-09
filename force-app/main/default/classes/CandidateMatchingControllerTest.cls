@@ -211,4 +211,22 @@ private class CandidateMatchingControllerTest {
         System.assertEquals('Plain note', CandidateMatchingController.lastHold('Plain note'));
         System.assertEquals('B', CandidateMatchingController.lastHold('X (Hold) - A\nY (Hold) - B'));
     }
+
+    // CM-TC-016 (09-12-2026): a match whose candidate was deleted is not shown or counted
+    @isTest
+    static void matchesWithoutCandidateAreLeftOut() {
+        Opportunity j = job();
+        insert new Job_Match__c(Opportunity_Name__c = j.Id, Match_Score__c = 99, Quick_Fit_Score__c = 99,
+            Match_Status__c = 'AI Scored', Match_Key__c = 'orphan-' + String.valueOf(j.Id).left(15));
+        for (CandidateMatchingController.JobRow r : CandidateMatchingController.getJobs(false)) {
+            if (r.id == j.Id) {
+                System.assertNotEquals(99, r.best, 'the orphan 99 is not the best match');
+                System.assert(r.eligible <= 2, 'the orphan is not counted');
+            }
+        }
+        List<MatchCenterController.MatchRow> rows = MatchCenterController.getMatches(j.Id, null, null);
+        System.assertEquals(2, rows.size());
+        for (MatchCenterController.MatchRow m : rows) System.assertNotEquals(null, m.candidateId);
+    }
+
 }

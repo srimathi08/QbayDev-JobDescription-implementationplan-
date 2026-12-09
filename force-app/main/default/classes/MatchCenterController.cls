@@ -849,7 +849,7 @@ public with sharing class MatchCenterController {
             + 'Opportunity_Name__c, Opportunity_Name__r.Name, Match_Score__c, LinkedIn_Match_Score__c, Final_Score__c, '
             + 'Score_Verdict__c, Verdict_Reasons__c, Explanation__c, Skills_Matched__c, Skills_Missing__c, Match_Status__c, '
             + 'Error_Message__c, Reviewed_On__c, LinkedIn_Scored_On__c '
-            + 'FROM Job_Match__c WHERE Match_Key__c != null';
+            + 'FROM Job_Match__c WHERE Match_Key__c != null AND Candidate_Name__c != null'; // CM-TC-016: no blank rows for deleted candidates
         if (jobIds != null) q += ' AND Opportunity_Name__c IN :jobIds';
         if (candidateIds != null) q += ' AND Candidate_Name__c IN :candidateIds';
         q += ' ORDER BY Final_Score__c DESC NULLS LAST, Match_Score__c DESC NULLS LAST LIMIT 2000';

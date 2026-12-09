@@ -946,7 +946,7 @@ public with sharing class CandidateMatchingController {
             SELECT Id, Candidate_Name__c, Candidate_Name__r.Name, Opportunity_Name__c, Opportunity_Name__r.Name,
                    Match_Score__c, Final_Score__c, LinkedIn_Match_Score__c, Score_Verdict__c, CreatedDate
             FROM Job_Match__c
-            WHERE Opportunity_Name__c IN :jobIds AND Match_Key__c != null
+            WHERE Opportunity_Name__c IN :jobIds AND Match_Key__c != null AND Candidate_Name__c != null // CM-TC-016
             ORDER BY Final_Score__c DESC NULLS LAST, Match_Score__c DESC NULLS LAST
             LIMIT 5000
         ];
