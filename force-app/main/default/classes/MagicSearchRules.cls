@@ -417,6 +417,8 @@ public with sharing class MagicSearchRules {
     /** Readable, filterable fields whose label ends with the word (email / phone / linkedin / experience / location ...). */
     static List<String> blankableFields(String w, Map<String, Schema.SObjectField> fmap) {
         List<String> out = new List<String>();
+        // a field whose whole label is the word ("Amount", "Phone", "LinkedIn") wins over "Expected Amount" / "Original Budget Amount"
+        List<String> exact = new List<String>();
         if (w.length() < 3 || FILLER.contains(w)) return out;
         for (Schema.SObjectField f : fmap.values()) {
             Schema.DescribeFieldResult fd = f.getDescribe();
@@ -426,7 +428,9 @@ public with sharing class MagicSearchRules {
             List<String> lw = words(fd.getLabel());
             while (lw.size() > 1 && FIELD_TAIL.contains(lw[lw.size() - 1])) lw.remove(lw.size() - 1);
             if (!lw.isEmpty() && lw[lw.size() - 1] == w) out.add(fd.getName());
+            if (lw.size() == 1 && lw[0] == w) exact.add(fd.getName());
         }
+        if (!exact.isEmpty()) out = exact;
         out.sort();
         return out;
     }

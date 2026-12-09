@@ -161,7 +161,8 @@ private class DataAskServiceTest {
         Assert.areEqual(0, DataAskService.ask('candidates with no phone').totalCount);
         MagicSearchRules.Plan p = MagicSearchRules.parse('opportunities without amount', new List<String>{ 'Opportunity' });
         Assert.isTrue(p.complete(), describe('opportunities without amount'));
-        Assert.isTrue(String.join(p.conditions, ' ').contains('Amount = null'), String.join(p.conditions, ' '));
+        // only the field labelled exactly "Amount", not "Expected Amount" or other "... Amount" fields
+        Assert.areEqual(new List<String>{ 'Amount = null' }, p.conditions);
         // "and" = all of them missing
         p = MagicSearchRules.parse('candidates missing phone and LinkedIn', new List<String>{ 'Account' });
         Assert.isTrue(String.join(p.conditions, ' ').contains(' AND '), String.join(p.conditions, ' '));
