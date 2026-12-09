@@ -44,6 +44,17 @@ public with sharing class CmSowController {
 
     @AuraEnabled
     public static Counts jobCounts() {
+        try {
+            return doJobCounts();
+        } catch (AuraHandledException e) {
+            throw e;
+        } catch (Exception e) {
+            UtilityClass.createElog(e, 'CmSowController', 'jobCounts');
+            throw aura('The job counts could not be loaded: ' + e.getMessage().left(200));
+        }
+    }
+
+    private static Counts doJobCounts() {
         Counts c = new Counts();
         Id me = UserInfo.getUserId();
         for (AggregateResult ar : [
@@ -60,6 +71,17 @@ public with sharing class CmSowController {
 
     @AuraEnabled
     public static Context getSowContext(Id jobId) {
+        try {
+            return doGetSowContext(jobId);
+        } catch (AuraHandledException e) {
+            throw e;
+        } catch (Exception e) {
+            UtilityClass.createElog(e, 'CmSowController', 'getSowContext');
+            throw aura('The SOW details could not be loaded: ' + e.getMessage().left(200));
+        }
+    }
+
+    private static Context doGetSowContext(Id jobId) {
         Context ctx = new Context();
         if (jobId == null) return ctx;
         List<Opportunity> jobs = [SELECT Id, Name, AccountId, StageName, IsWon FROM Opportunity WHERE Id = :jobId WITH USER_MODE LIMIT 1];
@@ -107,5 +129,11 @@ public with sharing class CmSowController {
         }
         ctx.canCreate = Schema.sObjectType.SOW__c.isCreateable() && (ctx.won || !ctx.people.isEmpty());
         return ctx;
+    }
+
+    private static AuraHandledException aura(String msg) {
+        AuraHandledException e = new AuraHandledException(msg);
+        e.setMessage(msg);
+        return e;
     }
 }

@@ -21,6 +21,17 @@ public with sharing class CmSearchController {
 
     @AuraEnabled(cacheable=true)
     public static Results search(String term) {
+        try {
+            return doSearch(term);
+        } catch (AuraHandledException e) {
+            throw e;
+        } catch (Exception e) {
+            UtilityClass.createElog(e, 'CmSearchController', 'search');
+            throw aura('The search could not run: ' + e.getMessage().left(200));
+        }
+    }
+
+    private static Results doSearch(String term) {
         Results out = new Results();
         String t = term == null ? '' : term.trim();
         if (t.length() < 2) return out;
@@ -77,5 +88,11 @@ public with sharing class CmSearchController {
         List<String> keep = new List<String>();
         for (String p : parts) if (String.isNotBlank(p)) keep.add(p);
         return String.join(keep, ' · ');
+    }
+
+    private static AuraHandledException aura(String msg) {
+        AuraHandledException e = new AuraHandledException(msg);
+        e.setMessage(msg);
+        return e;
     }
 }

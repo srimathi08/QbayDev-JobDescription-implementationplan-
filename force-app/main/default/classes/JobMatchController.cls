@@ -38,6 +38,17 @@ public with sharing class JobMatchController {
 
     @AuraEnabled
     public static MatchList getMatches(Id opportunityId) {
+        try {
+            return loadMatches(opportunityId);
+        } catch (AuraHandledException e) {
+            throw e;
+        } catch (Exception e) {
+            UtilityClass.createElog(e, 'JobMatchController', 'getMatches');
+            throw aura('The matches could not be loaded: ' + e.getMessage().left(200));
+        }
+    }
+
+    private static MatchList loadMatches(Id opportunityId) {
         MatchList out = new MatchList();
         List<Opportunity> opps = [SELECT Job_Description__c FROM Opportunity WHERE Id = :opportunityId WITH USER_MODE LIMIT 1];
         if (opps.isEmpty() || !Schema.sObjectType.Job_Match__c.isAccessible()) return out;
@@ -87,12 +98,25 @@ public with sharing class JobMatchController {
     /** Re-score button: quick fit for everyone again; AI only where the job or the candidate changed. */
     @AuraEnabled
     public static Boolean rescore(Id opportunityId) {
-        if (opportunityId == null) throw new AuraHandledException('Open a job first.');
-        if (!Schema.sObjectType.Job_Match__c.isUpdateable() || !Schema.sObjectType.Job_Match__c.isCreateable()) {
-            throw new AuraHandledException('You do not have access to update job matches.');
+        try {
+            if (opportunityId == null) throw new AuraHandledException('Open a job first.');
+            if (!Schema.sObjectType.Job_Match__c.isUpdateable() || !Schema.sObjectType.Job_Match__c.isCreateable()) {
+                throw new AuraHandledException('You do not have access to update job matches.');
+            }
+            Id jobId = JobMatchJob.enqueueJobs(new List<Id>{ opportunityId });
+            if (jobId == null) throw new AuraHandledException('Matching is busy right now. Please try again in a minute.');
+            return true;
+        } catch (AuraHandledException e) {
+            throw e;
+        } catch (Exception e) {
+            UtilityClass.createElog(e, 'JobMatchController', 'rescore');
+            throw aura('Re-score could not start: ' + e.getMessage().left(200));
         }
-        Id jobId = JobMatchJob.enqueueJobs(new List<Id>{ opportunityId });
-        if (jobId == null) throw new AuraHandledException('Matching is busy right now. Please try again in a minute.');
-        return true;
+    }
+
+    private static AuraHandledException aura(String msg) {
+        AuraHandledException e = new AuraHandledException(msg);
+        e.setMessage(msg);
+        return e;
     }
 }
