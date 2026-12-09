@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>AI_Min_Quick_Fit__c</fullName>
+    <description>Only matches with at least this quick-fit score are sent to Einstein for a job. Default 30.</description>
+    <externalId>false</externalId>
+    <fieldManageability>SubscriberControlled</fieldManageability>
+    <inlineHelpText>Only matches with at least this quick-fit score are sent to Einstein for a job. Default 30.</inlineHelpText>
+    <label>AI Min Quick Fit</label>
+    <precision>5</precision>
+    <required>false</required>
+    <scale>0</scale>
+    <type>Number</type>
+    <unique>false</unique>
+</CustomField>

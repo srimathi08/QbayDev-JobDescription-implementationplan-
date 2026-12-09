@@ -6,14 +6,17 @@
  *   role 15, certifications 10, location 5.
  * Matched and missing skills are saved on the match, so recruiters see why.
  *
- * Stage 2 (JobMatchJob) asks Einstein only about the top AI_TOP_N candidates per job whose quick fit
- * is at least AI_MIN_QUICK, and only when the job or the candidate changed since the last AI answer.
+ * Stage 2 (JobMatchJob) asks Einstein only about the top candidates per job (Match Setting "AI Top Per Job", 5)
+ * whose quick fit is at least "AI Min Quick Fit" (30); for a new resume only its best "AI Max Jobs Per Resume" (3)
+ * jobs with quick fit >= "AI Min Quick Fit Resume" (60); and only when the job or the candidate changed since the
+ * last AI answer. See settings() and the Match_Setting__mdt record "Default".
  *
  * One Job_Match__c per job and candidate (Match_Key__c = Opportunity Id + Account Id).
  * Match_Score__c = average of quick fit and AI fit when there is an AI fit, else quick fit, always 0-100.
  */
 public without sharing class JobMatchEngine {
 
+    /** Old fixed limit, kept for code that still reads it; the live limit is settings().topPerJob. */
     public static final Integer AI_TOP_N = 10;
     public static final Integer AI_MIN_QUICK = 30;
     public static final Integer OPEN_JOB_DAYS = 90;
@@ -384,26 +387,96 @@ public without sharing class JobMatchEngine {
         countResults(Database.insert(toInsert, false), res, 'insert');
         countResults(Database.update(toUpdate, false), res, 'update');
 
-        // Stage 2 queue: top N per job with quick fit >= AI_MIN_QUICK
-        Map<Id, Integer> perJob = new Map<Id, Integer>();
+        // Stage 2 queue (fixes 5, 6, 8 - 09-12-2026, limits from Match Setting "Default"):
+        //  - a job (new JD, re-score): its top N candidates with quick fit >= the minimum;
+        //  - a new or updated resume: only its best few jobs with a high quick fit, so one resume no longer costs one
+        //    Einstein call per open job.
+        List<Job_Match__c> queue = onlyTheseInAiQueue ? resumeQueue(jobIds, personIds) : jobQueue(jobIds);
         List<Job_Match__c> waiting = new List<Job_Match__c>();
-        for (Job_Match__c m : [
-            SELECT Id, Opportunity_Name__c, Candidate_Name__c, Match_Status__c
-            FROM Job_Match__c
-            WHERE Opportunity_Name__c IN :jobIds AND Match_Key__c != null AND Quick_Fit_Score__c >= :AI_MIN_QUICK
-            ORDER BY Opportunity_Name__c, Quick_Fit_Score__c DESC, Scored_On__c DESC
-            LIMIT 20000
-        ]) {
-            Integer n = perJob.containsKey(m.Opportunity_Name__c) ? perJob.get(m.Opportunity_Name__c) : 0;
-            if (n >= AI_TOP_N) continue;
-            perJob.put(m.Opportunity_Name__c, n + 1);
-            if (!onlyTheseInAiQueue || personIds.contains(m.Candidate_Name__c)) {
-                res.aiQueue.add(m.Id);
-                if (m.Match_Status__c == 'Scored' || m.Match_Status__c == null) waiting.add(new Job_Match__c(Id = m.Id, Match_Status__c = 'Waiting for AI'));
-            }
+        for (Job_Match__c m : queue) {
+            res.aiQueue.add(m.Id);
+            if (m.Match_Status__c == 'Scored' || m.Match_Status__c == null) waiting.add(new Job_Match__c(Id = m.Id, Match_Status__c = 'Waiting for AI'));
         }
         if (!waiting.isEmpty()) Database.update(waiting, false);
         return res;
+    }
+
+    /** Fix 6: each job's top N matches (Match Setting AI Top Per Job, default 5) with quick fit >= AI Min Quick Fit (30). */
+    public static List<Job_Match__c> jobQueue(Set<Id> jobIds) {
+        Settings s = settings();
+        Map<Id, Integer> perJob = new Map<Id, Integer>();
+        List<Job_Match__c> out = new List<Job_Match__c>();
+        for (Job_Match__c m : [
+            SELECT Id, Opportunity_Name__c, Candidate_Name__c, Match_Status__c, Quick_Fit_Score__c
+            FROM Job_Match__c
+            WHERE Opportunity_Name__c IN :jobIds AND Match_Key__c != null AND Candidate_Name__c != null
+              AND Quick_Fit_Score__c >= :s.minQuick
+            ORDER BY Opportunity_Name__c, Quick_Fit_Score__c DESC, Candidate_Name__c
+            LIMIT 20000
+        ]) {
+            Integer n = perJob.containsKey(m.Opportunity_Name__c) ? perJob.get(m.Opportunity_Name__c) : 0;
+            if (n >= s.topPerJob) continue;
+            perJob.put(m.Opportunity_Name__c, n + 1);
+            out.add(m);
+        }
+        return out;
+    }
+
+    /** Fix 5: each new or updated person's best jobs (AI Max Jobs Per Resume, default 3) with quick fit >= AI Min Quick Fit Resume (60). */
+    public static List<Job_Match__c> resumeQueue(Set<Id> jobIds, Set<Id> personIds) {
+        Settings s = settings();
+        Map<Id, Integer> perPerson = new Map<Id, Integer>();
+        List<Job_Match__c> out = new List<Job_Match__c>();
+        for (Job_Match__c m : [
+            SELECT Id, Opportunity_Name__c, Candidate_Name__c, Match_Status__c, Quick_Fit_Score__c
+            FROM Job_Match__c
+            WHERE Opportunity_Name__c IN :jobIds AND Candidate_Name__c IN :personIds AND Match_Key__c != null
+              AND Quick_Fit_Score__c >= :s.minQuickResume
+            ORDER BY Candidate_Name__c, Quick_Fit_Score__c DESC, Opportunity_Name__c
+            LIMIT 20000
+        ]) {
+            Integer n = perPerson.containsKey(m.Candidate_Name__c) ? perPerson.get(m.Candidate_Name__c) : 0;
+            if (n >= s.maxPerResume) continue;
+            perPerson.put(m.Candidate_Name__c, n + 1);
+            out.add(m);
+        }
+        return out;
+    }
+
+    // =====================================================================
+    // Fix 8 (09-12-2026): AI limits from Custom Metadata (Match Setting, record "Default")
+    // =====================================================================
+
+    public class Settings {
+        public Integer topPerJob = 5;
+        public Integer minQuick = AI_MIN_QUICK;
+        public Integer maxPerResume = 3;
+        public Integer minQuickResume = 60;
+        /** Einstein job-fit calls per day for the whole org; 0 = no limit. */
+        public Integer dailyBudget = 100;
+    }
+
+    @TestVisible static Settings testSettings;
+    static Settings cachedSettings;
+
+    public static Settings settings() {
+        if (testSettings != null) return testSettings;
+        if (cachedSettings != null) return cachedSettings;
+        Settings s = new Settings();
+        Match_Setting__mdt m = Match_Setting__mdt.getInstance('Default');
+        if (m != null) {
+            s.topPerJob = whole(m.AI_Top_Per_Job__c, s.topPerJob);
+            s.minQuick = whole(m.AI_Min_Quick_Fit__c, s.minQuick);
+            s.maxPerResume = whole(m.AI_Max_Jobs_Per_Resume__c, s.maxPerResume);
+            s.minQuickResume = whole(m.AI_Min_Quick_Fit_Resume__c, s.minQuickResume);
+            s.dailyBudget = whole(m.Daily_AI_Budget__c, s.dailyBudget);
+        }
+        cachedSettings = s;
+        return s;
+    }
+
+    static Integer whole(Decimal v, Integer fallback) {
+        return v == null || v < 0 ? fallback : v.intValue();
     }
 
     static void countResults(List<Database.SaveResult> results, RunResult res, String what) {

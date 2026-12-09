@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Daily_AI_Budget__c</fullName>
+    <description>Most Einstein job-fit scores per day for the whole org. Above it, matches wait as Waiting for AI and continue the next morning. 0 = no limit. Default 100.</description>
+    <externalId>false</externalId>
+    <fieldManageability>SubscriberControlled</fieldManageability>
+    <inlineHelpText>Most Einstein job-fit scores per day for the whole org. Above it, matches wait as Waiting for AI and continue the next morning. 0 = no limit. Default 100.</inlineHelpText>
+    <label>Daily AI Budget</label>
+    <precision>5</precision>
+    <required>false</required>
+    <scale>0</scale>
+    <type>Number</type>
+    <unique>false</unique>
+</CustomField>

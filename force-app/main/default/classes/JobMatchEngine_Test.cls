@@ -177,4 +177,92 @@ private class JobMatchEngine_Test {
         Test.stopTest();
         System.assert([SELECT COUNT() FROM AsyncApexJob WHERE ApexClass.Name = 'JobMatchJob'] >= 1);
     }
+
+    // ---------------------------------------------------------------- fixes 5-8 (09-12-2026)
+
+    static JobMatchEngine.Settings limits(Integer topPerJob, Integer minQuick, Integer perResume, Integer minQuickResume, Integer budget) {
+        JobMatchEngine.Settings s = new JobMatchEngine.Settings();
+        s.topPerJob = topPerJob;
+        s.minQuick = minQuick;
+        s.maxPerResume = perResume;
+        s.minQuickResume = minQuickResume;
+        s.dailyBudget = budget;
+        JobMatchEngine.testSettings = s;
+        return s;
+    }
+
+    @isTest
+    static void settingsComeFromCustomMetadata() {
+        JobMatchEngine.Settings s = JobMatchEngine.settings();
+        System.assert(s.topPerJob > 0 && s.maxPerResume > 0 && s.minQuick >= 0 && s.minQuickResume >= 0 && s.dailyBudget >= 0);
+        Match_Setting__mdt m = Match_Setting__mdt.getInstance('Default');
+        if (m != null && m.AI_Top_Per_Job__c != null) System.assertEquals(m.AI_Top_Per_Job__c.intValue(), s.topPerJob);
+    }
+
+    @isTest
+    static void jobCapSendsOnlyTheTopN() {
+        limits(1, 0, 3, 60, 0);
+        Opportunity job = [SELECT Id FROM Opportunity LIMIT 1];
+        JobMatchEngine.RunResult res = JobMatchEngine.scoreJobs(new Set<Id>{ job.Id });
+        System.assertEquals(1, res.aiQueue.size(), 'top 1 only, although both pass quick fit 0');
+        System.assertEquals('Strong Dev', [SELECT Candidate_Name__r.Name FROM Job_Match__c WHERE Id = :res.aiQueue[0]].Candidate_Name__r.Name);
+        limits(2, 0, 3, 60, 0);
+        System.assertEquals(2, JobMatchEngine.scoreJobs(new Set<Id>{ job.Id }).aiQueue.size());
+    }
+
+    @isTest
+    static void resumeCapUsesItsOwnLimits() {
+        Account a = [SELECT Id FROM Account WHERE Name = 'Strong Dev'];
+        limits(5, 30, 3, 101, 0);
+        System.assertEquals(0, JobMatchEngine.scoreCandidates(new Set<Id>{ a.Id }).aiQueue.size(), 'no job reaches quick fit 101');
+        limits(5, 30, 0, 0, 0);
+        System.assertEquals(0, JobMatchEngine.scoreCandidates(new Set<Id>{ a.Id }).aiQueue.size(), 'at most 0 jobs per resume');
+        limits(5, 30, 3, 0, 0);
+        System.assertEquals(1, JobMatchEngine.scoreCandidates(new Set<Id>{ a.Id }).aiQueue.size());
+    }
+
+    @isTest
+    static void dailyBudgetStopsAndSchedulesTheCatchUp() {
+        limits(5, 0, 3, 0, 1);
+        Opportunity job = [SELECT Id FROM Opportunity LIMIT 1];
+        JobMatchEngine.RunResult res = JobMatchEngine.scoreJobs(new Set<Id>{ job.Id });
+        System.assertEquals(2, res.aiQueue.size());
+        JobMatchJob.mockResponse = '{"score": 80, "strengths": "a", "gaps": "b"}';
+        Test.startTest();
+        System.assertEquals(1, JobMatchJob.aiScore(res.aiQueue), 'budget of 1 a day');
+        System.assertEquals(0, JobMatchJob.budgetLeft());
+        System.assertEquals(0, JobMatchJob.aiScore(res.aiQueue), 'nothing more today');
+        Test.stopTest();
+        System.assertEquals(1, JobMatchJob.callsToday());
+        System.assertEquals(1, [SELECT COUNT() FROM Job_Match__c WHERE Match_Status__c = 'Waiting for AI'], 'the other one waits');
+        System.assertEquals(1, [SELECT COUNT() FROM CronTrigger WHERE CronJobDetail.Name = :JobMatchCatchUp.JOB_NAME]);
+        // a second hit the same day does not schedule another one
+        JobMatchCatchUp.scheduleTomorrow();
+        System.assertEquals(1, [SELECT COUNT() FROM CronTrigger WHERE CronJobDetail.Name = :JobMatchCatchUp.JOB_NAME]);
+    }
+
+    @isTest
+    static void runStopsWhenTheBudgetIsUsed() {
+        limits(5, 0, 3, 0, 1);
+        Opportunity job = [SELECT Id FROM Opportunity LIMIT 1];
+        JobMatchEngine.RunResult res = JobMatchEngine.scoreJobs(new Set<Id>{ job.Id });
+        update new Job_Match__c(Id = res.aiQueue[0], AI_Called_On__c = Datetime.now());
+        JobMatchJob step = new JobMatchJob(new List<Id>());
+        Test.startTest();
+        step.aiQueue.addAll(res.aiQueue);
+        System.assertEquals(null, step.runOnce(), 'budget used: the run ends, matches wait');
+        Test.stopTest();
+        System.assertEquals(0, [SELECT COUNT() FROM Job_Match__c WHERE AI_Fit_Score__c != null]);
+    }
+
+    @isTest
+    static void catchUpQueuesTheWaitingMatches() {
+        limits(5, 0, 3, 0, 0);
+        Opportunity job = [SELECT Id FROM Opportunity LIMIT 1];
+        JobMatchEngine.scoreJobs(new Set<Id>{ job.Id });
+        Test.startTest();
+        new JobMatchCatchUp().execute(null);
+        Test.stopTest();
+        System.assert([SELECT COUNT() FROM AsyncApexJob WHERE ApexClass.Name = 'JobMatchJob'] >= 1);
+    }
 }

@@ -3,8 +3,11 @@
  *
  *  1. Quick fit (JobMatchEngine): jobs in chunks of JOBS_PER_RUN, or a few candidates against the open jobs.
  *  2. AI fit: Einstein prompt Qbay_Job_Fit, AI_PER_RUN matches per run, only for the queue that step 1 builds
- *     (top 10 per job with quick fit >= 30). A match whose job and candidate text did not change since the
- *     last AI answer is skipped, so re-runs cost no tokens.
+ *     (Match Setting: top 5 per job with quick fit >= 30; a new resume only its best 3 jobs with quick fit >= 60).
+ *     A match whose job and candidate text did not change since the last AI answer is skipped, so re-runs cost no tokens.
+ *  3. Daily AI budget (fix 7, 09-12-2026): at most Match Setting "Daily AI Budget" Einstein calls a day (default 100).
+ *     Above it the matches stay "Waiting for AI" and JobMatchCatchUp picks them up the next morning.
+ *     Resume and JD reading (extraction) does not go through here, so it is never blocked.
  * Errors are saved on the match (Match_Status__c = Error, Error_Message__c) instead of being lost.
  */
 public without sharing class JobMatchJob implements Queueable, Database.AllowsCallouts {
@@ -17,7 +20,7 @@ public without sharing class JobMatchJob implements Queueable, Database.AllowsCa
 
     private List<Id> jobIds = new List<Id>();
     private Set<Id> candidateIds = new Set<Id>();
-    private List<Id> aiQueue = new List<Id>();
+    @TestVisible private List<Id> aiQueue = new List<Id>();
 
     /** Score these jobs against every candidate. */
     public JobMatchJob(List<Id> jobIds) {
@@ -27,6 +30,14 @@ public without sharing class JobMatchJob implements Queueable, Database.AllowsCa
     /** Reverse matching: score these candidates against the open jobs of the last 90 days. */
     public JobMatchJob(Set<Id> candidateIds) {
         this.candidateIds = candidateIds == null ? new Set<Id>() : candidateIds;
+    }
+
+    /** AI stage only, for matches that are already "Waiting for AI" (JobMatchCatchUp). */
+    public static Id enqueueAi(List<Id> matchIds) {
+        if (matchIds == null || matchIds.isEmpty()) return null;
+        JobMatchJob j = new JobMatchJob();
+        j.aiQueue.addAll(matchIds);
+        return enqueue(j);
     }
 
     private JobMatchJob() {
@@ -89,6 +100,11 @@ public without sharing class JobMatchJob implements Queueable, Database.AllowsCa
             for (Id i : aiQueue) {
                 if (slice.size() < AI_PER_RUN) slice.add(i); else next.aiQueue.add(i);
             }
+            if (budgetLeft() <= 0) {
+                // fix 7: today's budget is used up; the matches stay "Waiting for AI" until the morning run
+                JobMatchCatchUp.scheduleTomorrow();
+                return null;
+            }
             aiScore(slice);
         }
         Boolean more = !next.jobIds.isEmpty() || !next.aiQueue.isEmpty();
@@ -97,7 +113,19 @@ public without sharing class JobMatchJob implements Queueable, Database.AllowsCa
 
     // ---------------------------------------------------------------- AI stage
 
+    /** Einstein job-fit calls still allowed today (Match Setting "Daily AI Budget"; 0 there = no limit). */
+    public static Integer budgetLeft() {
+        Integer budget = JobMatchEngine.settings().dailyBudget;
+        if (budget == null || budget <= 0) return 2147483647;
+        return Math.max(0, budget - callsToday());
+    }
+
+    public static Integer callsToday() {
+        return [SELECT COUNT() FROM Job_Match__c WHERE AI_Called_On__c = TODAY];
+    }
+
     public static Integer aiScore(List<Id> matchIds) {
+        Integer left = budgetLeft();
         List<Job_Match__c> rows = [
             SELECT Id, Opportunity_Name__c, Candidate_Name__c, Quick_Fit_Score__c, AI_Fit_Score__c, AI_Input_Hash__c
             FROM Job_Match__c WHERE Id IN :matchIds
@@ -126,7 +154,12 @@ public without sharing class JobMatchJob implements Queueable, Database.AllowsCa
             if (job == null || person == null) continue;
             String hash = JobMatchEngine.fingerprint(job, person);
             if (hash == m.AI_Input_Hash__c && m.AI_Fit_Score__c != null) continue; // nothing changed: no tokens spent
-            Job_Match__c u = new Job_Match__c(Id = m.Id, Scored_On__c = Datetime.now());
+            if (calls >= left) {
+                // fix 7: over today's budget - leave it "Waiting for AI" for tomorrow
+                JobMatchCatchUp.scheduleTomorrow();
+                break;
+            }
+            Job_Match__c u = new Job_Match__c(Id = m.Id, Scored_On__c = Datetime.now(), AI_Called_On__c = Datetime.now());
             try {
                 calls++;
                 Map<String, Object> parsed = (Map<String, Object>) JSON.deserializeUntyped(cleanJson(callPrompt(job, person)));

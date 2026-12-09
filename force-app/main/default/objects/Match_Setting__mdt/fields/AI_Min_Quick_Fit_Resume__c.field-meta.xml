@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>AI_Min_Quick_Fit_Resume__c</fullName>
+    <description>For a new or updated resume, only jobs with at least this quick-fit score get an Einstein score. Default 60.</description>
+    <externalId>false</externalId>
+    <fieldManageability>SubscriberControlled</fieldManageability>
+    <inlineHelpText>For a new or updated resume, only jobs with at least this quick-fit score get an Einstein score. Default 60.</inlineHelpText>
+    <label>AI Min Quick Fit Resume</label>
+    <precision>5</precision>
+    <required>false</required>
+    <scale>0</scale>
+    <type>Number</type>
+    <unique>false</unique>
+</CustomField>
