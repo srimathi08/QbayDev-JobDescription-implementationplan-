@@ -245,26 +245,12 @@ public with sharing class DataAskService {
 
     @TestVisible
     private static String callPrompt(String question, String schemaText) {
-        if (IntakeRouter.getSettings().sharedServicesSearch) {
-            // P12 (07-12-2026): same template, inputs and empty-answer message through the shared AiService
-            AiService.Request r = new AiService.Request(TEMPLATE).input('Input:question', question).input('Input:schema', schemaText);
-            r.emptyMessage = 'The AI returned an empty answer.';
-            r.mock = mockResponse;
-            r.source = 'DataAskService';
-            return AiService.call(r);
-        }
-        ConnectApi.WrappedValue q = new ConnectApi.WrappedValue();
-        q.value = question;
-        ConnectApi.WrappedValue s = new ConnectApi.WrappedValue();
-        s.value = schemaText;
-        ConnectApi.EinsteinPromptTemplateGenerationsInput input = new ConnectApi.EinsteinPromptTemplateGenerationsInput();
-        input.inputParams = new Map<String, ConnectApi.WrappedValue>{ 'Input:question' => q, 'Input:schema' => s };
-        input.additionalConfig = new ConnectApi.EinsteinLlmAdditionalConfigInput();
-        input.isPreview = false;
-        ConnectApi.EinsteinPromptTemplateGenerationsRepresentation out = Test.isRunningTest()
-            ? CandidateCreationPrompt.fakeOutput(mockResponse)
-            : ConnectApi.EinsteinLLM.generateMessagesForPromptTemplate(TEMPLATE, input);
-        return CandidateCreationPrompt.textOf(out, 'The AI returned an empty answer.');
+        // P12 (07-12-2026, switch retired 08-12-2026): the AI call goes through the shared AiService
+        AiService.Request r = new AiService.Request(TEMPLATE).input('Input:question', question).input('Input:schema', schemaText);
+        r.emptyMessage = 'The AI returned an empty answer.';
+        r.mock = mockResponse;
+        r.source = 'DataAskService';
+        return AiService.call(r);
     }
 
     // =====================================================================

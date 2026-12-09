@@ -153,34 +153,16 @@ public without sharing class JobMatchJob implements Queueable, Database.AllowsCa
 
     @TestVisible
     static String callPrompt(String job, String person) {
-        if (IntakeRouter.getSettings().sharedServicesMatching) {
-            // P12 (07-12-2026): same template, inputs and empty-answer message through the shared AiService
-            AiService.Request r = new AiService.Request(TEMPLATE).input('Input:job', job).input('Input:candidate', person);
-            r.emptyMessage = 'The AI returned an empty answer.';
-            r.mock = mockResponse;
-            r.source = 'JobMatchJob';
-            return AiService.call(r);
-        }
-        ConnectApi.WrappedValue j = new ConnectApi.WrappedValue();
-        j.value = job;
-        ConnectApi.WrappedValue c = new ConnectApi.WrappedValue();
-        c.value = person;
-        ConnectApi.EinsteinPromptTemplateGenerationsInput input = new ConnectApi.EinsteinPromptTemplateGenerationsInput();
-        input.inputParams = new Map<String, ConnectApi.WrappedValue>{ 'Input:job' => j, 'Input:candidate' => c };
-        input.additionalConfig = new ConnectApi.EinsteinLlmAdditionalConfigInput();
-        input.isPreview = false;
-        ConnectApi.EinsteinPromptTemplateGenerationsRepresentation out = Test.isRunningTest()
-            ? CandidateCreationPrompt.fakeOutput(mockResponse)
-            : ConnectApi.EinsteinLLM.generateMessagesForPromptTemplate(TEMPLATE, input);
-        return CandidateCreationPrompt.textOf(out, 'The AI returned an empty answer.');
+        // P12 (07-12-2026, switch retired 08-12-2026): the AI call goes through the shared AiService
+        AiService.Request r = new AiService.Request(TEMPLATE).input('Input:job', job).input('Input:candidate', person);
+        r.emptyMessage = 'The AI returned an empty answer.';
+        r.mock = mockResponse;
+        r.source = 'JobMatchJob';
+        return AiService.call(r);
     }
 
     @TestVisible
     static String cleanJson(String s) {
-        if (IntakeRouter.getSettings().sharedServicesMatching) return AiService.cleanJson(s);
-        String t = s == null ? '' : s.replace('```json', '').replace('```', '').trim();
-        Integer a = t.indexOf('{');
-        Integer b = t.lastIndexOf('}');
-        return (a >= 0 && b > a) ? t.substring(a, b + 1) : t;
+        return AiService.cleanJson(s);
     }
 }
