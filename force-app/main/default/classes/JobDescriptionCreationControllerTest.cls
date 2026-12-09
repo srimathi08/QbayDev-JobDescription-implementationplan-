@@ -264,6 +264,27 @@ public class JobDescriptionCreationControllerTest {
             [SELECT COUNT() FROM Opportunity WHERE AccountId = :acc.Id];
         System.assertEquals(1, cnt);
     }
+
+    /* --------------------------------------------------
+     * Fix 10 (09-12-2026): the experience range is kept
+     * -------------------------------------------------- */
+    @IsTest
+    static void experienceRangeIsKept() {
+        // the prompt gives the lower bound only; the range is found in the other JD text
+        Map<String, Object> jd = new Map<String, Object>{
+            'experience' => 2,
+            'qualifications' => 'Bachelor degree, 2-4 years of Salesforce development'
+        };
+        System.assertEquals('2-4 years', JobDescriptionCreationController.experienceText(jd, 2));
+        // the experience value itself as a range, with an en dash
+        System.assertEquals('3-5 years', JobDescriptionCreationController.experienceText(
+            new Map<String, Object>{ 'experience' => '3–5 yrs' }, 3));
+        // a range with another lower bound is not taken
+        System.assertEquals('5', JobDescriptionCreationController.experienceText(
+            new Map<String, Object>{ 'experience' => 5, 'responsibilities' => 'Mentor 1-2 years juniors' }, 5));
+        // no number at all
+        System.assertEquals(null, JobDescriptionCreationController.experienceText(new Map<String, Object>(), null));
+    }
 }
 
 

@@ -229,7 +229,8 @@ public without sharing class JobDescriptionCreationController {
             setIfBlank(opp, 'Skills_Required__c', skills);
             setIfBlank(opp, 'Job_Location__c', joinNonBlank(prefLocation, otherLocation));
             setIfBlank(opp, 'Job_Duration__c', duration == null ? null : duration.left(255));
-            setIfBlank(opp, 'Experience_Required__c', experience == null ? null : String.valueOf(experience));
+            // Fix 10 (09-12-2026): keep the range ("2-4 years") on the job; the JD record keeps the lower bound as a number
+            setIfBlank(opp, 'Experience_Required__c', experienceText(jd, experience));
             setIfBlank(opp, 'Resource_Needed__c', resources);
             setIfBlank(opp, 'Start_Date__c', startDate);
             setIfBlank(opp, 'Job_type__c', jobType);
@@ -356,6 +357,35 @@ public without sharing class JobDescriptionCreationController {
     @TestVisible private static final Decimal SAME_ROLE_TEXT_MIN = 0.5;
     @TestVisible private static final Decimal SAME_ROLE_SKILLS_MIN = 0.6;
     @TestVisible private static final Decimal NO_ROLE_TEXT_MIN = 0.8;
+
+    private static final Pattern EXP_RANGE = Pattern.compile(
+        '(?i)(\\d{1,2}(?:\\.\\d)?)\\s*(?:-|\u2013|\u2014|to)\\s*(\\d{1,2}(?:\\.\\d)?)\\s*\\+?\\s*(?:years?|yrs?)');
+
+    /**
+     * Fix 10 (09-12-2026): the JD prompt returns only the lower bound of an experience range ("2-4 years" -> 2).
+     * Looks for the range in the AI answer itself (the experience value, then the other text values of the JD)
+     * and keeps it as text, e.g. "2-4 years". Falls back to the number when no range with that lower bound is found.
+     */
+    @TestVisible
+    private static String experienceText(Map<String, Object> jd, Decimal lower) {
+        List<String> texts = new List<String>();
+        if (jd != null) {
+            if (jd.get('experience') != null) texts.add(String.valueOf(jd.get('experience')));
+            for (String k : jd.keySet()) {
+                Object v = jd.get(k);
+                if (k != 'experience' && v instanceof String) texts.add((String) v);
+            }
+        }
+        for (String t : texts) {
+            Matcher m = EXP_RANGE.matcher(t);
+            while (m.find()) {
+                Decimal a = Decimal.valueOf(m.group(1));
+                Decimal b = Decimal.valueOf(m.group(2));
+                if (b > a && (lower == null || a == lower)) return (a.stripTrailingZeros().toPlainString() + '-' + b.stripTrailingZeros().toPlainString() + ' years');
+            }
+        }
+        return lower == null ? null : lower.stripTrailingZeros().toPlainString();
+    }
 
     /**
      * T-071. The AI writes the responsibilities in different words on every run, so text alone
