@@ -76,7 +76,7 @@ const CREATE_ITEMS = [
 // Feed shows IT Admin's My Tasks (myTasks) unchanged; Opportunities opens our Opportunities view (CM-Q2c);
 // Mktg. Email (CM-Q2b) opens our Email view - Global.SendEmail without a record spins forever.
 const QUICK_ROW = [
-    { key: 'homefeed', label: 'Feed', icon: 'utility:feed', tip: 'My tasks - the same Feed as Qbay Home' },
+    { key: 'homefeed', label: 'Feed', icon: 'utility:feed', tip: 'My open tasks - the same list as Tasks & events › My open (CM-TC-004)' },
     { key: 'opps', label: 'Opportunities', icon: 'utility:opportunity', tip: 'Opportunities as a stage board or a table, new and edit (CM-Q2c)' },
     { key: 'mktgemail', label: 'Mktg. Email', icon: 'utility:email', tip: 'Write an email to a candidate or client contact (iBRAVE Connect composer)' }
 ];
@@ -87,7 +87,8 @@ const HOME_PAGES = [
 const known = (k) => NAV.some((n) => n.key === k) || HOME_PAGES.some((n) => n.key === k);
 // CM-F9: 'service' (Service requests view, removed 08-12-2026) opens Upload & inbox
 // CM-Q2c: 'homeopps' (IT Admin's opportunity board, which errors in its dragAndDropLwc child) opens our Opportunities view
-const ALIAS = { drop: 'intake', inbox: 'intake', service: 'intake', homeopps: 'opps' };
+// CM-TC-004 (09-12-2026): 'homefeed' (IT Admin's myTasks, which lists every user's open tasks) opens Tasks & events, so Feed and My open agree
+const ALIAS = { drop: 'intake', inbox: 'intake', service: 'intake', homeopps: 'opps', homefeed: 'tasks' };
 const canon = (k) => ALIAS[k] || k;
 // menu places whose screen inside this tab comes in a later update (the card links to the standard list)
 const PLANNED = {};
