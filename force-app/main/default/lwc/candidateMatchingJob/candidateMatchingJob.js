@@ -190,12 +190,7 @@ export default class CandidateMatchingJob extends NavigationMixin(LightningEleme
             this.allMatches = (m || []).slice().sort((a, b) => (score(b) || 0) - (score(a) || 0));
             // the lineup keeps its earlier rule: final score 50 or more
             this.lineup = this.allMatches.filter((r) => r.finalScore !== null && r.finalScore !== undefined && r.finalScore >= ELIGIBLE);
-            if (!this.picked.length) {
-                this.picked = this.lineup
-                    .filter((r) => score(r) >= STRONG && r.stage === 'Matched')
-                    .slice(0, 3)
-                    .map((r) => r.candidateId);
-            }
+            // Fix 9 (09-12-2026): nothing is pre-ticked; the recruiter picks who is presented (presenting emails the candidate)
         } catch (e) {
             this.toast('Could not load the job', errorText(e), 'error');
         } finally {
