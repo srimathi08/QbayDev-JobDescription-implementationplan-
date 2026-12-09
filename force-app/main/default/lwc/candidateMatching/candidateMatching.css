@@ -1384,7 +1384,8 @@ tr.is-past td {
     overflow: visible;
     border: 0;
     border-radius: 0;
-    padding-bottom: 4.5rem;
+    /* Fix 11 (09-12-2026): room for the bottom bar (3.75rem) and the + button above it (4.6rem + 3.4rem), so the last card stays visible */
+    padding-bottom: calc(8.75rem + env(safe-area-inset-bottom, 0px));
 }
 .cm-app.is-phone .cm-rail {
     display: none;
