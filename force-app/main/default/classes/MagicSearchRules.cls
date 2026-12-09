@@ -69,6 +69,19 @@ public with sharing class MagicSearchRules {
         for (Integer i = 0; i < used.size(); i++) used[i] = false;
         Plan p = new Plan();
 
+        // 0. a multi-word object name ("presented candidates") is the object, not the "Candidates" record type (09-12-2026)
+        if (pickedObjects != null && !pickedObjects.isEmpty()) {
+            Schema.SObjectType top = Schema.getGlobalDescribe().get(pickedObjects[0].toLowerCase());
+            if (top != null) {
+                for (String label : new List<String>{ top.getDescribe(SObjectDescribeOptions.DEFERRED).getLabelPlural(), top.getDescribe(SObjectDescribeOptions.DEFERRED).getLabel() }) {
+                    List<String> lw = words(label);
+                    if (lw.size() < 2) continue;
+                    Integer at = find(words, used, lw);
+                    if (at >= 0) { mark(used, at, lw.size()); break; }
+                }
+            }
+        }
+
         // 1. record type (fix 1): the picked objects first, then the common ones
         List<String> rtObjects = new List<String>();
         if (pickedObjects != null) rtObjects.addAll(pickedObjects);
@@ -119,6 +132,9 @@ public with sharing class MagicSearchRules {
         Schema.DescribeSObjectResult d = Schema.getGlobalDescribe().get(p.objectApiName.toLowerCase()).getDescribe();
         Map<String, Schema.SObjectField> fmap = d.fields.getMap();
         markObjectWords(words, used, d);
+
+        // 1b. "without email, phone or LinkedIn" = those fields are blank (09-12-2026, before picklists so field words stay fields)
+        missing(p, words, used, fmap);
 
         // 2. picklist values (fix 2), longest phrase first, one value per field
         pickValues(p, words, used, d, fmap);
@@ -348,6 +364,71 @@ public with sharing class MagicSearchRules {
             used[i + 1] = true;
             return;
         }
+    }
+
+    static final Set<String> MISSING_WORDS = new Set<String>{ 'without', 'missing', 'no', 'blank', 'empty', 'lacking', 'lack' };
+    /** Words after a field name that belong to it ("phone number", "LinkedIn URL") or join a list ("or", "and"). */
+    static final Set<String> FIELD_TAIL = new Set<String>{ 'number', 'url', 'address', 'id', 'link', 'profile', 'detail', 'value', 'field' };
+    static final Set<String> LIST_WORDS = new Set<String>{ 'or', 'and', 'nor', 'a', 'an', 'any', 'the', 'their', 'is', 'are', 'not', 'filled' };
+
+    /**
+     * "candidates without email, phone number or LinkedIn URL" (09-12-2026): each named field is blank.
+     * A field name is matched on the object's field labels: the label's last word ("Personal Email", "Phone", "LinkedIn"),
+     * so "email" covers every email field (all of them must be blank). A list joined by "or" = any one missing;
+     * joined only by "and" = all missing. Words that are not a field end the list.
+     */
+    static void missing(Plan p, List<String> words, Boolean[] used, Map<String, Schema.SObjectField> fmap) {
+        for (Integer i = 0; i < words.size(); i++) {
+            if (used[i] || !MISSING_WORDS.contains(words[i])) continue;
+            List<String> terms = new List<String>();
+            List<String> said = new List<String>();
+            List<Integer> span = new List<Integer>();
+            Boolean sawOr = false, sawAnd = false;
+            Integer j = i + 1;
+            while (j < words.size() && !used[j]) {
+                String w = words[j];
+                if (LIST_WORDS.contains(w) || FIELD_TAIL.contains(w)) {
+                    if (w == 'or' || w == 'nor') sawOr = true;
+                    if (w == 'and') sawAnd = true;
+                    span.add(j++);
+                    continue;
+                }
+                List<String> fields = blankableFields(w, fmap);
+                if (fields.isEmpty()) break;
+                List<String> blanks = new List<String>();
+                for (String f : fields) blanks.add(f + ' = null');
+                terms.add(blanks.size() == 1 ? blanks[0] : '(' + String.join(blanks, ' AND ') + ')');
+                List<String> labels = new List<String>();
+                for (String f : fields) labels.add(fmap.get(f.toLowerCase()).getDescribe().getLabel());
+                said.add(String.join(labels, ' and ') + (labels.size() == 1 ? ' is' : ' are') + ' blank');
+                for (String f : fields) if (p.extraFields.size() < 4 && !p.extraFields.contains(f)) p.extraFields.add(f);
+                span.add(j++);
+            }
+            if (terms.isEmpty()) continue;
+            String joiner = (sawAnd && !sawOr) ? ' AND ' : ' OR ';
+            p.conditions.add(terms.size() == 1 ? terms[0] : '(' + String.join(terms, joiner) + ')');
+            p.understood.add(String.join(said, joiner == ' AND ' ? ' and ' : ' or '));
+            used[i] = true;
+            for (Integer k : span) used[k] = true;
+            return;
+        }
+    }
+
+    /** Readable, filterable fields whose label ends with the word (email / phone / linkedin / experience / location ...). */
+    static List<String> blankableFields(String w, Map<String, Schema.SObjectField> fmap) {
+        List<String> out = new List<String>();
+        if (w.length() < 3 || FILLER.contains(w)) return out;
+        for (Schema.SObjectField f : fmap.values()) {
+            Schema.DescribeFieldResult fd = f.getDescribe();
+            if (!fd.isAccessible() || !fd.isFilterable() || !fd.isNillable()) continue;
+            Schema.DisplayType t = fd.getType();
+            if (t == Schema.DisplayType.BOOLEAN || t == Schema.DisplayType.ID) continue;
+            List<String> lw = words(fd.getLabel());
+            while (lw.size() > 1 && FIELD_TAIL.contains(lw[lw.size() - 1])) lw.remove(lw.size() - 1);
+            if (!lw.isEmpty() && lw[lw.size() - 1] == w) out.add(fd.getName());
+        }
+        out.sort();
+        return out;
     }
 
     /** The words that name the object itself ("accounts", "opportunities", "clients") are not leftovers. */

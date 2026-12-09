@@ -136,6 +136,46 @@ private class DataAskServiceTest {
     }
 
     @IsTest
+    static void missingFieldQuestionsAreBlankFilters() {
+        // 09-12-2026: this was a skills search for the words "without email phone linkedin url"
+        Id candRt = Schema.SObjectType.Account.getRecordTypeInfosByDeveloperName().get('Candidates').getRecordTypeId();
+        insert new List<Account>{
+            new Account(Name = 'Full Profile', RecordTypeId = candRt, Personal_Email__c = 'full@example.com', Phone = '+91 98765 43210', LinkedIn__c = 'https://www.linkedin.com/in/full'),
+            new Account(Name = 'No LinkedIn', RecordTypeId = candRt, Personal_Email__c = 'nolink@example.com', Phone = '+91 98765 43211')
+        };
+        String q = 'Find candidates without email, phone number or LinkedIn URL.';
+        DataAskService.RoutePlan r = DataAskService.plan(q);
+        Assert.areEqual('data', r.kind, describe(q));
+        Assert.isTrue(r.understood.contains('LinkedIn is blank'), r.understood);
+        Assert.isTrue(r.understood.contains(' or '), r.understood);
+        DataAskService.mockResponse = 'not json'; // would fail if Einstein were asked
+        DataAskService.Answer a = DataAskService.ask(q);
+        Assert.isFalse(a.usedAi);
+        Assert.areEqual('Account', a.objectApiName);
+        Assert.areEqual(1, a.totalCount, a.soql);
+        Assert.areEqual('No LinkedIn', a.rows[0].get('Name'));
+        Assert.isTrue(a.soql.contains('LinkedIn__c = null'), a.soql);
+        Assert.isTrue(a.soql.contains('Phone = null'), a.soql);
+
+        Assert.areEqual(1, DataAskService.ask('candidates without LinkedIn').totalCount);
+        Assert.areEqual(0, DataAskService.ask('candidates with no phone').totalCount);
+        MagicSearchRules.Plan p = MagicSearchRules.parse('opportunities without amount', new List<String>{ 'Opportunity' });
+        Assert.isTrue(p.complete(), describe('opportunities without amount'));
+        Assert.isTrue(String.join(p.conditions, ' ').contains('Amount = null'), String.join(p.conditions, ' '));
+        // "and" = all of them missing
+        p = MagicSearchRules.parse('candidates missing phone and LinkedIn', new List<String>{ 'Account' });
+        Assert.isTrue(String.join(p.conditions, ' ').contains(' AND '), String.join(p.conditions, ' '));
+        // skills stay a people search
+        Assert.areEqual('people', DataAskService.plan('candidates with Apex and LWC').kind);
+        // "presented candidates" is the Presented Candidate object, not the Candidates record type
+        q = 'presented candidates created this month';
+        Assert.areEqual('data', DataAskService.plan(q).kind, describe(q));
+        p = MagicSearchRules.parse(q, DataAskService.pickObjects(q));
+        Assert.areEqual('Presented_Candidate__c', p.objectApiName, describe(q));
+        Assert.isTrue(p.complete(), describe(q));
+    }
+
+    @IsTest
     static void peopleRecordTypesStayAPeopleSearch() {
         DataAskService.RoutePlan r = DataAskService.plan('employees with Oracle skills');
         Assert.areEqual('people', r.kind);
