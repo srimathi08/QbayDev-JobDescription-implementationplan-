@@ -640,7 +640,18 @@ public with sharing class IntakeController {
         String patched = CandidateCreationController.withContact(svc.AI_Response__c, email, phone, linkedIn);
         Savepoint sp = Database.setSavepoint();
         try {
-            CandidateCreationController.Result r = CandidateCreationController.process(patched, file.ContentDocumentId, svc.Id, true);
+            // CM-TC-012: score the completed candidate against the open jobs (after the skills job when there is one)
+            CandidateSkillQueueable.matchAfterSkills = true;
+            CandidateSkillQueueable.matchChained = false;
+            CandidateCreationController.Result r;
+            try {
+                r = CandidateCreationController.process(patched, file.ContentDocumentId, svc.Id, true);
+            } finally {
+                CandidateSkillQueueable.matchAfterSkills = false;
+            }
+            if (!CandidateSkillQueueable.matchChained && r.primaryAccountId != null) {
+                CandidateSkillQueueable.startMatchingNow(new Set<Id>{ r.primaryAccountId }, 'completeReview');
+            }
             svc.Account__c = r.primaryAccountId;
             svc.Status__c = 'Completed';
             svc.Status_Message__c = ('Contact details added by ' + UserInfo.getName() + '. ' + (r.summary == null ? '' : r.summary)).left(32000);

@@ -276,7 +276,12 @@ public without sharing class CandidateCreationController {
         // ---------- 7. Skills (async, own transaction) ----------
         // (in tests a queueable cannot chain another one)
         if (Limits.getQueueableJobs() < Limits.getLimitQueueableJobs() && !(Test.isRunningTest() && System.isQueueable())) {
-            System.enqueueJob(new CandidateSkillQueueable(accounts, skills));
+            // CM-TC-012 (09-12-2026): inside a queueable (IntakeProcessor) this job takes the only free slot, so the
+            // caller's own JobMatchJob enqueue cannot start. The skills job then starts the matching once the skills
+            // are saved. A synchronous caller can ask for the same with CandidateSkillQueueable.matchAfterSkills.
+            CandidateSkillQueueable job = new CandidateSkillQueueable(accounts, skills, System.isQueueable());
+            System.enqueueJob(job);
+            if (job.matchesAfter()) CandidateSkillQueueable.matchChained = true;
         }
 
         res.accounts = accounts;

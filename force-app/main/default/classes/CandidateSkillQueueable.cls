@@ -10,9 +10,40 @@ public class CandidateSkillQueueable implements Queueable {
     private List<Account> accounts;
     private List<List<Map<String, Object>>> skillsByResume;
 
+    // CM-TC-012 (09-12-2026): inside the IntakeProcessor queueable only one more job can be queued, and this skills job
+    // takes it, so JobMatchJob could never start after an upload. The caller sets matchAfterSkills before
+    // CandidateCreationController.process; this job then starts the reverse matching once the skills are saved.
+    public static Boolean matchAfterSkills = false;
+    // true once a skills job that will start the matching has been queued in this transaction (the caller then does not)
+    public static Boolean matchChained = false;
+    @TestVisible static Set<Id> matchRequestedFor;
+
+    public class MatchSkippedException extends Exception {}
+
+    private Boolean matchAfter = false;
+
     public CandidateSkillQueueable(List<Account> accounts, List<List<Map<String, Object>>> skillsByResume) {
+        this(accounts, skillsByResume, false);
+    }
+
+    public CandidateSkillQueueable(List<Account> accounts, List<List<Map<String, Object>>> skillsByResume, Boolean matchAfter) {
         this.accounts = accounts;
         this.skillsByResume = skillsByResume;
+        this.matchAfter = matchAfter == true || matchAfterSkills == true;
+    }
+
+    public Boolean matchesAfter() {
+        return matchAfter;
+    }
+
+    /** Start reverse matching now (no skills job was queued); logs an Error_Log when no queueable slot is left. */
+    public static void startMatchingNow(Set<Id> people, String source) {
+        if (people == null || people.isEmpty()) return;
+        if (JobMatchJob.enqueueCandidates(people) == null) {
+            UtilityClass.createElog(new MatchSkippedException('Matching was not started for ' + people.size()
+                + ' candidate(s) (' + source + ', no queueable slot): ' + String.join(new List<Id>(people), ', ')),
+                'CandidateSkillQueueable', 'startMatchingNow');
+        }
     }
 
     public void execute(QueueableContext qc) {
@@ -20,6 +51,22 @@ public class CandidateSkillQueueable implements Queueable {
             run();
         } catch (Exception e) {
             UtilityClass.createElog(e, 'CandidateSkillQueueable', 'execute');
+        }
+        if (matchAfter) startMatching();
+    }
+
+    /** Reverse matching for these candidates, now that their skills are saved (same JobMatchJob limits as before). */
+    @TestVisible
+    private void startMatching() {
+        Set<Id> people = new Set<Id>();
+        if (accounts != null) for (Account a : accounts) if (a != null && a.Id != null) people.add(a.Id);
+        if (people.isEmpty()) return;
+        matchRequestedFor = people;
+        if (Test.isRunningTest() && System.isQueueable()) return; // tests cannot chain a queueable from a queueable
+        if (JobMatchJob.enqueueCandidates(people) == null) {
+            UtilityClass.createElog(new MatchSkippedException('Matching was not started for ' + people.size()
+                + ' candidate(s) after their skills were saved (no queueable slot): ' + String.join(new List<Id>(people), ', ')),
+                'CandidateSkillQueueable', 'startMatching');
         }
     }
 
