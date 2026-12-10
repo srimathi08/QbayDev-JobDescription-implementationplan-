@@ -1,4 +1,5 @@
 import { LightningElement, api, wire } from 'lwc';
+import { refreshApex } from '@salesforce/apex';
 import { NavigationMixin } from 'lightning/navigation';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import { encodeDefaultFieldValues } from 'lightning/pageReferenceUtils';
@@ -14,6 +15,7 @@ import USER_ID from '@salesforce/user/Id';
 const PAGE = 50;
 const BOARD_PAGE = 20;
 const MASTER_RT = '012000000000000AAA';
+const NEW_VIEW = '__new_list_view';
 const DRAWER_TABS = [
     { key: 'details', label: 'Details' },
     { key: 'related', label: 'Related' },
@@ -123,10 +125,38 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
 
     get viewOptions() {
         const lists = this.orgLists && this.orgLists.data ? this.orgLists.data.lists || [] : [];
-        return [{ label: 'Candidate Matching view', value: '' }].concat(lists.map((l) => ({ label: l.label, value: l.apiName })));
+        const opts = [{ label: 'Candidate Matching view', value: '' }].concat(lists.map((l) => ({ label: l.label, value: l.apiName })));
+        if (!this.isReadOnly && lists.length) opts.push({ label: '+ New list view…', value: NEW_VIEW });
+        return opts;
     }
     get hasOrgViews() {
         return this.viewOptions.length > 1;
+    }
+    /** gear-menu actions from c-cm-list-view: the editor dialog does them */
+    handleListAction(event) {
+        const ed = this.template.querySelector('c-cm-list-view-editor');
+        if (ed) ed.open(event.detail.mode);
+    }
+    /** a list view was created, changed or deleted: reload the picker and show the right view */
+    async listViewChanged(event) {
+        const { apiName, deleted, created } = event.detail;
+        try {
+            await refreshApex(this.orgLists);
+        } catch (e) {
+            // the picker refreshes on the next visit
+        }
+        if (deleted) {
+            this.orgView = '';
+        } else {
+            this.orgView = apiName;
+            this.view = 'table';
+            const lv = this.template.querySelector('c-cm-list-view');
+            if (lv) await lv.refresh();
+            // like the standard New: set the filters of the new view next
+            const ed = this.template.querySelector('c-cm-list-view-editor');
+            // eslint-disable-next-line @lwc/lwc/no-async-operation
+            if (created && ed) window.setTimeout(() => ed.open('filters'), 400);
+        }
     }
     get isOrgView() {
         return !!this.orgView;
@@ -138,6 +168,13 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
         return this.hasTabs && this.isCmView;
     }
     handleOrgView(event) {
+        if (event.detail.value === NEW_VIEW) {
+            // keep the current view selected; the dialog creates the new one
+            event.target.value = this.orgView;
+            const ed = this.template.querySelector('c-cm-list-view-editor');
+            if (ed) ed.open('new');
+            return;
+        }
         this.orgView = event.detail.value;
         this.selectedIds = [];
         if (this.orgView) this.view = 'table';

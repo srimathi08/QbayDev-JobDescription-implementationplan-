@@ -1,0 +1,51 @@
+<template>
+    <template lwc:if={isOpen}>
+        <section role="dialog" tabindex="-1" aria-modal="true" aria-label={title} class="slds-modal slds-fade-in-open">
+            <div class="slds-modal__container">
+                <div class="slds-modal__header">
+                    <h2 class="slds-modal__title">{title}</h2>
+                </div>
+                <div class="slds-modal__content slds-p-around_medium cm-lve-body">
+                    <template lwc:if={showName}>
+                        <lightning-input label="List name" value={label} onchange={handleLabel} max-length="40" required></lightning-input>
+                    </template>
+                    <template lwc:if={showApi}>
+                        <lightning-input label="List API name" value={apiName} onchange={handleApi} max-length="40" required></lightning-input>
+                    </template>
+                    <template lwc:if={showVisibility}>
+                        <lightning-radio-group label="Who sees this list view?" options={visibilityOptions} value={visibility} onchange={handleVisibility}></lightning-radio-group>
+                        <template lwc:if={sharedNote}><div class="cm-muted cm-lve-hint">{sharedNote}</div></template>
+                    </template>
+                    <template lwc:if={isFields}>
+                        <lightning-dual-listbox label="Fields" source-label="Available fields" selected-label="Visible fields" options={fieldOptions}
+                            value={columns} onchange={handleColumns} size="10"></lightning-dual-listbox>
+                    </template>
+                    <template lwc:if={isFilters}>
+                        <lightning-combobox label="Show" options={scopeOptions} value={scope} onchange={handleScope}></lightning-combobox>
+                        <template for:each={filterRows} for:item="f">
+                            <div key={f.key} class="cm-lve-row">
+                                <lightning-combobox label={f.label} options={filterFieldOptions} value={f.field} data-key={f.key} data-part="field" onchange={handleFilter} placeholder="Field"></lightning-combobox>
+                                <lightning-combobox label="Operator" options={operatorOptions} value={f.operator} data-key={f.key} data-part="operator" onchange={handleFilter}></lightning-combobox>
+                                <lightning-input label="Value" value={f.value} data-key={f.key} data-part="value" onchange={handleFilter} placeholder="Several values: a, b"></lightning-input>
+                                <button class="cm-btn cm-btn-sm cm-lve-del" data-key={f.key} onclick={removeFilter} title="Remove this filter">Remove</button>
+                            </div>
+                        </template>
+                        <div><button class="cm-btn cm-btn-sm" onclick={addFilter}>+ Add filter</button></div>
+                        <template lwc:if={hasFilters}>
+                            <lightning-input label="Filter logic (optional)" value={logic} onchange={handleLogic} placeholder="e.g. 1 AND (2 OR 3)"></lightning-input>
+                        </template>
+                        <div class="cm-muted cm-lve-hint">Separate several values with commas. Dates can use words such as TODAY or LAST 30 DAYS.</div>
+                    </template>
+                    <template lwc:if={isDelete}>
+                        <p>{deleteText}</p>
+                    </template>
+                </div>
+                <div class="slds-modal__footer cm-lve-foot">
+                    <button class="cm-btn" onclick={close} disabled={busy}>Cancel</button>
+                    <button class={saveCls} onclick={save} disabled={busy}>{saveLabel}</button>
+                </div>
+            </div>
+        </section>
+        <div class="slds-backdrop slds-backdrop_open" role="presentation"></div>
+    </template>
+</template>

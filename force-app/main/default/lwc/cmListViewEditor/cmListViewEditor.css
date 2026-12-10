@@ -1,0 +1,28 @@
+@import 'c/candidateMatchingStyles';
+
+.cm-lve-body {
+    display: grid;
+    gap: 0.6rem;
+}
+.cm-lve-row {
+    display: grid;
+    grid-template-columns: minmax(9rem, 1.3fr) minmax(8rem, 1fr) minmax(8rem, 1.3fr) auto;
+    gap: 0.4rem;
+    align-items: end;
+}
+.cm-lve-del {
+    color: #b3261e;
+}
+.cm-lve-foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+}
+.cm-lve-hint {
+    font-size: 0.8rem;
+}
+@media (max-width: 640px) {
+    .cm-lve-row {
+        grid-template-columns: 1fr;
+    }
+}

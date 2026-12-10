@@ -1,7 +1,23 @@
 <template>
+    <!-- list controls, like the standard list -->
     <div class="cm-lv-meta">
-        <span class="cm-muted">{countText}</span>
-        <button class="cm-btn cm-btn-sm cm-right" onclick={openStandard} title="Kanban, charts, export, printable view and the filter editor">Open in standard list</button>
+        <span class="cm-muted">{countText}<template lwc:if={sortText}> · {sortText}</template></span>
+        <span class="cm-right cm-lv-tools">
+            <template for:each={listButtons} for:item="b">
+                <button key={b.name} class="cm-btn cm-btn-sm" data-name={b.name} onclick={runListButton} disabled={b.disabled}
+                    title="Select records first">{b.label}</button>
+            </template>
+            <template lwc:if={canImport}><button class="cm-btn cm-btn-sm" onclick={openImport} title="The standard Data Import Wizard">Import</button></template>
+            <button class="cm-btn cm-btn-sm" onclick={printView} title="The loaded rows, ready to print">Printable View</button>
+            <button class="cm-btn cm-btn-sm" onclick={exportCsv} title="Download the loaded rows as a CSV file">Export</button>
+            <button class="cm-btn cm-btn-sm" onclick={refresh} title="Refresh">Refresh</button>
+            <lightning-button-menu icon-name="utility:settings" alternative-text="List View Controls" title="List View Controls" menu-alignment="right" onselect={handleMenu}>
+                <template for:each={menuItems} for:item="m">
+                    <lightning-menu-item key={m.value} value={m.value} label={m.label} disabled={m.disabled}></lightning-menu-item>
+                </template>
+            </lightning-button-menu>
+            <button class="cm-btn cm-btn-sm" onclick={openStandard} title="Kanban, charts and split view on the standard tab">Open in standard list</button>
+        </span>
     </div>
     <template lwc:if={hasSelection}>
         <c-cm-mass-actions object-api-name={objectApiName} selected-ids={selectedIds} ondone={massDone}></c-cm-mass-actions>
@@ -13,7 +29,8 @@
         <div class="cm-lv-table">
             <lightning-datatable key-field="Id" data={rows} columns={columns} hide-checkbox-column={hideCheckbox}
                 selected-rows={selectedIds} onrowselection={handleSelect} onrowaction={handleRowAction}
-                sorted-by={sortedBy} sorted-direction={sortedDirection} onsort={handleSort} column-widths-mode="auto"></lightning-datatable>
+                sorted-by={sortedBy} sorted-direction={sortedDirection} onsort={handleSort}
+                draft-values={draftValues} onsave={handleSave} onresize={handleResize}></lightning-datatable>
         </div>
         <template lwc:if={hasMore}>
             <div class="cm-lv-more"><button class="cm-btn cm-btn-sm" onclick={loadMore}>Load more</button></div>

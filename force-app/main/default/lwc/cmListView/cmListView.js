@@ -1,15 +1,40 @@
 import { LightningElement, api, wire } from 'lwc';
 import { NavigationMixin } from 'lightning/navigation';
+import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import { refreshApex } from '@salesforce/apex';
-import { getListInfoByName, getListRecordsByName } from 'lightning/uiListsApi';
+import { getObjectInfo } from 'lightning/uiObjectInfoApi';
+import { updateRecord } from 'lightning/uiRecordApi';
+import { getListInfoByName, getListRecordsByName, getListPreferences, updateListPreferences } from 'lightning/uiListsApi';
 
 const PAGE_SIZE = 50;
 const FIRST_PAGE = '0';
+/** field types that can be edited in the table (others open the record) */
+const EDIT_TYPES = {
+    String: 'text',
+    Email: 'email',
+    Phone: 'phone',
+    Url: 'url',
+    TextArea: 'text',
+    Double: 'number',
+    Int: 'number',
+    Currency: 'currency',
+    Percent: 'percent',
+    Date: 'date-local',
+    Boolean: 'boolean'
+};
+/**
+ * custom list buttons of the standard list that act on the selected rows (Setup > Object > Buttons, Links and
+ * Actions, Display Type "List Button"). {ids} is replaced by the selected record ids, comma separated.
+ */
+const LIST_BUTTONS = {
+    Account: [{ name: 'Generate_Search_Resume', label: 'Generate Search Resume', url: '/flow/New_Generate_Resume_Prompt?recordIds={ids}' }]
+};
 
 function errorText(e) {
     if (!e) return '';
     if (Array.isArray(e.body) && e.body.length) return e.body[0].message;
     if (e.body && e.body.message) return e.body.message;
+    if (e.body && e.body.output && e.body.output.errors && e.body.output.errors.length) return e.body.output.errors[0].message;
     return e.message || String(e);
 }
 /** value of a column path such as "Status" or "Owner.Alias" in a UI API record (display value first) */
@@ -24,8 +49,19 @@ function cell(rec, path) {
     }
     return '';
 }
+function raw(rec, path) {
+    const f = rec && rec.fields ? rec.fields[path] : undefined;
+    return f ? f.value : null;
+}
 function key(path) {
     return path.replace(/\./g, '_');
+}
+function csvCell(v) {
+    const s = v === null || v === undefined ? '' : String(v);
+    return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+function htmlCell(v) {
+    return (v === null || v === undefined ? '' : String(v)).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
 /**
@@ -34,7 +70,11 @@ function key(path) {
  * on the standard tab, so a view your team creates there shows up here with no code change.
  * Adds: sort by any sortable column, 50 rows per page with "Load more", search, row selection with mass actions,
  * and "Open in standard list" for kanban, charts, export and the filter editor.
- * Events: openrecord { Id, Name } - the parent opens its detail drawer.
+ * 10-12-2026 list controls, like the standard list: gear menu (New, Clone, Rename, Sharing settings, Select fields
+ * to display, Edit filters, Delete - handled by the parent's c-cm-list-view-editor through the listaction event;
+ * Reset column sorting / widths here), Import, Printable view, Export CSV, the object's custom list buttons
+ * (Generate Search Resume on Accounts), inline edit, and the user's sort and column widths kept per list view.
+ * Events: openrecord { Id, Name }; listaction { mode }.
  */
 export default class CmListView extends NavigationMixin(LightningElement) {
     @api objectApiName;
@@ -48,6 +88,7 @@ export default class CmListView extends NavigationMixin(LightningElement) {
         if (v !== this._view) {
             this._view = v;
             this.sortBy = undefined;
+            this.widths = {};
             this.restart();
         }
     }
@@ -69,22 +110,41 @@ export default class CmListView extends NavigationMixin(LightningElement) {
     pageToken = FIRST_PAGE;
     nextPageToken;
     rows = [];
-    sortBy; // { field, asc }
+    sortBy; // { field, asc } - the user's own sort, kept in their list preferences
+    widths = {};
     selectedIds = [];
+    draftValues = [];
     error;
     wiredRecords;
+    wiredPrefs;
 
     restart() {
         this.pageToken = FIRST_PAGE;
         this.rows = [];
         this.nextPageToken = undefined;
         this.selectedIds = [];
+        this.draftValues = [];
     }
 
-    // ------------------------------------------------------------------ list view definition
+    // ------------------------------------------------------------------ list view definition and preferences
 
     @wire(getListInfoByName, { objectApiName: '$objectApiName', listViewApiName: '$listViewApiName' })
     info;
+    @wire(getObjectInfo, { objectApiName: '$objectApiName' })
+    objectInfo;
+
+    @wire(getListPreferences, { objectApiName: '$objectApiName', listViewApiName: '$listViewApiName' })
+    handlePrefs(result) {
+        this.wiredPrefs = result;
+        const d = result.data;
+        if (!d) return;
+        this.widths = { ...(d.columnWidths || {}) };
+        const o = (d.orderedBy || [])[0];
+        if (o && o.fieldApiName && !this.sortBy) {
+            this.sortBy = { field: o.fieldApiName, asc: o.isAscending !== false };
+            this.restart();
+        }
+    }
 
     get displayColumns() {
         return this.info && this.info.data ? this.info.data.displayColumns || [] : [];
@@ -103,6 +163,13 @@ export default class CmListView extends NavigationMixin(LightningElement) {
     }
     get searchParam() {
         return this._search && this._search.length >= 2 ? this._search : null;
+    }
+    /** describe of a plain field of the object that the user may edit in the table */
+    editField(path) {
+        const d = this.objectInfo && this.objectInfo.data;
+        if (this.readOnly || !d || path.includes('.')) return undefined;
+        const f = d.fields[path];
+        return f && f.updateable && EDIT_TYPES[f.dataType] ? f : undefined;
     }
 
     // ------------------------------------------------------------------ records
@@ -125,8 +192,9 @@ export default class CmListView extends NavigationMixin(LightningElement) {
             const cols = this.displayColumns;
             const page = (data.records || []).map((rec) => {
                 const row = { Id: rec.id, Name: cell(rec, 'Name') || rec.id };
-                cols.forEach((c) => {
-                    row[key(c.fieldApiName)] = cell(rec, c.fieldApiName);
+                cols.forEach((c, i) => {
+                    // editable columns hold the stored value (dates, numbers, true / false); others the display text
+                    row[key(c.fieldApiName)] = i > 0 && this.editField(c.fieldApiName) ? raw(rec, c.fieldApiName) : cell(rec, c.fieldApiName);
                 });
                 return row;
             });
@@ -151,16 +219,24 @@ export default class CmListView extends NavigationMixin(LightningElement) {
     get columns() {
         const sortable = new Set(this.displayColumns.filter((c) => c.sortable).map((c) => c.fieldApiName));
         return this.displayColumns.map((c, i) => {
+            const width = this.widths[c.fieldApiName];
+            let col;
             if (i === 0) {
-                return {
+                col = {
                     label: c.label,
                     fieldName: key(c.fieldApiName),
                     type: 'button',
                     sortable: sortable.has(c.fieldApiName),
                     typeAttributes: { label: { fieldName: key(c.fieldApiName) }, name: 'open', variant: 'base', title: 'Open details' }
                 };
+            } else {
+                const f = this.editField(c.fieldApiName);
+                col = { label: c.label, fieldName: key(c.fieldApiName), type: f ? EDIT_TYPES[f.dataType] : 'text', sortable: sortable.has(c.fieldApiName), editable: !!f };
+                if (f && f.dataType === 'Date') col.typeAttributes = { year: 'numeric', month: 'short', day: '2-digit' };
+                if (f && f.dataType === 'Percent') col.typeAttributes = { maximumFractionDigits: 2 };
             }
-            return { label: c.label, fieldName: key(c.fieldApiName), type: 'text', sortable: sortable.has(c.fieldApiName) };
+            if (width) col.initialWidth = width;
+            return col;
         });
     }
     get sortedBy() {
@@ -169,21 +245,69 @@ export default class CmListView extends NavigationMixin(LightningElement) {
     get sortedDirection() {
         return this.sortBy && !this.sortBy.asc ? 'desc' : 'asc';
     }
+    get sortText() {
+        if (!this.sortBy) return '';
+        const col = this.displayColumns.find((c) => c.fieldApiName === this.sortBy.field);
+        return 'Sorted by ' + (col ? col.label : this.sortBy.field) + (this.sortBy.asc ? ' ↑' : ' ↓');
+    }
     handleSort(event) {
         const col = this.displayColumns.find((c) => key(c.fieldApiName) === event.detail.fieldName);
         if (!col) return;
         this.sortBy = { field: col.fieldApiName, asc: event.detail.sortDirection !== 'desc' };
         this.restart();
+        this.savePrefs({ orderedBy: [{ fieldApiName: col.fieldApiName, isAscending: this.sortBy.asc }] });
     }
+    handleResize(event) {
+        const widths = event.detail.columnWidths || [];
+        const next = {};
+        this.displayColumns.forEach((c, i) => {
+            if (widths[i]) next[c.fieldApiName] = Math.round(widths[i]);
+        });
+        this.widths = next;
+        window.clearTimeout(this._widthTimer);
+        // eslint-disable-next-line @lwc/lwc/no-async-operation
+        this._widthTimer = window.setTimeout(() => this.savePrefs({ columnWidths: next }), 800);
+    }
+    /** the user's own sort / widths for this list view, like the standard list (best effort) */
+    async savePrefs(prefs) {
+        try {
+            await updateListPreferences({ objectApiName: this.objectApiName, listViewApiName: this.listViewApiName, ...prefs });
+        } catch (e) {
+            // preferences are a convenience; the list still works
+        }
+    }
+    async resetSort() {
+        this.sortBy = undefined;
+        this.restart();
+        await this.savePrefs({ orderedBy: [] });
+        this.toast('Column sorting reset', 'The list view\'s own order is used again.', 'success');
+    }
+    async resetWidths() {
+        const reset = {};
+        this.displayColumns.forEach((c) => {
+            reset[c.fieldApiName] = 0;
+        });
+        this.widths = {};
+        // draw the table again so it drops the widths the user dragged
+        this.tableHidden = true;
+        // eslint-disable-next-line @lwc/lwc/no-async-operation
+        window.setTimeout(() => {
+            this.tableHidden = false;
+        }, 0);
+        await this.savePrefs({ columnWidths: reset });
+        this.toast('Column widths reset', '', 'success');
+    }
+
+    tableHidden = false;
     get hasRows() {
-        return this.rows.length > 0;
+        return this.rows.length > 0 && !this.tableHidden;
     }
     get isEmpty() {
         return !this.loading && !this.errorMessage && this.rows.length === 0;
     }
     get countText() {
         const n = this.rows.length;
-        return n + (n === 1 ? ' record' : ' records') + (this.nextPageToken ? ' shown - more below' : '');
+        return n + (n === 1 ? ' item' : ' items') + (this.nextPageToken ? ' shown - more below' : '');
     }
     get hasMore() {
         return !!this.nextPageToken;
@@ -208,6 +332,116 @@ export default class CmListView extends NavigationMixin(LightningElement) {
         const row = event.detail.row;
         this.dispatchEvent(new CustomEvent('openrecord', { detail: { Id: row.Id, Name: row.Name } }));
     }
+    async handleSave(event) {
+        const drafts = event.detail.draftValues || [];
+        const byKey = {};
+        this.displayColumns.forEach((c) => {
+            byKey[key(c.fieldApiName)] = c.fieldApiName;
+        });
+        const results = await Promise.allSettled(
+            drafts.map((d) => {
+                const fields = { Id: d.Id };
+                Object.keys(d).forEach((k) => {
+                    if (k !== 'Id' && byKey[k]) fields[byKey[k]] = d[k];
+                });
+                return updateRecord({ fields });
+            })
+        );
+        const failed = results.filter((r) => r.status === 'rejected');
+        if (failed.length) {
+            this.toast('Some changes were not saved', failed.length + ' of ' + drafts.length + ': ' + errorText(failed[0].reason), 'error');
+        } else {
+            this.toast('Saved', drafts.length + (drafts.length === 1 ? ' record' : ' records') + ' updated.', 'success');
+            this.draftValues = [];
+        }
+        this.restart();
+        await refreshApex(this.wiredRecords);
+    }
+
+    // ------------------------------------------------------------------ list controls
+
+    get flags() {
+        return this.info && this.info.data ? this.info.data : {};
+    }
+    get menuItems() {
+        const f = this.flags;
+        const can = (flag) => f[flag] !== false;
+        return [
+            { value: 'new', label: 'New', disabled: false },
+            { value: 'clone', label: 'Clone', disabled: !can('cloneable') },
+            { value: 'rename', label: 'Rename', disabled: !can('updateable') },
+            { value: 'sharing', label: 'Sharing Settings', disabled: !can('updateable') || f.visibilityEditable === false },
+            { value: 'fields', label: 'Select Fields to Display', disabled: !can('updateable') },
+            { value: 'filters', label: 'Edit Filters', disabled: !can('updateable') },
+            { value: 'delete', label: 'Delete', disabled: !can('deletable') },
+            { value: 'resetSort', label: 'Reset Column Sorting', disabled: false },
+            { value: 'resetWidths', label: 'Reset Column Widths', disabled: false }
+        ];
+    }
+    handleMenu(event) {
+        const v = event.detail.value;
+        if (v === 'resetSort') this.resetSort();
+        else if (v === 'resetWidths') this.resetWidths();
+        else this.dispatchEvent(new CustomEvent('listaction', { detail: { mode: v } }));
+    }
+    get listButtons() {
+        return (LIST_BUTTONS[this.objectApiName] || []).map((b) => ({ ...b, disabled: !this.hasSelection }));
+    }
+    runListButton(event) {
+        const b = (LIST_BUTTONS[this.objectApiName] || []).find((x) => x.name === event.currentTarget.dataset.name);
+        if (!b || !this.hasSelection) return;
+        this[NavigationMixin.Navigate]({ type: 'standard__webPage', attributes: { url: b.url.replace('{ids}', this.selectedIds.join(',')) } });
+    }
+    get canImport() {
+        if (this.readOnly) return false;
+        return ['Lead', 'Account', 'Contact'].includes(this.objectApiName) || (this.objectApiName || '').endsWith('__c');
+    }
+    /** the standard Data Import Wizard for this object */
+    openImport() {
+        this[NavigationMixin.Navigate]({ type: 'standard__webPage', attributes: { url: '/dataImporter.app?objectSelection=' + this.objectApiName } });
+    }
+    get viewLabel() {
+        return this.info && this.info.data ? this.info.data.label : this.listViewApiName;
+    }
+    tableData() {
+        const cols = this.displayColumns;
+        return {
+            head: cols.map((c) => c.label),
+            body: this.rows.map((r) => cols.map((c) => r[key(c.fieldApiName)]))
+        };
+    }
+    /** printable view of the rows loaded so far, in a new tab with the print dialog */
+    printView() {
+        const t = this.tableData();
+        const html =
+            '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + htmlCell(this.viewLabel) + '</title>' +
+            '<style>body{font:12px Arial,sans-serif;margin:16px}h1{font-size:16px}table{border-collapse:collapse;width:100%}' +
+            'th,td{border:1px solid #ccc;padding:4px 6px;text-align:left;vertical-align:top}th{background:#f3f3f3}</style></head><body>' +
+            '<h1>' + htmlCell(this.viewLabel) + ' (' + t.body.length + ')</h1><table><thead><tr>' +
+            t.head.map((h) => '<th>' + htmlCell(h) + '</th>').join('') + '</tr></thead><tbody>' +
+            t.body.map((r) => '<tr>' + r.map((v) => '<td>' + htmlCell(v) + '</td>').join('') + '</tr>').join('') +
+            '</tbody></table><script>window.onload=function(){window.print();}<\/script></body></html>';
+        this.openBlob(html, 'text/html', null);
+    }
+    exportCsv() {
+        const t = this.tableData();
+        const csv = '\uFEFF' + [t.head, ...t.body].map((r) => r.map(csvCell).join(',')).join('\r\n');
+        this.openBlob(csv, 'text/csv', (this.viewLabel || 'list').replace(/[^A-Za-z0-9]+/g, '_') + '.csv');
+    }
+    openBlob(content, type, fileName) {
+        try {
+            const url = URL.createObjectURL(new Blob([content], { type: type + ';charset=utf-8' }));
+            const a = document.createElement('a');
+            a.href = url;
+            a.target = '_blank';
+            if (fileName) a.download = fileName;
+            a.click();
+            // eslint-disable-next-line @lwc/lwc/no-async-operation
+            window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+        } catch (e) {
+            this.toast('Could not open it', 'Use Open in standard list instead. ' + errorText(e), 'error');
+        }
+    }
     openStandard() {
         this[NavigationMixin.Navigate]({
             type: 'standard__objectPage',
@@ -218,6 +452,9 @@ export default class CmListView extends NavigationMixin(LightningElement) {
     @api
     refresh() {
         this.restart();
-        return refreshApex(this.wiredRecords);
+        return Promise.allSettled([refreshApex(this.wiredRecords), refreshApex(this.info), refreshApex(this.wiredPrefs)]);
+    }
+    toast(title, message, variant) {
+        this.dispatchEvent(new ShowToastEvent({ title, message, variant }));
     }
 }
