@@ -11,6 +11,42 @@
                 <componentInstanceProperties>
                     <name>height</name>
                     <type>decorator</type>
+                    <value>380</value>
+                </componentInstanceProperties>
+                <componentInstanceProperties>
+                    <name>icon</name>
+                    <type>decorator</type>
+                    <value>back</value>
+                </componentInstanceProperties>
+                <componentInstanceProperties>
+                    <name>label</name>
+                    <type>decorator</type>
+                    <value>Candidate Matching</value>
+                </componentInstanceProperties>
+                <componentInstanceProperties>
+                    <name>scrollable</name>
+                    <type>decorator</type>
+                    <value>true</value>
+                </componentInstanceProperties>
+                <componentInstanceProperties>
+                    <name>width</name>
+                    <type>decorator</type>
+                    <value>340</value>
+                </componentInstanceProperties>
+                <componentName>cmUtilityHome</componentName>
+                <identifier>c_cmUtilityHome</identifier>
+            </componentInstance>
+        </itemInstances>
+        <itemInstances>
+            <componentInstance>
+                <componentInstanceProperties>
+                    <name>eager</name>
+                    <type>decorator</type>
+                    <value>false</value>
+                </componentInstanceProperties>
+                <componentInstanceProperties>
+                    <name>height</name>
+                    <type>decorator</type>
                     <value>560</value>
                 </componentInstanceProperties>
                 <componentInstanceProperties>
@@ -33,7 +69,7 @@
                     <type>decorator</type>
                     <value>520</value>
                 </componentInstanceProperties>
-                <componentName>c:cmUtilityMagicSearch</componentName>
+                <componentName>cmUtilityMagicSearch</componentName>
                 <identifier>c_cmUtilityMagicSearch</identifier>
             </componentInstance>
         </itemInstances>
@@ -69,7 +105,7 @@
                     <type>decorator</type>
                     <value>520</value>
                 </componentInstanceProperties>
-                <componentName>c:cmUtilityUpload</componentName>
+                <componentName>cmUtilityUpload</componentName>
                 <identifier>c_cmUtilityUpload</identifier>
             </componentInstance>
         </itemInstances>

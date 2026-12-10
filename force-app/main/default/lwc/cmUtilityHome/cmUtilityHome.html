@@ -1,0 +1,20 @@
+<template>
+    <div class="slds-p-around_small" onmouseenter={refresh}>
+        <lightning-button variant="brand" label="Back to where I was" icon-name="utility:back" stretch
+            onclick={backToLast} data-id="back"></lightning-button>
+        <p class="slds-text-body_small slds-text-color_weak slds-m-top_xx-small slds-m-bottom_small" data-id="last">
+            <template lwc:if={hasLast}>{lastLabel}</template>
+            <template lwc:else>Candidate Matching › Overview</template>
+        </p>
+        <p class="slds-text-title_caps slds-m-bottom_x-small">Open in Candidate Matching</p>
+        <ul class="slds-has-dividers_top-space">
+            <template for:each={views} for:item="v">
+                <li key={v.key} class="slds-item">
+                    <a href="javascript:void(0)" data-key={v.key} onclick={openView} class="slds-truncate">
+                        <lightning-icon icon-name={v.icon} size="x-small" class="slds-m-right_x-small"></lightning-icon>{v.label}
+                    </a>
+                </li>
+            </template>
+        </ul>
+    </div>
+</template>

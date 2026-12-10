@@ -464,12 +464,12 @@
         <profile>Admin</profile>
     </profileActionOverrides>
     <tabs>Qbay_Home</tabs>
+    <tabs>Candidate_Matching</tabs>
     <tabs>standard-Lead</tabs>
     <tabs>standard-Account</tabs>
     <tabs>standard-Contact</tabs>
     <tabs>standard-Opportunity</tabs>
     <tabs>Match_Center</tabs>
-    <tabs>Candidate_Matching</tabs>
     <tabs>Job_Description__c</tabs>
     <tabs>Intake_Configuration</tabs>
     <tabs>WhatsApp_Configuration</tabs>
