@@ -1,0 +1,42 @@
+@import 'c/candidateMatchingStyles';
+
+:host {
+    display: block;
+}
+.cm-rl-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.2rem;
+}
+.cm-ws-section + .cm-ws-section {
+    margin-top: 0.9rem;
+}
+.cm-ws-line {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    font: inherit;
+    text-align: left;
+    color: inherit;
+    background: none;
+    border: 0;
+    border-bottom: 1px solid var(--cm-line);
+    border-radius: 8px;
+    padding: 0.45rem 0.35rem;
+    cursor: pointer;
+}
+.cm-ws-line:hover {
+    background: var(--cm-teal-50);
+}
+.cm-ws-line-main {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+.cm-ws-none {
+    padding: 0.3rem;
+}

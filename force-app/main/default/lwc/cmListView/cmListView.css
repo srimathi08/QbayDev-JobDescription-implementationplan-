@@ -1,0 +1,23 @@
+@import 'c/candidateMatchingStyles';
+
+:host {
+    display: block;
+}
+.cm-lv-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+}
+.cm-lv-meta .cm-right {
+    margin-left: auto;
+}
+.cm-lv-table {
+    max-height: 60vh;
+    overflow: auto;
+}
+.cm-lv-more {
+    display: flex;
+    justify-content: center;
+    padding: 0.6rem 0;
+}

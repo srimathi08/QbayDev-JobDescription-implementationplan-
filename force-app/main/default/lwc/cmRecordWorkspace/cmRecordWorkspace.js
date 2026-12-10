@@ -4,11 +4,11 @@ import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import { encodeDefaultFieldValues } from 'lightning/pageReferenceUtils';
 import { updateRecord, getRecordCreateDefaults } from 'lightning/uiRecordApi';
 import { getObjectInfo, getPicklistValues, getPicklistValuesByRecordType } from 'lightning/uiObjectInfoApi';
+import { getListInfosByObjectName } from 'lightning/uiListsApi';
 import STAGE_FIELD from '@salesforce/schema/Opportunity.StageName';
 import getRecords from '@salesforce/apex/CmWorkspaceController.getRecords';
 import getRecordTypes from '@salesforce/apex/CmWorkspaceController.getRecordTypes';
 import getRelated from '@salesforce/apex/CmWorkspaceController.getRelated';
-import postFeed from '@salesforce/apex/CmWorkspaceController.postFeed';
 
 import USER_ID from '@salesforce/user/Id';
 
@@ -50,6 +50,14 @@ function fmtWhen(v) {
  * filterFields:   [{ field, label }] - picklist filters (exact value)
  * rowActions:     [{ label, name }] - extra row actions, sent as a "customaction" event
  * Events: openjob { jobId, jobName } for job (Resourcing) rows; customaction { action, row }.
+ *
+ * Part 1 (10-12-2026), standard features:
+ *  - "View" picker with the org's OWN list views (c-cm-list-view: their filters and columns, sort, paging, search,
+ *    "Open in standard list" for kanban / charts / export);
+ *  - row selection with mass Change owner / Change status (c-cm-mass-actions) and column sort in the table;
+ *  - drawer Related = the page layout's related lists (c-cm-related-lists) + the recruiting lists;
+ *    Activity split into Upcoming & overdue / Past; Chatter with comments, likes and follow (c-cm-chatter-feed);
+ *    "Open full record" for everything else on the standard record page.
  */
 export default class CmRecordWorkspace extends NavigationMixin(LightningElement) {
     @api objectApiName;
@@ -101,11 +109,60 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
     drawerTab = 'details';
     related;
     relatedLoading = false;
-    postText = '';
-    posting = false;
 
     newOpen = false;
     newRtId;
+
+    // Part 1: org list views, selection, sort
+    orgView = '';
+    selectedIds = [];
+    sortField;
+    sortDir = 'asc';
+
+    @wire(getListInfosByObjectName, { objectApiName: '$objectApiName', pageSize: 100 })
+    orgLists;
+
+    get viewOptions() {
+        const lists = this.orgLists && this.orgLists.data ? this.orgLists.data.lists || [] : [];
+        return [{ label: 'Candidate Matching view', value: '' }].concat(lists.map((l) => ({ label: l.label, value: l.apiName })));
+    }
+    get hasOrgViews() {
+        return this.viewOptions.length > 1;
+    }
+    get isOrgView() {
+        return !!this.orgView;
+    }
+    get isCmView() {
+        return !this.orgView;
+    }
+    get showTabs() {
+        return this.hasTabs && this.isCmView;
+    }
+    handleOrgView(event) {
+        this.orgView = event.detail.value;
+        this.selectedIds = [];
+        if (this.orgView) this.view = 'table';
+    }
+    openFromList(event) {
+        this.openDrawer(event.detail);
+    }
+    get hideCheckbox() {
+        return this.isReadOnly;
+    }
+    get hasSelection() {
+        return this.selectedIds.length > 0;
+    }
+    handleSelect(event) {
+        this.selectedIds = (event.detail.selectedRows || []).map((r) => r.Id);
+    }
+    massDone() {
+        this.selectedIds = [];
+        this.refresh();
+    }
+    handleSort(event) {
+        this.sortField = event.detail.fieldName;
+        this.sortDir = event.detail.sortDirection;
+    }
 
     connectedCallback() {
         this.activeTab = (this.recordTypeTabs[0] || {}).key;
@@ -224,6 +281,9 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
     }
     get isBoard() {
         return this.view === 'board' && this.canBoard;
+    }
+    get showBoardSwitch() {
+        return this.canBoard && this.isCmView;
     }
     get tableCls() {
         return this.view === 'table' ? 'is-on' : '';
@@ -348,10 +408,11 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
                     fieldName: 'Name',
                     type: 'button',
                     initialWidth: c.initialWidth,
+                    sortable: true,
                     typeAttributes: { label: { fieldName: 'Name' }, name: 'open', variant: 'base', title: 'Open details' }
                 };
             }
-            const col = { label: c.label, fieldName: flat(c.field), type: c.type || 'text', editable: !this.isReadOnly && !!c.editable && !c.field.includes('.') };
+            const col = { label: c.label, fieldName: flat(c.field), type: c.type || 'text', sortable: true, editable: !this.isReadOnly && !!c.editable && !c.field.includes('.') };
             if (c.initialWidth) col.initialWidth = c.initialWidth;
             if (c.type === 'date') col.typeAttributes = { day: '2-digit', month: 'short', year: 'numeric' };
             if (c.type === 'date-local') col.typeAttributes = { day: '2-digit', month: 'short', year: 'numeric' };
@@ -364,7 +425,23 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
         return cols;
     }
     get shownRows() {
-        return (this.rows || []).slice(0, this.limit);
+        return this.sortedRows.slice(0, this.limit);
+    }
+    /** Part 1: column sort (numbers and dates compare as values, text without case; blanks last) */
+    get sortedRows() {
+        const rows = this.rows || [];
+        const f = this.sortField;
+        if (!f) return rows;
+        const dir = this.sortDir === 'desc' ? -1 : 1;
+        return [...rows].sort((a, b) => {
+            const x = a[f];
+            const y = b[f];
+            const xb = x === null || x === undefined || x === '';
+            const yb = y === null || y === undefined || y === '';
+            if (xb || yb) return xb && yb ? 0 : xb ? 1 : -1;
+            if (typeof x === 'number' && typeof y === 'number') return (x - y) * dir;
+            return String(x).localeCompare(String(y), undefined, { numeric: true, sensitivity: 'base' }) * dir;
+        });
     }
     get hasRows() {
         return (this.rows || []).length > 0;
@@ -583,7 +660,8 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
     }
     handleDrawerTab(event) {
         this.drawerTab = event.currentTarget.dataset.key;
-        if (this.drawerTab !== 'details' && !this.related) this.loadRelated();
+        // lazy: the recruiting lists and activities load when Related or Activity is first opened; Chatter loads itself
+        if ((this.drawerTab === 'related' || this.drawerTab === 'activity') && !this.related) this.loadRelated();
     }
     async loadRelated() {
         const id = this.drawerId;
@@ -626,14 +704,29 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
     get hasActivity() {
         return this.activityRows.length > 0;
     }
-    get feedRows() {
-        return this.related ? this.related.feed.map((r) => ({ ...r, when: fmtWhen(r.whenOn) })) : [];
+    /**
+     * Part 1: like the standard activity timeline - Upcoming & overdue (open tasks, events from now on, soonest first)
+     * and Past (completed tasks, past events, newest first).
+     */
+    isUpcoming(r) {
+        const isEvent = (r.sub || '').startsWith('Event');
+        if (isEvent) return r.whenOn && new Date(r.whenOn).getTime() >= Date.now();
+        return r.status !== 'Completed';
     }
-    get hasFeed() {
-        return this.feedRows.length > 0;
+    get upcomingRows() {
+        return this.activityRows
+            .filter((r) => this.isUpcoming(r))
+            .map((r) => ({ ...r, overdue: !(r.sub || '').startsWith('Event') && r.whenOn && new Date(r.whenOn).getTime() < Date.now() - 86400000 }))
+            .sort((a, b) => new Date(a.whenOn || 0) - new Date(b.whenOn || 0));
     }
-    get canPost() {
-        return !!(this.related && this.related.canPost);
+    get pastRows() {
+        return this.activityRows.filter((r) => !this.isUpcoming(r)).sort((a, b) => new Date(b.whenOn || 0) - new Date(a.whenOn || 0));
+    }
+    get noUpcoming() {
+        return this.upcomingRows.length === 0;
+    }
+    get noPast() {
+        return this.pastRows.length === 0;
     }
     get drawerIsJob() {
         return this.drawerRow && this.isJobRow(this.drawerRow);
@@ -670,24 +763,13 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
             state: { defaultFieldValues: encodeDefaultFieldValues(defaults), navigationLocation: 'RELATED_LIST' }
         });
     }
-    handlePostText(event) {
-        this.postText = event.target.value;
-    }
-    get postDisabled() {
-        return this.posting || !(this.postText || '').trim();
-    }
-    async handlePost() {
-        this.posting = true;
-        try {
-            await postFeed({ parentId: this.drawerId, text: this.postText.trim(), mentionUserId: null });
-            this.postText = '';
-            this.toast('Posted', 'Your post is on the Chatter feed.', 'success');
-            await this.loadRelated();
-        } catch (e) {
-            this.toast('Could not post', errorText(e), 'error');
-        } finally {
-            this.posting = false;
-        }
+    /** Part 1: email from the record, through the standard Send Email action with this record as "Related To". */
+    sendEmail() {
+        this[NavigationMixin.Navigate]({
+            type: 'standard__quickAction',
+            attributes: { apiName: 'Global.SendEmail' },
+            state: { recordId: this.drawerId }
+        });
     }
 
     // ------------------------------------------------------------------ helpers

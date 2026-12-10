@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<LightningComponentBundle xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>64.0</apiVersion>
+    <isExposed>false</isExposed>
+    <description>Candidate Matching: Chatter posts with comments, likes and follow (Part 1, 10-12-2026).</description>
+</LightningComponentBundle>

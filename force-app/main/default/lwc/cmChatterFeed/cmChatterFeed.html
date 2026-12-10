@@ -1,0 +1,42 @@
+<template>
+    <div class="cm-cf-top">
+        <button class="cm-btn cm-btn-sm" onclick={handleFollow} title={followTitle} disabled={busy}>{followLabel}</button>
+    </div>
+    <template lwc:if={loading}>
+        <div class="cm-spin"><lightning-spinner alternative-text="Loading Chatter" size="small"></lightning-spinner></div>
+    </template>
+    <template lwc:if={canPost}>
+        <div class="cm-ws-post">
+            <lightning-textarea label="Post" variant="label-hidden" placeholder="Share an update…" value={postText} onchange={handlePostText} max-length="5000"></lightning-textarea>
+            <button class="cm-btn cm-btn-main cm-btn-sm" onclick={handlePost} disabled={postDisabled}>Post</button>
+        </div>
+        <template for:each={posts} for:item="p">
+            <div key={p.id} class="cm-ws-feed">
+                <b>{p.author}</b><span class="cm-muted"> · {p.when}</span>
+                <div class="cm-ws-feed-text">{p.body}</div>
+                <div class="cm-cf-bar">
+                    <button class={p.likeCls} data-id={p.id} onclick={handleLike} disabled={busy}>{p.likeLabel}</button>
+                    <button class="cm-cf-link" data-id={p.id} onclick={openReply}>{p.commentText}</button>
+                    <span class="cm-muted">{p.likeText}</span>
+                </div>
+                <template lwc:if={p.hasComments}>
+                    <div class="cm-cf-comments">
+                        <template for:each={p.comments} for:item="c">
+                            <div key={c.id} class="cm-cf-comment"><b>{c.author}</b><span class="cm-muted"> · {c.when}</span><div class="cm-ws-feed-text">{c.body}</div></div>
+                        </template>
+                    </div>
+                </template>
+                <template lwc:if={p.replying}>
+                    <div class="cm-cf-reply">
+                        <lightning-input label="Comment" variant="label-hidden" placeholder="Write a comment…" value={replyText} onchange={handleReplyText}></lightning-input>
+                        <button class="cm-btn cm-btn-main cm-btn-sm" data-id={p.id} onclick={handleReply} disabled={replyDisabled}>Comment</button>
+                    </div>
+                </template>
+            </div>
+        </template>
+        <template lwc:if={noPosts}><div class="cm-empty">No posts yet.</div></template>
+    </template>
+    <template lwc:else>
+        <div class="cm-empty">Chatter posts are used on accounts and opportunities. You can still follow this record.</div>
+    </template>
+</template>

@@ -1,7 +1,7 @@
 <template>
     <section class="cm-card cm-ws">
         <!-- record type tabs -->
-        <template lwc:if={hasTabs}>
+        <template lwc:if={showTabs}>
             <nav class="cm-ws-tabs" role="tablist" aria-label="Record types">
                 <template for:each={tabItems} for:item="t">
                     <button key={t.key} class={t.cls} data-key={t.key} role="tab" onclick={handleTab}>{t.label}</button>
@@ -11,25 +11,32 @@
 
         <!-- tools -->
         <div class="cm-ws-tools">
+            <template lwc:if={hasOrgViews}>
+                <lightning-combobox class="cm-ws-filter cm-ws-view" label="View" variant="label-hidden" options={viewOptions} value={orgView}
+                    onchange={handleOrgView} title="Your org's list views, with their own filters and columns"></lightning-combobox>
+            </template>
             <lightning-input class="cm-ws-search" type="search" label="Search" variant="label-hidden" placeholder="Search by name" onchange={handleSearch}></lightning-input>
-            <template lwc:if={hasFilterControls}>
-                <template for:each={filterControls} for:item="f">
-                    <lightning-combobox key={f.key} class="cm-ws-filter" label={f.label} variant="label-hidden" data-field={f.field}
-                        options={f.options} value={f.value} onchange={handleCriteria}></lightning-combobox>
+            <!-- the Candidate Matching view's own filters; an org list view brings its own -->
+            <template lwc:if={isCmView}>
+                <template lwc:if={hasFilterControls}>
+                    <template for:each={filterControls} for:item="f">
+                        <lightning-combobox key={f.key} class="cm-ws-filter" label={f.label} variant="label-hidden" data-field={f.field}
+                            options={f.options} value={f.value} onchange={handleCriteria}></lightning-combobox>
+                    </template>
+                </template>
+                <template lwc:if={showDays}>
+                    <lightning-combobox class="cm-ws-filter" label="Date" variant="label-hidden" options={dayOptions} value={days} onchange={handleDays}></lightning-combobox>
+                </template>
+                <template lwc:if={hasListViews}>
+                    <span class="cm-chips cm-ws-chips">
+                        <template for:each={viewItems} for:item="v">
+                            <button key={v.key} class={v.cls} data-key={v.key} onclick={handleListView}>{v.label}</button>
+                        </template>
+                    </span>
                 </template>
             </template>
-            <template lwc:if={showDays}>
-                <lightning-combobox class="cm-ws-filter" label="Date" variant="label-hidden" options={dayOptions} value={days} onchange={handleDays}></lightning-combobox>
-            </template>
-            <template lwc:if={hasListViews}>
-                <span class="cm-chips cm-ws-chips">
-                    <template for:each={viewItems} for:item="v">
-                        <button key={v.key} class={v.cls} data-key={v.key} onclick={handleListView}>{v.label}</button>
-                    </template>
-                </span>
-            </template>
             <span class="cm-right cm-actions">
-                <template lwc:if={canBoard}>
+                <template lwc:if={showBoardSwitch}>
                     <span class="cm-seg" role="group" aria-label="View">
                         <button class={tableCls} onclick={showTable}>Table</button>
                         <button class={boardCls} onclick={showBoard}>Board</button>
@@ -41,11 +48,20 @@
                 </template>
             </span>
         </div>
+        <!-- Part 1: one of the org's own list views -->
+        <template lwc:if={isOrgView}>
+            <c-cm-list-view object-api-name={objectApiName} list-view-api-name={orgView} search={search} read-only={isReadOnly}
+                onopenrecord={openFromList}></c-cm-list-view>
+        </template>
+        <template lwc:else>
         <div class="cm-ws-meta">
             <span class="cm-muted">{countText}</span>
             <template lwc:if={tabNote}><span class="cm-muted"> · {tabNote}</span></template>
             <template lwc:if={isReadOnly}><span class="cm-pill">Read-only</span></template>
         </div>
+        <template lwc:if={hasSelection}>
+            <c-cm-mass-actions object-api-name={objectApiName} selected-ids={selectedIds} ondone={massDone}></c-cm-mass-actions>
+        </template>
 
         <template lwc:if={loading}>
             <div class="cm-spin"><lightning-spinner alternative-text="Loading" size="small"></lightning-spinner></div>
@@ -78,7 +94,8 @@
         <template lwc:else>
             <template lwc:if={hasRows}>
                 <div class="cm-ws-table">
-                    <lightning-datatable key-field="Id" data={shownRows} columns={tableColumns} hide-checkbox-column
+                    <lightning-datatable key-field="Id" data={shownRows} columns={tableColumns} hide-checkbox-column={hideCheckbox}
+                        selected-rows={selectedIds} onrowselection={handleSelect} sorted-by={sortField} sorted-direction={sortDir} onsort={handleSort}
                         draft-values={draftValues} onrowaction={handleRowAction} onsave={handleSave} column-widths-mode="auto"></lightning-datatable>
                 </div>
                 <template lwc:if={moreText}>
@@ -94,6 +111,7 @@
                 <template lwc:else><div class="cm-empty">{emptyText}</div></template>
             </template>
         </template>
+        </template>
     </section>
 
     <!-- detail drawer -->
@@ -107,7 +125,7 @@
                 </div>
                 <span class="cm-actions">
                     <template lwc:if={drawerIsJob}><button class="cm-btn cm-btn-main cm-btn-sm" onclick={drawerJob360}>Job 360</button></template>
-                    <button class="cm-btn cm-btn-sm" onclick={drawerOpenSf} title="Open in Salesforce">Open in Salesforce</button>
+                    <button class="cm-btn cm-btn-sm" onclick={drawerOpenSf} title="The standard record page: Clone, Sharing, Files, Field History, Approvals and every other standard action">Open full record</button>
                     <button class="cm-ws-x" onclick={closeDrawer} title="Close" aria-label="Close">×</button>
                 </span>
             </header>
@@ -124,7 +142,10 @@
                     <div class="cm-spin"><lightning-spinner alternative-text="Loading" size="small"></lightning-spinner></div>
                 </template>
                 <template lwc:if={isRelated}>
+                    <!-- Part 1: the page layout's related lists, then the recruiting lists -->
+                    <c-cm-related-lists record-id={drawerId} object-api-name={objectApiName}></c-cm-related-lists>
                     <template lwc:if={hasSections}>
+                        <div class="cm-eyebrow cm-ws-recruit">Recruiting</div>
                         <template for:each={sections} for:item="s">
                             <div key={s.key} class="cm-ws-section">
                                 <div class="cm-card-title">{s.title} <span class="cm-muted">{s.total}</span></div>
@@ -138,38 +159,39 @@
                             </div>
                         </template>
                     </template>
-                    <template lwc:else><div class="cm-empty">No related lists for this record. See Details.</div></template>
                 </template>
                 <template lwc:if={isActivity}>
                     <div class="cm-actions cm-ws-actbar">
                         <button class="cm-btn cm-btn-sm" onclick={newTask}>New task</button>
                         <button class="cm-btn cm-btn-sm" onclick={logCall}>Log a call</button>
                         <button class="cm-btn cm-btn-sm" onclick={newEvent}>New event</button>
+                        <button class="cm-btn cm-btn-sm" onclick={sendEmail}>Email</button>
                     </div>
                     <template lwc:if={hasActivity}>
-                        <template for:each={activityRows} for:item="r">
+                        <!-- Part 1: like the standard activity timeline -->
+                        <div class="cm-eyebrow cm-ws-recruit">Upcoming &amp; overdue</div>
+                        <template for:each={upcomingRows} for:item="r">
+                            <button key={r.id} class="cm-ws-line" data-id={r.id} onclick={openRelatedItem}>
+                                <span class="cm-ws-line-main"><b>{r.title}</b><span class="cm-muted">{r.sub} · {r.when}</span></span>
+                                <template lwc:if={r.overdue}><span class="cm-pill tone-wait">Overdue</span></template>
+                                <template lwc:elseif={r.status}><span class="cm-pill">{r.status}</span></template>
+                            </button>
+                        </template>
+                        <template lwc:if={noUpcoming}><div class="cm-muted cm-ws-none">No next steps. Add a task or an event.</div></template>
+                        <div class="cm-eyebrow cm-ws-recruit">Past activity</div>
+                        <template for:each={pastRows} for:item="r">
                             <button key={r.id} class="cm-ws-line" data-id={r.id} onclick={openRelatedItem}>
                                 <span class="cm-ws-line-main"><b>{r.title}</b><span class="cm-muted">{r.sub} · {r.when}</span></span>
                                 <template lwc:if={r.status}><span class="cm-pill">{r.status}</span></template>
                             </button>
                         </template>
+                        <template lwc:if={noPast}><div class="cm-muted cm-ws-none">No past activity.</div></template>
                     </template>
                     <template lwc:else><div class="cm-empty">No tasks, calls or events yet.</div></template>
                 </template>
                 <template lwc:if={isChatter}>
-                    <template lwc:if={canPost}>
-                        <div class="cm-ws-post">
-                            <lightning-textarea label="Post" variant="label-hidden" placeholder="Share an update…" value={postText} onchange={handlePostText} max-length="5000"></lightning-textarea>
-                            <button class="cm-btn cm-btn-main cm-btn-sm" onclick={handlePost} disabled={postDisabled}>Post</button>
-                        </div>
-                        <template lwc:if={hasFeed}>
-                            <template for:each={feedRows} for:item="r">
-                                <div key={r.id} class="cm-ws-feed"><b>{r.title}</b><span class="cm-muted"> · {r.when}</span><div class="cm-ws-feed-text">{r.sub}</div></div>
-                            </template>
-                        </template>
-                        <template lwc:else><div class="cm-empty">No posts yet.</div></template>
-                    </template>
-                    <template lwc:else><div class="cm-empty">Chatter is used on accounts and opportunities only.</div></template>
+                    <!-- Part 1: posts, comments, likes and follow -->
+                    <c-cm-chatter-feed record-id={drawerId}></c-cm-chatter-feed>
                 </template>
             </div>
         </aside>

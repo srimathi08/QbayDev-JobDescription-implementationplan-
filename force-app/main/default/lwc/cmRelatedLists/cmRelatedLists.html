@@ -1,0 +1,28 @@
+<template>
+    <template lwc:if={loading}>
+        <div class="cm-spin"><lightning-spinner alternative-text="Loading related lists" size="small"></lightning-spinner></div>
+    </template>
+    <template lwc:if={errorMessage}>
+        <div class="cm-empty">{errorMessage}</div>
+    </template>
+    <template for:each={sections} for:item="s">
+        <div key={s.key} class="cm-ws-section">
+            <div class="cm-rl-head">
+                <span class="cm-card-title">{s.label} <span class="cm-muted">{s.countText}</span></span>
+                <span class="cm-actions">
+                    <template lwc:if={s.canNew}><button class="cm-btn cm-btn-sm" data-rel={s.key} onclick={newRelated}>New</button></template>
+                    <button class="cm-btn cm-btn-sm" data-rel={s.key} onclick={viewAll}>View all</button>
+                </span>
+            </div>
+            <template for:each={s.rows} for:item="r">
+                <button key={r.id} class="cm-ws-line" data-id={r.id} onclick={openRow}>
+                    <span class="cm-ws-line-main"><b>{r.title}</b><span class="cm-muted">{r.details}</span></span>
+                </button>
+            </template>
+            <template lwc:if={s.empty}><div class="cm-muted cm-ws-none">None.</div></template>
+        </div>
+    </template>
+    <template lwc:if={isEmpty}>
+        <div class="cm-empty">This record's page layout has no related lists.</div>
+    </template>
+</template>

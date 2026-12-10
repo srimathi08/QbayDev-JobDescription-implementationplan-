@@ -1,0 +1,22 @@
+<template>
+    <div class="cm-ma" role="toolbar" aria-label="Actions on the selected records">
+        <b class="cm-ma-count">{countText}</b>
+        <template lwc:if={mode}>
+            <template lwc:if={isOwner}>
+                <lightning-record-picker class="cm-ma-field" label="New owner" variant="label-hidden" placeholder="Search users…"
+                    object-api-name="User" onchange={handleOwner}></lightning-record-picker>
+            </template>
+            <template lwc:if={isStatus}>
+                <lightning-combobox class="cm-ma-field" label={statusLabel} variant="label-hidden" placeholder={statusLabel}
+                    options={statusOptions} value={statusValue} onchange={handleStatus}></lightning-combobox>
+            </template>
+            <button class="cm-btn cm-btn-main cm-btn-sm" onclick={apply} disabled={applyDisabled}>Apply to {count}</button>
+            <button class="cm-btn cm-btn-sm" onclick={cancel}>Cancel</button>
+            <template lwc:if={saving}><lightning-spinner alternative-text="Saving" size="small"></lightning-spinner></template>
+        </template>
+        <template lwc:else>
+            <template lwc:if={canOwner}><button class="cm-btn cm-btn-sm" onclick={pickOwner}>Change owner</button></template>
+            <template lwc:if={canStatus}><button class="cm-btn cm-btn-sm" onclick={pickStatus}>{changeStatusLabel}</button></template>
+        </template>
+    </div>
+</template>

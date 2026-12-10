@@ -1,0 +1,28 @@
+<template>
+    <div class="cm-lv-meta">
+        <span class="cm-muted">{countText}</span>
+        <button class="cm-btn cm-btn-sm cm-right" onclick={openStandard} title="Kanban, charts, export, printable view and the filter editor">Open in standard list</button>
+    </div>
+    <template lwc:if={hasSelection}>
+        <c-cm-mass-actions object-api-name={objectApiName} selected-ids={selectedIds} ondone={massDone}></c-cm-mass-actions>
+    </template>
+    <template lwc:if={errorMessage}>
+        <div class="cm-empty">{errorMessage}</div>
+    </template>
+    <template lwc:if={hasRows}>
+        <div class="cm-lv-table">
+            <lightning-datatable key-field="Id" data={rows} columns={columns} hide-checkbox-column={hideCheckbox}
+                selected-rows={selectedIds} onrowselection={handleSelect} onrowaction={handleRowAction}
+                sorted-by={sortedBy} sorted-direction={sortedDirection} onsort={handleSort} column-widths-mode="auto"></lightning-datatable>
+        </div>
+        <template lwc:if={hasMore}>
+            <div class="cm-lv-more"><button class="cm-btn cm-btn-sm" onclick={loadMore}>Load more</button></div>
+        </template>
+    </template>
+    <template lwc:if={loading}>
+        <div class="cm-spin"><lightning-spinner alternative-text="Loading" size="small"></lightning-spinner></div>
+    </template>
+    <template lwc:if={isEmpty}>
+        <div class="cm-empty">No records in this list view.</div>
+    </template>
+</template>

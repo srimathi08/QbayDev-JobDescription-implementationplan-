@@ -1,0 +1,65 @@
+@import 'c/candidateMatchingStyles';
+
+:host {
+    display: block;
+}
+.cm-ws-post {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.4rem;
+    margin-bottom: 0.8rem;
+}
+.cm-ws-post lightning-textarea {
+    width: 100%;
+}
+.cm-ws-feed {
+    padding: 0.5rem 0.3rem;
+    border-bottom: 1px solid var(--cm-line);
+}
+.cm-ws-feed-text {
+    white-space: pre-line;
+    margin-top: 0.15rem;
+}
+.cm-cf-top {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 0.5rem;
+}
+.cm-cf-bar {
+    display: flex;
+    gap: 0.75rem;
+    margin-top: 0.35rem;
+    font-size: 0.78rem;
+}
+.cm-cf-link {
+    font: inherit;
+    color: var(--cm-muted);
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+}
+.cm-cf-link:hover,
+.cm-cf-link.is-on {
+    color: var(--cm-ink, #1f2937);
+    font-weight: 600;
+}
+.cm-cf-comments {
+    margin: 0.4rem 0 0 1rem;
+    padding-left: 0.6rem;
+    border-left: 2px solid var(--cm-line);
+}
+.cm-cf-comment {
+    padding: 0.25rem 0;
+    font-size: 0.82rem;
+}
+.cm-cf-reply {
+    display: flex;
+    gap: 0.4rem;
+    align-items: flex-end;
+    margin-top: 0.3rem;
+}
+.cm-cf-reply lightning-input {
+    flex: 1;
+}

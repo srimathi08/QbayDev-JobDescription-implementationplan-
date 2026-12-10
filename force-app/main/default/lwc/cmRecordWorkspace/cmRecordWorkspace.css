@@ -321,4 +321,10 @@
     padding: 0.6rem 0 0.2rem;
     border-top: 1px solid var(--cm-line);
     gap: 0.5rem;
+}/* Part 1 (10-12-2026) */
+.cm-ws-recruit {
+    margin: 0.9rem 0 0.3rem;
+}
+.cm-ws-view {
+    min-width: 13rem;
 }
