@@ -540,15 +540,7 @@
                     </template>
                 </template>
 
-                <!-- ============ CM-02: accounts and opportunities ============ -->
-                <template lwc:if={isAccounts}>
-                    <c-cm-record-workspace hide-refresh object-api-name="Account" record-type-tabs={accountTabs} columns={accountCols}
-                        create-label="New account" empty-text="No account of this type matches."></c-cm-record-workspace>
-                </template>
-                <template lwc:if={isOpps}>
-                    <c-cm-record-workspace hide-refresh object-api-name="Opportunity" record-type-tabs={oppTabs} columns={oppCols} job-record-types={jobRts}
-                        create-label="New opportunity" empty-text="No opportunity matches." onopenjob={openWorkspaceJob}></c-cm-record-workspace>
-                </template>
+                <!-- 10-12-2026 standard first: Accounts and Opportunities open the standard tabs -->
 
                 <!-- ============ CM-04: engage ============ -->
                 <template lwc:if={isTasksPage}>

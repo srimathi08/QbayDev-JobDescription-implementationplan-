@@ -36,9 +36,9 @@ const NAV = [
     { key: 'leads', label: 'Leads', icon: 'utility:adduser', group: 'Sell',
       tip: 'Your leads: list views, new lead, edit and Convert (account, contact and job opportunity).', from: 'Lead records' },
     { key: 'accounts', label: 'Accounts', icon: 'utility:company', group: 'Sell',
-      tip: 'Candidates, clients, partners, vendors and more, by their existing record types.', from: 'Account records' },
+      standard: 'Account', tip: 'Opens the standard Accounts list (all list views, gear menu, filters, kanban, charts).', from: 'The standard Accounts tab' },
     { key: 'opps', label: 'Opportunities', icon: 'utility:moneybag', group: 'Sell',
-      tip: 'Resourcing, SW Sales and Project opportunities as a stage board or a table.', from: 'Opportunity records' },
+      standard: 'Opportunity', tip: 'Opens the standard Opportunities list (all list views, gear menu, filters, kanban, charts). Job matching stays under Jobs.', from: 'The standard Opportunities tab' },
     { key: 'tasks', label: 'Tasks & events', icon: 'utility:task', group: 'Engage',
       tip: 'My open, overdue and this week\'s tasks and events; new task, log a call, new event.', from: 'Same as My Tasks' },
     { key: 'email', label: 'Email', icon: 'utility:email', group: 'Engage',
@@ -77,18 +77,20 @@ const CREATE_ITEMS = [
 // Mktg. Email (CM-Q2b) opens our Email view - Global.SendEmail without a record spins forever.
 const QUICK_ROW = [
     { key: 'homefeed', label: 'Feed', icon: 'utility:feed', tip: 'My open tasks - the same list as Tasks & events › My open (CM-TC-004)' },
-    { key: 'opps', label: 'Opportunities', icon: 'utility:opportunity', tip: 'Opportunities as a stage board or a table, new and edit (CM-Q2c)' },
+    { key: 'opps', label: 'Opportunities', icon: 'utility:opportunity', standard: 'Opportunity', tip: 'Opens the standard Opportunities list' },
     { key: 'mktgemail', label: 'Mktg. Email', icon: 'utility:email', tip: 'Write an email to a candidate or client contact (iBRAVE Connect composer)' }
 ];
 // CM-Q2: places opened only from the quick row (not in the side menu)
 const HOME_PAGES = [
     { key: 'homefeed', label: 'Feed' }
 ];
-const known = (k) => NAV.some((n) => n.key === k) || HOME_PAGES.some((n) => n.key === k);
+// 10-12-2026 standard first: Accounts and Opportunities open the standard tabs, so they are not pages of this tab
+const STANDARD_LISTS = { accounts: 'Account', opps: 'Opportunity' };
+const known = (k) => (NAV.some((n) => n.key === k) && !STANDARD_LISTS[k]) || HOME_PAGES.some((n) => n.key === k);
 // CM-F9: 'service' (Service requests view, removed 08-12-2026) opens Upload & inbox
-// CM-Q2c: 'homeopps' (IT Admin's opportunity board, which errors in its dragAndDropLwc child) opens our Opportunities view
+// CM-Q2c / 10-12-2026: Opportunities (quick row and side menu) open the standard Opportunities list
 // CM-TC-004 (09-12-2026): 'homefeed' (IT Admin's myTasks, which lists every user's open tasks) opens Tasks & events, so Feed and My open agree
-const ALIAS = { drop: 'intake', inbox: 'intake', service: 'intake', homeopps: 'opps', homefeed: 'tasks' };
+const ALIAS = { drop: 'intake', inbox: 'intake', service: 'intake', homefeed: 'tasks' };
 const canon = (k) => ALIAS[k] || k;
 // menu places whose screen inside this tab comes in a later update (the card links to the standard list)
 const PLANNED = {};
@@ -124,58 +126,7 @@ const LEAD_COLS = [
 const LEAD_ACTIONS = [{ label: 'Convert', name: 'convert' }];
 
 // CM-02: Accounts and Opportunities by their EXISTING record types (no new record types)
-const ACCOUNT_COLS = [
-    { label: 'Name', field: 'Name' },
-    { label: 'Type', field: 'RecordType.Name' },
-    { label: 'Industry', field: 'Industry' },
-    { label: 'Phone', field: 'Phone', type: 'phone', editable: true },
-    { label: 'Website', field: 'Website', type: 'url', editable: true },
-    { label: 'Owner', field: 'Owner.Name' },
-    { label: 'Last modified', field: 'LastModifiedDate', type: 'date' }
-];
-const ACCOUNT_TABS = [
-    { key: 'cand', label: 'Candidates', rts: ['Candidates'], columns: [
-        { label: 'Name', field: 'Name' },
-        { label: 'Designation', field: 'Designation__c', editable: true },
-        { label: 'Experience', field: 'Years_of_Experience__c' },
-        { label: 'Location', field: 'Current_Location__c', editable: true },
-        { label: 'Notice', field: 'Notice_Period__c', editable: true },
-        { label: 'Phone', field: 'Phone', type: 'phone', editable: true },
-        { label: 'Status', field: 'Status__c' },
-        { label: 'Last modified', field: 'LastModifiedDate', type: 'date' }
-    ] },
-    { key: 'clients', label: 'Clients', rts: ['Direct_Customers', 'Indirect_Customers'], note: 'Direct and Indirect Customers' },
-    { key: 'partners', label: 'Partners', rts: ['Channel_Partners', 'Recruiting_Partner', 'Delivery_Partners'], note: 'Channel, Recruiting and Delivery Partners' },
-    { key: 'vendors', label: 'Vendors', rts: ['OSW_Original_Software_Vendors'], note: 'OSW - Original Software Vendors' },
-    { key: 'people', label: 'Employees & contractors', rts: ['Employee', 'Contractor'], readOnly: true, note: 'managed in iBrave HRMS - view only here', columns: [
-        { label: 'Name', field: 'Name' },
-        { label: 'Type', field: 'RecordType.Name' },
-        { label: 'Employee ID', field: 'Employee_ID__c' },
-        { label: 'Designation', field: 'Designation__c' },
-        { label: 'Email', field: 'Employee_Email__c', type: 'email' },
-        { label: 'Joined', field: 'Date_of_Joining__c', type: 'date-local' }
-    ] },
-    { key: 'business', label: 'Business', rts: ['Business_Account'] }
-];
-const OPP_COLS = [
-    { label: 'Name', field: 'Name' },
-    { label: 'Account', field: 'Account.Name' },
-    { label: 'Type', field: 'RecordType.Name' },
-    { label: 'Stage', field: 'StageName' },
-    { label: 'Close date', field: 'CloseDate', type: 'date-local', editable: true },
-    { label: 'Amount', field: 'Amount', type: 'currency', editable: true },
-    { label: 'On hold', field: 'Is_On_Hold__c', type: 'boolean' },
-    { label: 'Owner', field: 'Owner.Name' }
-];
-const OPP_TABS = [
-    { key: 'all', label: 'All', rts: [], note: 'every record type, newest first' },
-    { key: 'res', label: 'Resourcing', rts: ['Resourcing'], filter: 'open', board: true, note: 'open · click a row for Job 360' },
-    { key: 'sw', label: 'SW Sales', rts: ['SW_Sales'], filter: 'open', board: true, note: 'open' },
-    { key: 'proj', label: 'Project', rts: ['Project'], filter: 'open', board: true, note: 'open' },
-    { key: 'won', label: 'Won', rts: [], filter: 'won' },
-    { key: 'hold', label: 'On hold', rts: [], filter: 'hold' }
-];
-const JOB_RTS = ['Resourcing'];
+// 10-12-2026 standard first: Accounts and Opportunities use the standard tabs (their column and tab lists were removed)
 const LI_MAX = 50;
 const LI_GROUPS = [
     { key: 'all', label: 'All' },
@@ -495,7 +446,13 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
     }
     handleNav(event) {
         this.menuOpen = false;
-        this.go(event.currentTarget.dataset.key);
+        const k = event.currentTarget.dataset.key;
+        if (STANDARD_LISTS[k]) {
+            // 10-12-2026 standard first: the full standard list with every standard feature
+            this[NavigationMixin.Navigate]({ type: 'standard__objectPage', attributes: { objectApiName: STANDARD_LISTS[k], actionName: 'list' }, state: { filterName: 'Recent' } });
+            return;
+        }
+        this.go(k);
     }
     go(target, extra) {
         const page = canon(target);
@@ -697,27 +654,6 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
         if (!c || !c.opportunityId) return;
         this.lastConverted = undefined;
         this.openWorkspaceJob({ detail: { jobId: c.opportunityId, jobName: c.opportunityName } });
-    }
-    get isAccounts() {
-        return this.page === 'accounts';
-    }
-    get isOpps() {
-        return this.page === 'opps';
-    }
-    get accountTabs() {
-        return ACCOUNT_TABS;
-    }
-    get accountCols() {
-        return ACCOUNT_COLS;
-    }
-    get oppTabs() {
-        return OPP_TABS;
-    }
-    get oppCols() {
-        return OPP_COLS;
-    }
-    get jobRts() {
-        return JOB_RTS;
     }
     /** A Resourcing opportunity from a workspace opens its Job 360 here. */
     openWorkspaceJob(event) {
