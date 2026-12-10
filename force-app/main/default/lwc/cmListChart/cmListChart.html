@@ -1,0 +1,23 @@
+<template>
+    <div class="cm-lc">
+        <div class="cm-lc-tools">
+            <lightning-combobox class="cm-lc-pick" label="Group by" options={groupOptions} value={group} onchange={handleGroup}></lightning-combobox>
+            <template lwc:if={hasMeasures}>
+                <lightning-combobox class="cm-lc-pick" label="Show" options={measureItems} value={measure} onchange={handleMeasure}></lightning-combobox>
+            </template>
+            <span class="cm-muted cm-lc-total">{totalText}</span>
+        </div>
+        <template lwc:if={hasBars}>
+            <div class="cm-lc-bars">
+                <template for:each={bars} for:item="b">
+                    <button key={b.key} class="cm-lc-row" data-value={b.label} onclick={clickBar} title="Show only these records">
+                        <span class="cm-lc-label">{b.label}</span>
+                        <span class="cm-lc-track"><span class="cm-lc-bar" style={b.style}></span></span>
+                        <span class="cm-lc-value">{b.valueText}</span>
+                    </button>
+                </template>
+            </div>
+        </template>
+        <template lwc:else><div class="cm-empty">Nothing to chart.</div></template>
+    </div>
+</template>

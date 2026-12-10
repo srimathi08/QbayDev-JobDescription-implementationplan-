@@ -328,3 +328,27 @@
 .cm-ws-view {
     min-width: 13rem;
 }
+/* 10-12-2026 evening: filters */
+.cm-ws-filtpill {
+    margin-left: 0.4rem;
+    cursor: pointer;
+    border: 0;
+}
+.cm-ws-clear {
+    margin-left: 0.4rem;
+}
+.cm-ws-filt {
+    display: grid;
+    gap: 0.6rem;
+}
+.cm-ws-filt-row {
+    display: grid;
+    grid-template-columns: minmax(9rem, 1.3fr) minmax(8rem, 1fr) minmax(8rem, 1.3fr) auto;
+    gap: 0.4rem;
+    align-items: end;
+}
+@media (max-width: 640px) {
+    .cm-ws-filt-row {
+        grid-template-columns: 1fr;
+    }
+}

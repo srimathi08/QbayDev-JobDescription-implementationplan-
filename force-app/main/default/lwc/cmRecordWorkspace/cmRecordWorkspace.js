@@ -31,6 +31,48 @@ function errorText(e) {
     if (e.body && e.body.output && e.body.output.errors && e.body.output.errors.length) return e.body.output.errors[0].message;
     return e.message || String(e);
 }
+// 10-12-2026 evening: filter builder operators (Candidate Matching view)
+const FILTER_OPS = [
+    { label: 'equals', value: 'eq' },
+    { label: 'not equal to', value: 'ne' },
+    { label: 'contains', value: 'contains' },
+    { label: 'does not contain', value: 'notcontains' },
+    { label: 'starts with', value: 'starts' },
+    { label: 'greater than', value: 'gt' },
+    { label: 'less than', value: 'lt' },
+    { label: 'is blank', value: 'blank' },
+    { label: 'is not blank', value: 'notblank' }
+];
+/** one filter condition on one value; several values with commas mean "any of them" for equals / contains */
+function matchCond(v, op, want) {
+    const blank = v === null || v === undefined || v === '';
+    if (op === 'blank') return blank;
+    if (op === 'notblank') return !blank;
+    const wants = String(want || '')
+        .split(',')
+        .map((s) => s.trim().toLowerCase())
+        .filter(Boolean);
+    if (!wants.length) return true;
+    const s = blank ? '' : String(v).toLowerCase();
+    if (op === 'eq') return wants.some((w) => s === w);
+    if (op === 'ne') return wants.every((w) => s !== w);
+    if (op === 'contains') return wants.some((w) => s.includes(w));
+    if (op === 'notcontains') return wants.every((w) => !s.includes(w));
+    if (op === 'starts') return wants.some((w) => s.startsWith(w));
+    if (blank) return false;
+    const a = Number(v);
+    const b = Number(wants[0]);
+    const numeric = !isNaN(a) && !isNaN(b) && typeof v !== 'boolean';
+    const cmp = numeric ? a - b : s.localeCompare(wants[0]);
+    return op === 'gt' ? cmp > 0 : cmp < 0;
+}
+function csvCell(v) {
+    const s = v === null || v === undefined ? '' : String(v);
+    return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+function htmlCell(v) {
+    return (v === null || v === undefined ? '' : String(v)).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
 function flat(field) {
     return field.replace(/\./g, '_');
 }
@@ -428,8 +470,222 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
         }
         return opts.sort((a, b) => a.label.localeCompare(b.label));
     }
+    // ------------------------------------------------------------------ 10-12-2026 evening: filters, chart, print, export
+
+    /**
+     * Filter builder of the Candidate Matching view, like the standard list filters: field / operator / value rows,
+     * all or any of them. Applied to the loaded records (up to 200, newest first); kept in this browser per
+     * object and tab.
+     */
+    filtVersion = 0;
+    filtOpen = false;
+    filtDraft = [];
+    filtLogicDraft = 'AND';
+    filtKey() {
+        return 'cmFilt:' + this.objectApiName + ':' + (this.activeTab || 'all');
+    }
+    get filterState() {
+        // eslint-disable-next-line no-unused-expressions
+        this.filtVersion;
+        try {
+            const v = JSON.parse(window.localStorage.getItem(this.filtKey()) || 'null');
+            if (v && Array.isArray(v.rows)) return { rows: v.rows, logic: v.logic === 'OR' ? 'OR' : 'AND' };
+        } catch (e) {
+            // storage blocked or old value: no filters
+        }
+        return { rows: [], logic: 'AND' };
+    }
+    get cmFilters() {
+        return this.filterState.rows.filter((x) => x.field && x.op);
+    }
+    get hasCmFilters() {
+        return this.cmFilters.length > 0;
+    }
+    get filterSummary() {
+        const n = this.cmFilters.length;
+        return n + (n === 1 ? ' filter' : ' filters') + (n > 1 ? ' (' + (this.filterState.logic === 'OR' ? 'any' : 'all') + ')' : '');
+    }
+    get filteredRows() {
+        const rows = this.rows || [];
+        const conds = this.cmFilters;
+        if (!conds.length) return rows;
+        const any = this.filterState.logic === 'OR';
+        return rows.filter((r) => {
+            const hits = conds.map((c) => matchCond(r[flat(c.field)], c.op, c.value));
+            return any ? hits.some(Boolean) : hits.every(Boolean);
+        });
+    }
+    get filterFieldOptions() {
+        const d = this.objectInfo && this.objectInfo.data;
+        const opts = this.activeColumns.filter((c) => !c.field.includes('.')).map((c) => ({ label: c.label, value: c.field }));
+        const have = new Set(opts.map((o) => o.value));
+        if (d) {
+            Object.values(d.fields).forEach((x) => {
+                if (have.has(x.apiName) || x.dataType === 'Reference' || NO_PICK.has(x.dataType)) return;
+                opts.push({ label: x.label, value: x.apiName });
+            });
+        }
+        return opts.sort((a, b) => a.label.localeCompare(b.label));
+    }
+    get filterOperatorOptions() {
+        return FILTER_OPS;
+    }
+    get logicOptions() {
+        return [
+            { label: 'All conditions (AND)', value: 'AND' },
+            { label: 'Any condition (OR)', value: 'OR' }
+        ];
+    }
+    get filtRows() {
+        return this.filtDraft.map((x, i) => ({ ...x, label: 'Filter ' + (i + 1), noValue: x.op === 'blank' || x.op === 'notblank' }));
+    }
+    openFilters() {
+        const s = this.filterState;
+        this.filtDraft = s.rows.length ? s.rows.map((x) => ({ ...x })) : [{ key: 'f' + Date.now(), field: undefined, op: 'eq', value: '' }];
+        this.filtLogicDraft = s.logic;
+        this.filtOpen = true;
+    }
+    closeFilters() {
+        this.filtOpen = false;
+    }
+    addFiltRow() {
+        this.filtDraft = [...this.filtDraft, { key: 'f' + Date.now() + this.filtDraft.length, field: undefined, op: 'eq', value: '' }];
+    }
+    removeFiltRow(event) {
+        const k = event.currentTarget.dataset.key;
+        this.filtDraft = this.filtDraft.filter((x) => x.key !== k);
+    }
+    handleFiltRow(event) {
+        const k = event.target.dataset.key;
+        const part = event.target.dataset.part;
+        const v = event.detail && event.detail.value !== undefined ? event.detail.value : event.target.value;
+        this.filtDraft = this.filtDraft.map((x) => (x.key === k ? { ...x, [part]: v } : x));
+    }
+    handleFiltLogic(event) {
+        this.filtLogicDraft = event.detail.value;
+    }
+    applyFilters() {
+        this.filtOpen = false;
+        this.saveFilters(this.filtDraft.filter((x) => x.field && x.op), this.filtLogicDraft);
+    }
+    clearFilters() {
+        this.filtOpen = false;
+        this.saveFilters([], 'AND');
+    }
+    saveFilters(rows, logic) {
+        try {
+            if (rows.length) window.localStorage.setItem(this.filtKey(), JSON.stringify({ rows, logic }));
+            else window.localStorage.removeItem(this.filtKey());
+        } catch (e) {
+            // storage blocked: the filters last until the page is reloaded
+        }
+        this.filtVersion++;
+        this.load();
+    }
+    /** a chart bar was clicked: filter the list to that value */
+    chartBarClick(event) {
+        const { field, value } = event.detail;
+        const rows = this.cmFilters.filter((x) => x.field !== field);
+        rows.push({ key: 'f' + Date.now(), field, op: value === '' ? 'blank' : 'eq', value });
+        this.saveFilters(rows, 'AND');
+    }
+
+    /** chart of the loaded (filtered) records: group by a picklist / text column, count or sum of a number field */
+    showChart = false;
+    get chartGroupOptions() {
+        const d = this.objectInfo && this.objectInfo.data;
+        const opts = this.boardFieldOptions.slice();
+        const have = new Set(opts.map((o) => o.value));
+        this.activeColumns.forEach((c) => {
+            const fi = d && !c.field.includes('.') ? d.fields[c.field] : undefined;
+            const kind = fi ? fi.dataType : c.type;
+            if (!have.has(c.field) && c.field !== 'Name' && !['Double', 'Int', 'Currency', 'Percent', 'number', 'currency'].includes(kind)) {
+                opts.push({ label: c.label, value: c.field });
+                have.add(c.field);
+            }
+        });
+        return opts;
+    }
+    get chartMeasureOptions() {
+        const d = this.objectInfo && this.objectInfo.data;
+        if (!d) return [];
+        return Object.values(d.fields)
+            .filter((x) => ['Currency', 'Double', 'Int'].includes(x.dataType) && !x.apiName.endsWith('Id'))
+            .map((x) => ({ label: x.label, value: x.apiName }))
+            .sort((a, b) => a.label.localeCompare(b.label))
+            .slice(0, 15);
+    }
+    get chartFieldNames() {
+        return this.chartGroupOptions.map((o) => o.value).concat(this.chartMeasureOptions.map((o) => o.value)).filter((x) => !x.includes('.'));
+    }
+    /** rows for the chart: keyed by field API name (not the flattened key) */
+    get chartRows() {
+        const names = this.chartGroupOptions.map((o) => o.value).concat(this.chartMeasureOptions.map((o) => o.value));
+        return this.filteredRows.map((r) => {
+            const o = {};
+            names.forEach((n) => {
+                o[n] = r[flat(n)];
+            });
+            return o;
+        });
+    }
+    get chartDefault() {
+        return this.boardField;
+    }
+
+    /** Printable view and CSV of the records in this list (all loaded, filtered and sorted), like the standard list */
+    tableData() {
+        const cols = this.activeColumns;
+        return {
+            head: cols.map((c) => c.label),
+            body: this.sortedRows.map((r) => cols.map((c) => r[c.field === 'Name' ? 'Name' : flat(c.field)]))
+        };
+    }
+    get listTitle() {
+        return (this.tab && this.tab.label ? this.tab.label + ' - ' : '') + (this.objectInfo && this.objectInfo.data ? this.objectInfo.data.labelPlural : this.objectApiName);
+    }
+    printView() {
+        const t = this.tableData();
+        const html =
+            '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + htmlCell(this.listTitle) + '</title>' +
+            '<style>body{font:12px Arial,sans-serif;margin:16px}h1{font-size:16px}table{border-collapse:collapse;width:100%}' +
+            'th,td{border:1px solid #ccc;padding:4px 6px;text-align:left;vertical-align:top}th{background:#f3f3f3}</style></head><body>' +
+            '<h1>' + htmlCell(this.listTitle) + ' (' + t.body.length + ')</h1><table><thead><tr>' +
+            t.head.map((h) => '<th>' + htmlCell(h) + '</th>').join('') + '</tr></thead><tbody>' +
+            t.body.map((r) => '<tr>' + r.map((v) => '<td>' + htmlCell(v) + '</td>').join('') + '</tr>').join('') +
+            '</tbody></table><script>window.onload=function(){window.print();}<\/script></body></html>';
+        this.openBlob(html, 'text/html', null);
+    }
+    exportCsv() {
+        const t = this.tableData();
+        const csv = '\uFEFF' + [t.head, ...t.body].map((r) => r.map(csvCell).join(',')).join('\r\n');
+        this.openBlob(csv, 'text/csv', this.listTitle.replace(/[^A-Za-z0-9]+/g, '_') + '.csv');
+    }
+    openBlob(content, type, fileName) {
+        try {
+            const url = URL.createObjectURL(new Blob([content], { type: type + ';charset=utf-8' }));
+            const a = document.createElement('a');
+            a.href = url;
+            a.target = '_blank';
+            if (fileName) a.download = fileName;
+            a.click();
+            // eslint-disable-next-line @lwc/lwc/no-async-operation
+            window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+        } catch (e) {
+            this.toast('Could not open it', errorText(e), 'error');
+        }
+    }
+
     get cmMenuItems() {
-        const items = [{ value: 'fields', label: 'Select Fields to Display' }, { value: 'resetCols', label: 'Reset Columns' }, { value: 'resetSort', label: 'Reset Column Sorting' }];
+        const items = [
+            { value: 'fields', label: 'Select Fields to Display' },
+            { value: 'filters', label: 'Edit Filters' },
+            { value: 'chart', label: this.showChart ? 'Hide Chart' : 'Show Chart' },
+            { value: 'print', label: 'Printable View' },
+            { value: 'export', label: 'Export (CSV)' },
+            { value: 'resetCols', label: 'Reset Columns' },
+            { value: 'resetSort', label: 'Reset Column Sorting' }
+        ];
         if (!this.isReadOnly && this.hasOrgViews) items.unshift({ value: 'new', label: 'New List View' });
         return items;
     }
@@ -441,6 +697,15 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
         } else if (v === 'fields') {
             this.colsDraft = this.activeColumns.map((c) => c.field);
             this.colsOpen = true;
+        } else if (v === 'filters') {
+            this.openFilters();
+        } else if (v === 'chart') {
+            this.showChart = !this.showChart;
+            if (this.showChart) this.load();
+        } else if (v === 'print') {
+            this.printView();
+        } else if (v === 'export') {
+            this.exportCsv();
         } else if (v === 'resetCols') {
             this.saveCols(null);
         } else if (v === 'resetSort') {
@@ -476,6 +741,11 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
         const f = this.activeColumns.map((c) => c.field);
         if (this.objectApiName === 'Opportunity') f.push('RecordType.DeveloperName', 'StageName', 'Is_On_Hold__c', 'Account.Name', 'CloseDate');
         if (this.view === 'board' && this.boardField) f.push(this.boardField);
+        // fields the user filters or charts on are loaded too
+        this.cmFilters.forEach((x) => {
+            if (x.field) f.push(x.field);
+        });
+        if (this.showChart) f.push(...this.chartFieldNames);
         return Array.from(new Set(f));
     }
     get queryKey() {
@@ -599,7 +869,7 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
     }
     /** Part 1: column sort (numbers and dates compare as values, text without case; blanks last) */
     get sortedRows() {
-        const rows = this.rows || [];
+        const rows = this.filteredRows;
         const f = this.sortField;
         if (!f) return rows;
         const dir = this.sortDir === 'desc' ? -1 : 1;
@@ -618,7 +888,10 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
     }
     get countText() {
         const n = (this.rows || []).length;
-        return n >= 200 ? '200+ records (newest first) - search to narrow' : n + (n === 1 ? ' record' : ' records');
+        const base = n >= 200 ? '200+ records (newest first) - search to narrow' : n + (n === 1 ? ' record' : ' records');
+        if (!this.hasCmFilters) return base;
+        const m = this.filteredRows.length;
+        return m + ' of ' + base + ' match your filters';
     }
     get moreText() {
         const left = (this.rows || []).length - this.limit;
@@ -686,7 +959,7 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
         const field = this.boardField;
         const values = this.boardValues && this.boardValues.data ? this.boardValues.data.values.map((v) => ({ value: v.value, label: v.label })) : [];
         if (!values.length) return [];
-        const rows = this.rows || [];
+        const rows = this.filteredRows;
         const known = new Set(values.map((v) => v.value));
         const cols = values.slice();
         // records without a value (or a value not in this record type) get their own column, as in the standard kanban

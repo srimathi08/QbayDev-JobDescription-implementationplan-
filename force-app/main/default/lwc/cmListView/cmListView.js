@@ -299,6 +299,14 @@ export default class CmListView extends NavigationMixin(LightningElement) {
     }
 
     tableHidden = false;
+    /** 10-12-2026 evening: chart of the loaded rows, grouped by any column of the list view */
+    showChart = false;
+    get chartGroupOptions() {
+        return this.displayColumns.slice(1).map((c) => ({ label: c.label, value: key(c.fieldApiName) }));
+    }
+    chartBarClick() {
+        this.toast('Tip', 'Use Edit Filters in the gear menu to filter this list view.', 'info');
+    }
     get hasRows() {
         return this.rows.length > 0 && !this.tableHidden;
     }
@@ -374,13 +382,15 @@ export default class CmListView extends NavigationMixin(LightningElement) {
             { value: 'fields', label: 'Select Fields to Display', disabled: !can('updateable') },
             { value: 'filters', label: 'Edit Filters', disabled: !can('updateable') },
             { value: 'delete', label: 'Delete', disabled: !can('deletable') },
+            { value: 'chart', label: this.showChart ? 'Hide Chart' : 'Show Chart', disabled: false },
             { value: 'resetSort', label: 'Reset Column Sorting', disabled: false },
             { value: 'resetWidths', label: 'Reset Column Widths', disabled: false }
         ];
     }
     handleMenu(event) {
         const v = event.detail.value;
-        if (v === 'resetSort') this.resetSort();
+        if (v === 'chart') this.showChart = !this.showChart;
+        else if (v === 'resetSort') this.resetSort();
         else if (v === 'resetWidths') this.resetWidths();
         else this.dispatchEvent(new CustomEvent('listaction', { detail: { mode: v } }));
     }

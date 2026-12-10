@@ -69,7 +69,17 @@
             <span class="cm-muted">{countText}</span>
             <template lwc:if={tabNote}><span class="cm-muted"> · {tabNote}</span></template>
             <template lwc:if={isReadOnly}><span class="cm-pill">Read-only</span></template>
+            <template lwc:if={hasCmFilters}>
+                <button class="cm-pill cm-ws-filtpill" onclick={openFilters} title="Change the filters">⏷ {filterSummary}</button>
+                <button class="cm-link cm-ws-clear" onclick={clearFilters}>Clear</button>
+            </template>
+            <button class="cm-link cm-ws-clear" onclick={openFilters} title="Filter this list">Filters</button>
         </div>
+        <!-- 10-12-2026 evening: chart of this list -->
+        <template lwc:if={showChart}>
+            <c-cm-list-chart rows={chartRows} group-options={chartGroupOptions} measure-options={chartMeasureOptions} group-by={chartDefault}
+                onbarclick={chartBarClick}></c-cm-list-chart>
+        </template>
         <template lwc:if={hasSelection}>
             <c-cm-mass-actions object-api-name={objectApiName} selected-ids={selectedIds} ondone={massDone}></c-cm-mass-actions>
         </template>
@@ -125,6 +135,36 @@
         </template>
     </section>
     <!-- 10-12-2026: New / Clone / Rename / Sharing / Fields / Filters / Delete of org list views -->
+    <!-- 10-12-2026 evening: filter builder of the Candidate Matching view -->
+    <template lwc:if={filtOpen}>
+        <section role="dialog" tabindex="-1" aria-modal="true" aria-label="Filters" class="slds-modal slds-fade-in-open">
+            <div class="slds-modal__container">
+                <div class="slds-modal__header"><h2 class="slds-modal__title">Filters</h2></div>
+                <div class="slds-modal__content slds-p-around_medium cm-ws-filt">
+                    <template for:each={filtRows} for:item="r">
+                        <div key={r.key} class="cm-ws-filt-row">
+                            <lightning-combobox label={r.label} options={filterFieldOptions} value={r.field} data-key={r.key} data-part="field" onchange={handleFiltRow} placeholder="Field"></lightning-combobox>
+                            <lightning-combobox label="Operator" options={filterOperatorOptions} value={r.op} data-key={r.key} data-part="op" onchange={handleFiltRow}></lightning-combobox>
+                            <template lwc:if={r.noValue}><span></span></template>
+                            <template lwc:else>
+                                <lightning-input label="Value" value={r.value} data-key={r.key} data-part="value" onchange={handleFiltRow} placeholder="Several: a, b"></lightning-input>
+                            </template>
+                            <button class="cm-btn cm-btn-sm" data-key={r.key} onclick={removeFiltRow} title="Remove this filter">Remove</button>
+                        </div>
+                    </template>
+                    <div><button class="cm-btn cm-btn-sm" onclick={addFiltRow}>+ Add filter</button></div>
+                    <lightning-radio-group label="Show records that match" options={logicOptions} value={filtLogicDraft} onchange={handleFiltLogic}></lightning-radio-group>
+                    <div class="cm-muted">Dates as YYYY-MM-DD. Filters apply to the records loaded in this list (up to 200, newest first); search first to narrow a big list. Saved for you in this browser.</div>
+                </div>
+                <div class="slds-modal__footer">
+                    <button class="cm-btn" onclick={clearFilters}>Remove all</button>
+                    <button class="cm-btn" onclick={closeFilters}>Cancel</button>
+                    <button class="cm-btn cm-btn-main" onclick={applyFilters}>Apply</button>
+                </div>
+            </div>
+        </section>
+        <div class="slds-backdrop slds-backdrop_open" role="presentation"></div>
+    </template>
     <!-- 10-12-2026: pick and reorder the Candidate Matching view columns -->
     <template lwc:if={colsOpen}>
         <section role="dialog" tabindex="-1" aria-modal="true" aria-label="Select fields to display" class="slds-modal slds-fade-in-open">

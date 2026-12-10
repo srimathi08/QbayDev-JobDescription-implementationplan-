@@ -19,6 +19,9 @@
             <button class="cm-btn cm-btn-sm" onclick={openStandard} title="Kanban, charts and split view on the standard tab">Open in standard list</button>
         </span>
     </div>
+    <template lwc:if={showChart}>
+        <c-cm-list-chart rows={rows} group-options={chartGroupOptions} onbarclick={chartBarClick}></c-cm-list-chart>
+    </template>
     <template lwc:if={hasSelection}>
         <c-cm-mass-actions object-api-name={objectApiName} selected-ids={selectedIds} ondone={massDone}></c-cm-mass-actions>
     </template>

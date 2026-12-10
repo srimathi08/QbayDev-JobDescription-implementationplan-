@@ -1,0 +1,61 @@
+@import 'c/candidateMatchingStyles';
+
+.cm-lc {
+    border: 1px solid #e5e5e5;
+    border-radius: 0.5rem;
+    padding: 0.6rem 0.8rem;
+    margin-bottom: 0.6rem;
+    background: #fff;
+}
+.cm-lc-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    align-items: flex-end;
+    margin-bottom: 0.5rem;
+}
+.cm-lc-pick {
+    min-width: 12rem;
+}
+.cm-lc-total {
+    margin-left: auto;
+}
+.cm-lc-bars {
+    display: grid;
+    gap: 0.25rem;
+}
+.cm-lc-row {
+    display: grid;
+    grid-template-columns: minmax(7rem, 14rem) 1fr 5rem;
+    gap: 0.5rem;
+    align-items: center;
+    border: 0;
+    background: transparent;
+    padding: 0.15rem 0;
+    text-align: left;
+    cursor: pointer;
+}
+.cm-lc-row:hover .cm-lc-bar {
+    opacity: 0.8;
+}
+.cm-lc-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.cm-lc-track {
+    height: 0.9rem;
+    background: #f3f3f3;
+    border-radius: 0.3rem;
+    overflow: hidden;
+}
+.cm-lc-bar {
+    display: block;
+    height: 100%;
+    background: #0b5cab;
+    border-radius: 0.3rem;
+}
+.cm-lc-value {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
