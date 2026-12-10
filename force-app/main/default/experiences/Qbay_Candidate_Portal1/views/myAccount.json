@@ -1,0 +1,33 @@
+{
+  "appPageId" : "15ac10fb-cfeb-49ae-bf7a-e2e4f3d7b803",
+  "componentName" : "siteforce:sldsOneColLayout",
+  "dataProviders" : [ ],
+  "id" : "88b93bce-9852-4d14-8f6e-e557082f6585",
+  "label" : "My Account",
+  "regions" : [ {
+    "id" : "d89de4b7-3cf0-4ade-ac11-a6d95515059e",
+    "regionName" : "header",
+    "type" : "region"
+  }, {
+    "components" : [ {
+      "componentAttributes" : {
+        "richTextValue" : "<p><strong>Qbay Candidate Portal</strong></p><p>This section is not enabled for candidates. Please use <strong>My Messages</strong>, <strong>Submit Reply</strong>, or <strong>Communication History</strong> from the top navigation menu.</p>"
+      },
+      "componentName" : "forceCommunity:richTextInline",
+      "id" : "daa1a123-500a-4c75-9b68-62f0d415405e",
+      "renderPriority" : "NEUTRAL",
+      "renditionMap" : { },
+      "type" : "component"
+    } ],
+    "id" : "7b076040-c16d-4f1c-9ccc-02f6ec289f32",
+    "regionName" : "content",
+    "type" : "region"
+  }, {
+    "id" : "26413adb-6728-462a-8864-fe7bc2da479c",
+    "regionName" : "footer",
+    "type" : "region"
+  } ],
+  "themeLayoutType" : "Inner",
+  "type" : "view",
+  "viewType" : "my-account"
+}

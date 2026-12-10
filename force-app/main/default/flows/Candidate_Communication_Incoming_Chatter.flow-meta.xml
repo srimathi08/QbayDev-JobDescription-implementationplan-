@@ -1,0 +1,259 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Flow xmlns="http://soap.sforce.com/2006/04/metadata">
+    <actionCalls>
+        <name>Post_Portal_Reply_To_Chatter</name>
+        <label>Post Candidate Reply to Internal Account Chatter</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <actionName>chatterPost</actionName>
+        <actionType>chatterPost</actionType>
+        <connector>
+            <targetReference>Mark_Chatter_Published</targetReference>
+        </connector>
+        <faultConnector>
+            <targetReference>Log_Chatter_Fault</targetReference>
+        </faultConnector>
+        <flowTransactionModel>CurrentTransaction</flowTransactionModel>
+        <inputParameters>
+            <name>subjectNameOrId</name>
+            <value>
+                <elementReference>$Record.Candidate_Account__c</elementReference>
+            </value>
+        </inputParameters>
+        <inputParameters>
+            <name>text</name>
+            <value>
+                <elementReference>InboundPortalChatterBody</elementReference>
+            </value>
+        </inputParameters>
+        <inputParameters>
+            <name>visibility</name>
+            <value>
+                <stringValue>internalUsers</stringValue>
+            </value>
+        </inputParameters>
+        <nameSegment>chatterPost</nameSegment>
+        <offset>0</offset>
+    </actionCalls>
+    <apiVersion>65.0</apiVersion>
+    <areMetricsLoggedToDataCloud>false</areMetricsLoggedToDataCloud>
+    <decisions>
+        <name>Validate_Account_And_Idempotency</name>
+        <label>Validate Candidate Account and Publish Status</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <defaultConnectorLabel>Skip Chatter Post</defaultConnectorLabel>
+        <rules>
+            <name>Ready_To_Publish_Chatter</name>
+            <conditionLogic>and</conditionLogic>
+            <conditions>
+                <leftValueReference>Get_Candidate_Account</leftValueReference>
+                <operator>IsNull</operator>
+                <rightValue>
+                    <booleanValue>false</booleanValue>
+                </rightValue>
+            </conditions>
+            <conditions>
+                <leftValueReference>Get_Candidate_Account.RecordType.DeveloperName</leftValueReference>
+                <operator>EqualTo</operator>
+                <rightValue>
+                    <stringValue>Candidates</stringValue>
+                </rightValue>
+            </conditions>
+            <conditions>
+                <leftValueReference>$Record.Chatter_Published__c</leftValueReference>
+                <operator>EqualTo</operator>
+                <rightValue>
+                    <booleanValue>false</booleanValue>
+                </rightValue>
+            </conditions>
+            <connector>
+                <targetReference>Post_Portal_Reply_To_Chatter</targetReference>
+            </connector>
+            <label>Ready to Publish Chatter</label>
+        </rules>
+    </decisions>
+    <description>Publishes inbound Candidate Reply Portal communications asynchronously to the Candidate Account internal Chatter Feed (Visibility = internalUsers) and sets Chatter_Published__c = true.</description>
+    <environments>Default</environments>
+    <formulas>
+        <name>FaultErrorMessageFormula</name>
+        <dataType>String</dataType>
+        <expression>LEFT({!$Flow.FaultMessage}, 250)</expression>
+    </formulas>
+    <formulas>
+        <name>FaultMethodNameFormula</name>
+        <dataType>String</dataType>
+        <expression>LEFT(&quot;Candidate_Communication_Incoming_Chatter | &quot; &amp; {!$Record.Id}, 250)</expression>
+    </formulas>
+    <formulas>
+        <name>FaultStackTraceFormula</name>
+        <dataType>String</dataType>
+        <expression>LEFT({!$Flow.FaultMessage}, 32000)</expression>
+    </formulas>
+    <formulas>
+        <name>SafeResponseFormula</name>
+        <dataType>String</dataType>
+        <expression>IF(ISBLANK({!$Record.Message_Body__c}), &quot;[No message body]&quot;, IF(LEN({!$Record.Message_Body__c}) &gt; 8000, LEFT({!$Record.Message_Body__c}, 8000) &amp; &quot; ... [truncated]&quot;, {!$Record.Message_Body__c}))</expression>
+    </formulas>
+    <formulas>
+        <name>SafeSubjectFormula</name>
+        <dataType>String</dataType>
+        <expression>IF(ISBLANK({!$Record.Subject__c}), &quot;(No Subject)&quot;, {!$Record.Subject__c})</expression>
+    </formulas>
+    <formulas>
+        <name>SafeSubmittedDateFormula</name>
+        <dataType>String</dataType>
+        <expression>IF(ISNULL({!$Record.Sent_Date__c}), TEXT({!$Record.CreatedDate}), TEXT({!$Record.Sent_Date__c}))</expression>
+    </formulas>
+    <interviewLabel>Candidate Communication Incoming Chatter {!$Flow.CurrentDateTime}</interviewLabel>
+    <label>Candidate Communication Incoming Chatter</label>
+    <processMetadataValues>
+        <name>BuilderType</name>
+        <value>
+            <stringValue>LightningFlowBuilder</stringValue>
+        </value>
+    </processMetadataValues>
+    <processMetadataValues>
+        <name>CanvasMode</name>
+        <value>
+            <stringValue>AUTO_LAYOUT_CANVAS</stringValue>
+        </value>
+    </processMetadataValues>
+    <processMetadataValues>
+        <name>OriginBuilderType</name>
+        <value>
+            <stringValue>LightningFlowBuilder</stringValue>
+        </value>
+    </processMetadataValues>
+    <processType>AutoLaunchedFlow</processType>
+    <recordCreates>
+        <name>Log_Chatter_Fault</name>
+        <label>Log Chatter Fault to Error_Log__c</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <inputAssignments>
+            <field>Class_Name__c</field>
+            <value>
+                <stringValue>Candidate_Communication_Incoming_Chatter</stringValue>
+            </value>
+        </inputAssignments>
+        <inputAssignments>
+            <field>Error_Message__c</field>
+            <value>
+                <elementReference>FaultErrorMessageFormula</elementReference>
+            </value>
+        </inputAssignments>
+        <inputAssignments>
+            <field>Method_Name__c</field>
+            <value>
+                <elementReference>FaultMethodNameFormula</elementReference>
+            </value>
+        </inputAssignments>
+        <inputAssignments>
+            <field>Stack_Trace__c</field>
+            <value>
+                <elementReference>FaultStackTraceFormula</elementReference>
+            </value>
+        </inputAssignments>
+        <object>Error_Log__c</object>
+        <storeOutputAutomatically>true</storeOutputAutomatically>
+    </recordCreates>
+    <recordLookups>
+        <name>Get_Candidate_Account</name>
+        <label>Get Candidate Account</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <assignNullValuesIfNoRecordsFound>true</assignNullValuesIfNoRecordsFound>
+        <connector>
+            <targetReference>Validate_Account_And_Idempotency</targetReference>
+        </connector>
+        <faultConnector>
+            <targetReference>Log_Chatter_Fault</targetReference>
+        </faultConnector>
+        <filterLogic>and</filterLogic>
+        <filters>
+            <field>Id</field>
+            <operator>EqualTo</operator>
+            <value>
+                <elementReference>$Record.Candidate_Account__c</elementReference>
+            </value>
+        </filters>
+        <getFirstRecordOnly>true</getFirstRecordOnly>
+        <object>Account</object>
+        <storeOutputAutomatically>true</storeOutputAutomatically>
+    </recordLookups>
+    <recordUpdates>
+        <name>Mark_Chatter_Published</name>
+        <label>Mark Chatter Published</label>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <faultConnector>
+            <targetReference>Log_Chatter_Fault</targetReference>
+        </faultConnector>
+        <inputAssignments>
+            <field>Chatter_Published__c</field>
+            <value>
+                <booleanValue>true</booleanValue>
+            </value>
+        </inputAssignments>
+        <inputReference>$Record</inputReference>
+    </recordUpdates>
+    <start>
+        <locationX>0</locationX>
+        <locationY>0</locationY>
+        <filterLogic>and</filterLogic>
+        <filters>
+            <field>Candidate_Account__c</field>
+            <operator>IsNull</operator>
+            <value>
+                <booleanValue>false</booleanValue>
+            </value>
+        </filters>
+        <filters>
+            <field>Direction__c</field>
+            <operator>EqualTo</operator>
+            <value>
+                <stringValue>Inbound</stringValue>
+            </value>
+        </filters>
+        <filters>
+            <field>Source__c</field>
+            <operator>EqualTo</operator>
+            <value>
+                <stringValue>Candidate Reply Portal</stringValue>
+            </value>
+        </filters>
+        <filters>
+            <field>Chatter_Published__c</field>
+            <operator>EqualTo</operator>
+            <value>
+                <booleanValue>false</booleanValue>
+            </value>
+        </filters>
+        <object>Candidate_Communication__c</object>
+        <recordTriggerType>Create</recordTriggerType>
+        <scheduledPaths>
+            <connector>
+                <targetReference>Get_Candidate_Account</targetReference>
+            </connector>
+            <pathType>AsyncAfterCommit</pathType>
+        </scheduledPaths>
+        <triggerType>RecordAfterSave</triggerType>
+    </start>
+    <status>Active</status>
+    <textTemplates>
+        <name>InboundPortalChatterBody</name>
+        <isViewedAsPlainText>true</isViewedAsPlainText>
+        <text>Candidate Reply Received
+
+Candidate Name: {!Get_Candidate_Account.Name}
+
+Subject: {!SafeSubjectFormula}
+
+Candidate Response:
+{!SafeResponseFormula}
+
+Source: Candidate Reply Portal
+Submitted Date: {!SafeSubmittedDateFormula}</text>
+    </textTemplates>
+</Flow>

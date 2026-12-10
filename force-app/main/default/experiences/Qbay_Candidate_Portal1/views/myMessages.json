@@ -1,0 +1,70 @@
+{
+  "appPageId" : "15ac10fb-cfeb-49ae-bf7a-e2e4f3d7b803",
+  "componentName" : "siteforce:sldsOneColLayout",
+  "dataProviders" : [ ],
+  "id" : "2a13ae0e-27e4-4d26-8285-e9544fbe3884",
+  "label" : "My Messages",
+  "regions" : [ {
+    "id" : "05875522-e3fb-47bd-a566-37a797b061f6",
+    "regionName" : "header",
+    "type" : "region"
+  }, {
+    "components" : [ {
+      "componentAttributes" : {
+        "richTextValue" : "<h2>My Messages</h2><p>Review messages from the QuadroBay recruiting team. To send a response, open <a href=\"/qbayreply/s/submit-reply\">Submit Reply</a>.</p>"
+      },
+      "componentName" : "forceCommunity:richTextInline",
+      "id" : "faa998fa-e8bf-4253-9ae5-d6e0c84a7424",
+      "renderPriority" : "NEUTRAL",
+      "renditionMap" : { },
+      "type" : "component"
+    }, {
+      "componentAttributes" : {
+        "enableInlineEdit" : false,
+        "filterName" : "Recruiter_Messages",
+        "layout" : "FULL",
+        "pageSize" : 25,
+        "scope" : "Candidate_Communication__c",
+        "showActionBar" : false,
+        "showChartsPanel" : false,
+        "showDisplay" : "showall",
+        "showFilterPanel" : false,
+        "showImageIcon" : true,
+        "showManualRefreshButton" : true,
+        "showObjectName" : true,
+        "showPinnedList" : false,
+        "showSearchBar" : true
+      },
+      "componentName" : "forceCommunity:objectHome",
+      "id" : "3086f6b4-4167-4568-aff6-73723dc0b810",
+      "renderPriority" : "NEUTRAL",
+      "renditionMap" : { },
+      "type" : "component"
+    } ],
+    "id" : "2fc1d08a-6461-4382-9fd3-a2b2d5f66b57",
+    "regionName" : "content",
+    "type" : "region"
+  }, {
+    "id" : "feec607f-40b0-45d3-940d-90bc2e283d68",
+    "regionName" : "footer",
+    "type" : "region"
+  }, {
+    "components" : [ {
+      "componentAttributes" : {
+        "customHeadTags" : "",
+        "description" : "",
+        "title" : "My Messages"
+      },
+      "componentName" : "forceCommunity:seoAssistant",
+      "id" : "922e6403-a34f-407f-bac1-f93bd8c9590b",
+      "renditionMap" : { },
+      "type" : "component"
+    } ],
+    "id" : "43dde399-b1c7-4888-b556-c4ba1347771f",
+    "regionName" : "sfdcHiddenRegion",
+    "type" : "region"
+  } ],
+  "themeLayoutType" : "Inner",
+  "type" : "view",
+  "viewType" : "custom-my-messages"
+}

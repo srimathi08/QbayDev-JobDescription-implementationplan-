@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<SharingSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <accessMappings>
+        <accessLevel>Read</accessLevel>
+        <object>Account</object>
+        <objectField>Id</objectField>
+        <userField>Contact.Account</userField>
+    </accessMappings>
+    <description>Restricts external candidates on Qbay Candidate Portal to Read-Only access on their own Account (and ControlledByParent Candidate_Communication__c records).</description>
+    <name>Qbay Candidate Portal Sharing</name>
+    <profiles>qbay candidate portal user</profiles>
+</SharingSet>

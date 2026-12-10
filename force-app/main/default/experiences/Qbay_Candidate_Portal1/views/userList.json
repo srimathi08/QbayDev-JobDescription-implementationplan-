@@ -1,0 +1,23 @@
+{
+  "appPageId" : "15ac10fb-cfeb-49ae-bf7a-e2e4f3d7b803",
+  "componentName" : "siteforce:sldsOneColLayout",
+  "dataProviders" : [ ],
+  "id" : "a8e1dce2-c63b-43f8-aa3a-f28076b20dbd",
+  "label" : "User List",
+  "regions" : [ {
+    "id" : "54b783ed-d7df-4ba8-bea9-1e5fba855d17",
+    "regionName" : "header",
+    "type" : "region"
+  }, {
+    "id" : "6eeaa279-2f94-41c5-b52b-d67eee13d682",
+    "regionName" : "content",
+    "type" : "region"
+  }, {
+    "id" : "6d4da3c3-37d0-4e64-8248-f5b92423f68e",
+    "regionName" : "footer",
+    "type" : "region"
+  } ],
+  "themeLayoutType" : "Inner",
+  "type" : "view",
+  "viewType" : "list-005"
+}

@@ -1,0 +1,12 @@
+{
+  "activeViewId" : "2a13ae0e-27e4-4d26-8285-e9544fbe3884",
+  "appPageId" : "15ac10fb-cfeb-49ae-bf7a-e2e4f3d7b803",
+  "configurationTags" : [ ],
+  "devName" : "My_Messages",
+  "id" : "f4f7354c-0976-46a7-89a3-78b5313d31c8",
+  "label" : "My Messages",
+  "pageAccess" : "UseParent",
+  "routeType" : "custom-my-messages",
+  "type" : "route",
+  "urlPrefix" : "my-messages"
+}

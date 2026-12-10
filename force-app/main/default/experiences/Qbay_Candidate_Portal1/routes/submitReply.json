@@ -1,0 +1,12 @@
+{
+  "activeViewId" : "720b58ae-2212-4517-84a1-824f9a20fcad",
+  "appPageId" : "15ac10fb-cfeb-49ae-bf7a-e2e4f3d7b803",
+  "configurationTags" : [ ],
+  "devName" : "Submit_Reply",
+  "id" : "bef1236f-451d-4ca7-9a13-b15689480c83",
+  "label" : "Submit Reply",
+  "pageAccess" : "UseParent",
+  "routeType" : "custom-submit-reply",
+  "type" : "route",
+  "urlPrefix" : "submit-reply"
+}

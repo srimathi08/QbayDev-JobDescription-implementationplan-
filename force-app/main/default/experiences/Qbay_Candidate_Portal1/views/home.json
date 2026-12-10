@@ -1,0 +1,85 @@
+{
+  "appPageId" : "15ac10fb-cfeb-49ae-bf7a-e2e4f3d7b803",
+  "componentName" : "siteforce:sldsTwoCol84Layout",
+  "dataProviders" : [ ],
+  "id" : "544e7de0-5f21-4e5e-9d47-d677bed83f84",
+  "label" : "Home",
+  "regions" : [ {
+    "components" : [ {
+      "componentAttributes" : {
+        "richTextValue" : "<h2>Welcome to Qbay Candidate Portal</h2><p>View messages from QuadroBay recruiting and submit your secure responses below.</p>"
+      },
+      "componentName" : "forceCommunity:richTextInline",
+      "id" : "caae3e47-6ce1-4c55-8500-74aab0140a8c",
+      "renderPriority" : "NEUTRAL",
+      "renditionMap" : { },
+      "type" : "component"
+    } ],
+    "id" : "cea426ef-5660-439f-b487-39efc93a35be",
+    "regionName" : "header",
+    "type" : "region"
+  }, {
+    "components" : [ {
+      "componentAttributes" : {
+        "enableInlineEdit" : false,
+        "filterName" : "All",
+        "layout" : "STANDARD",
+        "pageSize" : 10,
+        "scope" : "Candidate_Communication__c",
+        "showActionBar" : false,
+        "showChartsPanel" : false,
+        "showDisplay" : "showall",
+        "showFilterPanel" : false,
+        "showImageIcon" : true,
+        "showManualRefreshButton" : true,
+        "showObjectName" : true,
+        "showPinnedList" : false,
+        "showSearchBar" : true
+      },
+      "componentName" : "forceCommunity:objectHome",
+      "id" : "8e7dfe3c-b5c7-42d9-b217-3e154892dcb5",
+      "renderPriority" : "NEUTRAL",
+      "renditionMap" : { },
+      "type" : "component"
+    } ],
+    "id" : "e67be939-779b-49ea-88d8-8af11e6ff1c2",
+    "regionName" : "content",
+    "type" : "region"
+  }, {
+    "components" : [ {
+      "componentAttributes" : {
+        "richTextValue" : "<p><strong>Candidate Actions</strong></p><ul><li><a href=\"/qbayreply/s/my-messages\">My Messages</a></li><li><a href=\"/qbayreply/s/submit-reply\">Submit Reply</a></li><li><a href=\"/qbayreply/s/communication-history\">Communication History</a></li></ul>"
+      },
+      "componentName" : "forceCommunity:richTextInline",
+      "id" : "7f418ae4-5e38-43a7-9547-e15f1c34742d",
+      "renderPriority" : "NEUTRAL",
+      "renditionMap" : { },
+      "type" : "component"
+    } ],
+    "id" : "8d1d7ac4-5fb2-4ce1-8806-1d89de91fa30",
+    "regionName" : "sidebar",
+    "type" : "region"
+  }, {
+    "id" : "220552f8-c891-4aa0-91f2-7f9e7797f849",
+    "regionName" : "footer",
+    "type" : "region"
+  }, {
+    "components" : [ {
+      "componentAttributes" : {
+        "customHeadTags" : "",
+        "description" : "",
+        "title" : "Home"
+      },
+      "componentName" : "forceCommunity:seoAssistant",
+      "id" : "329a1b4d-57a4-447a-84ba-5dd34c1035ac",
+      "renditionMap" : { },
+      "type" : "component"
+    } ],
+    "id" : "29c1e612-25b5-49a4-8dcf-830af1b01875",
+    "regionName" : "sfdcHiddenRegion",
+    "type" : "region"
+  } ],
+  "themeLayoutType" : "Inner",
+  "type" : "view",
+  "viewType" : "home"
+}

@@ -1,0 +1,48 @@
+{
+  "appPageId" : "15ac10fb-cfeb-49ae-bf7a-e2e4f3d7b803",
+  "componentName" : "siteforce:sldsOneColLayout",
+  "dataProviders" : [ ],
+  "id" : "1a7e1b05-76fd-4153-a021-ee53d8191d6e",
+  "label" : "Contact Us",
+  "regions" : [ {
+    "id" : "29ddcb73-32ad-446e-b384-68c50a46c52d",
+    "regionName" : "header",
+    "type" : "region"
+  }, {
+    "components" : [ {
+      "componentAttributes" : {
+        "richTextValue" : "<p><strong>Qbay Candidate Portal</strong></p><p>This section is not enabled for candidates. Please use <strong>My Messages</strong>, <strong>Submit Reply</strong>, or <strong>Communication History</strong> from the top navigation menu.</p>"
+      },
+      "componentName" : "forceCommunity:richTextInline",
+      "id" : "8f36d093-f965-425f-aca4-02a7638f474d",
+      "renderPriority" : "NEUTRAL",
+      "renditionMap" : { },
+      "type" : "component"
+    } ],
+    "id" : "b35ab7da-b534-48d8-bb4e-b23f3a8dc6c7",
+    "regionName" : "content",
+    "type" : "region"
+  }, {
+    "id" : "f40f92f3-34ee-4de5-878c-1e4fcb4a0609",
+    "regionName" : "footer",
+    "type" : "region"
+  }, {
+    "components" : [ {
+      "componentAttributes" : {
+        "customHeadTags" : "",
+        "description" : "",
+        "title" : "Contact Us"
+      },
+      "componentName" : "forceCommunity:seoAssistant",
+      "id" : "b32e1814-2a53-4a86-9b08-64b11076a3e2",
+      "renditionMap" : { },
+      "type" : "component"
+    } ],
+    "id" : "07509cce-4554-456e-8910-3af3290a693a",
+    "regionName" : "sfdcHiddenRegion",
+    "type" : "region"
+  } ],
+  "themeLayoutType" : "Inner",
+  "type" : "view",
+  "viewType" : "contactsupport"
+}

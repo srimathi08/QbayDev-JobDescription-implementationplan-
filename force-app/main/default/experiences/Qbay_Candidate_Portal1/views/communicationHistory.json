@@ -1,0 +1,70 @@
+{
+  "appPageId" : "15ac10fb-cfeb-49ae-bf7a-e2e4f3d7b803",
+  "componentName" : "siteforce:sldsOneColLayout",
+  "dataProviders" : [ ],
+  "id" : "f1a8ed29-1f0a-4b41-ae6c-77f482409a90",
+  "label" : "Communication History",
+  "regions" : [ {
+    "id" : "889f5900-1e3f-473d-abbf-1ee136a403d0",
+    "regionName" : "header",
+    "type" : "region"
+  }, {
+    "components" : [ {
+      "componentAttributes" : {
+        "richTextValue" : "<h2>Communication History</h2><p>Full timeline of messages sent to you and replies submitted through the portal.</p>"
+      },
+      "componentName" : "forceCommunity:richTextInline",
+      "id" : "b6793e19-9849-460b-b775-b092453bee59",
+      "renderPriority" : "NEUTRAL",
+      "renditionMap" : { },
+      "type" : "component"
+    }, {
+      "componentAttributes" : {
+        "enableInlineEdit" : false,
+        "filterName" : "All",
+        "layout" : "FULL",
+        "pageSize" : 25,
+        "scope" : "Candidate_Communication__c",
+        "showActionBar" : false,
+        "showChartsPanel" : false,
+        "showDisplay" : "showall",
+        "showFilterPanel" : false,
+        "showImageIcon" : true,
+        "showManualRefreshButton" : true,
+        "showObjectName" : true,
+        "showPinnedList" : false,
+        "showSearchBar" : true
+      },
+      "componentName" : "forceCommunity:objectHome",
+      "id" : "d53fb622-adae-46c1-845b-a67234d32f8b",
+      "renderPriority" : "NEUTRAL",
+      "renditionMap" : { },
+      "type" : "component"
+    } ],
+    "id" : "308d66a0-c8de-4cc1-80d8-b676897ad19b",
+    "regionName" : "content",
+    "type" : "region"
+  }, {
+    "id" : "92403e05-4564-4e57-98f8-8e736bde0e70",
+    "regionName" : "footer",
+    "type" : "region"
+  }, {
+    "components" : [ {
+      "componentAttributes" : {
+        "customHeadTags" : "",
+        "description" : "",
+        "title" : "Communication History"
+      },
+      "componentName" : "forceCommunity:seoAssistant",
+      "id" : "0f126f32-18cc-4b40-a903-37382192f834",
+      "renditionMap" : { },
+      "type" : "component"
+    } ],
+    "id" : "77cdc13e-7d3c-4573-8de6-828f3f9524b2",
+    "regionName" : "sfdcHiddenRegion",
+    "type" : "region"
+  } ],
+  "themeLayoutType" : "Inner",
+  "type" : "view",
+  "viewType" : "custom-communication-history"
+}

@@ -1,0 +1,48 @@
+{
+  "appPageId" : "15ac10fb-cfeb-49ae-bf7a-e2e4f3d7b803",
+  "componentName" : "siteforce:sldsOneColLayout",
+  "dataProviders" : [ ],
+  "id" : "e6a2b60d-737b-481e-8383-3db569f21903",
+  "label" : "Question Detail",
+  "regions" : [ {
+    "id" : "651b8904-2491-400d-8bf5-86ac6057e84f",
+    "regionName" : "header",
+    "type" : "region"
+  }, {
+    "components" : [ {
+      "componentAttributes" : {
+        "richTextValue" : "<p><strong>Qbay Candidate Portal</strong></p><p>This section is not enabled for candidates. Please use <strong>My Messages</strong>, <strong>Submit Reply</strong>, or <strong>Communication History</strong> from the top navigation menu.</p>"
+      },
+      "componentName" : "forceCommunity:richTextInline",
+      "id" : "2e138486-ad76-49cf-b33f-9a6d47e79b02",
+      "renderPriority" : "NEUTRAL",
+      "renditionMap" : { },
+      "type" : "component"
+    } ],
+    "id" : "90691753-f81c-4278-a183-f5e5b637c1ca",
+    "regionName" : "content",
+    "type" : "region"
+  }, {
+    "id" : "7f69adcf-754e-4298-9b5f-ed28f96f0abc",
+    "regionName" : "footer",
+    "type" : "region"
+  }, {
+    "components" : [ {
+      "componentAttributes" : {
+        "customHeadTags" : "",
+        "description" : "",
+        "title" : "Question Detail"
+      },
+      "componentName" : "forceCommunity:seoAssistant",
+      "id" : "b40ba24d-2ff7-4799-80c3-8890d20a3a8e",
+      "renditionMap" : { },
+      "type" : "component"
+    } ],
+    "id" : "630323b1-6901-4cb8-b8b6-83c9095cdaad",
+    "regionName" : "sfdcHiddenRegion",
+    "type" : "region"
+  } ],
+  "themeLayoutType" : "Inner",
+  "type" : "view",
+  "viewType" : "feeditem"
+}

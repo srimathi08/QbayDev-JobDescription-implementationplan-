@@ -1,0 +1,12 @@
+{
+  "activeViewId" : "f1a8ed29-1f0a-4b41-ae6c-77f482409a90",
+  "appPageId" : "15ac10fb-cfeb-49ae-bf7a-e2e4f3d7b803",
+  "configurationTags" : [ ],
+  "devName" : "Communication_History",
+  "id" : "e3affd30-fc4f-48fb-9ef2-a8541da79ba6",
+  "label" : "Communication History",
+  "pageAccess" : "UseParent",
+  "routeType" : "custom-communication-history",
+  "type" : "route",
+  "urlPrefix" : "communication-history"
+}

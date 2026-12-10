@@ -1,0 +1,58 @@
+{
+  "appPageId" : "15ac10fb-cfeb-49ae-bf7a-e2e4f3d7b803",
+  "componentName" : "siteforce:sldsOneColLayout",
+  "dataProviders" : [ ],
+  "id" : "720b58ae-2212-4517-84a1-824f9a20fcad",
+  "label" : "Submit Reply",
+  "regions" : [ {
+    "id" : "b54b6505-4faa-4f38-88b2-23f451bb6336",
+    "regionName" : "header",
+    "type" : "region"
+  }, {
+    "components" : [ {
+      "componentAttributes" : {
+        "richTextValue" : "<h2>Submit Reply</h2><p>Please verify your details below and submit your response securely to the QuadroBay recruiting team.</p>"
+      },
+      "componentName" : "forceCommunity:richTextInline",
+      "id" : "b9bdf21f-4b3d-48d9-87a8-eb385a1650cb",
+      "renderPriority" : "NEUTRAL",
+      "renditionMap" : { },
+      "type" : "component"
+    }, {
+      "componentAttributes" : {
+        "flowArguments" : "",
+        "flowName" : "Candidate_Portal_Reply_Flow"
+      },
+      "componentName" : "forceCommunity:flowCommunity",
+      "id" : "a4b5c6d7-1234-4abc-9def-0123456789ab",
+      "renderPriority" : "NEUTRAL",
+      "renditionMap" : { },
+      "type" : "component"
+    } ],
+    "id" : "59bb62fe-9900-4431-bc08-d83995150c91",
+    "regionName" : "content",
+    "type" : "region"
+  }, {
+    "id" : "a2dbc534-efde-4ddb-bdf9-0683b66503be",
+    "regionName" : "footer",
+    "type" : "region"
+  }, {
+    "components" : [ {
+      "componentAttributes" : {
+        "customHeadTags" : "",
+        "description" : "",
+        "title" : "Submit Reply"
+      },
+      "componentName" : "forceCommunity:seoAssistant",
+      "id" : "d26421ba-d4e0-41ac-85bd-3f430e5db45c",
+      "renditionMap" : { },
+      "type" : "component"
+    } ],
+    "id" : "1e28b25c-917a-4679-8b39-2f897afce2e8",
+    "regionName" : "sfdcHiddenRegion",
+    "type" : "region"
+  } ],
+  "themeLayoutType" : "Inner",
+  "type" : "view",
+  "viewType" : "custom-submit-reply"
+}

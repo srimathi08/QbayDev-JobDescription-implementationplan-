@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ListView xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Recruiter_Messages</fullName>
+    <columns>NAME</columns>
+    <columns>Subject__c</columns>
+    <columns>Direction__c</columns>
+    <columns>Channel__c</columns>
+    <columns>Conversation_Status__c</columns>
+    <columns>Sent_Date__c</columns>
+    <filterScope>Everything</filterScope>
+    <filters>
+        <field>Direction__c</field>
+        <operation>equals</operation>
+        <value>Outbound</value>
+    </filters>
+    <label>My Messages (Recruiter Outreach)</label>
+</ListView>
