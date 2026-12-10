@@ -526,18 +526,16 @@
                     </section>
                 </template>
 
-                <!-- ============ CM-03: leads ============ -->
-                <template lwc:if={isLeads}>
-                    <template lwc:if={convertedJobText}>
-                        <div class="cm-note cm-converted">{convertedJobText}
-                            <button class="cm-btn cm-btn-sm cm-btn-main" onclick={openConvertedJob}>Open Job 360</button>
-                        </div>
-                    </template>
-                    <c-cm-record-workspace hide-refresh object-api-name="Lead" record-type-tabs={leadTabs} columns={leadCols} list-views={leadViews}
-                        row-actions={leadActions} create-label="New lead" empty-text="No lead with this status." empty-all-text="No leads yet." count-field="Status" owner-scope={ownerScope} oncustomaction={handleLeadAction}></c-cm-record-workspace>
-                    <template lwc:if={convertLeadId}>
-                        <c-cm-lead-convert lead-id={convertLeadId} onclose={closeConvert} onconverted={leadConverted}></c-cm-lead-convert>
-                    </template>
+                <!-- ============ CM-03 / 10-12-2026 L2: convert leads ticked on the standard Leads list ============ -->
+                <template lwc:if={convertedJobText}>
+                    <div class="cm-note cm-converted">{convertedJobText}
+                        <button class="cm-btn cm-btn-sm cm-btn-main" onclick={openConvertedJob}>Open Job 360</button>
+                        <button class="cm-btn cm-btn-sm" onclick={backToLeads}>Back to Leads</button>
+                    </div>
+                </template>
+                <template lwc:if={convertLeadId}>
+                    <template lwc:if={convertProgress}><div class="cm-note">{convertProgress}</div></template>
+                    <c-cm-lead-convert lead-id={convertLeadId} onclose={closeConvert} onconverted={leadConverted}></c-cm-lead-convert>
                 </template>
 
                 <!-- 10-12-2026 standard first: Accounts and Opportunities open the standard tabs -->

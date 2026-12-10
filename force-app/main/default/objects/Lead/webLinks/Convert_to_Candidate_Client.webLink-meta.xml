@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<WebLink xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Convert_to_Candidate_Client</fullName>
+    <availability>online</availability>
+    <description>10-12-2026 (L2): converts the ticked leads in Candidate Matching (account, contact and job opportunity).</description>
+    <displayType>massActionButton</displayType>
+    <linkType>page</linkType>
+    <masterLabel>Convert to candidate / client</masterLabel>
+    <openType>replace</openType>
+    <page>CmLeadConvertList</page>
+    <protected>false</protected>
+    <requireRowSelection>true</requireRowSelection>
+</WebLink>

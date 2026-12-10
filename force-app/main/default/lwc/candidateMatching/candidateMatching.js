@@ -34,7 +34,7 @@ const NAV = [
     { key: 'interviews', label: 'Interview schedule', icon: 'utility:event', group: 'Work the jobs',
       tip: 'Every interview booked on your open jobs - the past 30 days and the next 60 days - so you can see who is meeting whom and when.', from: 'Interview records' },
     { key: 'leads', label: 'Leads', icon: 'utility:adduser', group: 'Sell',
-      tip: 'Your leads: list views, new lead, edit and Convert (account, contact and job opportunity).', from: 'Lead records' },
+      standard: 'Lead', tip: 'Opens the standard Leads list (every standard feature). Tick leads and click "Convert to candidate / client" to convert them here.', from: 'The standard Leads tab' },
     { key: 'accounts', label: 'Accounts', icon: 'utility:company', group: 'Sell',
       standard: 'Account', tip: 'Opens the standard Accounts list (all list views, gear menu, filters, kanban, charts).', from: 'The standard Accounts tab' },
     { key: 'opps', label: 'Opportunities', icon: 'utility:moneybag', group: 'Sell',
@@ -85,7 +85,7 @@ const HOME_PAGES = [
     { key: 'homefeed', label: 'Feed' }
 ];
 // 10-12-2026 standard first: Accounts and Opportunities open the standard tabs, so they are not pages of this tab
-const STANDARD_LISTS = { accounts: 'Account', opps: 'Opportunity' };
+const STANDARD_LISTS = { leads: 'Lead', accounts: 'Account', opps: 'Opportunity' };
 const known = (k) => (NAV.some((n) => n.key === k) && !STANDARD_LISTS[k]) || HOME_PAGES.some((n) => n.key === k);
 // CM-F9: 'service' (Service requests view, removed 08-12-2026) opens Upload & inbox
 // CM-Q2c / 10-12-2026: Opportunities (quick row and side menu) open the standard Opportunities list
@@ -98,32 +98,12 @@ const PLANNED = {};
 
 // CM-03: leads
 // CM-LD: Lead has no record types, so the pills are its Status values (with counts); Mine / Team is the header switch
-const LEAD_TABS = [
-    { key: 'all', label: 'All', rts: [], note: 'every lead, newest first' },
-    { key: 'new', label: 'New', rts: [], filter: 'open', criteria: { Status: 'New' } },
-    { key: 'working', label: 'Working', rts: [], filter: 'open', criteria: { Status: 'Working' } },
-    { key: 'nurturing', label: 'Nurturing', rts: [], filter: 'open', criteria: { Status: 'Nurturing' } },
-    { key: 'qualified', label: 'Qualified (converted)', rts: [], filter: 'converted', note: 'converted to an account, contact and job' },
-    { key: 'unqualified', label: 'Unqualified', rts: [], filter: 'open', criteria: { Status: 'Unqualified' } }
-];
-const LEAD_VIEWS = [];
+// 10-12-2026 L2: Leads use the standard tab; the list button "Convert to candidate / client" opens the convert here (c__leads)
 // views where the header Mine / Team switch changes what is shown, and its label there
 const SCOPE_JOB_VIEWS = ['overview', 'jobs', 'lineups', 'interviews'];
-const SCOPE_RECORD_VIEWS = ['leads'];
+const SCOPE_RECORD_VIEWS = [];
 // CM-SR: views with the header filter box (Jobs and the record / Engage screens have their own search)
 const SEARCH_VIEWS = ['overview', 'intake', 'lineups', 'interviews', 'linkedin', 'pool', 'auto'];
-const LEAD_COLS = [
-    { label: 'Name', field: 'Name' },
-    { label: 'Company', field: 'Company', editable: true },
-    { label: 'Title', field: 'Title', editable: true },
-    { label: 'Email', field: 'Email', type: 'email', editable: true },
-    { label: 'Phone', field: 'Phone', type: 'phone', editable: true },
-    { label: 'Status', field: 'Status' },
-    { label: 'Source', field: 'LeadSource' },
-    { label: 'Owner', field: 'Owner.Name' },
-    { label: 'Created', field: 'CreatedDate', type: 'date' }
-];
-const LEAD_ACTIONS = [{ label: 'Convert', name: 'convert' }];
 
 // CM-02: Accounts and Opportunities by their EXISTING record types (no new record types)
 // 10-12-2026 standard first: Accounts and Opportunities use the standard tabs (their column and tab lists were removed)
@@ -272,6 +252,11 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
     setPageRef(ref) {
         this.pageRef = ref;
         const st = (ref && ref.state) || {};
+        // 10-12-2026 L2: leads ticked on the standard Leads list, to convert here
+        if (st.c__leads && st.c__leads !== this._leadsParam) {
+            this._leadsParam = st.c__leads;
+            this.startConvert(String(st.c__leads).split(','));
+        }
         const view = canon(st.c__view);
         if (!view || !known(view)) return;
         let reload = false;
@@ -610,40 +595,68 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
     get isAuto() {
         return this.page === 'auto';
     }
-    get isLeads() {
-        return this.page === 'leads';
-    }
-    get leadTabs() {
-        return LEAD_TABS;
-    }
-    get leadViews() {
-        return LEAD_VIEWS;
-    }
-    get leadCols() {
-        return LEAD_COLS;
-    }
-    get leadActions() {
-        return LEAD_ACTIONS;
-    }
+    /**
+     * 10-12-2026 L2: Convert from the standard Leads list. The list button "Convert to candidate / client"
+     * (Visualforce CmLeadConvertList) opens this tab with c__leads = the ticked lead ids; each one opens the
+     * convert dialog in turn (account, contact and job opportunity, as before).
+     */
+    convertQueue = [];
     convertLeadId;
     lastConverted;
-    handleLeadAction(event) {
-        const { action, row } = event.detail;
-        if (action === 'convert') {
-            this.lastConverted = undefined;
-            this.convertLeadId = row.Id;
+    convertedCount = 0;
+    convertTotal = 0;
+    convertPos = 0;
+    startConvert(ids) {
+        const list = (ids || []).filter((x) => /^00Q[a-zA-Z0-9]{12,15}$/.test(x));
+        if (!list.length) return;
+        this.lastConverted = undefined;
+        this.convertedCount = 0;
+        this.convertQueue = list.slice(1);
+        this.convertTotal = list.length;
+        this.convertPos = 1;
+        this.convertLeadId = list[0];
+    }
+    nextConvert() {
+        const next = this.convertQueue.length ? this.convertQueue[0] : undefined;
+        this.convertQueue = this.convertQueue.slice(1);
+        // close the dialog first, then open it again for the next lead (it loads its lead when it opens)
+        this.convertLeadId = undefined;
+        if (next) {
+            this._nextLead = next;
+            this.convertPos++;
+            // eslint-disable-next-line @lwc/lwc/no-async-operation
+            window.setTimeout(() => {
+                this.convertLeadId = this._nextLead;
+            }, 0);
+        } else {
+            this.clearLeadsParam();
         }
     }
     closeConvert() {
-        this.convertLeadId = undefined;
+        this.nextConvert();
     }
     leadConverted(event) {
-        this.convertLeadId = undefined;
         this.lastConverted = event.detail;
+        this.convertedCount++;
         this.jobs = undefined;
         this.overview = undefined;
-        const ws = this.template.querySelector('c-cm-record-workspace');
-        if (ws) ws.refresh();
+        const more = this.convertQueue.length > 0;
+        this.nextConvert();
+        if (!more) this.loadPage();
+    }
+    get convertProgress() {
+        return this.convertTotal > 1 ? "Lead " + this.convertPos + " of " + this.convertTotal + " · " + this.convertedCount + " converted" : "";
+    }
+    /** drops c__leads from the URL so a refresh does not open the convert again */
+    clearLeadsParam() {
+        const ref = this.pageRef;
+        if (!ref || !ref.state || !ref.state.c__leads) return;
+        const state = { ...ref.state };
+        delete state.c__leads;
+        this[NavigationMixin.Navigate]({ type: ref.type, attributes: ref.attributes, state }, true);
+    }
+    backToLeads() {
+        this[NavigationMixin.Navigate]({ type: 'standard__objectPage', attributes: { objectApiName: 'Lead', actionName: 'list' }, state: { filterName: 'Recent' } });
     }
     get convertedJobText() {
         const c = this.lastConverted;

@@ -1,0 +1,26 @@
+<!-- 10-12-2026 (L2): list button "Convert to candidate / client" on the standard Leads list -->
+<apex:page standardController="Lead" recordSetVar="leads" extensions="CmLeadConvertListController" lightningStylesheets="true" showHeader="false" sidebar="false">
+    <apex:slds />
+    <div class="slds-scope slds-p-around_medium">
+        <apex:outputPanel rendered="{!targetUrl == ''}">
+            <p class="slds-text-heading_small slds-m-bottom_small">
+                <apex:outputText rendered="{!pickedCount == 0}" value="Tick one or more leads in the list first, then click Convert to candidate / client."/>
+                <apex:outputText rendered="{!pickedCount > 0}" value="The ticked leads are already converted."/>
+            </p>
+            <a class="slds-button slds-button_neutral" href="javascript:history.back()">Back to Leads</a>
+        </apex:outputPanel>
+        <apex:outputPanel rendered="{!targetUrl != ''}">
+            <p>Opening Candidate Matching to convert the ticked leads…</p>
+            <script>
+                (function () {
+                    var url = '{!JSENCODE(targetUrl)}';
+                    if (window.sforce && sforce.one) {
+                        sforce.one.navigateToURL(url);
+                    } else {
+                        window.top.location.href = url;
+                    }
+                })();
+            </script>
+        </apex:outputPanel>
+    </div>
+</apex:page>
