@@ -60,6 +60,59 @@ public with sharing class CmWorkspaceController {
     // ------------------------------------------------------------------ lists
 
     /**
+     * 11-12-2026: record counts for the tabs of a list (same record types / filter / criteria as getRecords), one
+     * COUNT() per tab. tabs: tab key -> 'RT1,RT2|filter' (both parts optional). Returns tab key -> count.
+     */
+    @AuraEnabled
+    public static Map<String, Integer> countTabs(String objectApiName, Map<String, String> tabs, Map<String, String> criteria) {
+        if (!OBJECTS.contains(objectApiName)) throw aura('This list is not available here: ' + objectApiName);
+        Map<String, Integer> out = new Map<String, Integer>();
+        if (tabs == null) return out;
+        try {
+            Map<String, Schema.SObjectField> fmap = Schema.getGlobalDescribe().get(objectApiName).getDescribe().fields.getMap();
+            Integer i = 0;
+            for (String key : tabs.keySet()) {
+                if (i++ >= 12) break;
+                String spec = tabs.get(key) == null ? '' : tabs.get(key);
+                String rtPart = spec.substringBefore('|');
+                String filter = spec.contains('|') ? spec.substringAfter('|') : null;
+                List<String> rts = new List<String>();
+                for (String r : rtPart.split(',')) {
+                    if (String.isNotBlank(r)) rts.add(r.trim());
+                }
+                Map<String, Object> binds = new Map<String, Object>{ 'me' => UserInfo.getUserId() };
+                List<String> conds = new List<String>();
+                if (!rts.isEmpty() && fmap.containsKey('recordtypeid')) {
+                    binds.put('rts', rts);
+                    conds.add('RecordType.DeveloperName IN :rts');
+                }
+                if (String.isNotBlank(filter)) {
+                    String w = FILTERS.get(objectApiName + ':' + filter);
+                    if (w == null) continue;
+                    conds.add(w);
+                }
+                Integer n = 0;
+                if (criteria != null) {
+                    for (String f : criteria.keySet()) {
+                        String v = criteria.get(f);
+                        if (String.isBlank(v) || !fmap.containsKey(f.toLowerCase())) continue;
+                        Schema.DescribeFieldResult fd = fmap.get(f.toLowerCase()).getDescribe();
+                        if (!fd.isFilterable() || !fd.isAccessible()) continue;
+                        String bk = 'c' + (n++);
+                        binds.put(bk, fd.getType() == Schema.DisplayType.BOOLEAN ? (Object) Boolean.valueOf(v) : (Object) v);
+                        conds.add(fd.getName() + ' = :' + bk);
+                    }
+                }
+                String soql = 'SELECT COUNT() FROM ' + objectApiName + (conds.isEmpty() ? '' : ' WHERE ' + String.join(conds, ' AND '));
+                out.put(key, Database.countQueryWithBinds(soql, binds, AccessLevel.USER_MODE));
+            }
+            return out;
+        } catch (Exception e) {
+            throw aura('Could not count the list: ' + e.getMessage());
+        }
+    }
+
+    /**
      * Records of one object. recordTypes = DeveloperNames (empty = all); filter = a named filter above;
      * criteria = field -> exact value (picklists such as Status__c, Source_Channel__c); days = created in the last n days.
      */

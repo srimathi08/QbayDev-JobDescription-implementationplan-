@@ -37,6 +37,27 @@ private class CmWorkspaceControllerTest {
     }
 
     @isTest
+    static void countsPerTab() {
+        Map<String, Integer> acc = CmWorkspaceController.countTabs('Account', new Map<String, String>{
+            'clients' => 'Direct_Customers,Indirect_Customers', 'cand' => 'Candidates', 'all' => '' }, new Map<String, String>{ 'OwnerId' => UserInfo.getUserId() });
+        System.assertEquals(1, acc.get('clients'));
+        System.assertEquals(1, acc.get('cand'));
+        System.assertEquals(2, acc.get('all'));
+        Map<String, Integer> opp = CmWorkspaceController.countTabs('Opportunity', new Map<String, String>{
+            'res' => 'Resourcing|open', 'won' => '|won', 'bad' => '|nope' }, null);
+        System.assertEquals(1, opp.get('res'));
+        System.assertEquals(0, opp.get('won'));
+        System.assert(!opp.containsKey('bad'), 'unknown filter skipped');
+        System.assertEquals(0, CmWorkspaceController.countTabs('Account', null, null).size());
+        try {
+            CmWorkspaceController.countTabs('User', new Map<String, String>(), null);
+            System.assert(false, 'should refuse');
+        } catch (AuraHandledException e) {
+            System.assert(true);
+        }
+    }
+
+    @isTest
     static void refusesUnknownObjectsAndFilters() {
         try {
             CmWorkspaceController.getRecords('User', null, null, null, null, null, null, null);

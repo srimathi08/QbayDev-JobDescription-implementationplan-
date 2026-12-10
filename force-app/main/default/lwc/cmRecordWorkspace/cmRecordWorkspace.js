@@ -7,6 +7,7 @@ import { updateRecord, getRecordCreateDefaults } from 'lightning/uiRecordApi';
 import { getObjectInfo, getPicklistValues, getPicklistValuesByRecordType } from 'lightning/uiObjectInfoApi';
 import { getListInfosByObjectName } from 'lightning/uiListsApi';
 import getRecords from '@salesforce/apex/CmWorkspaceController.getRecords';
+import countTabs from '@salesforce/apex/CmWorkspaceController.countTabs';
 import getRecordTypes from '@salesforce/apex/CmWorkspaceController.getRecordTypes';
 import getRelated from '@salesforce/apex/CmWorkspaceController.getRelated';
 
@@ -760,8 +761,33 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
         if (this._scope === 'mine') c.OwnerId = USER_ID;
         return c;
     }
+    /**
+     * 11-12-2026: counts on every object's tabs (Accounts, Opportunities ...), not only Leads: one server COUNT() per
+     * tab with the tab's record types and filter, and the Mine / Team switch.
+     */
+    async loadTabCounts() {
+        const tabs = {};
+        (this.recordTypeTabs || []).forEach((t) => {
+            tabs[t.key] = (t.rts || []).join(',') + (t.filter ? '|' + t.filter : '');
+        });
+        if (!Object.keys(tabs).length) return;
+        const criteria = { ...this.criteria };
+        if (this._scope === 'mine') criteria.OwnerId = USER_ID;
+        try {
+            const res = await countTabs({ objectApiName: this.objectApiName, tabs, criteria });
+            const out = { ...(res || {}) };
+            out._total = Math.max(0, ...Object.values(res || {}));
+            out._max = false;
+            this.counts = out;
+        } catch (e) {
+            this.counts = undefined;
+        }
+    }
     async loadCounts() {
-        if (!this.countField) return;
+        if (!this.countField) {
+            this.loadTabCounts();
+            return;
+        }
         try {
             const recs = await getRecords({
                 objectApiName: this.objectApiName,
