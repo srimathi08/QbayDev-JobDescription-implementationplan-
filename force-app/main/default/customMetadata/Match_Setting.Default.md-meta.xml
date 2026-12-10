@@ -7,6 +7,10 @@
         <value xsi:type="xsd:double">3.0</value>
     </values>
     <values>
+        <field>AI_Max_LinkedIn_Jobs__c</field>
+        <value xsi:type="xsd:double">3.0</value>
+    </values>
+    <values>
         <field>AI_Min_Quick_Fit_Resume__c</field>
         <value xsi:type="xsd:double">60.0</value>
     </values>

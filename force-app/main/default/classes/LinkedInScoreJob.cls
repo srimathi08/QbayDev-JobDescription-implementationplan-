@@ -9,17 +9,40 @@
  *  Verified score / verdict = verdict() below (Apex rules, not AI)
  *
  * Only the new LinkedIn/verdict fields are written; Match_Score__c and the resume scores are never changed.
+ *
+ * Fewer AI calls (10-12-2026):
+ *  LI-1 closed jobs get the rule-based LinkedIn quick fit only, never an AI call
+ *  LI-2 Qbay_Profile_Compare runs once per candidate (employers, years and education do not depend on the job),
+ *       not once per job; the same conflicts are used for every AI-checked job, so the verdicts agree
+ *  LI-3 LinkedIn_AI_Input_Hash__c: when the job, LinkedIn profile and resume are unchanged since the last
+ *       successful check, the earlier AI answer is reused (no call); the verdict is still recalculated
+ *  LI-4 the number of AI-checked jobs comes from Match Setting "Default" (AI_Max_LinkedIn_Jobs__c, default 3)
+ *  Before: up to 5 x 2 = 10 calls per candidate. Now: at most 3 job-fit calls + 1 comparison, 0 when nothing changed.
  */
 public with sharing class LinkedInScoreJob implements Queueable, Database.AllowsCallouts {
 
     public static final Integer MAX_JOBS = 20;
-    public static final Integer MAX_AI_JOBS = 5;
+    /** LI-4: fallback when Match Setting "Default" has no AI_Max_LinkedIn_Jobs__c value. */
+    public static final Integer MAX_AI_JOBS = 3;
+    /** LI-3: change when the LinkedIn prompts or their inputs change, so every pair is checked again. */
+    public static final String LI_HASH_VERSION = 'li1';
     public static final Integer CLOSE_GAP = 10;
     public static final String FIT_TEMPLATE = 'Qbay_Job_Fit';
     public static final String COMPARE_TEMPLATE = 'Qbay_Profile_Compare';
 
     @TestVisible static String mockFit;
     @TestVisible static String mockCompare;
+    @TestVisible static Integer testMaxAiJobs;
+    /** Prompt calls made in this transaction (for tests and the debug log). */
+    @TestVisible static Integer promptCalls = 0;
+
+    /** LI-4: AI-checked jobs per candidate, from Match Setting "Default" (0 = no LinkedIn AI calls). */
+    public static Integer maxAiJobs() {
+        if (testMaxAiJobs != null) return testMaxAiJobs;
+        Match_Setting__mdt m = Match_Setting__mdt.getInstance('Default');
+        if (m == null || m.AI_Max_LinkedIn_Jobs__c == null || m.AI_Max_LinkedIn_Jobs__c < 0) return MAX_AI_JOBS;
+        return m.AI_Max_LinkedIn_Jobs__c.intValue();
+    }
 
     final Id accountId;
 
@@ -82,7 +105,8 @@ public with sharing class LinkedInScoreJob implements Queueable, Database.Allows
         String resumeFacts = resumeFacts(accountId);
 
         List<Job_Match__c> matches = [
-            SELECT Id, Opportunity_Name__c, Match_Score__c
+            SELECT Id, Opportunity_Name__c, Opportunity_Name__r.IsClosed, Match_Score__c,
+                   LinkedIn_AI_Fit__c, LinkedIn_AI_Input_Hash__c, Verdict_Reasons__c
             FROM Job_Match__c
             WHERE Candidate_Name__c = :accountId
             ORDER BY Match_Score__c DESC NULLS LAST
@@ -93,6 +117,16 @@ public with sharing class LinkedInScoreJob implements Queueable, Database.Allows
         for (Job_Match__c m : matches) jobIds.add(m.Opportunity_Name__c);
         Map<Id, JobMatchEngine.JobProfile> jobs = new Map<Id, JobMatchEngine.JobProfile>();
         for (Opportunity o : JobMatchEngine.queryJobs(jobIds, false)) jobs.put(o.Id, JobMatchEngine.jobProfile(o));
+
+        Integer maxAi = maxAiJobs();
+        String liInput = (liText + '\n' + liFacts).trim();
+        String resumeInput = resumeText == null ? null : (resumeText + '\n' + resumeFacts).trim();
+
+        // LI-2: one comparison per candidate, made only when a job really needs a fresh AI check
+        Boolean compareDone = false;
+        Boolean compareFailed = false;
+        Boolean compareContradiction = false;
+        List<String> compareReasons = new List<String>();
 
         // all callouts first, one update at the end
         List<Job_Match__c> updates = new List<Job_Match__c>();
@@ -107,27 +141,50 @@ public with sharing class LinkedInScoreJob implements Queueable, Database.Allows
             u.LinkedIn_Quick_Fit__c = qf.total;
             Decimal ai = null;
             Boolean contradiction = false;
-            String jobText = JobMatchEngine.jobText(job);
+            String hash = null;
+            Boolean closed = m.Opportunity_Name__r != null && m.Opportunity_Name__r.IsClosed == true;
 
-            if (qf.total >= JobMatchEngine.AI_MIN_QUICK && aiJobs < MAX_AI_JOBS) {
+            if (closed) {
+                reasons.add('Job is closed, so no AI check.');                                       // LI-1
+            } else if (qf.total >= JobMatchEngine.AI_MIN_QUICK && aiJobs < maxAi) {
                 aiJobs++;
-                try {
-                    Map<String, Object> fit = parseJson(callPrompt(FIT_TEMPLATE, new Map<String, String>{
-                        'Input:job' => jobText, 'Input:candidate' => liText }, mockFit));
-                    ai = Math.max(0, Math.min(100, Integer.valueOf(String.valueOf(fit.get('score')).replaceAll('[^0-9]', ''))));
-                } catch (Exception e) {
-                    reasons.add('LinkedIn AI fit failed: ' + e.getMessage().left(120));
-                }
-                if (resumeText != null) {
+                String jobText = JobMatchEngine.jobText(job);
+                String newHash = inputHash(jobText, liInput, resumeInput);
+                if (newHash == m.LinkedIn_AI_Input_Hash__c && m.LinkedIn_AI_Fit__c != null) {
+                    // LI-3: nothing changed since the last successful check - reuse it, no prompt call
+                    ai = m.LinkedIn_AI_Fit__c;
+                    hash = newHash;
+                    contradiction = reuseReasons(m.Verdict_Reasons__c, reasons);
+                } else {
+                    Boolean fitOk = false;
                     try {
-                        Map<String, Object> cmp = parseJson(callPrompt(COMPARE_TEMPLATE, new Map<String, String>{
-                            'Input:job' => jobText,
-                            'Input:resume' => (resumeText + '\n' + resumeFacts).trim(),
-                            'Input:linkedin' => (liText + '\n' + liFacts).trim() }, mockCompare));
-                        contradiction = addReasons(cmp, reasons);
+                        Map<String, Object> fit = parseJson(callPrompt(FIT_TEMPLATE, new Map<String, String>{
+                            'Input:job' => jobText, 'Input:candidate' => liText }, mockFit));
+                        ai = Math.max(0, Math.min(100, Integer.valueOf(String.valueOf(fit.get('score')).replaceAll('[^0-9]', ''))));
+                        fitOk = true;
                     } catch (Exception e) {
-                        reasons.add('Comparison failed: ' + e.getMessage().left(120));
+                        reasons.add('LinkedIn AI fit failed: ' + e.getMessage().left(120));
                     }
+                    if (resumeInput != null) {
+                        if (!compareDone) {
+                            compareDone = true;
+                            try {
+                                // the first (best) AI-checked job gives the comparison its job context
+                                Map<String, Object> cmp = parseJson(callPrompt(COMPARE_TEMPLATE, new Map<String, String>{
+                                    'Input:job' => jobText,
+                                    'Input:resume' => resumeInput,
+                                    'Input:linkedin' => liInput }, mockCompare));
+                                compareContradiction = addReasons(cmp, compareReasons);
+                            } catch (Exception e) {
+                                compareFailed = true;
+                                compareReasons.add('Comparison failed: ' + e.getMessage().left(120));
+                            }
+                        }
+                        reasons.addAll(compareReasons);
+                        contradiction = compareContradiction;
+                    }
+                    // remember the inputs only after a full success, so a failed check is tried again next time
+                    if (fitOk && !compareFailed) hash = newHash;
                 }
             } else if (qf.total < JobMatchEngine.AI_MIN_QUICK) {
                 reasons.add('LinkedIn quick fit ' + qf.total + ' is below ' + JobMatchEngine.AI_MIN_QUICK + ', so no AI check.');
@@ -135,6 +192,7 @@ public with sharing class LinkedInScoreJob implements Queueable, Database.Allows
             if (!qf.missing.isEmpty()) reasons.add('Not on LinkedIn: ' + String.join(qf.missing, ', '));
 
             u.LinkedIn_AI_Fit__c = ai;
+            u.LinkedIn_AI_Input_Hash__c = hash;
             u.LinkedIn_Match_Score__c = JobMatchEngine.blend(qf.total, ai);
             Verdict v = verdict(m.Match_Score__c, u.LinkedIn_Match_Score__c, contradiction);
             u.Score_Verdict__c = v.verdict;
@@ -142,6 +200,7 @@ public with sharing class LinkedInScoreJob implements Queueable, Database.Allows
             u.Verdict_Reasons__c = String.join(reasons, '\n').left(8000);
             updates.add(u);
         }
+        System.debug(LoggingLevel.INFO, 'LinkedInScoreJob ' + accountId + ': ' + promptCalls + ' prompt calls, ' + aiJobs + ' AI-checked jobs');
         if (!updates.isEmpty()) Database.update(updates, false);
     }
 
@@ -178,6 +237,29 @@ public with sharing class LinkedInScoreJob implements Queueable, Database.Allows
         return contradiction;
     }
 
+    /** LI-3: fingerprint of everything the two LinkedIn prompts read for one job. */
+    @TestVisible
+    static String inputHash(String jobText, String liInput, String resumeInput) {
+        return JobMatchEngine.fingerprint(LI_HASH_VERSION + '\n' + jobText,
+            liInput + '\n#resume\n' + (resumeInput == null ? '' : resumeInput));
+    }
+
+    /** LI-3: copies the comparison lines of the last check; returns true when they held a conflict. */
+    @TestVisible
+    static Boolean reuseReasons(String oldReasons, List<String> reasons) {
+        Boolean contradiction = false;
+        if (String.isBlank(oldReasons)) return false;
+        for (String line : oldReasons.split('\n')) {
+            if (line.startsWith('Conflict: ')) {
+                reasons.add(line);
+                contradiction = true;
+            } else if (line.startsWith('Resume only: ') || line.startsWith('LinkedIn only: ')) {
+                reasons.add(line);
+            }
+        }
+        return contradiction;
+    }
+
     static String factsText(String experience, String education) {
         List<String> out = new List<String>();
         if (String.isNotBlank(experience)) out.add('Employment history:\n' + experience.left(2500));
@@ -204,37 +286,18 @@ public with sharing class LinkedInScoreJob implements Queueable, Database.Allows
 
     @TestVisible
     static String callPrompt(String template, Map<String, String> params, String mock) {
-        if (IntakeRouter.getSettings().sharedServicesMatching) {
-            // P12 (07-12-2026): same template, inputs and empty-answer message through the shared AiService
-            AiService.Request r = new AiService.Request(template);
-            for (String k : params.keySet()) r.input(k, params.get(k));
-            r.emptyMessage = 'The AI returned an empty answer.';
-            r.mock = mock;
-            r.source = 'LinkedInScoreJob';
-            return AiService.call(r);
-        }
-        ConnectApi.EinsteinPromptTemplateGenerationsInput input = new ConnectApi.EinsteinPromptTemplateGenerationsInput();
-        input.inputParams = new Map<String, ConnectApi.WrappedValue>();
-        for (String k : params.keySet()) {
-            ConnectApi.WrappedValue w = new ConnectApi.WrappedValue();
-            w.value = params.get(k);
-            input.inputParams.put(k, w);
-        }
-        input.additionalConfig = new ConnectApi.EinsteinLlmAdditionalConfigInput();
-        input.isPreview = false;
-        ConnectApi.EinsteinPromptTemplateGenerationsRepresentation out = Test.isRunningTest()
-            ? CandidateCreationPrompt.fakeOutput(mock)
-            : ConnectApi.EinsteinLLM.generateMessagesForPromptTemplate(template, input);
-        return CandidateCreationPrompt.textOf(out, 'The AI returned an empty answer.');
+        // P12 (07-12-2026, switch retired 08-12-2026): the AI call goes through the shared AiService
+        AiService.Request r = new AiService.Request(template);
+        for (String k : params.keySet()) r.input(k, params.get(k));
+        r.emptyMessage = 'The AI returned an empty answer.';
+        r.mock = mock;
+        r.source = 'LinkedInScoreJob';
+        promptCalls++;
+        return AiService.call(r);
     }
 
     @TestVisible
     static Map<String, Object> parseJson(String s) {
-        if (IntakeRouter.getSettings().sharedServicesMatching) return AiService.parseJson(s);
-        String t = s == null ? '' : s.replace('```json', '').replace('```', '').trim();
-        Integer a = t.indexOf('{');
-        Integer b = t.lastIndexOf('}');
-        if (a >= 0 && b > a) t = t.substring(a, b + 1);
-        return (Map<String, Object>) JSON.deserializeUntyped(t);
+        return AiService.parseJson(s);
     }
 }
