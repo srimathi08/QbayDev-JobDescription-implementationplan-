@@ -154,7 +154,8 @@ global without sharing class parseEmail implements Messaging.InboundEmailHandler
         List<Item> items = c.items;
 
         // ---------- 2. The email text (own text + text of forwarded emails) ----------
-        String text = documentText(body, c.forwardedTexts);
+        // A reply carries the earlier conversation below it: only the new text is read
+        String text = documentText(withoutQuotedHistory(body, subject), c.forwardedTexts);
         String title = safeFileName(('Email - ' + (String.isBlank(subject) ? 'no subject' : subject.trim())).left(70));
         // A reply that quotes one of our acknowledgements: its text is never a new resume or JD
         Boolean ackReply = isAcknowledgementReply(body);
@@ -285,6 +286,35 @@ global without sharing class parseEmail implements Messaging.InboundEmailHandler
     }
 
     /** The email's own text, followed by the text of any forwarded emails. */
+    /** Lines where a mail program starts the quoted earlier conversation (Outlook, Gmail and most others). */
+    private static final List<Pattern> QUOTED_HISTORY_STARTS = new List<Pattern>{
+        Pattern.compile('(?im)^[ \\t]*-{2,}[ \\t]*Original Message[ \\t]*-{2,}'),
+        Pattern.compile('(?m)^[ \\t]*_{10,}[ \\t]*\\r?$'),
+        Pattern.compile('(?im)^[ \\t]*\\*?From:\\*?[ \\t][^\\n]{0,300}(?:\\n[ \\t]*|[ \\t])\\*?(?:Sent|Date):'),
+        Pattern.compile('(?im)^[ \\t]*On[ \\t][^\\n]{0,300}(?:\\n[^\\n]{0,300})?\\swrote:[ \\t]*\\r?$')
+    };
+
+    /**
+     * The new text of a reply, without the earlier conversation the mail program quotes below it,
+     * so an old JD or resume in the thread is not read again. Only replies (subject "RE: ...") are cut:
+     * in a forward the forwarded part is usually the JD itself, so forwards and new emails are kept whole.
+     */
+    @TestVisible
+    private static String withoutQuotedHistory(String body, String subject) {
+        if (String.isBlank(body) || subject == null || !Pattern.matches('(?is)\\s*re\\s*:.*', subject)) return body;
+        try {
+            Integer cut = -1;
+            for (Pattern p : QUOTED_HISTORY_STARTS) {
+                Matcher m = p.matcher(body);
+                if (m.find() && (cut < 0 || m.start() < cut)) cut = m.start();
+            }
+            return cut < 0 ? body : body.substring(0, cut).trim();
+        } catch (Exception e) {
+            // very large or unusual text: keep the whole text, as before
+            return body;
+        }
+    }
+
     private static String documentText(String body, List<String> forwardedTexts) {
         List<String> parts = new List<String>();
         if (String.isNotBlank(body)) parts.add(body.trim());
@@ -764,7 +794,7 @@ global without sharing class parseEmail implements Messaging.InboundEmailHandler
         if (s.Status__c != 'Failed') return true;
         // P10: waiting for the AI service (AI Fallback Email on) is not final until the waiting time is over
         if (cfg.aiFallbackEmail && s.AI_Waiting_Since__c != null) {
-            return s.AI_Waiting_Since__c < Datetime.now().addHours(-cfg.aiWaitHours);
+            return s.AI_Waiting_Since__c < Datetime.now().addHours(-IntakeRouter.AI_WAIT_HOURS);
         }
         Boolean retried = cfg.retryChannels.contains(s.Source_Channel__c);
         Decimal tries = s.Retry_Count__c == null ? 0 : s.Retry_Count__c;

@@ -444,6 +444,71 @@ private class parseEmailTest {
         System.assert(intakes()[0].Name.startsWith('Email - FW') && intakes()[0].Name.contains('JD'), intakes()[0].Name);
     }
 
+    // ---------------- replies: the quoted earlier conversation is not read again ----------------
+
+    private static String outlookHistory() {
+        return '\n\n________________________________\nFrom: Client HR <hr@client.com>\nSent: Tuesday, December 9, 2026 10:00 AM\n'
+            + 'To: Recruiter <recruiter@quadrobay.com>\nSubject: Requirement\n\n' + longJd();
+    }
+
+    @isTest
+    static void replyWithAnOldJdQuotedBelowCreatesNoNewJd() {
+        IntakeRouter.getSettings().enabled = false;
+        Messaging.InboundEmail e = mail('recruiter@quadrobay.com', 'RE: Requirement', 'Thanks, noted.' + outlookHistory(), '<m40@x>');
+
+        parseEmail.Outcome o = parseEmail.receive(e, env(e.fromAddress));
+
+        System.assertEquals(0, o.queued.size(), 'the old JD in the quoted history is not read again');
+        List<Service__c> recs = intakes();
+        System.assertEquals(1, recs.size());
+        System.assertEquals('Rejected', recs[0].Status__c);
+        System.assert(recs[0].Status_Message__c.contains('No resume or job description was found'), recs[0].Status_Message__c);
+    }
+
+    @isTest
+    static void replyWithANewJdAboveTheHistoryReadsOnlyTheNewText() {
+        IntakeRouter.getSettings().enabled = false;
+        String history = '\n\nOn Tue, 9 Dec 2026 at 10:00, Client HR <hr@client.com>\nwrote:\n> '
+            + 'Old requirement for a Java developer in Pune. '.repeat(30);
+        Messaging.InboundEmail e = mail('recruiter@quadrobay.com', 'Re: Requirement', longJd() + history, '<m41@x>');
+
+        parseEmail.Outcome o = parseEmail.receive(e, env(e.fromAddress));
+
+        System.assertEquals(1, o.queued.size());
+        Service__c s = [SELECT Name, File_Checksum__c FROM Service__c WHERE Source_Channel__c = 'Email'];
+        System.assert(s.Name.startsWith('Email - Re'), s.Name);
+        System.assertEquals(parseEmail.textChecksum(longJd()), s.File_Checksum__c, 'only the new text was read');
+    }
+
+    @isTest
+    static void forwardKeepsTheForwardedText() {
+        IntakeRouter.getSettings().enabled = false;
+        Messaging.InboundEmail e = mail('recruiter@quadrobay.com', 'FW: Requirement', 'Please process.' + outlookHistory(), '<m42@x>');
+
+        parseEmail.Outcome o = parseEmail.receive(e, env(e.fromAddress));
+
+        System.assertEquals(1, o.queued.size(), 'a forwarded JD is still read');
+        Service__c s = [SELECT Name, File_Checksum__c FROM Service__c WHERE Source_Channel__c = 'Email'];
+        System.assertEquals(parseEmail.textChecksum('Please process.' + outlookHistory()), s.File_Checksum__c);
+    }
+
+    @isTest
+    static void quotedHistoryMarkers() {
+        String fresh = 'New requirement text.';
+        // new emails and forwards are never cut
+        System.assertEquals(fresh + outlookHistory(), parseEmail.withoutQuotedHistory(fresh + outlookHistory(), 'Requirement'));
+        System.assertEquals(fresh + outlookHistory(), parseEmail.withoutQuotedHistory(fresh + outlookHistory(), 'Fwd: Requirement'));
+        System.assertEquals(null, parseEmail.withoutQuotedHistory(null, 'RE: x'));
+        System.assertEquals(fresh, parseEmail.withoutQuotedHistory(fresh, null));
+        // replies: each common marker starts the quoted part
+        System.assertEquals(fresh, parseEmail.withoutQuotedHistory(fresh + outlookHistory(), 'RE: Requirement'));
+        System.assertEquals(fresh, parseEmail.withoutQuotedHistory(fresh + '\n\n-----Original Message-----\nFrom: a@b.com\nold', 're:x'));
+        System.assertEquals(fresh, parseEmail.withoutQuotedHistory(fresh + '\n\nFrom: a@b.com Sent: Monday\nold', 'RE: x'));
+        System.assertEquals(fresh, parseEmail.withoutQuotedHistory(fresh + '\n\nOn Mon, 8 Dec 2026, A <a@b.com> wrote:\n> old', 'Re: x'));
+        // a reply with no marker is kept whole
+        System.assertEquals(fresh, parseEmail.withoutQuotedHistory(fresh, 'RE: x'));
+    }
+
     @isTest
     static void unreadableOrHugeForwardedEmailsAreRejectedVisibly() {
         IntakeRouter.getSettings().enabled = false;
@@ -1006,38 +1071,36 @@ private class parseEmailTest {
         System.assert(l.action.contains('opens normally'), l.action);
     }
 
-    // ---------------- P12: email through the shared services (switch on) ----------------
+    // ---------------- P12: email through the shared services (always on since 08-12-2026) ----------------
 
     @isTest
     static void sharedServicesGiveTheSameClassification() {
         Service__c s = emailDocx(docx('Karthik Iyer, Full Stack Developer, Chennai, karthik.iyer@example.com'));
         Id doc = IntakeProcessor.latestFile(s.Id).ContentDocumentId;
-        for (String answer : new List<String>{
-                '{"documentType":"Resume","confidence":0.97,"reason":"Work history"}',
-                '{"documentType":"Job Description","confidence":0.8,"reason":"Hiring"}',
-                '{"documentType":"Other","confidence":0.1,"reason":"File content is unreadable or empty."}' }) {
-            IntakeRouter.mockResponse = answer;
-            IntakeRouter.Classification before = IntakeRouter.classify(doc);
-            IntakeRouter.Classification after = IntakeRouter.classify(doc, true);
-            System.assertEquals(before.documentType, after.documentType);
-            System.assertEquals(before.reason, after.reason);
-            System.assertEquals(before.confidence, after.confidence);
-            System.assertEquals(before.raw, after.raw);
-        }
-        // the same errors, with the same messages
-        for (String bad : new List<String>{ null, 'not json at all' }) {
-            IntakeRouter.mockResponse = bad;
-            String oldMsg, newMsg;
-            try { IntakeRouter.classify(doc); } catch (Exception e) { oldMsg = e.getTypeName() + ': ' + e.getMessage(); }
-            try { IntakeRouter.classify(doc, true); } catch (Exception e) { newMsg = e.getTypeName() + ': ' + e.getMessage(); }
-            System.assertNotEquals(null, newMsg);
-            System.assertEquals(oldMsg, newMsg);
+        IntakeRouter.mockResponse = '{"documentType":"Resume","confidence":0.97,"reason":"Work history"}';
+        IntakeRouter.Classification c = IntakeRouter.classify(doc);
+        System.assertEquals('Resume', c.documentType);
+        System.assertEquals('Work history', c.reason);
+        System.assertEquals(0.97, c.confidence);
+        System.assertEquals(IntakeRouter.mockResponse, c.raw);
+        IntakeRouter.mockResponse = '{"documentType":"Job Description","confidence":0.8,"reason":"Hiring"}';
+        System.assertEquals('Job Description', IntakeRouter.classify(doc).documentType);
+        IntakeRouter.mockResponse = '{"documentType":"Other","confidence":0.1,"reason":"File content is unreadable or empty."}';
+        System.assertEquals('Other', IntakeRouter.classify(doc).documentType);
+        // the same errors, with the same messages as the previous code
+        Map<String, String> expected = new Map<String, String>{
+            '' => 'System.CalloutException: The file classifier returned an empty response.',
+            'not json at all' => 'System.CalloutException: The file classifier response could not be read.' };
+        for (String bad : expected.keySet()) {
+            IntakeRouter.mockResponse = bad == '' ? null : bad;
+            String msg;
+            try { IntakeRouter.classify(doc); } catch (Exception e) { msg = e.getTypeName() + ': ' + e.getMessage(); }
+            System.assertEquals(expected.get(bad), msg);
         }
     }
 
     @isTest
     static void sharedEmailWordFileTheAiCannotReadGetsATextCopy() {
-        IntakeRouter.getSettings().sharedServicesEmail = true;
         Service__c s = emailDocx(docx('Karthik Iyer, Full Stack Developer, Chennai, karthik.iyer@example.com, +91 90031 45678'));
         IntakeRouter.mockResponse = '{"documentType":"Other","confidence":0.1,"reason":"File content is unreadable or empty."}';
 
@@ -1054,7 +1117,6 @@ private class parseEmailTest {
 
     @isTest
     static void sharedEmailTextlessWordFileIsRejectedAsBefore() {
-        IntakeRouter.getSettings().sharedServicesEmail = true;
         Service__c s = emailDocx(docx('x'));
         IntakeRouter.mockResponse = '{"documentType":"Other","confidence":0.1,"reason":"File content is unreadable or empty."}';
         Test.startTest();
@@ -1066,7 +1128,6 @@ private class parseEmailTest {
 
     @isTest
     static void sharedEmailResumeIsQueued() {
-        IntakeRouter.getSettings().sharedServicesEmail = true;
         Service__c s = emailDocx(docx('Karthik Iyer, Full Stack Developer, Chennai, karthik.iyer@example.com'));
         IntakeRouter.mockResponse = '{"documentType":"Resume","confidence":0.97,"reason":"Work history"}';
         Test.startTest();
@@ -1080,7 +1141,6 @@ private class parseEmailTest {
 
     @isTest
     static void sharedEmailLockedPdfIsRejectedWithTheSameMessage() {
-        IntakeRouter.getSettings().sharedServicesEmail = true;
         Service__c s = new Service__c(Name = 'locked.pdf', Source_Channel__c = 'Email', Status__c = 'New',
             Upload_Batch__c = 'EM-locked', Email_Message_Key__c = 'k-locked');
         insert s;
@@ -1093,14 +1153,6 @@ private class parseEmailTest {
         Service__c after = [SELECT Status__c, Status_Message__c FROM Service__c WHERE Id = :s.Id];
         System.assertEquals('Rejected', after.Status__c);
         System.assertEquals(IntakeRouter.PASSWORD_PDF_MESSAGE, after.Status_Message__c);
-    }
-
-    @isTest
-    static void sharedSwitchIsOffByDefault() {
-        IntakeRouter.cachedSettings = null;
-        // the switch is a new field: unless someone turned it on in the tab, email keeps the previous code path
-        Intake_Setting__mdt rec = Intake_Setting__mdt.getInstance('Default');
-        System.assertEquals(rec != null && rec.Shared_Services_Email__c == true, IntakeRouter.getSettings().sharedServicesEmail);
     }
 
     // ---------------- P10: fallback when the AI service fails (AI Fallback Email on) ----------------
