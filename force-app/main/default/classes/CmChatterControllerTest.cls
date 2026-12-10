@@ -57,4 +57,70 @@ private class CmChatterControllerTest {
             Assert.isTrue(e.getMessage().startsWith('Could not add the comment'), e.getMessage());
         }
     }
+
+    @IsTest
+    static void postsWithFiles() {
+        Account a = client();
+        ContentVersion v = new ContentVersion(Title = 'Client brief', PathOnClient = 'brief.txt', VersionData = Blob.valueOf('two Java profiles'), FirstPublishLocationId = a.Id);
+        insert v;
+        Id docId = [SELECT ContentDocumentId FROM ContentVersion WHERE Id = :v.Id].ContentDocumentId;
+
+        Test.startTest();
+        Id postId = CmChatterController.postWithFiles(a.Id, 'Brief attached.', new List<Id>{ docId });
+        CmChatterController.Feed f = CmChatterController.getFeed(a.Id);
+        Test.stopTest();
+
+        Assert.isNotNull(postId);
+        CmChatterController.Post p;
+        for (CmChatterController.Post x : f.posts) if (x.id == postId) p = x;
+        Assert.isNotNull(p, 'the new post is in the feed');
+        Assert.areEqual(1, p.files.size());
+        Assert.areEqual(docId, p.files[0].documentId);
+        Assert.areEqual('Client brief', p.files[0].title);
+        try {
+            CmChatterController.postWithFiles(a.Id, 'x', new List<Id>());
+            Assert.fail('expected an error');
+        } catch (AuraHandledException e) {
+            Assert.isFalse(String.isBlank(e.getMessage()));
+        }
+    }
+
+    @IsTest
+    static void pollNeedsQuestionAndChoices() {
+        Account a = client();
+        for (List<String> choices : new List<List<String>>{ null, new List<String>{ 'Only one' }, new List<String>{ 'A', ' ' } }) {
+            try {
+                CmChatterController.postPoll(a.Id, 'Which slot?', choices);
+                Assert.fail('expected an error');
+            } catch (AuraHandledException e) {
+                Assert.isTrue(e.getMessage().contains('2 to 10 choices'), e.getMessage());
+            }
+        }
+        try {
+            CmChatterController.votePoll(null, null);
+            Assert.fail('expected an error');
+        } catch (AuraHandledException e) {
+            Assert.isFalse(String.isBlank(e.getMessage()));
+        }
+    }
+
+    /** Connect API (polls) needs org data in tests. */
+    @IsTest(SeeAllData=true)
+    static void pollPostAndVote() {
+        Account a = client();
+        Test.startTest();
+        String postId = CmChatterController.postPoll(a.Id, 'Which interview slot suits the client?', new List<String>{ 'Monday', 'Tuesday' });
+        CmChatterController.Feed f = CmChatterController.getFeed(a.Id);
+        CmChatterController.Post p;
+        for (CmChatterController.Post x : f.posts) if (x.id == postId) p = x;
+        Assert.isNotNull(p, 'the poll is in the feed');
+        Assert.isNotNull(p.poll, 'the poll choices are read');
+        Assert.areEqual(2, p.poll.choices.size());
+        CmChatterController.votePoll(postId, p.poll.choices[1].id);
+        Test.stopTest();
+        CmChatterController.Post again;
+        for (CmChatterController.Post x : CmChatterController.getFeed(a.Id).posts) if (x.id == postId) again = x;
+        Assert.areEqual(p.poll.choices[1].id, again.poll.myChoiceId);
+        Assert.areEqual(1, again.poll.totalVotes);
+    }
 }

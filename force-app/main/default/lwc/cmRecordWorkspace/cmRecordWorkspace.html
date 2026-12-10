@@ -37,6 +37,10 @@
             </template>
             <span class="cm-right cm-actions">
                 <template lwc:if={showBoardSwitch}>
+                    <template lwc:if={isBoard}>
+                        <lightning-combobox class="cm-ws-filter" label="Group by" variant="label-hidden" options={boardFieldOptions} value={boardField}
+                            onchange={handleBoardField} title="Group the board by this field"></lightning-combobox>
+                    </template>
                     <span class="cm-seg" role="group" aria-label="View">
                         <button class={tableCls} onclick={showTable}>Table</button>
                         <button class={boardCls} onclick={showBoard}>Board</button>
@@ -72,11 +76,11 @@
             <template lwc:if={hasBoard}>
                 <div class="cm-ws-board">
                     <template for:each={boardColumns} for:item="c">
-                        <div key={c.key} class={c.cls} data-stage={c.key} ondragover={dragOver} ondrop={drop}>
+                        <div key={c.key} class={c.cls} data-stage={c.value} ondragover={dragOver} ondrop={drop}>
                             <div class="cm-ws-col-head"><b>{c.label}</b><span class="cm-muted">{c.count}</span></div>
                             <template for:each={c.cards} for:item="r">
                                 <div key={r.Id} class={r.cls} draggable="true" data-id={r.Id} ondragstart={dragStart} onclick={openCard}
-                                    role="button" tabindex="0" title="Drag to another stage, or click to open">
+                                    role="button" tabindex="0" title="Drag to another column to change the value, or click to open">
                                     <b>{r.Name}</b>
                                     <span class="cm-muted">{r.meta}</span>
                                     <template lwc:if={r.Is_On_Hold__c}><span class="cm-pill tone-wait">On hold</span></template>

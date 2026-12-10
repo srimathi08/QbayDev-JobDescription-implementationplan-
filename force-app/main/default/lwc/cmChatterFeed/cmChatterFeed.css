@@ -63,3 +63,48 @@
 .cm-cf-reply lightning-input {
     flex: 1;
 }
+/* Part 1b: publisher modes, files, polls */
+.cm-cf-modes {
+    margin-bottom: 0.4rem;
+}
+.cm-cf-files {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin: 0.35rem 0;
+}
+.cm-cf-file {
+    cursor: pointer;
+    border: 0;
+}
+.cm-cf-poll {
+    display: grid;
+    gap: 0.3rem;
+    margin: 0.4rem 0;
+}
+.cm-cf-choice {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    overflow: hidden;
+    text-align: left;
+    padding: 0.35rem 0.6rem;
+    border: 1px solid #d8dde6;
+    border-radius: 0.4rem;
+    background: #fff;
+    cursor: pointer;
+}
+.cm-cf-choice.is-on {
+    border-color: #0b5cab;
+    font-weight: 600;
+}
+.cm-cf-choice-bar {
+    position: absolute;
+    inset: 0 auto 0 0;
+    background: rgba(11, 92, 171, 0.1);
+    pointer-events: none;
+}
+.cm-cf-choice-text {
+    position: relative;
+}

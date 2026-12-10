@@ -5,7 +5,6 @@ import { encodeDefaultFieldValues } from 'lightning/pageReferenceUtils';
 import { updateRecord, getRecordCreateDefaults } from 'lightning/uiRecordApi';
 import { getObjectInfo, getPicklistValues, getPicklistValuesByRecordType } from 'lightning/uiObjectInfoApi';
 import { getListInfosByObjectName } from 'lightning/uiListsApi';
-import STAGE_FIELD from '@salesforce/schema/Opportunity.StageName';
 import getRecords from '@salesforce/apex/CmWorkspaceController.getRecords';
 import getRecordTypes from '@salesforce/apex/CmWorkspaceController.getRecordTypes';
 import getRelated from '@salesforce/apex/CmWorkspaceController.getRelated';
@@ -276,8 +275,39 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
         // objects without record types (Lead) create with the master type
         return !this.isReadOnly && (this.rtList.length === 0 || this.newRtOptions.length > 0);
     }
+    /**
+     * Part 1b (10-12-2026): a kanban on any object, grouped by a picklist the user picks ("Group by"), like the
+     * standard list view kanban: Opportunity by Stage, Lead by Status, Account by Type / Status / Rating ...
+     * A tab can switch it off with board: false.
+     */
     get canBoard() {
-        return this.objectApiName === 'Opportunity' && this.tab.board === true && (this.tab.rts || []).length === 1;
+        return this.tab.board !== false && this.boardFieldOptions.length > 0;
+    }
+    get boardFieldOptions() {
+        const d = this.objectInfo && this.objectInfo.data;
+        if (!d) return [];
+        return Object.values(d.fields)
+            .filter((f) => f.dataType === 'Picklist' && f.apiName !== 'ForecastCategoryName')
+            .map((f) => ({ label: f.label, value: f.apiName }))
+            .sort((a, b) => a.label.localeCompare(b.label));
+    }
+    get boardField() {
+        const opts = this.boardFieldOptions.map((o) => o.value);
+        if (this._boardField && opts.includes(this._boardField)) return this._boardField;
+        const preferred = { Opportunity: 'StageName', Lead: 'Status', Case: 'Status', Account: 'Type' }[this.objectApiName];
+        if (preferred && opts.includes(preferred)) return preferred;
+        return ['Status__c', 'Stage__c', 'Status'].find((f) => opts.includes(f)) || opts[0];
+    }
+    _boardField;
+    get boardFieldPath() {
+        return this.isBoard && this.boardField ? this.objectApiName + '.' + this.boardField : undefined;
+    }
+    handleBoardField(event) {
+        this._boardField = event.detail.value;
+        this.load();
+    }
+    get isStageBoard() {
+        return this.objectApiName === 'Opportunity' && this.boardField === 'StageName';
     }
     get isBoard() {
         return this.view === 'board' && this.canBoard;
@@ -296,6 +326,7 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
     }
     showBoard() {
         this.view = 'board';
+        this.load();
     }
 
     // ------------------------------------------------------------------ data
@@ -306,10 +337,11 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
     get fields() {
         const f = this.activeColumns.map((c) => c.field);
         if (this.objectApiName === 'Opportunity') f.push('RecordType.DeveloperName', 'StageName', 'Is_On_Hold__c', 'Account.Name', 'CloseDate');
+        if (this.view === 'board' && this.boardField) f.push(this.boardField);
         return Array.from(new Set(f));
     }
     get queryKey() {
-        return [this.activeTab, this.listView || '', this.search, JSON.stringify(this.queryCriteria), this.days].join('|');
+        return [this.activeTab, this.listView || '', this.search, JSON.stringify(this.queryCriteria), this.days, this.fields.join(',')].join('|');
     }
     /** picklist filters + the tab's own criteria (e.g. Lead Status) + owner scope */
     get queryCriteria() {
@@ -494,35 +526,60 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
         }
     }
 
-    // ------------------------------------------------------------------ board (Opportunity, one record type)
+    // ------------------------------------------------------------------ board (any object, grouped by a picklist)
 
     get boardRtId() {
         if (!this.canBoard) return undefined;
-        const dev = this.tab.rts[0];
-        const rt = this.rtList.find((r) => r.devName === dev);
-        return rt ? rt.id : undefined;
+        const rts = this.tab.rts || [];
+        if (rts.length === 1) {
+            const rt = this.rtList.find((r) => r.devName === rts[0]);
+            if (rt) return rt.id;
+        }
+        return this.defaultRtId;
     }
-    @wire(getPicklistValues, { recordTypeId: '$boardRtId', fieldApiName: STAGE_FIELD })
-    stageValues;
+    @wire(getPicklistValues, { recordTypeId: '$boardRtId', fieldApiName: '$boardFieldPath' })
+    boardValues;
 
+    get boardFieldLabel() {
+        const o = this.boardFieldOptions.find((x) => x.value === this.boardField);
+        return o ? o.label : '';
+    }
     get boardColumns() {
-        const stages = this.stageValues && this.stageValues.data ? this.stageValues.data.values.map((v) => v.value) : [];
+        const field = this.boardField;
+        const values = this.boardValues && this.boardValues.data ? this.boardValues.data.values.map((v) => ({ value: v.value, label: v.label })) : [];
+        if (!values.length) return [];
         const rows = this.rows || [];
-        return stages.map((s) => {
-            const all = rows.filter((r) => r.StageName === s);
+        const known = new Set(values.map((v) => v.value));
+        const cols = values.slice();
+        // records without a value (or a value not in this record type) get their own column, as in the standard kanban
+        if (rows.some((r) => !known.has(r[field]))) cols.push({ value: '', label: 'No value' });
+        return cols.map((v) => {
+            const all = rows.filter((r) => (v.value === '' ? !known.has(r[field]) : r[field] === v.value));
             return {
-                key: s,
-                label: s,
+                key: v.value || '_none',
+                value: v.value,
+                label: v.label,
                 count: all.length,
                 cards: all.slice(0, BOARD_PAGE).map((r) => ({
                     ...r,
-                    meta: [r.Account_Name, r.CloseDate ? 'closes ' + r.CloseDate : null].filter(Boolean).join(' · '),
+                    meta: this.cardMeta(r),
                     cls: 'cm-ws-card' + (r.Is_On_Hold__c ? ' is-hold' : '')
                 })),
                 more: all.length > BOARD_PAGE ? all.length - BOARD_PAGE + ' more - use the table' : '',
-                cls: 'cm-ws-col' + (/^Closed/.test(s) ? ' is-closed' : '')
+                cls: 'cm-ws-col' + (/^Closed/.test(v.value) ? ' is-closed' : '')
             };
         });
+    }
+    /** a short line under the card's name: Account and close date for opportunities, else the next two columns */
+    cardMeta(r) {
+        if (this.objectApiName === 'Opportunity') return [r.Account_Name, r.CloseDate ? 'closes ' + r.CloseDate : null].filter(Boolean).join(' · ');
+        return this.activeColumns
+            .slice(1)
+            .filter((c) => c.field !== this.boardField)
+            .map((c) => r[flat(c.field)])
+            .filter((v) => v !== null && v !== undefined && v !== '')
+            .slice(0, 2)
+            .join(' · ');
     }
     get hasBoard() {
         return this.boardColumns.length > 0;
@@ -536,24 +593,39 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
     }
     async drop(event) {
         event.preventDefault();
-        const stage = event.currentTarget.dataset.stage;
+        const value = event.currentTarget.dataset.stage;
+        const field = this.boardField;
         const id = this._dragId;
         const row = (this.rows || []).find((r) => r.Id === id);
-        if (!row || !stage || row.StageName === stage) return;
-        if (row.Is_On_Hold__c) {
-            this.toast('On hold', 'Release the job from hold before moving its stage.', 'warning');
+        if (!row || !field || row[field] === value) return;
+        if (this.isReadOnly) {
+            this.toast('Read-only', 'These records cannot be changed here.', 'info');
             return;
         }
-        if (/^Closed/.test(stage) || /^Closed/.test(row.StageName)) {
-            this.toast('Use the record', 'Close or reopen from the job or record page, so the reason is captured.', 'info');
+        if (value === '') {
+            this.toast('Pick a value', 'Drag the card to a column with a value.', 'info');
+            return;
+        }
+        if (this.isStageBoard) {
+            if (row.Is_On_Hold__c) {
+                this.toast('On hold', 'Release the job from hold before moving its stage.', 'warning');
+                return;
+            }
+            if (/^Closed/.test(value) || /^Closed/.test(row.StageName)) {
+                this.toast('Use the record', 'Close or reopen from the job or record page, so the reason is captured.', 'info');
+                return;
+            }
+        }
+        if (this.objectApiName === 'Lead' && row.IsConverted) {
+            this.toast('Converted', 'A converted lead cannot be changed.', 'info');
             return;
         }
         try {
-            await updateRecord({ fields: { Id: id, StageName: stage } });
-            this.toast('Stage changed', row.Name + ' → ' + stage, 'success');
+            await updateRecord({ fields: { Id: id, [field]: value } });
+            this.toast(this.boardFieldLabel + ' changed', row.Name + ' → ' + value, 'success');
             await this.refresh();
         } catch (e) {
-            this.toast('Could not change the stage', errorText(e), 'error');
+            this.toast('Could not change ' + this.boardFieldLabel.toLowerCase(), errorText(e), 'error');
         }
     }
     openCard(event) {

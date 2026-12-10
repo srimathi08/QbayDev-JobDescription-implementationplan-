@@ -6,14 +6,66 @@
         <div class="cm-spin"><lightning-spinner alternative-text="Loading Chatter" size="small"></lightning-spinner></div>
     </template>
     <template lwc:if={canPost}>
+        <!-- publisher: Post / File / Poll -->
         <div class="cm-ws-post">
-            <lightning-textarea label="Post" variant="label-hidden" placeholder="Share an update…" value={postText} onchange={handlePostText} max-length="5000"></lightning-textarea>
-            <button class="cm-btn cm-btn-main cm-btn-sm" onclick={handlePost} disabled={postDisabled}>Post</button>
+            <span class="cm-seg cm-cf-modes" role="group" aria-label="Share">
+                <template for:each={modeItems} for:item="m">
+                    <button key={m.key} class={m.cls} data-key={m.key} onclick={handleMode}>{m.label}</button>
+                </template>
+            </span>
+            <template lwc:if={isPollMode}>
+                <lightning-input label="Question" placeholder="What would you like to ask?" value={question} onchange={handleQuestion} max-length="10000"></lightning-input>
+                <template for:each={choiceRows} for:item="c">
+                    <lightning-input key={c.key} label={c.label} value={c.value} data-index={c.index} onchange={handleChoice} max-length="100"></lightning-input>
+                </template>
+                <div class="cm-cf-bar">
+                    <template lwc:if={canAddChoice}><button class="cm-cf-link" onclick={addChoice}>+ Add choice</button></template>
+                    <button class="cm-btn cm-btn-main cm-btn-sm" onclick={handlePoll} disabled={pollDisabled}>Ask</button>
+                </div>
+            </template>
+            <template lwc:else>
+                <lightning-textarea label="Post" variant="label-hidden" placeholder="Share an update…" value={postText} onchange={handlePostText} max-length="5000"></lightning-textarea>
+                <template lwc:if={isFileMode}>
+                    <lightning-file-upload label="Attach files" name="cmChatterFiles" record-id={recordId} multiple onuploadfinished={handleUploaded}></lightning-file-upload>
+                    <template lwc:if={hasFiles}>
+                        <div class="cm-cf-files">
+                            <template for:each={files} for:item="f">
+                                <span key={f.documentId} class="cm-pill">{f.name}
+                                    <button class="cm-cf-link" data-id={f.documentId} onclick={removeFile} title="Leave this file out of the post">✕</button>
+                                </span>
+                            </template>
+                        </div>
+                    </template>
+                    <button class="cm-btn cm-btn-main cm-btn-sm" onclick={handleFilePost} disabled={filePostDisabled}>Share</button>
+                </template>
+                <template lwc:else>
+                    <button class="cm-btn cm-btn-main cm-btn-sm" onclick={handlePost} disabled={postDisabled}>Post</button>
+                </template>
+            </template>
         </div>
         <template for:each={posts} for:item="p">
             <div key={p.id} class="cm-ws-feed">
                 <b>{p.author}</b><span class="cm-muted"> · {p.when}</span>
-                <div class="cm-ws-feed-text">{p.body}</div>
+                <template lwc:if={p.hasBody}><div class="cm-ws-feed-text">{p.body}</div></template>
+                <template lwc:if={p.hasFiles}>
+                    <div class="cm-cf-files">
+                        <template for:each={p.files} for:item="f">
+                            <button key={f.documentId} class="cm-pill cm-cf-file" data-id={f.documentId} onclick={openFile} title="Open the file">📎 {f.label}</button>
+                        </template>
+                    </div>
+                </template>
+                <template lwc:if={p.poll}>
+                    <div class="cm-cf-poll">
+                        <template for:each={p.poll.choices} for:item="c">
+                            <button key={c.id} class={c.cls} data-post={p.id} data-id={c.id} onclick={handleVote} title={c.title} disabled={busy}>
+                                <span class="cm-cf-choice-bar" style={c.barStyle}></span>
+                                <span class="cm-cf-choice-text">{c.text}</span>
+                                <span class="cm-muted">{c.pctText}</span>
+                            </button>
+                        </template>
+                        <div class="cm-muted">{p.poll.totalText}</div>
+                    </div>
+                </template>
                 <div class="cm-cf-bar">
                     <button class={p.likeCls} data-id={p.id} onclick={handleLike} disabled={busy}>{p.likeLabel}</button>
                     <button class="cm-cf-link" data-id={p.id} onclick={openReply}>{p.commentText}</button>
