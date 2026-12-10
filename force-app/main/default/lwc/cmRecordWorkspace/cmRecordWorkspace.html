@@ -47,6 +47,13 @@
                     </span>
                 </template>
                 <template lwc:if={showRefresh}><button class="cm-btn" onclick={refresh}>Refresh</button></template>
+                <template lwc:if={isCmView}>
+                    <lightning-button-menu icon-name="utility:settings" alternative-text="List View Controls" title="List View Controls" menu-alignment="right" onselect={handleCmMenu}>
+                        <template for:each={cmMenuItems} for:item="m">
+                            <lightning-menu-item key={m.value} value={m.value} label={m.label}></lightning-menu-item>
+                        </template>
+                    </lightning-button-menu>
+                </template>
                 <template lwc:if={canCreate}>
                     <button class="cm-btn cm-btn-main" onclick={openNew}>+ {createLabel}</button>
                 </template>
@@ -118,6 +125,24 @@
         </template>
     </section>
     <!-- 10-12-2026: New / Clone / Rename / Sharing / Fields / Filters / Delete of org list views -->
+    <!-- 10-12-2026: pick and reorder the Candidate Matching view columns -->
+    <template lwc:if={colsOpen}>
+        <section role="dialog" tabindex="-1" aria-modal="true" aria-label="Select fields to display" class="slds-modal slds-fade-in-open">
+            <div class="slds-modal__container">
+                <div class="slds-modal__header"><h2 class="slds-modal__title">Select fields to display</h2></div>
+                <div class="slds-modal__content slds-p-around_medium">
+                    <lightning-dual-listbox label="Fields" source-label="Available fields" selected-label="Visible fields" options={colOptions}
+                        value={colsDraft} onchange={handleColsDraft} size="10"></lightning-dual-listbox>
+                    <div class="cm-muted">Use the arrows to reorder. Name always stays first. Saved for you in this browser.</div>
+                </div>
+                <div class="slds-modal__footer">
+                    <button class="cm-btn" onclick={closeCols}>Cancel</button>
+                    <button class="cm-btn cm-btn-main" onclick={applyCols}>Save</button>
+                </div>
+            </div>
+        </section>
+        <div class="slds-backdrop slds-backdrop_open" role="presentation"></div>
+    </template>
     <c-cm-list-view-editor object-api-name={objectApiName} list-view-api-name={orgView} onchanged={listViewChanged}></c-cm-list-view-editor>
 
     <!-- detail drawer -->

@@ -16,6 +16,8 @@ const PAGE = 50;
 const BOARD_PAGE = 20;
 const MASTER_RT = '012000000000000AAA';
 const NEW_VIEW = '__new_list_view';
+const COL_TYPES = { String: 'text', Email: 'email', Phone: 'phone', Url: 'url', TextArea: 'text', Picklist: 'text', Double: 'number', Int: 'number', Currency: 'currency', Percent: 'percent', Date: 'date-local', DateTime: 'date', Boolean: 'boolean' };
+const NO_PICK = new Set(['Address', 'Location', 'Base64', 'EncryptedString', 'ComplexValue', 'MultiPicklist']);
 const DRAWER_TABS = [
     { key: 'details', label: 'Details' },
     { key: 'related', label: 'Related' },
@@ -368,8 +370,107 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
 
     // ------------------------------------------------------------------ data
 
-    get activeColumns() {
+    get baseColumns() {
         return (this.tab.columns && this.tab.columns.length ? this.tab.columns : this.columns) || [];
+    }
+    /**
+     * 10-12-2026: the Candidate Matching view's columns can be picked and reordered by each user
+     * (gear menu > Select Fields to Display); kept in this browser per object and tab. Name stays first.
+     */
+    get activeColumns() {
+        const pickedCols = this.pickedColumns;
+        const base = this.baseColumns;
+        if (!pickedCols) return base;
+        const d = this.objectInfo && this.objectInfo.data;
+        const out = [];
+        pickedCols.forEach((f) => {
+            const known = base.find((c) => c.field === f);
+            if (known) {
+                out.push(known);
+                return;
+            }
+            const fi = d && d.fields[f];
+            if (!fi) return;
+            out.push({ field: f, label: fi.label, type: COL_TYPES[fi.dataType] || 'text', editable: fi.updateable && !!COL_TYPES[fi.dataType] && fi.dataType !== 'DateTime' });
+        });
+        if (!out.length || out[0].field !== 'Name') {
+            const name = base.find((c) => c.field === 'Name') || { field: 'Name', label: 'Name' };
+            return [name].concat(out.filter((c) => c.field !== 'Name'));
+        }
+        return out;
+    }
+    colKey() {
+        return 'cmCols:' + this.objectApiName + ':' + (this.activeTab || 'all');
+    }
+    get pickedColumns() {
+        // eslint-disable-next-line no-unused-expressions
+        this.colsVersion;
+        try {
+            const v = window.localStorage.getItem(this.colKey());
+            const list = v ? JSON.parse(v) : null;
+            return Array.isArray(list) && list.length ? list : null;
+        } catch (e) {
+            return null;
+        }
+    }
+    colsVersion = 0;
+    colsOpen = false;
+    colsDraft = [];
+    get colOptions() {
+        const d = this.objectInfo && this.objectInfo.data;
+        const opts = this.baseColumns.map((c) => ({ label: c.label, value: c.field }));
+        const have = new Set(opts.map((o) => o.value));
+        if (d) {
+            Object.values(d.fields).forEach((f) => {
+                if (have.has(f.apiName) || f.dataType === 'Reference' || NO_PICK.has(f.dataType)) return;
+                opts.push({ label: f.label, value: f.apiName });
+            });
+        }
+        return opts.sort((a, b) => a.label.localeCompare(b.label));
+    }
+    get cmMenuItems() {
+        const items = [{ value: 'fields', label: 'Select Fields to Display' }, { value: 'resetCols', label: 'Reset Columns' }, { value: 'resetSort', label: 'Reset Column Sorting' }];
+        if (!this.isReadOnly && this.hasOrgViews) items.unshift({ value: 'new', label: 'New List View' });
+        return items;
+    }
+    handleCmMenu(event) {
+        const v = event.detail.value;
+        if (v === 'new') {
+            const ed = this.template.querySelector('c-cm-list-view-editor');
+            if (ed) ed.open('new');
+        } else if (v === 'fields') {
+            this.colsDraft = this.activeColumns.map((c) => c.field);
+            this.colsOpen = true;
+        } else if (v === 'resetCols') {
+            this.saveCols(null);
+        } else if (v === 'resetSort') {
+            this.sortField = undefined;
+            this.sortDir = 'asc';
+        }
+    }
+    handleColsDraft(event) {
+        this.colsDraft = event.detail.value;
+    }
+    closeCols() {
+        this.colsOpen = false;
+    }
+    applyCols() {
+        if (!this.colsDraft.length) {
+            this.toast('Pick fields', 'Pick at least one field.', 'warning');
+            return;
+        }
+        this.colsOpen = false;
+        this.saveCols(this.colsDraft);
+    }
+    saveCols(list) {
+        try {
+            if (list) window.localStorage.setItem(this.colKey(), JSON.stringify(list));
+            else window.localStorage.removeItem(this.colKey());
+        } catch (e) {
+            // storage blocked: the default columns stay
+        }
+        this.colsVersion++;
+        this.load();
     }
     get fields() {
         const f = this.activeColumns.map((c) => c.field);
@@ -476,7 +577,7 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
                     label: c.label,
                     fieldName: 'Name',
                     type: 'button',
-                    initialWidth: c.initialWidth,
+                    initialWidth: c.initialWidth || 240,
                     sortable: true,
                     typeAttributes: { label: { fieldName: 'Name' }, name: 'open', variant: 'base', title: 'Open details' }
                 };
