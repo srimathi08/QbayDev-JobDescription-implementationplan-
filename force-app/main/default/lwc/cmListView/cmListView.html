@@ -33,7 +33,7 @@
             <lightning-datatable key-field="Id" data={rows} columns={columns} hide-checkbox-column={hideCheckbox}
                 selected-rows={selectedIds} onrowselection={handleSelect} onrowaction={handleRowAction}
                 sorted-by={sortedBy} sorted-direction={sortedDirection} onsort={handleSort}
-                draft-values={draftValues} onsave={handleSave} onresize={handleResize}></lightning-datatable>
+                draft-values={draftValues} onsave={handleSave} onresize={handleResize} min-column-width="110"></lightning-datatable>
         </div>
         <template lwc:if={hasMore}>
             <div class="cm-lv-more"><button class="cm-btn cm-btn-sm" onclick={loadMore}>Load more</button></div>

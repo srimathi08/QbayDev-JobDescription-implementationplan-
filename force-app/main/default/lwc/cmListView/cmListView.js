@@ -108,6 +108,8 @@ export default class CmListView extends NavigationMixin(LightningElement) {
     _search = '';
 
     pageToken = FIRST_PAGE;
+    // 10-12-2026: switches between 50 and 51 on Refresh so the records are fetched fresh (not the cached page)
+    pageSize = PAGE_SIZE;
     nextPageToken;
     rows = [];
     sortBy; // { field, asc } - the user's own sort, kept in their list preferences
@@ -179,7 +181,7 @@ export default class CmListView extends NavigationMixin(LightningElement) {
         listViewApiName: '$listViewApiName',
         fields: '$qualifiedFields',
         optionalFields: '$optionalFields',
-        pageSize: PAGE_SIZE,
+        pageSize: '$pageSize',
         pageToken: '$pageToken',
         sortBy: '$sortParam',
         searchTerm: '$searchParam'
@@ -235,7 +237,8 @@ export default class CmListView extends NavigationMixin(LightningElement) {
                 if (f && f.dataType === 'Date') col.typeAttributes = { year: 'numeric', month: 'short', day: '2-digit' };
                 if (f && f.dataType === 'Percent') col.typeAttributes = { maximumFractionDigits: 2 };
             }
-            if (width) col.initialWidth = width;
+            // 10-12-2026: widths under 100px (saved by an automatic resize) are ignored
+            if (width && width >= 100) col.initialWidth = width;
             return col;
         });
     }
@@ -258,6 +261,8 @@ export default class CmListView extends NavigationMixin(LightningElement) {
         this.savePrefs({ orderedBy: [{ fieldApiName: col.fieldApiName, isAscending: this.sortBy.asc }] });
     }
     handleResize(event) {
+        // 10-12-2026: only a column the user dragged is saved (the table also resizes itself)
+        if (!event.detail.isUserTriggered) return;
         const widths = event.detail.columnWidths || [];
         const next = {};
         this.displayColumns.forEach((c, i) => {
@@ -461,8 +466,14 @@ export default class CmListView extends NavigationMixin(LightningElement) {
     }
     @api
     refresh() {
-        this.restart();
-        return Promise.allSettled([refreshApex(this.wiredRecords), refreshApex(this.info), refreshApex(this.wiredPrefs)]);
+        // 10-12-2026: keep the rows on screen until the fresh page arrives (clearing them showed "0 items" when the
+        // cached answer did not change); a new page size makes the list fetch fresh after a filter or view change
+        this.pageToken = FIRST_PAGE;
+        this.nextPageToken = undefined;
+        this.selectedIds = [];
+        this.draftValues = [];
+        this.pageSize = this.pageSize === PAGE_SIZE ? PAGE_SIZE + 1 : PAGE_SIZE;
+        return Promise.allSettled([refreshApex(this.info), refreshApex(this.wiredPrefs)]);
     }
     toast(title, message, variant) {
         this.dispatchEvent(new ShowToastEvent({ title, message, variant }));
