@@ -191,6 +191,7 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
         }
         if (deleted) {
             this.orgView = '';
+            this.load();
         } else {
             this.orgView = apiName;
             this.view = 'table';
@@ -222,6 +223,7 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
         this.orgView = event.detail.value;
         this.selectedIds = [];
         if (this.orgView) this.view = 'table';
+        else this.load();
     }
     openFromList(event) {
         this.openDrawer(event.detail);
@@ -610,7 +612,8 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
         const d = this.objectInfo && this.objectInfo.data;
         if (!d) return [];
         return Object.values(d.fields)
-            .filter((x) => ['Currency', 'Double', 'Int'].includes(x.dataType) && !x.apiName.endsWith('Id'))
+            // amounts and real numbers only (not Fiscal Year / Quarter, Age, Push Count and other system numbers)
+            .filter((x) => ['Currency', 'Double', 'Int'].includes(x.dataType) && !x.apiName.endsWith('Id') && (x.custom || x.dataType === 'Currency' || ['Quantity', 'ExpectedRevenue', 'NumberOfEmployees', 'AnnualRevenue'].includes(x.apiName)))
             .map((x) => ({ label: x.label, value: x.apiName }))
             .sort((a, b) => a.label.localeCompare(b.label))
             .slice(0, 15);
@@ -814,7 +817,11 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
                 days: this.days ? Number(this.days) : null,
                 limitSize: 200
             });
-            if (key !== this.queryKey) return;
+            // 10-12-2026: the list settings changed while loading (e.g. columns arrived): load again, not leave it empty
+            if (key !== this.queryKey) {
+                this.load();
+                return;
+            }
             const rows = (recs || []).map((r) => {
                 const row = { Id: r.Id, Name: r.Name };
                 this.fields.forEach((f) => {
@@ -828,7 +835,7 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
             this.toast('Could not load', errorText(e), 'error');
             this.rows = [];
         } finally {
-            this.loading = false;
+            if (key === this.queryKey) this.loading = false;
         }
     }
     @api
