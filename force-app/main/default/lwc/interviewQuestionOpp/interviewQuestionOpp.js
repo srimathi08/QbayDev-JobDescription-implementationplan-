@@ -1,12 +1,11 @@
 import { LightningElement, api, wire, track } from 'lwc';
-import getInterviewQuestions from '@salesforce/apex/InterviewQuestionRelatedOpp.getInterviewQuestions';
+import getInterviewQuestionDetails from '@salesforce/apex/InterviewQuestionRelatedOpp.getInterviewQuestionDetails';
 
 export default class InterviewQuestionsList extends LightningElement {
     @api recordId;
     @track questions = [];
     @track showModal = false;
 
-    // Limit to first 5
     get limitedQuestions() {
         return this.questions.slice(0, 5);
     }
@@ -15,7 +14,7 @@ export default class InterviewQuestionsList extends LightningElement {
         return this.questions.length > 5;
     }
 
-    @wire(getInterviewQuestions, { opportunityId: '$recordId' })
+    @wire(getInterviewQuestionDetails, { opportunityId: '$recordId' })
     wiredQuestions({ data, error }) {
         if (data) {
             this.questions = data;

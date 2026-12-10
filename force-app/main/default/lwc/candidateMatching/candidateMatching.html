@@ -270,8 +270,11 @@
                 <!-- ============ bring in ============ -->
                 <template lwc:if={isIntake}>
                     <div class="cm-host cm-intake">
-                        <c-intake-uploader requested-type="Auto" show-type-switch card-title="Upload resumes and job descriptions"
-                            icon-name="custom:custom14" file-label="Upload files" onuploaded={handleUploaded}></c-intake-uploader>
+                        <div class="cm-intake-left">
+                            <c-intake-uploader requested-type="Auto" show-type-switch card-title="Upload resumes and job descriptions"
+                                icon-name="custom:custom14" file-label="Upload files" onuploaded={handleUploaded}></c-intake-uploader>
+                            <c-interview-transcript-uploader></c-interview-transcript-uploader>
+                        </div>
                         <c-intake-inbox filter-text={viewSearch}></c-intake-inbox>
                     </div>
                 </template>

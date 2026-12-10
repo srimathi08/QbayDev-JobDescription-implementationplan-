@@ -948,6 +948,12 @@ tr.is-past td {
     flex-direction: column;
     gap: 0.9rem;
 }
+.cm-intake-left {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    min-width: 0;
+}
 
 /* CM-SR: filter box in the top bar */
 .cm-viewsearch {

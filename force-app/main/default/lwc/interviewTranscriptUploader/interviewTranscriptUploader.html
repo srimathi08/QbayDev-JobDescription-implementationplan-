@@ -1,0 +1,84 @@
+<template>
+    <div class="transcript-card slds-box slds-theme_default">
+        <div class="transcript-head">
+            <div class="transcript-title-wrap">
+                <lightning-icon icon-name="utility:video" size="small" class="slds-m-right_x-small"></lightning-icon>
+                <div>
+                    <div class="transcript-title">Upload Interview Recording</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="slds-grid slds-gutters slds-wrap slds-m-top_small">
+            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-3">
+                <lightning-record-edit-form object-api-name="Interview_Question__c">
+                    <lightning-input-field
+                        field-name="Candidate_Name__c"
+                        value={candidateId}
+                        onchange={handleCandidateChange}>
+                    </lightning-input-field>
+                </lightning-record-edit-form>
+            </div>
+            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-3">
+                <lightning-record-edit-form object-api-name="Interview_Question__c">
+                    <lightning-input-field
+                        field-name="Opportunity_Name__c"
+                        value={opportunityId}
+                        onchange={handleOpportunityChange}>
+                    </lightning-input-field>
+                </lightning-record-edit-form>
+            </div>
+            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-3">
+                <lightning-input
+                    type="date"
+                    label="Interview Date"
+                    value={interviewDate}
+                    onchange={handleDateChange}>
+                </lightning-input>
+            </div>
+        </div>
+
+        <div class="upload-row slds-m-top_small">
+            <label class="file-drop">
+                <input
+                    type="file"
+                    accept=".mp4,.webm,.m4a,.mp3,.wav,.vtt,.srt,.txt"
+                    onchange={handleFileSelected}
+                    disabled={isBusy}
+                    class="hidden-file-input" />
+                <lightning-icon icon-name="utility:upload" size="x-small" class="slds-m-right_x-small"></lightning-icon>
+                <span>Choose file to upload</span>
+            </label>
+        </div>
+
+        <template lwc:if={isBusy}>
+            <div class="status-banner slds-m-top_small">
+                <lightning-spinner alternative-text="Processing" size="small" class="slds-m-right_small"></lightning-spinner>
+                <span>{statusMessage}</span>
+            </div>
+        </template>
+
+        <template lwc:if={errorMessage}>
+            <div class="slds-notify slds-notify_alert slds-alert_error slds-m-top_small" role="alert">
+                <span>{errorMessage}</span>
+            </div>
+        </template>
+
+        <template lwc:if={lastSaved}>
+            <div class="saved-box slds-box slds-theme_shade slds-m-top_small">
+                <div class="saved-head">
+                    <lightning-icon icon-name="utility:success" variant="success" size="x-small" class="slds-m-right_x-small"></lightning-icon>
+                    <strong>Auto-Saved {lastSaved.questionCount} Technical Question(s)</strong>
+                    <span class="slds-m-left_small slds-text-color_weak">
+                        <template lwc:if={lastSaved.candidateName}>Candidate: {lastSaved.candidateName}</template>
+                        <template lwc:if={lastSaved.opportunityName}> · Job: {lastSaved.opportunityName}</template>
+                        <template lwc:if={lastSaved.interviewDate}> · Date: {lastSaved.interviewDate}</template>
+                    </span>
+                </div>
+                <div class="slds-m-top_x-small">
+                    <lightning-formatted-rich-text value={lastSaved.questionsHtml}></lightning-formatted-rich-text>
+                </div>
+            </div>
+        </template>
+    </div>
+</template>

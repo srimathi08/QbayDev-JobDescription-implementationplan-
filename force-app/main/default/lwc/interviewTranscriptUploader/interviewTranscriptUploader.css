@@ -1,0 +1,55 @@
+.transcript-card {
+    border-radius: 0.5rem;
+}
+.transcript-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+.transcript-title-wrap {
+    display: flex;
+    align-items: center;
+}
+.transcript-title {
+    font-weight: 700;
+    font-size: 0.95rem;
+}
+.transcript-sub {
+    font-size: 0.78rem;
+    color: #5c6573;
+}
+.upload-row {
+    display: flex;
+    align-items: center;
+}
+.file-drop {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.6rem 1rem;
+    border: 1px dashed #0176d3;
+    border-radius: 0.4rem;
+    background: #f3f9ff;
+    color: #0176d3;
+    font-weight: 600;
+    cursor: pointer;
+}
+.file-drop:hover {
+    background: #e5f2ff;
+}
+.hidden-file-input {
+    display: none;
+}
+.status-banner {
+    display: flex;
+    align-items: center;
+    padding: 0.5rem 0.75rem;
+    background: #f3f3f3;
+    border-radius: 0.35rem;
+    font-size: 0.85rem;
+}
+.saved-head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+}
