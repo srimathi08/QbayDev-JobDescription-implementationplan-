@@ -133,6 +133,32 @@ export default class CandidateMatchingJob extends NavigationMixin(LightningEleme
     @wire(getPicklistValues, { recordTypeId: '$recordTypeId', fieldApiName: OPP_STAGE })
     stagePicklist;
 
+    /**
+     * 11-12-2026: the stage path keeps full stage names (it scrolls sideways when the screen is narrow or zoomed in);
+     * scroll it once per job / stage so the current stage, and Put On Hold after it, are in view.
+     */
+    renderedCallback() {
+        this.scrollPath(0);
+    }
+    scrollPath(tries) {
+        const box = this.template.querySelector('.cm-path');
+        const stages = this.stagePicklist && this.stagePicklist.data ? this.stagePicklist.data.values.map((v) => v.value) : [];
+        const cur = this.currentStage;
+        const key = this._jobId + '|' + cur + '|' + stages.length;
+        if (this._pathScrolled === key) return;
+        if (!box || !cur || !stages.length || box.scrollWidth <= box.clientWidth) {
+            // the stage list and the path draw a moment later: try again (up to ~5 s)
+            // eslint-disable-next-line @lwc/lwc/no-async-operation
+            if (tries < 10 && !this._pathTimer) this._pathTimer = window.setTimeout(() => {
+                this._pathTimer = undefined;
+                this.scrollPath(tries + 1);
+            }, 500);
+            return;
+        }
+        this._pathScrolled = key;
+        const i = Math.max(0, stages.indexOf(cur));
+        box.scrollLeft = Math.max(0, ((i + 1) / stages.length) * box.scrollWidth - box.clientWidth * 0.75);
+    }
     get currentStage() {
         if (this.jobRecord && this.jobRecord.data) return getFieldValue(this.jobRecord.data, OPP_STAGE);
         return this.job ? this.job.stage : undefined;

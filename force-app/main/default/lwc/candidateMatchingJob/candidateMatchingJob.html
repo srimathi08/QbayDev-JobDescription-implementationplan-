@@ -44,15 +44,7 @@
                 <c-opportunity-path-component record-id={k.key}></c-opportunity-path-component>
             </div>
         </template>
-        <!-- CM-360: the work for each stage (the path above changes the stage; these only switch the view) -->
-        <template lwc:if={hasStageChips}>
-            <div class="cm-stageview" role="group" aria-label="Work by stage">
-                <span class="cm-stageview-label">Work by stage</span>
-                <template for:each={stageChips} for:item="s">
-                    <button key={s.key} class={s.cls} data-stage={s.key} title={s.title} onclick={handleStageView}>{s.label}</button>
-                </template>
-            </div>
-        </template>
+        <!-- 11-12-2026: the 'Work by stage' chips were removed (they repeated the path above; the tabs below switch the work) -->
     </section>
 
     <nav class="cm-tabs" role="tablist" aria-label="Job sections">

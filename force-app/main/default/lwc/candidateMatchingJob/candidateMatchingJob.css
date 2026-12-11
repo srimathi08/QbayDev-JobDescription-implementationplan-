@@ -15,6 +15,13 @@
 }
 .cm-path {
     margin-top: 0.5rem;
+    /* 11-12-2026: full stage names; when zoomed in the path scrolls sideways instead of cutting the names */
+    overflow-x: auto;
+    overflow-y: hidden;
+}
+.cm-path c-opportunity-path-component {
+    display: block;
+    min-width: 84rem;
 }
 .cm-tabs {
     display: flex;
