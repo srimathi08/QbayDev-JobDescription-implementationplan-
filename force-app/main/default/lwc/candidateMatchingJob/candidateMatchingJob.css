@@ -18,6 +18,11 @@
     /* 11-12-2026: full stage names; when zoomed in the path scrolls sideways instead of cutting the names */
     overflow-x: auto;
     overflow-y: hidden;
+    /* 11-12-2026: only the path scrolls - its width must not stretch the job panel */
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    contain: inline-size;
 }
 .cm-path c-opportunity-path-component {
     display: block;
@@ -343,12 +348,18 @@
 }
 /* ---------- CM-UI: best match name readable and clickable; score tiles on one row ---------- */
 .cm-scorebar {
-    display: grid;
-    grid-template-columns: minmax(15rem, 1.6fr) repeat(5, minmax(5.5rem, 1fr));
+    /* 11-12-2026: wraps to a second line when narrow or zoomed in (a fixed grid pushed the whole job panel sideways) */
+    display: flex;
+    flex-wrap: wrap;
     align-items: stretch;
 }
 .cm-scorebar-best {
     min-width: 0;
+    flex: 1 1 15rem;
+}
+.cm-scorebar .cm-scorestat {
+    flex: 1 1 5.5rem;
+    min-width: 5.5rem;
 }
 .cm-scorebar .cm-ring-xl {
     width: 4.4rem;

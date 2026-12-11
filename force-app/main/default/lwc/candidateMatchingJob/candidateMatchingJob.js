@@ -157,7 +157,7 @@ export default class CandidateMatchingJob extends NavigationMixin(LightningEleme
         }
         this._pathScrolled = key;
         const i = Math.max(0, stages.indexOf(cur));
-        box.scrollLeft = Math.max(0, ((i + 1) / stages.length) * box.scrollWidth - box.clientWidth * 0.75);
+        box.scrollLeft = Math.max(0, ((i + 0.5) / stages.length) * box.scrollWidth - box.clientWidth / 2);
     }
     get currentStage() {
         if (this.jobRecord && this.jobRecord.data) return getFieldValue(this.jobRecord.data, OPP_STAGE);
