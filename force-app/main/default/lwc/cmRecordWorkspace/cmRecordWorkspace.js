@@ -71,9 +71,6 @@ function csvCell(v) {
     const s = v === null || v === undefined ? '' : String(v);
     return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 }
-function htmlCell(v) {
-    return (v === null || v === undefined ? '' : String(v)).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}
 function flat(field) {
     return field.replace(/\./g, '_');
 }
@@ -648,18 +645,6 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
     get listTitle() {
         return (this.tab && this.tab.label ? this.tab.label + ' - ' : '') + (this.objectInfo && this.objectInfo.data ? this.objectInfo.data.labelPlural : this.objectApiName);
     }
-    printView() {
-        const t = this.tableData();
-        const html =
-            '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + htmlCell(this.listTitle) + '</title>' +
-            '<style>body{font:12px Arial,sans-serif;margin:16px}h1{font-size:16px}table{border-collapse:collapse;width:100%}' +
-            'th,td{border:1px solid #ccc;padding:4px 6px;text-align:left;vertical-align:top}th{background:#f3f3f3}</style></head><body>' +
-            '<h1>' + htmlCell(this.listTitle) + ' (' + t.body.length + ')</h1><table><thead><tr>' +
-            t.head.map((h) => '<th>' + htmlCell(h) + '</th>').join('') + '</tr></thead><tbody>' +
-            t.body.map((r) => '<tr>' + r.map((v) => '<td>' + htmlCell(v) + '</td>').join('') + '</tr>').join('') +
-            '</tbody></table><script>window.onload=function(){window.print();}<\/script></body></html>';
-        this.openBlob(html, 'text/html', null);
-    }
     exportCsv() {
         const t = this.tableData();
         const csv = '\uFEFF' + [t.head, ...t.body].map((r) => r.map(csvCell).join(',')).join('\r\n');
@@ -667,14 +652,14 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
     }
     openBlob(content, type, fileName) {
         try {
-            const url = URL.createObjectURL(new Blob([content], { type: type + ';charset=utf-8' }));
+            // 11-12-2026: a data link with download (Lightning blocks opening blob: links)
             const a = document.createElement('a');
-            a.href = url;
-            a.target = '_blank';
-            if (fileName) a.download = fileName;
+            a.href = 'data:' + type + ';charset=utf-8,' + encodeURIComponent(content);
+            a.download = fileName || 'export.csv';
+            a.style.display = 'none';
+            document.body.appendChild(a);
             a.click();
-            // eslint-disable-next-line @lwc/lwc/no-async-operation
-            window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+            document.body.removeChild(a);
         } catch (e) {
             this.toast('Could not open it', errorText(e), 'error');
         }
@@ -685,7 +670,6 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
             { value: 'fields', label: 'Select Fields to Display' },
             { value: 'filters', label: 'Edit Filters' },
             { value: 'chart', label: this.showChart ? 'Hide Chart' : 'Show Chart' },
-            { value: 'print', label: 'Printable View' },
             { value: 'export', label: 'Export (CSV)' },
             { value: 'resetCols', label: 'Reset Columns' },
             { value: 'resetSort', label: 'Reset Column Sorting' }
@@ -706,8 +690,6 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
         } else if (v === 'chart') {
             this.showChart = !this.showChart;
             if (this.showChart) this.load();
-        } else if (v === 'print') {
-            this.printView();
         } else if (v === 'export') {
             this.exportCsv();
         } else if (v === 'resetCols') {

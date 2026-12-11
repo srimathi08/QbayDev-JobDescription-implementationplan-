@@ -8,7 +8,6 @@
                     title="Select records first">{b.label}</button>
             </template>
             <template lwc:if={canImport}><button class="cm-btn cm-btn-sm" onclick={openImport} title="The standard Data Import Wizard">Import</button></template>
-            <button class="cm-btn cm-btn-sm" onclick={printView} title="The loaded rows, ready to print">Printable View</button>
             <button class="cm-btn cm-btn-sm" onclick={exportCsv} title="Download the loaded rows as a CSV file">Export</button>
             <button class="cm-btn cm-btn-sm" onclick={refresh} title="Refresh">Refresh</button>
             <lightning-button-menu icon-name="utility:settings" alternative-text="List View Controls" title="List View Controls" menu-alignment="right" onselect={handleMenu}>

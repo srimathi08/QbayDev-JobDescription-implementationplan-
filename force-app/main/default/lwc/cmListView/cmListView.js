@@ -60,9 +60,6 @@ function csvCell(v) {
     const s = v === null || v === undefined ? '' : String(v);
     return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 }
-function htmlCell(v) {
-    return (v === null || v === undefined ? '' : String(v)).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}
 
 /**
  * Part 1 (10-12-2026): one of the org's OWN list views inside Candidate Matching, through the standard UI API
@@ -425,19 +422,6 @@ export default class CmListView extends NavigationMixin(LightningElement) {
             body: this.rows.map((r) => cols.map((c) => r[key(c.fieldApiName)]))
         };
     }
-    /** printable view of the rows loaded so far, in a new tab with the print dialog */
-    printView() {
-        const t = this.tableData();
-        const html =
-            '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + htmlCell(this.viewLabel) + '</title>' +
-            '<style>body{font:12px Arial,sans-serif;margin:16px}h1{font-size:16px}table{border-collapse:collapse;width:100%}' +
-            'th,td{border:1px solid #ccc;padding:4px 6px;text-align:left;vertical-align:top}th{background:#f3f3f3}</style></head><body>' +
-            '<h1>' + htmlCell(this.viewLabel) + ' (' + t.body.length + ')</h1><table><thead><tr>' +
-            t.head.map((h) => '<th>' + htmlCell(h) + '</th>').join('') + '</tr></thead><tbody>' +
-            t.body.map((r) => '<tr>' + r.map((v) => '<td>' + htmlCell(v) + '</td>').join('') + '</tr>').join('') +
-            '</tbody></table><script>window.onload=function(){window.print();}<\/script></body></html>';
-        this.openBlob(html, 'text/html', null);
-    }
     exportCsv() {
         const t = this.tableData();
         const csv = '\uFEFF' + [t.head, ...t.body].map((r) => r.map(csvCell).join(',')).join('\r\n');
@@ -445,14 +429,14 @@ export default class CmListView extends NavigationMixin(LightningElement) {
     }
     openBlob(content, type, fileName) {
         try {
-            const url = URL.createObjectURL(new Blob([content], { type: type + ';charset=utf-8' }));
+            // 11-12-2026: a data link with download (Lightning blocks opening blob: links)
             const a = document.createElement('a');
-            a.href = url;
-            a.target = '_blank';
-            if (fileName) a.download = fileName;
+            a.href = 'data:' + type + ';charset=utf-8,' + encodeURIComponent(content);
+            a.download = fileName || 'export.csv';
+            a.style.display = 'none';
+            document.body.appendChild(a);
             a.click();
-            // eslint-disable-next-line @lwc/lwc/no-async-operation
-            window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+            document.body.removeChild(a);
         } catch (e) {
             this.toast('Could not open it', 'Use Open in standard list instead. ' + errorText(e), 'error');
         }
