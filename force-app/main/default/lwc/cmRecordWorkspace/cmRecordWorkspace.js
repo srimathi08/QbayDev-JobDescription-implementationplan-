@@ -975,9 +975,18 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
         const values = this.boardValues && this.boardValues.data ? this.boardValues.data.values.map((v) => ({ value: v.value, label: v.label })) : [];
         if (!values.length) return [];
         const rows = this.filteredRows;
-        const known = new Set(values.map((v) => v.value));
-        const cols = values.slice();
-        // records without a value (or a value not in this record type) get their own column, as in the standard kanban
+        // 11-12-2026: a tab that mixes record types (e.g. Opportunities - All) shows only the values its records have,
+        // plus a column for every value that is not in this record type's list (no more 23 records hidden in "No value")
+        const mixed = (this.rtList || []).length > 1 && !(this.tab.rts && this.tab.rts.length === 1);
+        const cols = mixed ? values.filter((v) => rows.some((r) => r[field] === v.value)) : values.slice();
+        const listed = new Set(values.map((v) => v.value));
+        const extra = [];
+        rows.forEach((r) => {
+            const x = r[field];
+            if (x !== null && x !== undefined && x !== '' && !listed.has(x) && !extra.includes(x)) extra.push(x);
+        });
+        extra.forEach((x) => cols.push({ value: x, label: x }));
+        const known = new Set(cols.map((v) => v.value));
         if (rows.some((r) => !known.has(r[field]))) cols.push({ value: '', label: 'No value' });
         return cols.map((v) => {
             const all = rows.filter((r) => (v.value === '' ? !known.has(r[field]) : r[field] === v.value));
