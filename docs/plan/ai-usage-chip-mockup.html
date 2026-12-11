@@ -1,0 +1,26 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>AI usage chip - mockup</title>
+<style>
+body{margin:0;font:14px/1.4 Arial,sans-serif;background:#f3f3f3;color:#181818;padding:22px 28px}
+h2{font-size:15px;margin:0 0 10px}.cap{color:#706e6b;font-size:12px;margin:6px 0 22px}
+.bar{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #e5e5e5;border-radius:8px;padding:12px 16px;margin-bottom:6px}
+.t{font-size:18px;font-weight:600}.pill{border:1px solid #d8d8d8;border-radius:16px;padding:4px 12px;background:#fff}.sp{flex:1}
+.chip{display:flex;align-items:center;gap:8px;border:1px solid #d8d8d8;border-radius:16px;padding:4px 12px;background:#fff}
+.mini{width:70px;height:6px;background:#eee;border-radius:3px;overflow:hidden}.mini i{display:block;height:100%}
+.g i{background:#2e844a}.a{border-color:#f9c79b;background:#fef8f2}.a i{background:#dd7a01}.r{border-color:#f3a5ab;background:#fef1f1}.r i{background:#ba0517}
+.tip{position:relative;margin:4px 0 0 auto;width:300px;background:#032d60;color:#fff;border-radius:6px;padding:8px 12px;font-size:12px}
+.tip:before{content:"";position:absolute;top:-6px;right:120px;border:6px solid transparent;border-top:0;border-bottom-color:#032d60}
+.grid{display:flex;gap:16px;flex-wrap:wrap}.grid .chip{font-size:14px}
+</style></head><body>
+<h2>The chip in the Candidate Matching header (where it sits)</h2>
+<div class="bar"><span>&larr;</span><span class="t">Jobs</span><span class="pill">My jobs (4)</span><span class="pill">Team (21)</span><span class="sp"></span>
+<span class="chip g">&#9889; AI today 37% <span class="mini"><i style="width:37%"></i></span></span><span class="pill">Magic Search</span><span class="pill">Refresh</span></div>
+<div class="tip">Team AI today: 18,400 of 50,000 tokens (37%)<br>This week: 212,000 of 250,000 (85%)<br>Your share today: 6,100 · Click for details</div>
+<div class="cap">Hover shows the numbers; click opens the usage card.</div>
+<h2>Three states</h2>
+<div class="grid">
+<span class="chip g">&#9889; AI today 37% <span class="mini"><i style="width:37%"></i></span></span>
+<span class="chip a">&#9889; AI today 84% <span class="mini"><i style="width:84%"></i></span></span>
+<span class="chip r">&#9889; AI limit reached <span class="mini"><i style="width:100%"></i></span></span>
+</div>
+<div class="cap">Green under 80% · amber 80-99% (warning) · red at 100% (background AI jobs pause; your own clicks still work, with a warning)</div>
+</body></html>
