@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>AI usage widget - mockup</title>
+<style>
+body{margin:0;font:13px/1.4 "Salesforce Sans",Arial,sans-serif;background:#f3f3f3;color:#181818}
+.top{display:flex;align-items:center;gap:12px;padding:14px 20px;background:#fff;border-bottom:1px solid #e5e5e5}
+.top h1{font-size:18px;margin:0;font-weight:600}
+.pill{border:1px solid #d8d8d8;border-radius:16px;padding:4px 12px;background:#fff}
+.sp{flex:1}
+.chip{display:flex;align-items:center;gap:8px;border:1px solid #d8d8d8;border-radius:16px;padding:4px 12px;background:#fff;cursor:pointer}
+.mini{width:70px;height:6px;background:#eee;border-radius:3px;overflow:hidden}.mini i{display:block;height:100%;background:#2e844a}
+.wrap{display:flex;gap:18px;padding:18px 20px}
+.note{flex:1;color:#666;padding-top:6px}
+.card{width:380px;background:#fff;border:1px solid #e5e5e5;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.08);padding:14px 16px}
+.card h2{font-size:15px;margin:0 0 2px}.muted{color:#706e6b;font-size:12px}
+.row{margin-top:12px}.row b{font-size:13px}
+.lbl{display:flex;justify-content:space-between;margin-bottom:4px}
+.bar{height:10px;background:#eee;border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;border-radius:5px}
+.g{background:#2e844a}.a{background:#dd7a01}.r{background:#ba0517}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-size:12px}
+th{text-align:left;color:#706e6b;font-weight:400;border-bottom:1px solid #eee;padding:4px 0}
+td{padding:5px 0;border-bottom:1px solid #f3f3f3}td.n{text-align:right}
+.warn{margin-top:12px;background:#fef1e6;border:1px solid #f9c79b;border-radius:6px;padding:8px 10px;font-size:12px}
+.tabs{display:flex;gap:6px;margin-top:10px}.tabs span{border:1px solid #d8d8d8;border-radius:12px;padding:2px 10px;font-size:12px}.tabs .on{background:#fef1e6;border-color:#f38303;color:#a34a00}
+.foot{margin-top:10px;display:flex;justify-content:space-between;font-size:12px;color:#0b5cab}
+</style></head><body>
+<div class="top">
+  <span>&larr;</span><h1>Candidate Matching</h1><span class="pill">Mine</span><span class="pill">Team</span>
+  <span class="sp"></span>
+  <span class="chip" title="AI usage">&#9889; AI today 37% <span class="mini"><i style="width:37%"></i></span></span>
+  <span class="pill">Magic Search</span><span class="pill">Refresh</span>
+</div>
+<div class="wrap">
+  <div class="note"><b>1. Header chip</b> (always visible): today's share of the daily limit, green / amber / red.<br>Click it to open the card on the right.<br><br><b>2. Usage card</b> (click the chip): today and this week against the limits, which features used the AI, and a warning near the limit.</div>
+  <div class="card">
+    <h2>AI usage</h2>
+    <div class="muted">Einstein prompts and transcript uploads by Qbay recruiting · updated 10:42 am</div>
+    <div class="tabs"><span class="on">Mine</span><span>Whole team</span></div>
+    <div class="row"><div class="lbl"><b>Today</b><span>18,400 / 50,000 tokens · 37%</span></div><div class="bar"><i class="g" style="width:37%"></i></div><div class="muted">46 AI calls · resets at midnight</div></div>
+    <div class="row"><div class="lbl"><b>This week</b><span>212,000 / 250,000 tokens · 85%</span></div><div class="bar"><i class="a" style="width:85%"></i></div><div class="muted">Mon 8 Dec - Sun 14 Dec · 390 AI calls</div></div>
+    <table><tr><th>Used by (this week)</th><th class="n">Calls</th><th class="n">Tokens</th></tr>
+      <tr><td>Resume read (candidate create)</td><td class="n">120</td><td class="n">84,000</td></tr>
+      <tr><td>JD read (job create)</td><td class="n">38</td><td class="n">41,500</td></tr>
+      <tr><td>Matching (AI check)</td><td class="n">150</td><td class="n">52,000</td></tr>
+      <tr><td>LinkedIn score</td><td class="n">60</td><td class="n">24,000</td></tr>
+      <tr><td>Magic Search</td><td class="n">18</td><td class="n">7,300</td></tr>
+      <tr><td>Interview transcript (Groq)</td><td class="n">4</td><td class="n">3,200</td></tr></table>
+    <div class="warn">&#9888; 85% of this week's limit used. At 100% new AI calls wait until Monday (Admin can raise the limit).</div>
+    <div class="foot"><span>Daily view (last 7 days)</span><span>Set limits</span></div>
+  </div>
+</div>
+</body></html>
