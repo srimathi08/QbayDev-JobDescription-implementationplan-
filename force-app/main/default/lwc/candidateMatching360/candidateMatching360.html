@@ -118,6 +118,7 @@
                         <section class="cm-card cm360-card">
                             <div class="cm-card-title"><lightning-icon icon-name="utility:company" size="xx-small"></lightning-icon> Experience <span class="cm360-count">{counts.exp}</span><button class="cm360-add" data-quick="experience" onclick={openQuick}>Edit</button></div>
                             <template lwc:if={hasExperience}>
+                                <div class={expCapCls}>
                                 <ol class="cm360-timeline">
                                     <template for:each={experience} for:item="e">
                                         <li key={e.key}>
@@ -131,6 +132,8 @@
                                         </li>
                                     </template>
                                 </ol>
+                                </div>
+                                <template lwc:if={expCapMore}><button class="cm360-more" data-cap="exp" onclick={toggleCap}>{expCapLabel}</button></template>
                             </template>
                             <template lwc:else><div class="cm-empty">No work history recorded.</div></template>
                         </section>
@@ -154,6 +157,7 @@
                         <section class="cm-card cm360-card" data-card="skills">
                             <div class="cm-card-title"><lightning-icon icon-name="utility:magicwand" size="xx-small"></lightning-icon> Skills <span class="cm360-count">{counts.skills}</span><button class="cm360-add" data-quick="skill" onclick={openQuick}>+ Add</button></div>
                             <template lwc:if={hasSkills}>
+                                <div class={skillsCapCls}>
                                 <div class="cm360-skills">
                                     <template for:each={skills} for:item="s">
                                         <span key={s.key} class={s.cls} title={s.detail}>
@@ -163,6 +167,8 @@
                                         </span>
                                     </template>
                                 </div>
+                                </div>
+                                <template lwc:if={skillsCapMore}><button class="cm360-more" data-cap="skills" onclick={toggleCap}>{skillsCapLabel}</button></template>
                             </template>
                             <template lwc:else><div class="cm-empty">No skills recorded.</div></template>
                             <template lwc:if={hasLiSkills}>
@@ -270,6 +276,7 @@
                         <section class="cm-card cm360-card is-wide">
                             <div class="cm-card-title"><lightning-icon icon-name="utility:feed" size="xx-small"></lightning-icon> Activity and Chatter <span class="cm360-count">{counts.activity}</span><button class="cm360-add" data-quick="call" onclick={openQuick}>+ Log call</button></div>
                             <template lwc:if={hasActivity}>
+                                <div class={actCapCls}>
                                 <template for:each={activity} for:item="a">
                                     <button key={a.key} class="cm360-line cm360-row" data-id={a.id} onclick={openItem}>
                                         <span>
@@ -279,6 +286,8 @@
                                         </span>
                                     </button>
                                 </template>
+                                </div>
+                                <template lwc:if={actCapMore}><button class="cm360-more" data-cap="act" onclick={toggleCap}>{actCapLabel}</button></template>
                             </template>
                             <template lwc:else><div class="cm-empty">No calls, tasks or posts yet.</div></template>
                         </section>

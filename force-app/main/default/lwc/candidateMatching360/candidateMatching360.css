@@ -626,3 +626,47 @@
         grid-template-columns: 1fr;
     }
 }
+
+/* ---------- CM-R2 (14-12-2026): cards in a row share a height, wide cards take a full row, long lists capped ---------- */
+.cm360-grid {
+    align-items: stretch;
+}
+.cm360-card.is-wide {
+    grid-column: 1 / -1;
+}
+.cm360-cap {
+    max-height: 15rem; /* about 10 lines */
+    overflow: hidden;
+    position: relative;
+}
+.cm360-cap::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1.5rem;
+    background: linear-gradient(rgba(255, 255, 255, 0), var(--cm-white, #ffffff));
+    pointer-events: none;
+}
+.cm360-cap.is-open {
+    max-height: none;
+}
+.cm360-cap.is-open::after {
+    display: none;
+}
+.cm360-more {
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--cm-teal-700);
+    background: none;
+    border: 0;
+    padding: 0.35rem 0 0;
+    cursor: pointer;
+}
+.cm360-more:hover,
+.cm360-more:focus-visible {
+    outline: none;
+    text-decoration: underline;
+}

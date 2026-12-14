@@ -266,6 +266,46 @@ export default class CandidateMatching360 extends NavigationMixin(LightningEleme
     get hasActivity() {
         return this.activity.length > 0;
     }
+
+    // ------------------------------------------------------------------ CM-R2: long cards capped at ~10 lines
+    capOpen = {};
+    capCls(key) {
+        return 'cm360-cap' + (this.capOpen[key] ? ' is-open' : '');
+    }
+    capLabel(key, n) {
+        return this.capOpen[key] ? 'Show less' : 'Show all ' + n;
+    }
+    toggleCap(event) {
+        const key = event.currentTarget.dataset.cap;
+        this.capOpen = { ...this.capOpen, [key]: !this.capOpen[key] };
+    }
+    get skillsCapCls() {
+        return this.capCls('skills');
+    }
+    get skillsCapMore() {
+        return this.skills.length > 14;
+    }
+    get skillsCapLabel() {
+        return this.capLabel('skills', this.skills.length);
+    }
+    get expCapCls() {
+        return this.capCls('exp');
+    }
+    get expCapMore() {
+        return this.experience.length > 3;
+    }
+    get expCapLabel() {
+        return this.capLabel('exp', this.experience.length);
+    }
+    get actCapCls() {
+        return this.capCls('act');
+    }
+    get actCapMore() {
+        return this.activity.length > 5;
+    }
+    get actCapLabel() {
+        return this.capLabel('act', this.activity.length);
+    }
     get hasAbout() {
         const d = this.d;
         return !!(d.headline || d.about || d.languages);
