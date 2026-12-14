@@ -140,6 +140,14 @@ public without sharing class JobDescriptionCreationController {
         List<ContentDocumentLink> newLinks = new List<ContentDocumentLink>();
         List<String> summaries = new List<String>();
 
+        // Fix 1 (14-12-2026): a file can hold several JDs. Before, every JD ran its own client / Opportunity / JD
+        // queries and saves inside this loop. Now: (1) read every JD and check it (no database work), (2) look up
+        // the clients and their open Opportunities once, (3) decide every Opportunity in memory, (4) save once.
+        // Same rules and same records as before; a reject or possible-duplicate question now comes before anything
+        // is saved, so "Nothing was created" is always true.
+
+        // ---------- 1. read and check every JD (no database work) ----------
+        List<JdPlan> plans = new List<JdPlan>();
         for (Map<String, Object> jd : jdList) {
             // ---------- company ----------
             String companyName = AiJson.str(jd, 'companyName');
@@ -168,30 +176,47 @@ public without sharing class JobDescriptionCreationController {
                     + ' Nothing was created.');
                 companyName = TEMP_ACCOUNT; // legacy behaviour for email / WhatsApp
             }
-            Account client = findOrCreateClient(companyName, clientRt, ownerId);
 
             // ---------- JD values ----------
-            String role = AiJson.str(jd, 'opportunityName');
-            if (role == null) role = AiJson.str(jd, 'title');
-            String title = AiJson.str(jd, 'title');
-            if (title == null) title = role;
-            String responsibilities = AiJson.str(jd, 'responsibilities');
-            String skills = AiJson.str(jd, 'skillsRequired');
-            String prefLocation = AiJson.str(jd, 'preferredLocation');
-            String otherLocation = AiJson.str(jd, 'otherLocation');
-            String qualifications = AiJson.str(jd, 'qualifications');
-            String duration = AiJson.str(jd, 'duration');
-            Decimal experience = AiJson.toNumber(jd.get('experience'));
-            Decimal resources = AiJson.toNumber(jd.get('ar'));
-            Date startDate = AiJson.toDate(jd.get('opportunityStartDate'));
-            Date closeDate = AiJson.toDate(jd.get('opportunityCloseDate'));
-            String jobType = matchPicklist(AiJson.str(jd, 'jobType'), jobTypes);
-            String seniority = matchPicklist(AiJson.str(jd, 'seniority'), seniorities);
+            JdPlan p = new JdPlan();
+            p.jd = jd;
+            p.companyName = companyName;
+            p.role = AiJson.str(jd, 'opportunityName');
+            if (p.role == null) p.role = AiJson.str(jd, 'title');
+            p.title = AiJson.str(jd, 'title');
+            if (p.title == null) p.title = p.role;
+            p.responsibilities = AiJson.str(jd, 'responsibilities');
+            p.skills = AiJson.str(jd, 'skillsRequired');
+            p.prefLocation = AiJson.str(jd, 'preferredLocation');
+            p.otherLocation = AiJson.str(jd, 'otherLocation');
+            p.qualifications = AiJson.str(jd, 'qualifications');
+            p.duration = AiJson.str(jd, 'duration');
+            p.experience = AiJson.toNumber(jd.get('experience'));
+            p.resources = AiJson.toNumber(jd.get('ar'));
+            p.startDate = AiJson.toDate(jd.get('opportunityStartDate'));
+            p.closeDate = AiJson.toDate(jd.get('opportunityCloseDate'));
+            p.jobType = matchPicklist(AiJson.str(jd, 'jobType'), jobTypes);
+            p.seniority = matchPicklist(AiJson.str(jd, 'seniority'), seniorities);
+            plans.add(p);
+        }
 
-            // ---------- opportunity ----------
-            OppMatch match = findSameOpenOpportunity(client.Id, role, responsibilities, skills, qualifications);
+        // ---------- 2. clients and their open Opportunities: one lookup each ----------
+        List<String> companyNames = new List<String>();
+        for (JdPlan p : plans) companyNames.add(p.companyName);
+        Map<String, Account> clientByKey = findOrCreateClients(companyNames, clientRt, ownerId);
+        Set<Id> clientIds = new Set<Id>();
+        for (JdPlan p : plans) {
+            p.client = clientByKey.get(normalizeCompany(p.companyName));
+            clientIds.add(p.client.Id);
+        }
+        Map<Id, List<Opportunity>> openOppsByClient = openOpportunities(clientIds);
+
+        // ---------- 3. decide every Opportunity in memory (same rules as before) ----------
+        List<OppSlot> slots = new List<OppSlot>();
+        for (JdPlan p : plans) {
+            List<Opportunity> candidates = openOppsByClient.get(p.client.Id);
+            OppMatch match = findSameOpenOpportunity(candidates, p.role, p.responsibilities, p.skills, p.qualifications);
             Opportunity opp = null;
-            String possibleNote = null;
             if (match != null && match.same) {
                 opp = match.opp;
             } else if (match != null) {
@@ -201,84 +226,118 @@ public without sharing class JobDescriptionCreationController {
                     String createdOn = match.opp.CreatedDate == null ? '' : ' on ' + match.opp.CreatedDate.format('dd MMM yyyy');
                     if (askOnPossible) {
                         IntakeProcessor.PossibleDuplicateJdException pd = new IntakeProcessor.PossibleDuplicateJdException(
-                            POSSIBLE_DUPLICATE_PREFIX + 'the open Opportunity "' + match.opp.Name + '" for ' + client.Name
+                            POSSIBLE_DUPLICATE_PREFIX + 'the open Opportunity "' + match.opp.Name + '" for ' + p.client.Name
                             + ' has the same role and was created' + createdOn + '. The job text differs, so it may be the same '
                             + 'requirement or a new one. Choose "Use existing Opportunity" or "Create new Opportunity".');
                         pd.opportunityId = match.opp.Id;
-                        pd.accountId = client.Id;
+                        pd.accountId = p.client.Id;
                         throw pd;
                     }
-                    possibleNote = ' Possible duplicate of the open Opportunity "' + match.opp.Name + '" created' + createdOn
+                    p.possibleNote = ' Possible duplicate of the open Opportunity "' + match.opp.Name + '" created' + createdOn
                         + ' (same role); please check and merge if it is the same requirement.';
                 }
             }
-            Boolean isNewOpp = opp == null;
-            if (isNewOpp) {
-                opp = new Opportunity(
-                    AccountId = client.Id,
-                    Name = (role != null ? role : companyName + ' - ' + Date.today().format()).left(120),
-                    StageName = 'Discovery',
-                    CloseDate = closeDate != null && closeDate >= Date.today() ? closeDate : Date.today().addMonths(1),
-                    OwnerId = ownerId,
-                    Date_Received__c = Date.today()
-                );
-                if (resourcingRt != null) opp.RecordTypeId = resourcingRt;
+            OppSlot slot = opp == null ? null : slotOf(slots, opp);
+            if (slot == null) {
+                slot = new OppSlot();
+                if (opp == null) {
+                    opp = new Opportunity(
+                        AccountId = p.client.Id,
+                        Name = (p.role != null ? p.role : p.companyName + ' - ' + Date.today().format()).left(120),
+                        StageName = 'Discovery',
+                        CloseDate = p.closeDate != null && p.closeDate >= Date.today() ? p.closeDate : Date.today().addMonths(1),
+                        OwnerId = ownerId,
+                        Date_Received__c = Date.today()
+                    );
+                    if (resourcingRt != null) opp.RecordTypeId = resourcingRt;
+                    slot.isNew = true;
+                    p.createdOpp = true;
+                    // a later JD of the same file sees this job like it saw a saved one before (newest first)
+                    if (candidates.isEmpty()) candidates.add(opp); else candidates.add(0, opp);
+                }
+                slot.opp = opp;
+                slots.add(slot);
             }
+            p.slot = slot;
+            slot.plans.add(p);
 
-            setIfBlank(opp, 'Role_Required__c', role);
-            setIfBlank(opp, 'Skills_Required__c', skills);
-            setIfBlank(opp, 'Job_Location__c', joinNonBlank(prefLocation, otherLocation));
-            setIfBlank(opp, 'Job_Duration__c', duration == null ? null : duration.left(255));
+            setIfBlank(opp, 'Role_Required__c', p.role);
+            setIfBlank(opp, 'Skills_Required__c', p.skills);
+            setIfBlank(opp, 'Job_Location__c', joinNonBlank(p.prefLocation, p.otherLocation));
+            setIfBlank(opp, 'Job_Duration__c', p.duration == null ? null : p.duration.left(255));
             // Fix 10 (09-12-2026): keep the range ("2-4 years") on the job; the JD record keeps the lower bound as a number
-            setIfBlank(opp, 'Experience_Required__c', experienceText(jd, experience));
-            setIfBlank(opp, 'Resource_Needed__c', resources);
-            setIfBlank(opp, 'Start_Date__c', startDate);
-            setIfBlank(opp, 'Job_type__c', jobType);
-            setIfBlank(opp, 'Required_Qualifications__c', qualifications);
+            setIfBlank(opp, 'Experience_Required__c', experienceText(p.jd, p.experience));
+            setIfBlank(opp, 'Resource_Needed__c', p.resources);
+            setIfBlank(opp, 'Start_Date__c', p.startDate);
+            setIfBlank(opp, 'Job_type__c', p.jobType);
+            setIfBlank(opp, 'Required_Qualifications__c', p.qualifications);
             setIfBlank(opp, 'Source_Of_Requirement__c', source);
-            setIfBlank(opp, 'Job_Description__c', responsibilities);
+            setIfBlank(opp, 'Job_Description__c', p.responsibilities);
             if (svc != null) setIfBlank(opp, 'Source_Content__c', svc.Email_Body__c);
-            applyBudget(opp, jd, responsibilities, qualifications, rates);
-            applyReferral(opp, AiJson.str(jd, 'referralContact'));
+            applyBudget(opp, p.jd, p.responsibilities, p.qualifications, rates);
+            applyReferral(opp, AiJson.str(p.jd, 'referralContact'));
+        }
 
-            if (isNewOpp) insert opp; else update opp;
+        // ---------- 4. save: Opportunities, JD records, links - once each ----------
+        List<Opportunity> oppInserts = new List<Opportunity>();
+        List<Opportunity> oppUpdates = new List<Opportunity>();
+        Set<Id> jdIds = new Set<Id>();
+        for (OppSlot slot : slots) {
+            if (slot.isNew) oppInserts.add(slot.opp); else oppUpdates.add(slot.opp);
+            if (slot.opp.JD_Lookup__c != null) jdIds.add(slot.opp.JD_Lookup__c);
+        }
+        if (!oppInserts.isEmpty()) insert oppInserts;
+        if (!oppUpdates.isEmpty()) update oppUpdates;
 
-            // ---------- job description record ----------
-            Job_Description__c jdRec = null;
-            if (opp.JD_Lookup__c != null) {
-                List<Job_Description__c> l = [
-                    SELECT Id, Name, Company_Name__c, Key_Responsibilities__c, Preferred_Location__c, Other_Location__c,
-                           Experience__c, Skills__c, AR__c, Job_Tagline__c, Seniority__c, Required_Qualifications__c,
-                           FileName__c, Source_Service__c
-                    FROM Job_Description__c WHERE Id = :opp.JD_Lookup__c LIMIT 1
-                ];
-                if (!l.isEmpty()) jdRec = l[0];
-            }
+        Map<Id, Job_Description__c> existingJds = new Map<Id, Job_Description__c>();
+        if (!jdIds.isEmpty()) {
+            existingJds = new Map<Id, Job_Description__c>([
+                SELECT Id, Name, Company_Name__c, Key_Responsibilities__c, Preferred_Location__c, Other_Location__c,
+                       Experience__c, Skills__c, AR__c, Job_Tagline__c, Seniority__c, Required_Qualifications__c,
+                       FileName__c, Source_Service__c
+                FROM Job_Description__c WHERE Id IN :jdIds
+            ]);
+        }
+        List<Job_Description__c> jdInserts = new List<Job_Description__c>();
+        List<Job_Description__c> jdUpdates = new List<Job_Description__c>();
+        for (OppSlot slot : slots) {
+            Opportunity opp = slot.opp;
+            Job_Description__c jdRec = opp.JD_Lookup__c == null ? null : existingJds.get(opp.JD_Lookup__c);
             Boolean isNewJd = jdRec == null;
             if (isNewJd) {
+                JdPlan first = slot.plans[0];
                 jdRec = new Job_Description__c(
                     Opportunity__c = opp.Id,
-                    Name = (title != null ? title : opp.Name).left(80),
+                    Name = (first.title != null ? first.title : opp.Name).left(80),
                     Status__c = 'Draft'
                 );
             }
-            setIfBlank(jdRec, 'Company_Name__c', companyName);
-            setIfBlank(jdRec, 'Key_Responsibilities__c', responsibilities);
-            setIfBlank(jdRec, 'Preferred_Location__c', prefLocation == null ? null : prefLocation.left(250));
-            setIfBlank(jdRec, 'Other_Location__c', otherLocation == null ? null : otherLocation.left(250));
-            setIfBlank(jdRec, 'Experience__c', experience);
-            setIfBlank(jdRec, 'Skills__c', skills);
-            setIfBlank(jdRec, 'AR__c', resources);
-            setIfBlank(jdRec, 'Job_Tagline__c', left(AiJson.str(jd, 'tagline'), 255));
-            setIfBlank(jdRec, 'Seniority__c', seniority);
-            setIfBlank(jdRec, 'Required_Qualifications__c', qualifications);
-            setIfBlank(jdRec, 'FileName__c', left(fileTitle, 255));
-            if (serviceId != null) setIfBlank(jdRec, 'Source_Service__c', serviceId);
-            if (isNewJd) insert jdRec; else update jdRec;
+            for (JdPlan p : slot.plans) {
+                setIfBlank(jdRec, 'Company_Name__c', p.companyName);
+                setIfBlank(jdRec, 'Key_Responsibilities__c', p.responsibilities);
+                setIfBlank(jdRec, 'Preferred_Location__c', p.prefLocation == null ? null : p.prefLocation.left(250));
+                setIfBlank(jdRec, 'Other_Location__c', p.otherLocation == null ? null : p.otherLocation.left(250));
+                setIfBlank(jdRec, 'Experience__c', p.experience);
+                setIfBlank(jdRec, 'Skills__c', p.skills);
+                setIfBlank(jdRec, 'AR__c', p.resources);
+                setIfBlank(jdRec, 'Job_Tagline__c', left(AiJson.str(p.jd, 'tagline'), 255));
+                setIfBlank(jdRec, 'Seniority__c', p.seniority);
+                setIfBlank(jdRec, 'Required_Qualifications__c', p.qualifications);
+                setIfBlank(jdRec, 'FileName__c', left(fileTitle, 255));
+                if (serviceId != null) setIfBlank(jdRec, 'Source_Service__c', serviceId);
+            }
+            slot.jdRec = jdRec;
+            if (isNewJd) jdInserts.add(jdRec); else jdUpdates.add(jdRec);
+        }
+        if (!jdInserts.isEmpty()) insert jdInserts;
+        if (!jdUpdates.isEmpty()) update jdUpdates;
 
-            // ---------- link JD to opportunity, request matching once ----------
+        // ---------- link JD to opportunity, request matching once ----------
+        List<Id> linkTargets = new List<Id>();
+        for (OppSlot slot : slots) {
+            Opportunity opp = slot.opp;
             Boolean oppChanged = false;
-            if (opp.JD_Lookup__c != jdRec.Id) { opp.JD_Lookup__c = jdRec.Id; oppChanged = true; }
+            if (opp.JD_Lookup__c != slot.jdRec.Id) { opp.JD_Lookup__c = slot.jdRec.Id; oppChanged = true; }
             if (opp.Generate_Match__c == null && String.isNotBlank(opp.Job_Description__c) && queueableRoom > 0) {
                 // OpportunityTrigger enqueues one OpportunityMatchJob per opportunity
                 opp.Generate_Match__c = 'Generate Match';
@@ -286,26 +345,58 @@ public without sharing class JobDescriptionCreationController {
                 oppChanged = true;
             }
             if (oppChanged) needMatch.add(opp);
-
-            // ---------- files: link the uploaded JD to the Opportunity and the JD record ----------
-            newLinks.addAll(linksFor(serviceFiles, new List<Id>{ opp.Id, jdRec.Id }));
-
-            if (res.opportunityId == null) {
-                res.accountId = client.Id;
-                res.opportunityId = opp.Id;
-                res.jobDescriptionId = jdRec.Id;
-            }
-            res.legacy.add(client.Name);
-            res.legacy.add(String.valueOf(opp.Id));
-            summaries.add((isNewOpp ? 'Created Opportunity ' : 'Updated open Opportunity ') + opp.Name + ' for ' + client.Name
-                + (possibleNote == null ? '' : '.' + possibleNote.removeEnd('.')));
+            linkTargets.add(opp.Id);
+            linkTargets.add(slot.jdRec.Id);
         }
-
         if (!needMatch.isEmpty()) update needMatch;
+
+        // ---------- files: link the uploaded JD to the Opportunities and the JD records ----------
+        if (!linkTargets.isEmpty()) newLinks.addAll(linksFor(serviceFiles, linkTargets));
         if (!newLinks.isEmpty()) insert newLinks;
+
+        for (JdPlan p : plans) {
+            Opportunity opp = p.slot.opp;
+            if (res.opportunityId == null) {
+                res.accountId = p.client.Id;
+                res.opportunityId = opp.Id;
+                res.jobDescriptionId = p.slot.jdRec.Id;
+            }
+            res.legacy.add(p.client.Name);
+            res.legacy.add(String.valueOf(opp.Id));
+            summaries.add((p.createdOpp ? 'Created Opportunity ' : 'Updated open Opportunity ') + opp.Name + ' for ' + p.client.Name
+                + (p.possibleNote == null ? '' : '.' + p.possibleNote.removeEnd('.')));
+        }
 
         res.summary = String.join(summaries, '. ') + '.';
         return res;
+    }
+
+    /** One JD of the file, read and checked before anything is saved (Fix 1, 14-12-2026). */
+    private class JdPlan {
+        public Map<String, Object> jd;
+        public String companyName;
+        public Account client;
+        public String role, title, responsibilities, skills, prefLocation, otherLocation, qualifications, duration;
+        public String jobType, seniority, possibleNote;
+        public Decimal experience, resources;
+        public Date startDate, closeDate;
+        public Boolean createdOpp = false;
+        public OppSlot slot;
+    }
+
+    /** One Opportunity to save; several JDs of the same file can land on the same one. */
+    private class OppSlot {
+        public Opportunity opp;
+        public Boolean isNew = false;
+        public Job_Description__c jdRec;
+        public List<JdPlan> plans = new List<JdPlan>();
+    }
+
+    private static OppSlot slotOf(List<OppSlot> slots, Opportunity opp) {
+        for (OppSlot s : slots) {
+            if (s.opp === opp) return s;
+        }
+        return null;
     }
 
     // =====================================================================
@@ -322,26 +413,71 @@ public without sharing class JobDescriptionCreationController {
         return String.join(kept, ' ');
     }
 
-    private static Account findOrCreateClient(String companyName, Id clientRt, Id ownerId) {
-        String norm = normalizeCompany(companyName);
-        String firstWord = norm.contains(' ') ? norm.substringBefore(' ') : norm;
-        if (String.isBlank(firstWord)) firstWord = companyName;
-        String likeKey = firstWord + '%';
+    /**
+     * Finds each client by its normalized company name (one query for all names of the file) and creates the ones
+     * that are missing (one insert). Same rule as before: first non-person Account, oldest first, whose normalized
+     * name is equal. Key of the map = normalizeCompany(name).
+     */
+    private static Map<String, Account> findOrCreateClients(List<String> companyNames, Id clientRt, Id ownerId) {
+        Map<String, Account> out = new Map<String, Account>();
+        Map<String, String> nameByKey = new Map<String, String>();
+        Set<String> likeKeys = new Set<String>();
+        for (String companyName : companyNames) {
+            String norm = normalizeCompany(companyName);
+            if (!nameByKey.containsKey(norm)) nameByKey.put(norm, companyName);
+            String firstWord = norm.contains(' ') ? norm.substringBefore(' ') : norm;
+            if (String.isBlank(firstWord)) firstWord = companyName;
+            likeKeys.add(firstWord + '%');
+        }
+        List<String> likeList = new List<String>(likeKeys);
+        Integer maxRows = Math.min(2000, 200 * likeKeys.size());
         for (Account a : [
             SELECT Id, Name, RecordType.DeveloperName FROM Account
-            WHERE Name LIKE :likeKey
-            ORDER BY CreatedDate ASC LIMIT 200
+            WHERE Name LIKE :likeList
+            ORDER BY CreatedDate ASC LIMIT :maxRows
         ]) {
             if (a.RecordType != null && PERSON_RTS.contains(a.RecordType.DeveloperName)) continue;
-            if (normalizeCompany(a.Name) == norm) return a;
+            String key = normalizeCompany(a.Name);
+            if (nameByKey.containsKey(key) && !out.containsKey(key)) out.put(key, a);
         }
-        Account acc = new Account(Name = companyName.left(255), Account_Type__c = 'Customer');
-        if (clientRt != null) acc.RecordTypeId = clientRt;
-        if (ownerId != null) acc.OwnerId = ownerId;
-        Database.DMLOptions opts = new Database.DMLOptions();
-        opts.DuplicateRuleHeader.allowSave = true;
-        Database.insert(acc, opts);
-        return acc;
+        List<Account> toCreate = new List<Account>();
+        for (String key : nameByKey.keySet()) {
+            if (out.containsKey(key)) continue;
+            Account acc = new Account(Name = nameByKey.get(key).left(255), Account_Type__c = 'Customer');
+            if (clientRt != null) acc.RecordTypeId = clientRt;
+            if (ownerId != null) acc.OwnerId = ownerId;
+            toCreate.add(acc);
+            out.put(key, acc);
+        }
+        if (!toCreate.isEmpty()) {
+            Database.DMLOptions opts = new Database.DMLOptions();
+            opts.DuplicateRuleHeader.allowSave = true;
+            Database.insert(toCreate, opts);
+        }
+        return out;
+    }
+
+    /** Open Opportunities of the last 90 days per client, newest first, at most 50 per client (one query). */
+    private static Map<Id, List<Opportunity>> openOpportunities(Set<Id> accountIds) {
+        Map<Id, List<Opportunity>> out = new Map<Id, List<Opportunity>>();
+        for (Id a : accountIds) out.put(a, new List<Opportunity>());
+        Datetime since = Datetime.now().addDays(-90);
+        Integer maxRows = Math.min(2000, 50 * Math.max(1, accountIds.size()));
+        for (Opportunity o : [
+            SELECT Id, Name, CreatedDate, AccountId, JD_Lookup__c, Job_Description__c, Role_Required__c, Skills_Required__c,
+                   Experience_Required__c, Job_Location__c, Source_Content__c, Source_Of_Requirement__c,
+                   StageName, Start_Date__c, Amount, Budget_In_JD__c, Currency_Mentioned_In_JD__c,
+                   Original_Budget_Amount__c, Original_Currency__c, Job_Duration__c, Resource_Needed__c,
+                   Job_type__c, Required_Qualifications__c, Generate_Match__c, Identified_Budget__c,
+                   Referral_Contact__c, CloseDate
+            FROM Opportunity
+            WHERE AccountId IN :accountIds AND IsClosed = false AND CreatedDate >= :since
+            ORDER BY CreatedDate DESC LIMIT :maxRows
+        ]) {
+            List<Opportunity> l = out.get(o.AccountId);
+            if (l.size() < 50) l.add(o);
+        }
+        return out;
     }
 
     /** An open Opportunity of the same client: same = reuse it; not same = possible duplicate (same role, other text). */
@@ -392,23 +528,13 @@ public without sharing class JobDescriptionCreationController {
      * cannot decide. The role (normalized) is the main key; the text and skills confirm it.
      */
     @TestVisible
-    private static OppMatch findSameOpenOpportunity(Id accountId, String role, String jdText, String skills, String quals) {
+    private static OppMatch findSameOpenOpportunity(List<Opportunity> candidates, String role, String jdText, String skills, String quals) {
         String newRole = roleKey(role);
         String newText = joinNonBlankAll(new List<String>{ role, jdText, skills, quals });
         if (newRole == '' && String.isBlank(newText)) return null;
-        Datetime since = Datetime.now().addDays(-90);
         OppMatch possible = null;
-        for (Opportunity o : [
-            SELECT Id, Name, CreatedDate, AccountId, JD_Lookup__c, Job_Description__c, Role_Required__c, Skills_Required__c,
-                   Experience_Required__c, Job_Location__c, Source_Content__c, Source_Of_Requirement__c,
-                   StageName, Start_Date__c, Amount, Budget_In_JD__c, Currency_Mentioned_In_JD__c,
-                   Original_Budget_Amount__c, Original_Currency__c, Job_Duration__c, Resource_Needed__c,
-                   Job_type__c, Required_Qualifications__c, Generate_Match__c, Identified_Budget__c,
-                   Referral_Contact__c, CloseDate
-            FROM Opportunity
-            WHERE AccountId = :accountId AND IsClosed = false AND CreatedDate >= :since
-            ORDER BY CreatedDate DESC LIMIT 50
-        ]) {
+        // candidates: open Opportunities of the client, newest first (openOpportunities + jobs created earlier in this file)
+        for (Opportunity o : candidates) {
             String oldRole = roleKey(o.Role_Required__c);
             Boolean bothHaveRole = newRole != '' && oldRole != '';
             // Different roles are never the same requirement

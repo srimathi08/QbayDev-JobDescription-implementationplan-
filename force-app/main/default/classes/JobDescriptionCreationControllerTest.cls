@@ -285,6 +285,36 @@ public class JobDescriptionCreationControllerTest {
         // no number at all
         System.assertEquals(null, JobDescriptionCreationController.experienceText(new Map<String, Object>(), null));
     }
+    /* --------------------------------------------------
+     * Fix 1 (14-12-2026): one file with several JDs - client, Opportunities and JD records saved once
+     * -------------------------------------------------- */
+    private static String jdPart(String role, String resp, String skills) {
+        return '{"jobDescription":{"companyName":"Multi Role Labs Pvt Ltd","opportunityName":"' + role + '","title":"' + role + '",'
+            + '"experience":"4","responsibilities":"' + resp + '","preferredLocation":"Pune","skillsRequired":"' + skills + '",'
+            + '"qualifications":"BE","jobType":"Onsite"}}';
+    }
+
+    @IsTest
+    static void severalJdsInOneFileAreSavedTogether() {
+        String json = '{"jobs":['
+            + jdPart('Salesforce Developer', 'Build Apex classes and LWC components for the sales cloud team', 'Apex, LWC, SOQL') + ','
+            + jdPart('QA Engineer', 'Write and run manual and automated test cases for web releases', 'Selenium, Manual testing') + ','
+            // the same role again in the same file: reuses the Opportunity made for the first JD
+            + jdPart('Salesforce Developer', 'Build Apex classes and LWC components for the sales cloud team', 'Apex, LWC, SOQL')
+            + ']}';
+        Test.startTest();
+        JobDescriptionCreationController.Result res = JobDescriptionCreationController.process(json, null, false);
+        Test.stopTest();
+
+        List<Account> clients = [SELECT Id FROM Account WHERE Name = 'Multi Role Labs Pvt Ltd'];
+        System.assertEquals(1, clients.size(), 'one client for the whole file');
+        List<Opportunity> opps = [SELECT Id, Name, JD_Lookup__c FROM Opportunity WHERE AccountId = :clients[0].Id ORDER BY Name];
+        System.assertEquals(2, opps.size(), 'two roles = two Opportunities; the repeated role reuses the first');
+        for (Opportunity o : opps) System.assertNotEquals(null, o.JD_Lookup__c, 'every Opportunity is linked to its JD record');
+        System.assertEquals(2, [SELECT COUNT() FROM Job_Description__c WHERE Opportunity__c IN :opps]);
+        System.assert(res.summary.contains('Created Opportunity QA Engineer'), res.summary);
+        System.assert(res.summary.contains('Updated open Opportunity Salesforce Developer'), res.summary);
+    }
 }
 
 
