@@ -6,7 +6,7 @@ import { getRelatedListsInfo, getRelatedListInfoBatch, getRelatedListRecordsBatc
 
 const MASTER_RT = '012000000000000AAA';
 const MAX_LISTS = 12;
-const ROWS = 5;
+const ROWS = 3; // CM-R3: first 3 rows of each list
 /** shown in the drawer's own Activity and Chatter tabs, or not supported by the related list API */
 const SKIP = new Set(['OpenActivities', 'ActivityHistories', 'Histories', 'Feeds', 'CombinedAttachments', 'AttachedContentNotes', 'ProcessSteps']);
 
@@ -21,6 +21,18 @@ function cell(rec, path) {
     }
     return '';
 }
+/** CM-R3: the related object. The UI API leaves listReference.objectApiName null for related lists and gives
+ *  the object in objectApiNames, so the old code asked for "undefined.Name" and every list came back empty. */
+function objectOf(info) {
+    const ref = info.listReference || {};
+    return ref.objectApiName || (info.objectApiNames || [])[0];
+}
+function listError(r) {
+    if (!r) return '';
+    const b = r.result;
+    if (Array.isArray(b) && b.length) return b[0].message || '';
+    return (b && b.message) || 'This list could not be loaded.';
+}
 function errorText(e) {
     if (!e) return '';
     if (Array.isArray(e.body) && e.body.length) return e.body[0].message;
@@ -31,7 +43,7 @@ function errorText(e) {
 /**
  * Part 1 (10-12-2026): the related lists of a record as they are set on its page layout (UI API related lists),
  * so an admin adds, removes or reorders a related list or its columns in the page layout, with no code change.
- * Each list shows its first 5 rows with the layout's columns, the total, "View all" (the standard related list page)
+ * Each list shows its first 3 rows (CM-R3) with the layout's columns, the total, "View all" (the standard related list page)
  * and "New" (pre-filled with this record), when the user may create that object.
  */
 export default class CmRelatedLists extends NavigationMixin(LightningElement) {
@@ -72,11 +84,14 @@ export default class CmRelatedLists extends NavigationMixin(LightningElement) {
         const infos = this.okInfos;
         if (!infos.length) return undefined;
         return infos.map((i) => {
-            const obj = i.listReference ? i.listReference.objectApiName : undefined;
+            const obj = objectOf(i);
             const cols = (i.displayColumns || []).slice(0, 4);
+            // CM-R3: Id is the only required field; the layout columns are optional, so one column the user cannot
+            // read (or that the API rejects) leaves that cell blank instead of blanking the whole list
             return {
                 relatedListId: i.listReference ? i.listReference.relatedListId : i.relatedListId,
-                fields: cols.map((c) => obj + '.' + c.fieldApiName),
+                fields: [obj + '.Id'],
+                optionalFields: cols.map((c) => obj + '.' + c.fieldApiName),
                 pageSize: ROWS
             };
         });
@@ -93,7 +108,7 @@ export default class CmRelatedLists extends NavigationMixin(LightningElement) {
         return !!this.params && waiting(this.records);
     }
     get errorMessage() {
-        const w = [this.record, this.lists, this.infos].find((x) => x && x.error);
+        const w = [this.record, this.lists, this.infos, this.records].find((x) => x && x.error);
         return w ? errorText(w.error) : '';
     }
     get sections() {
@@ -103,8 +118,10 @@ export default class CmRelatedLists extends NavigationMixin(LightningElement) {
             const relId = ref.relatedListId || info.relatedListId;
             const cols = (info.displayColumns || []).slice(0, 4);
             const res = recs[idx] && recs[idx].statusCode === 200 ? recs[idx].result : undefined;
+            const failed = recs[idx] && recs[idx].statusCode !== 200 ? listError(recs[idx]) : '';
+            const obj = objectOf(info);
             const rows = res
-                ? (res.records || []).map((r) => {
+                ? (res.records || []).slice(0, ROWS).map((r) => {
                     const values = cols.map((c) => ({ key: c.fieldApiName, label: c.label, value: cell(r, c.fieldApiName) })).filter((v) => v.value !== '' && v.value !== null);
                     const title = values.length ? values[0].value : r.id;
                     return { id: r.id, title, details: values.slice(1).map((v) => v.label + ': ' + v.value).join(' · ') };
@@ -115,12 +132,13 @@ export default class CmRelatedLists extends NavigationMixin(LightningElement) {
                 key: relId,
                 relId,
                 label: info.label,
-                objectApiName: ref.objectApiName,
+                objectApiName: obj,
+                error: failed,
                 fieldApiName: info.fieldApiName,
                 countText: total === undefined ? '' : total > ROWS ? ROWS + ' of ' + total + (res.nextPageToken ? '+' : '') : String(total),
                 rows,
                 empty: !!res && rows.length === 0,
-                canNew: !!(info.createable && info.fieldApiName && ref.objectApiName)
+                canNew: !!(info.createable && info.fieldApiName && obj)
             };
         });
     }

@@ -20,6 +20,7 @@
                 </button>
             </template>
             <template lwc:if={s.empty}><div class="cm-muted cm-ws-none">None.</div></template>
+            <template lwc:if={s.error}><div class="cm-muted cm-ws-none">{s.error}</div></template>
         </div>
     </template>
     <template lwc:if={isEmpty}>
