@@ -54,6 +54,8 @@ public with sharing class CmWorkspaceController {
         @AuraEnabled public List<Section> sections = new List<Section>();
         @AuraEnabled public List<Row> activity = new List<Row>();
         @AuraEnabled public List<Row> feed = new List<Row>();
+        // CM-R4: newest 10 emails (EmailMessage) on the record
+        @AuraEnabled public List<Row> emails = new List<Row>();
         @AuraEnabled public Boolean canPost = false;
     }
 
@@ -255,7 +257,7 @@ public with sharing class CmWorkspaceController {
                 'SELECT Id, Subject, Status, ActivityDate, CreatedDate, Owner.Name, TaskSubtype FROM Task WHERE ' + taskWhere
                     + ' ORDER BY CreatedDate DESC LIMIT 20', binds, AccessLevel.USER_MODE)) {
                 Task t = (Task) s;
-                r.activity.add(row(t.Id, t.Subject, join(t.TaskSubtype == 'Call' ? 'Call' : 'Task', t.Owner?.Name), t.Status,
+                r.activity.add(row(t.Id, t.Subject, join(t.TaskSubtype == 'Call' ? 'Call' : t.TaskSubtype == 'Email' ? 'Email' : 'Task', t.Owner?.Name), t.Status,
                     t.ActivityDate != null ? Datetime.newInstance(t.ActivityDate, Time.newInstance(0, 0, 0, 0)) : t.CreatedDate));
             }
             for (SObject s : Database.queryWithBinds(
@@ -264,7 +266,8 @@ public with sharing class CmWorkspaceController {
                 Event e = (Event) s;
                 r.activity.add(row(e.Id, e.Subject, join('Event', e.Owner?.Name), null, e.StartDateTime));
             }
-            r.canPost = type == 'Account' || type == 'Opportunity';
+            r.emails = emailsFor(recordId, type);
+            r.canPost = FEED_TYPES.contains(type);
             if (r.canPost) {
                 try {
                     for (FeedItem f : [
@@ -286,12 +289,54 @@ public with sharing class CmWorkspaceController {
         }
     }
 
-    /** Chatter post on an Account or Opportunity, with an optional @mention (same path as Match Center). */
+    /** CM-R4: objects with Chatter feed tracking on in QbayDev (Lead checked 14-12-2026) */
+    static final Set<String> FEED_TYPES = new Set<String>{ 'Account', 'Opportunity', 'Lead' };
+
+    /**
+     * CM-R4: the newest 10 emails of a record, in user mode. Account and Opportunity: EmailMessage.RelatedToId;
+     * Lead: EmailMessageRelation (RelationId = the Lead). An org or user without email access gets an empty list.
+     */
+    @TestVisible
+    static List<Row> emailsFor(Id recordId, String type) {
+        List<Row> out = new List<Row>();
+        try {
+            List<EmailMessage> mails;
+            if (type == 'Lead') {
+                Set<Id> ids = new Set<Id>();
+                for (EmailMessageRelation x : [
+                    SELECT EmailMessageId FROM EmailMessageRelation WHERE RelationId = :recordId WITH USER_MODE LIMIT 200
+                ]) {
+                    ids.add(x.EmailMessageId);
+                }
+                mails = [
+                    SELECT Id, Subject, ToAddress, MessageDate, CreatedDate, Incoming FROM EmailMessage WHERE Id IN :ids WITH USER_MODE
+                    ORDER BY MessageDate DESC NULLS LAST LIMIT 10
+                ];
+            } else if (type == 'Account' || type == 'Opportunity') {
+                mails = [
+                    SELECT Id, Subject, ToAddress, MessageDate, CreatedDate, Incoming FROM EmailMessage WHERE RelatedToId = :recordId WITH USER_MODE
+                    ORDER BY MessageDate DESC NULLS LAST LIMIT 10
+                ];
+            } else {
+                return out;
+            }
+            for (EmailMessage m : mails) {
+                out.add(row(m.Id, String.isBlank(m.Subject) ? '(no subject)' : m.Subject,
+                    join(m.Incoming ? 'Incoming' : 'Outgoing', String.isBlank(m.ToAddress) ? null : 'to ' + m.ToAddress),
+                    null, m.MessageDate != null ? m.MessageDate : m.CreatedDate));
+            }
+        } catch (Exception e) {
+            out.clear(); // no access to email records: the drawer simply shows none
+        }
+        return out;
+    }
+
+    /** Chatter post on an Account, Opportunity or Lead (CM-R4), with an optional @mention (same path as Match Center). */
     @AuraEnabled
     public static void postFeed(Id parentId, String text, Id mentionUserId) {
         if (parentId == null) throw aura('Choose a record first.');
         String type = String.valueOf(parentId.getSObjectType());
-        if (type != 'Account' && type != 'Opportunity') throw aura('Posts go on accounts and opportunities only.');
+        if (!FEED_TYPES.contains(type)) throw aura('Posts go on accounts, opportunities and leads only.');
         MatchCenterController.postToFeed(parentId, text, mentionUserId);
     }
 

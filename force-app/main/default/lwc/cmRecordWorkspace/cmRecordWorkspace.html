@@ -259,6 +259,14 @@
                         <template lwc:if={noPast}><div class="cm-muted cm-ws-none">No past activity.</div></template>
                     </template>
                     <template lwc:else><div class="cm-empty">No tasks, calls or events yet.</div></template>
+                    <!-- CM-R4: email history -->
+                    <div class="cm-eyebrow cm-ws-recruit">Emails</div>
+                    <template for:each={emailRows} for:item="r">
+                        <button key={r.id} class="cm-ws-line" data-id={r.id} onclick={openRelatedItem}>
+                            <span class="cm-ws-line-main"><b>{r.title}</b><span class="cm-muted">{r.sub} · {r.when}</span></span>
+                        </button>
+                    </template>
+                    <template lwc:if={noEmails}><div class="cm-muted cm-ws-none">No emails yet.</div></template>
                 </template>
                 <template lwc:if={isChatter}>
                     <!-- Part 1: posts, comments, likes and follow -->

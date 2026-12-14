@@ -6,7 +6,8 @@
  * Runs with sharing; Chatter's own rules decide who may see, comment and like. Errors are logged to Error_Log.
  */
 public with sharing class CmChatterController {
-    static final Set<String> FEED_OBJECTS = new Set<String>{ 'Account', 'Opportunity' };
+    // CM-R4 (14-12-2026): Lead added - Chatter feed tracking is on for Lead in QbayDev
+    static final Set<String> FEED_OBJECTS = new Set<String>{ 'Account', 'Opportunity', 'Lead' };
 
     public class Comment {
         @AuraEnabled public Id id;

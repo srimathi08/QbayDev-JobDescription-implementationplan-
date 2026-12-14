@@ -111,12 +111,15 @@ private class CmWorkspaceControllerTest {
         Lead l = [SELECT Id FROM Lead LIMIT 1];
         CmWorkspaceController.Related lr = CmWorkspaceController.getRelated(l.Id);
         System.assertEquals(0, lr.sections.size());
-        System.assertEquals(false, lr.canPost);
+        // CM-R4: Chatter is on for Lead, so a lead can take posts
+        System.assertEquals(true, lr.canPost);
+        CmWorkspaceController.postFeed(l.Id, 'Called, interested in Q1', null);
+        Contact person = [SELECT Id FROM Contact LIMIT 1];
         try {
-            CmWorkspaceController.postFeed(l.Id, 'x', null);
+            CmWorkspaceController.postFeed(person.Id, 'x', null);
             System.assert(false);
         } catch (AuraHandledException e) {
-            System.assert(e.getMessage().contains('accounts and opportunities'));
+            System.assert(e.getMessage().contains('leads only'), e.getMessage());
         }
         try {
             CmWorkspaceController.getRelated(null);
@@ -126,6 +129,48 @@ private class CmWorkspaceControllerTest {
         }
     }
 
+
+    /** CM-R4: emails in the drawer's Activity (Account / Opportunity by RelatedToId, Lead by EmailMessageRelation), email tasks */
+    @isTest
+    static void emailHistoryInActivity() {
+        Opportunity job = [SELECT Id, AccountId FROM Opportunity LIMIT 1];
+        Lead l = [SELECT Id FROM Lead LIMIT 1];
+        l.Email = 'lead@example.com';
+        update l;
+        insert new List<EmailMessage>{
+            new EmailMessage(Subject = 'Profiles for the role', ToAddress = 'client@example.com', FromAddress = 'me@example.com',
+                TextBody = 'x', Incoming = false, Status = '3', RelatedToId = job.Id, MessageDate = System.now()),
+            new EmailMessage(Subject = 'Re: renewal', ToAddress = 'me@example.com', FromAddress = 'client@example.com',
+                TextBody = 'x', Incoming = true, Status = '0', RelatedToId = job.AccountId, MessageDate = System.now())
+        };
+        EmailMessage toLead = new EmailMessage(Subject = 'Intro', ToAddress = 'lead@example.com', FromAddress = 'me@example.com',
+            TextBody = 'x', Incoming = false, Status = '5');
+        insert toLead;
+        insert new EmailMessageRelation(EmailMessageId = toLead.Id, RelationId = l.Id, RelationType = 'ToAddress');
+        insert new Task(Subject = 'Email: profiles', WhatId = job.Id, TaskSubtype = 'Email', Status = 'Completed');
+
+        CmWorkspaceController.Related o = CmWorkspaceController.getRelated(job.Id);
+        System.assertEquals(1, o.emails.size(), 'the email on the opportunity');
+        System.assertEquals('Profiles for the role', o.emails[0].title);
+        System.assert(o.emails[0].sub.startsWith('Outgoing'), o.emails[0].sub);
+        System.assert(o.emails[0].sub.contains('client@example.com'), o.emails[0].sub);
+        Boolean emailTask = false;
+        for (CmWorkspaceController.Row r : o.activity) {
+            if (r.title == 'Email: profiles') emailTask = r.sub.startsWith('Email');
+        }
+        System.assert(emailTask, 'an email task shows as Email');
+
+        CmWorkspaceController.Related a = CmWorkspaceController.getRelated(job.AccountId);
+        System.assertEquals(1, a.emails.size());
+        System.assert(a.emails[0].sub.startsWith('Incoming'), a.emails[0].sub);
+
+        CmWorkspaceController.Related lr = CmWorkspaceController.getRelated(l.Id);
+        System.assertEquals(1, lr.emails.size(), 'the email related to the lead');
+        System.assertEquals('Intro', lr.emails[0].title);
+
+        Contact person = [SELECT Id FROM Contact LIMIT 1];
+        System.assertEquals(0, CmWorkspaceController.emailsFor(person.Id, 'Contact').size(), 'other objects: none');
+    }
     @isTest
     static void engageTasksEventsAndCompletion() {
         Opportunity job = [SELECT Id, AccountId FROM Opportunity LIMIT 1];

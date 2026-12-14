@@ -1205,6 +1205,13 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
     get hasSections() {
         return this.sections.length > 0;
     }
+    /** CM-R4: the newest 10 emails on the record (subject, incoming / outgoing, to address, date) */
+    get emailRows() {
+        return this.related && this.related.emails ? this.related.emails.map((r) => ({ ...r, when: fmtWhen(r.whenOn) })) : [];
+    }
+    get noEmails() {
+        return this.emailRows.length === 0;
+    }
     get activityRows() {
         return this.related ? this.related.activity.map((r) => ({ ...r, when: fmtWhen(r.whenOn) })) : [];
     }

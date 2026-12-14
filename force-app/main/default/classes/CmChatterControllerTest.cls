@@ -45,10 +45,17 @@ private class CmChatterControllerTest {
                 Assert.isFalse(String.isBlank(e.getMessage()));
             }
         }
-        // a Lead has no Chatter posts here, only the follow
-        Lead l = new Lead(LastName = 'Feedless', Company = 'Acme');
+        // CM-R4: Chatter is on for Lead, so a lead gets its feed and can take posts
+        Lead l = new Lead(LastName = 'Feedful', Company = 'Acme');
         insert l;
-        Assert.isFalse(CmChatterController.getFeed(l.Id).canPost);
+        insert new FeedItem(ParentId = l.Id, Body = 'Called, interested', Type = 'TextPost');
+        CmChatterController.Feed lf = CmChatterController.getFeed(l.Id);
+        Assert.isTrue(lf.canPost);
+        Assert.areEqual(1, lf.posts.size());
+        // a Contact has no Chatter posts here, only the follow
+        Contact c = new Contact(LastName = 'Feedless');
+        insert c;
+        Assert.isFalse(CmChatterController.getFeed(c.Id).canPost);
         // a comment on a post that does not exist is logged and reported
         try {
             CmChatterController.addComment('0D5000000000000AAA', 'hello');
