@@ -526,7 +526,20 @@
                             </tbody>
                         </table>
                         <p class="cm-muted cm-mt">Schedules are changed by the admin, not from this tab.</p>
+                        <!-- 14-12-2026 Anantha: shortcuts to the setup pages, for users who may change them -->
+                        <div class="cm-actions cm-mt">
+                            <template lwc:if={canEmailSetup}><button class="cm-btn" onclick={openEmailSetup}>Open Email intake setup</button></template>
+                            <template lwc:if={canWhatsAppSetup}><button class="cm-btn" onclick={openWhatsAppSetup}>Open WhatsApp setup</button></template>
+                        </div>
                     </section>
+                </template>
+
+                <!-- ============ 14-12-2026 Anantha: Email intake and WhatsApp setup (the same panels as their own tabs) ============ -->
+                <template lwc:if={isEmailSetup}>
+                    <div class="cm-setup"><c-intake-configuration></c-intake-configuration></div>
+                </template>
+                <template lwc:if={isWhatsAppSetup}>
+                    <div class="cm-setup"><c-whats-app-configuration></c-whats-app-configuration></div>
                 </template>
 
                 <!-- ============ CM-03 / 10-12-2026 L2: convert leads ticked on the standard Leads list ============ -->

@@ -19,27 +19,14 @@ public without sharing class CandidateCreationPrompt {
         if (String.isBlank(contentDocumentId)) {
             throw new IllegalArgumentException('No file was given to the resume prompt.');
         }
-        ConnectApi.EinsteinPromptTemplateGenerationsInput promptInput = new ConnectApi.EinsteinPromptTemplateGenerationsInput();
-        ConnectApi.WrappedValue docValue = new ConnectApi.WrappedValue();
-        docValue.value = new Map<String, String>{ 'id' => contentDocumentId, 'type' => 'ContentDocument' };
-        promptInput.inputParams = new Map<String, ConnectApi.WrappedValue>{ 'Input:File' => docValue };
-        promptInput.additionalConfig = new ConnectApi.EinsteinLlmAdditionalConfigInput();
-        promptInput.isPreview = false;
-
         if (Test.isRunningTest() && mockResponse == null) return null;
-        if (IntakeRouter.getSettings().sharedServicesCreation) {
-            // P12 (07-12-2026): same template, input and empty-answer message through the shared AiService
-            AiService.Request r = new AiService.Request(TEMPLATE)
-                .input('Input:File', new Map<String, String>{ 'id' => contentDocumentId, 'type' => 'ContentDocument' });
-            r.emptyMessage = 'The resume prompt returned an empty response.';
-            r.mock = mockResponse;
-            r.source = 'CandidateCreationPrompt';
-            return AiService.call(r);
-        }
-        ConnectApi.EinsteinPromptTemplateGenerationsRepresentation response = Test.isRunningTest()
-            ? fakeOutput(mockResponse)
-            : ConnectApi.EinsteinLLM.generateMessagesForPromptTemplate(TEMPLATE, promptInput);
-        return textOf(response, 'The resume prompt returned an empty response.');
+        // P12 (07-12-2026, switch retired 08-12-2026): the AI call goes through the shared AiService
+        AiService.Request r = new AiService.Request(TEMPLATE)
+            .input('Input:File', new Map<String, String>{ 'id' => contentDocumentId, 'type' => 'ContentDocument' });
+        r.emptyMessage = 'The resume prompt returned an empty response.';
+        r.mock = mockResponse;
+        r.source = 'CandidateCreationPrompt';
+        return AiService.call(r);
     }
 
     /** First generation's text, or an exception when the AI returned nothing. */

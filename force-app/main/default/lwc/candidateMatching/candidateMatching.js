@@ -8,6 +8,9 @@ import USER_ID from '@salesforce/user/Id';
 import FORM_FACTOR from '@salesforce/client/formFactor';
 import FIRST_NAME from '@salesforce/schema/User.FirstName';
 import THEME from '@salesforce/resourceUrl/candidateMatchingTheme';
+// 14-12-2026 Anantha: Email intake and WhatsApp setup inside this tab, only for users who may change them
+import CAN_INTAKE from '@salesforce/customPermission/Manage_Intake_Configuration';
+import CAN_WHATSAPP from '@salesforce/customPermission/Manage_WhatsApp_Configuration';
 import getOverview from '@salesforce/apex/CandidateMatchingController.getOverview';
 import getJobs from '@salesforce/apex/CandidateMatchingController.getJobs';
 import getPresented from '@salesforce/apex/CandidateMatchingController.getPresented';
@@ -52,7 +55,12 @@ const NAV = [
     { key: 'pool', label: 'Talent pool', icon: 'utility:people', group: 'Find',
       tip: 'Every candidate with a 50+ match: their best job, score and LinkedIn check.', from: 'Job Match records' },
     { key: 'auto', label: 'Automations', icon: 'utility:settings', group: 'System',
-      tip: 'Scoring and AI status. Read-only.', from: 'Same numbers as Match Center' }
+      tip: 'Scoring and AI status. Read-only.', from: 'Same numbers as Match Center' },
+    // 14-12-2026 Anantha: the two settings panels, shown only to users with their permission (see SETUP_ACCESS)
+    { key: 'emailsetup', label: 'Email intake setup', icon: 'utility:email', group: 'System',
+      tip: 'Settings for resumes and JDs received by email: mailbox, replies, update rules and jobs.', from: 'Same as the Intake Configuration tab' },
+    { key: 'wasetup', label: 'WhatsApp setup', icon: 'utility:chat', group: 'System',
+      tip: 'Settings for resumes and JDs received on WhatsApp: account, templates and replies.', from: 'Same as the WhatsApp Configuration tab' }
 ];
 // old page keys still open the right place (stored page, deep links)
 // CM-M1: bottom bar on phones ('more' opens the full menu)
@@ -86,7 +94,10 @@ const HOME_PAGES = [
 ];
 // 10-12-2026 standard first: Accounts and Opportunities open the standard tabs, so they are not pages of this tab
 const STANDARD_LISTS = {}; // 10-12-2026 evening: none - Leads, Accounts and Opportunities stay inside this tab
-const known = (k) => (NAV.some((n) => n.key === k) && !STANDARD_LISTS[k]) || HOME_PAGES.some((n) => n.key === k);
+// 14-12-2026 Anantha: setup pages need the same permission their panels need to save (IntakeConfigController / WhatsAppConfigController.canEdit)
+const SETUP_ACCESS = { emailsetup: () => !!CAN_INTAKE, wasetup: () => !!(CAN_WHATSAPP || CAN_INTAKE) };
+const allowed = (k) => !SETUP_ACCESS[k] || SETUP_ACCESS[k]();
+const known = (k) => ((NAV.some((n) => n.key === k) && !STANDARD_LISTS[k]) || HOME_PAGES.some((n) => n.key === k)) && allowed(k);
 // CM-F9: 'service' (Service requests view, removed 08-12-2026) opens Upload & inbox
 // CM-Q2c / 10-12-2026: Opportunities (quick row and side menu) open the standard Opportunities list
 // CM-TC-004 (09-12-2026): 'homefeed' (IT Admin's myTasks, which lists every user's open tasks) opens Tasks & events, so Feed and My open agree
@@ -436,6 +447,7 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
     get navGroups() {
         const out = [];
         NAV.forEach((n) => {
+            if (!allowed(n.key)) return; // 14-12-2026 Anantha: setup pages only for users with the permission
             let g = out.find((x) => x.name === n.group);
             if (!g) {
                 g = { name: n.group, key: 'g-' + (n.group || 'top'), hasName: !!n.group, items: [] };
@@ -666,6 +678,25 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
     }
     get isAuto() {
         return this.page === 'auto';
+    }
+    // 14-12-2026 Anantha: Email intake and WhatsApp setup panels
+    get isEmailSetup() {
+        return this.page === 'emailsetup' && allowed('emailsetup');
+    }
+    get isWhatsAppSetup() {
+        return this.page === 'wasetup' && allowed('wasetup');
+    }
+    get canEmailSetup() {
+        return allowed('emailsetup');
+    }
+    get canWhatsAppSetup() {
+        return allowed('wasetup');
+    }
+    openEmailSetup() {
+        this.go('emailsetup');
+    }
+    openWhatsAppSetup() {
+        this.go('wasetup');
     }
     // 10-12-2026 evening: Leads, Accounts and Opportunities screens kept inside this tab (with the extras)
     get isLeads() {
