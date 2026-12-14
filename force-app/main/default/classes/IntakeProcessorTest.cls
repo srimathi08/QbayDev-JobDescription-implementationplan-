@@ -177,7 +177,7 @@ private class IntakeProcessorTest {
                                 CloseDate, Identified_Budget__c
                          FROM Opportunity WHERE Id = :s.Opportunity__c];
         Assert.areEqual('Salesforce Developer', o.Name);
-        Assert.areEqual('3', o.Experience_Required__c);
+        Assert.areEqual('3-5 years', o.Experience_Required__c); // the range from the JD, as experienceText writes it (since before 14-12-2026)
         Assert.areEqual(2, o.Resource_Needed__c);
         Assert.areEqual('Remote', o.Job_type__c);
         Assert.areEqual(s.Job_Description__c, o.JD_Lookup__c);
