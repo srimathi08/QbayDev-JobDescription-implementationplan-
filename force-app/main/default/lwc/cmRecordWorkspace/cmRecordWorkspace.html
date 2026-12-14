@@ -1,5 +1,12 @@
 <template>
     <section class="cm-card cm-ws">
+        <!-- Fix 5 (14-12-2026): shown only when a section inside crashed (errorCallback) -->
+        <template lwc:if={hasChildError}>
+            <div class="slds-notify slds-notify_alert slds-alert_error" role="alert" style="position:fixed;top:5rem;right:1.5rem;z-index:9000;max-width:32rem;">
+                <span>This section failed to load: {childError}</span>
+                <button class="slds-button slds-button_neutral slds-m-left_small" onclick={handleReloadAfterError}>Reload</button>
+            </div>
+        </template>
         <!-- record type tabs -->
         <template lwc:if={showTabs}>
             <nav class="cm-ws-tabs" role="tablist" aria-label="Record types">

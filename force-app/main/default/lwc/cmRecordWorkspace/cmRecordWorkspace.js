@@ -253,6 +253,20 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
         this.load();
         this.loadCounts();
     }
+    // Fix 5 (14-12-2026): if a section inside this page crashes, show a message with Reload instead of a blank page
+    childError;
+    errorCallback(error, stack) {
+        this.childError = (error && error.message) || 'Unknown error';
+        // eslint-disable-next-line no-console
+        console.error('Record workspace section error', error, stack);
+    }
+    get hasChildError() {
+        return !!this.childError;
+    }
+    handleReloadAfterError() {
+        this.childError = undefined;
+        window.location.reload();
+    }
     disconnectedCallback() {
         window.clearTimeout(this._searchTimer);
     }

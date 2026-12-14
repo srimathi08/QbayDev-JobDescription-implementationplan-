@@ -202,6 +202,14 @@ export default class CandidateMatchingJob extends NavigationMixin(LightningEleme
         this.load();
     }
 
+    // Fix 5 (14-12-2026): stop the stage-path scroll timer when the job panel closes
+    disconnectedCallback() {
+        if (this._pathTimer) {
+            window.clearTimeout(this._pathTimer);
+            this._pathTimer = undefined;
+        }
+    }
+
     async load() {
         if (!this._jobId) return;
         const jobId = this._jobId;

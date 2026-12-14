@@ -389,6 +389,20 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
         this.loadPage();
         this.loadCounts(true);
     }
+    // Fix 5 (14-12-2026): if a section inside this page crashes, show a message with Reload instead of a blank page
+    childError;
+    errorCallback(error, stack) {
+        this.childError = (error && error.message) || 'Unknown error';
+        // eslint-disable-next-line no-console
+        console.error('Candidate Matching section error', error, stack);
+    }
+    get hasChildError() {
+        return !!this.childError;
+    }
+    handleReloadAfterError() {
+        this.childError = undefined;
+        window.location.reload();
+    }
     disconnectedCallback() {
         window.removeEventListener('resize', this._onResize);
         window.clearTimeout(this._resizeTimer);
