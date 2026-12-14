@@ -265,4 +265,14 @@ private class JobMatchEngine_Test {
         Test.stopTest();
         System.assert([SELECT COUNT() FROM AsyncApexJob WHERE ApexClass.Name = 'JobMatchJob'] >= 1);
     }
+
+    // Fix 3 follow-up (14-12-2026): a failed nightly run is logged, not thrown
+    @isTest
+    static void nightlyFailureIsLogged() {
+        JobMatchNightly.simulateFailure = true;
+        Test.startTest();
+        new JobMatchNightly().execute(null);
+        Test.stopTest();
+        System.assertEquals(0, [SELECT COUNT() FROM AsyncApexJob WHERE ApexClass.Name = 'JobMatchJob'], 'nothing queued after a failure');
+    }
 }
