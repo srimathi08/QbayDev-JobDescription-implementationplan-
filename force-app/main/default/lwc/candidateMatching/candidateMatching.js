@@ -385,6 +385,15 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
             this._resizeTimer = window.setTimeout(() => this.fitToWindow(), 150);
         };
         window.addEventListener('resize', this._onResize);
+        // 14-12-2026: if anything still makes the Lightning page scroll (utility bar, banners loading late), fit again
+        this._onPageScroll = () => {
+            if ((window.scrollY || 0) > 0 && !this.phone) {
+                window.clearTimeout(this._resizeTimer);
+                // eslint-disable-next-line @lwc/lwc/no-async-operation
+                this._resizeTimer = window.setTimeout(() => this.fitToWindow(), 100);
+            }
+        };
+        window.addEventListener('scroll', this._onPageScroll, { passive: true });
         this._started = true;
         this.loadPage();
         this.loadCounts(true);
@@ -405,6 +414,7 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
     }
     disconnectedCallback() {
         window.removeEventListener('resize', this._onResize);
+        window.removeEventListener('scroll', this._onPageScroll);
         window.clearTimeout(this._resizeTimer);
     }
     renderedCallback() {
@@ -436,15 +446,21 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
         // whatever Lightning adds below the tab (padding, footer) is taken off too, so the page never scrolls
         // eslint-disable-next-line @lwc/lwc/no-async-operation
         window.requestAnimationFrame(() => {
+            // 14-12-2026: also count the Q Sales utility bar strip at the bottom (added 10-12), which loads after the
+            // tab and pushed the Lightning page 1-2 cm taller than the window, so an outer page scrollbar appeared
             const page = document.scrollingElement || document.documentElement;
-            const over = page ? page.scrollHeight - window.innerHeight : 0;
-            if (over > 0 && this.appHeight - over >= FRAME_MIN) this.appHeight = this.appHeight - over;
+            const full = Math.max(page ? page.scrollHeight : 0, document.body ? document.body.scrollHeight : 0);
+            const over = full - window.innerHeight;
+            if (over > 0 && this.appHeight - over >= FRAME_MIN) {
+                this.appHeight = this.appHeight - over;
+                window.scrollTo(0, 0);
+            }
         });
     }
     /** CM-F8: the Lightning header can settle after the first paint (app nav, banners) - measure again shortly after. */
     refit() {
         this.fitToWindow();
-        [400, 1500].forEach((ms) => {
+        [400, 1500, 3000, 6000].forEach((ms) => {
             // eslint-disable-next-line @lwc/lwc/no-async-operation
             window.setTimeout(() => this.fitToWindow(), ms);
         });
