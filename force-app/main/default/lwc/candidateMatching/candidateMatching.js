@@ -1088,6 +1088,19 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
     get hasTop() {
         return this.topRows.length > 0;
     }
+    // Overview card counts (14-12-2026): each card shows how many rows it holds; the list scrolls inside the card
+    get topCount() {
+        return this.topRows.length || '';
+    }
+    get upcomingCount() {
+        return this.upcomingRows.length || '';
+    }
+    get attentionCount() {
+        return this.attentionRows.length || '';
+    }
+    get waitingCount() {
+        return this.waitingRows.length || '';
+    }
     openJobFromRow(event) {
         const id = event.currentTarget.dataset.job;
         const tab = event.currentTarget.dataset.tab || 'matches';

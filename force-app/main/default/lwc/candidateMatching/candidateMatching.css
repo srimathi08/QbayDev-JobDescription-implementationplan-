@@ -1651,3 +1651,57 @@ tr.is-past td {
     border-color: var(--cm-teal-200);
     --slds-c-icon-color-foreground-default: var(--cm-teal-700);
 }
+
+/* Overview cards (14-12-2026): every list scrolls inside its own card (title stays visible), cards in a row line up,
+   rows with an icon read left to right, and each title shows its count. Phone keeps one page scroll. */
+.cm-grid > .cm-card {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+.cm-card-scroll {
+    max-height: 17.5rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--cm-line-strong) transparent;
+    margin-right: -0.35rem;
+    padding-right: 0.35rem;
+}
+.cm-feed-scroll {
+    max-height: 24rem;
+}
+.cm-count {
+    display: inline-block;
+    min-width: 1.4rem;
+    margin-left: 0.35rem;
+    padding: 0 0.4rem;
+    border-radius: 999px;
+    background: var(--cm-line);
+    color: var(--cm-muted);
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1.25rem;
+    text-align: center;
+    vertical-align: middle;
+}
+.cm-count:empty {
+    display: none;
+}
+.cm-row-btn.cm-row-icon {
+    justify-content: flex-start;
+}
+.cm-row-btn.cm-row-icon .cm-row-main {
+    flex: 1;
+    text-align: left;
+    align-items: flex-start;
+}
+.cm-card .cm-empty {
+    margin: auto 0;
+}
+.cm-app.is-phone .cm-card-scroll {
+    max-height: none;
+    overflow: visible;
+    margin-right: 0;
+    padding-right: 0;
+}

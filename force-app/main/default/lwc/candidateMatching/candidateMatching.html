@@ -174,14 +174,16 @@
                             </div>
                         </section>
                         <section class="cm-card">
-                            <div class="cm-card-title">Waiting on the client</div>
+                            <div class="cm-card-title">Waiting on the client <span class="cm-count">{waitingCount}</span></div>
                             <template lwc:if={hasWaiting}>
+                                <div class="cm-card-scroll">
                                 <template for:each={waitingRows} for:item="w">
                                     <button key={w.id} class="cm-item cm-row-btn" data-job={w.jobId} data-tab="lineup" onclick={openJobFromRow}>
                                         <span><b>{w.candidateName}</b><span class="cm-muted"> · {w.jobName}</span></span>
                                         <span class="cm-muted">{w.when}</span>
                                     </button>
                                 </template>
+                                </div>
                             </template>
                             <template lwc:else><div class="cm-empty">Nobody is waiting for a client reply.</div></template>
                         </section>
@@ -189,38 +191,44 @@
 
                     <div class="cm-grid cm-grid-3">
                         <section class="cm-card">
-                            <div class="cm-card-title">Best people not yet presented</div>
+                            <div class="cm-card-title">Best people not yet presented <span class="cm-count">{topCount}</span></div>
                             <template lwc:if={hasTop}>
+                                <div class="cm-card-scroll">
                                 <template for:each={topRows} for:item="t">
                                     <button key={t.id} class="cm-item cm-row-btn" data-id={t.candidateId} onclick={open360}>
                                         <span class="cm-row-main"><b>{t.candidateName}</b><span class="cm-muted">{t.jobName}</span></span>
                                         <span class="cm-row-score"><span class="cm-score">{t.scoreText}</span><span class="cm-bar"><i style={t.barStyle}></i></span></span>
                                     </button>
                                 </template>
+                                </div>
                             </template>
                             <template lwc:else><div class="cm-empty">No 70+ match waiting.</div></template>
                         </section>
                         <section class="cm-card">
-                            <div class="cm-card-title">Coming up</div>
+                            <div class="cm-card-title">Coming up <span class="cm-count">{upcomingCount}</span></div>
                             <template lwc:if={hasUpcoming}>
+                                <div class="cm-card-scroll">
                                 <template for:each={upcomingRows} for:item="u">
                                     <button key={u.id} class="cm-item cm-row-btn" data-job={u.jobId} data-tab="interviews" onclick={openJobFromRow}>
                                         <span class="cm-row-main"><b>{u.candidateName}</b><span class="cm-muted">{u.jobName}</span></span>
                                         <span class="cm-muted">{u.when}</span>
                                     </button>
                                 </template>
+                                </div>
                             </template>
                             <template lwc:else><div class="cm-empty">No interviews in the next 7 days.</div></template>
                         </section>
                         <section class="cm-card">
-                            <div class="cm-card-title">Needs attention</div>
+                            <div class="cm-card-title">Needs attention <span class="cm-count">{attentionCount}</span></div>
                             <template lwc:if={hasAttention}>
+                                <div class="cm-card-scroll">
                                 <template for:each={attentionRows} for:item="a">
-                                    <button key={a.key} class="cm-item cm-row-btn" data-job={a.jobId} data-tab={a.tab} onclick={openJobFromRow}>
+                                    <button key={a.key} class="cm-item cm-row-btn cm-row-icon" data-job={a.jobId} data-tab={a.tab} onclick={openJobFromRow}>
                                         <span class="cm-attn-icon"><lightning-icon icon-name={a.icon} size="xx-small"></lightning-icon></span>
                                         <span class="cm-row-main"><b>{a.title}</b><span class="cm-muted">{a.sub}</span></span>
                                     </button>
                                 </template>
+                                </div>
                             </template>
                             <template lwc:else><div class="cm-empty">Nothing urgent. Every job has a strong match.</div></template>
                         </section>
@@ -237,7 +245,7 @@
                                 <button class="cm-btn cm-btn-main" onclick={handlePost} disabled={postDisabled}>Post</button>
                             </div>
                             <template lwc:if={hasFeed}>
-                                <ul class="cm-feed">
+                                <ul class="cm-feed cm-card-scroll cm-feed-scroll">
                                     <template for:each={feedRows} for:item="f">
                                         <li key={f.key}>
                                             <span class="cm-feed-icon"><lightning-icon icon-name={f.icon} size="xx-small"></lightning-icon></span>
