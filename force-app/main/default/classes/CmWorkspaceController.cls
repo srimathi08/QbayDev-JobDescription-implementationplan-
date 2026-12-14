@@ -110,6 +110,7 @@ public with sharing class CmWorkspaceController {
             }
             return out;
         } catch (Exception e) {
+            UtilityClass.createElog(e, 'CmWorkspaceController', 'countTabs');
             throw aura('Could not count the list: ' + e.getMessage());
         }
     }
@@ -176,6 +177,7 @@ public with sharing class CmWorkspaceController {
         } catch (AuraHandledException e) {
             throw e;
         } catch (Exception e) {
+            UtilityClass.createElog(e, 'CmWorkspaceController', 'getRecords');
             throw aura('Could not load the list: ' + e.getMessage());
         }
     }
@@ -285,6 +287,7 @@ public with sharing class CmWorkspaceController {
         } catch (AuraHandledException e) {
             throw e;
         } catch (Exception e) {
+            UtilityClass.createElog(e, 'CmWorkspaceController', 'getRelated');
             throw aura('Could not load the related records: ' + e.getMessage());
         }
     }
@@ -432,6 +435,7 @@ public with sharing class CmWorkspaceController {
             }
             return out;
         } catch (Exception e) {
+            UtilityClass.createElog(e, 'CmWorkspaceController', 'getActivities');
             throw aura('Could not load your tasks: ' + e.getMessage());
         }
     }
@@ -445,6 +449,7 @@ public with sharing class CmWorkspaceController {
             String status = closed.isEmpty() ? 'Completed' : closed[0].MasterLabel;
             Database.update(new Task(Id = taskId, Status = status), AccessLevel.USER_MODE);
         } catch (Exception e) {
+            UtilityClass.createElog(e, 'CmWorkspaceController', 'completeTask');
             throw aura('Could not complete the task: ' + e.getMessage());
         }
     }
@@ -496,6 +501,7 @@ public with sharing class CmWorkspaceController {
                 out.add(r);
             }
         } catch (Exception e) {
+            UtilityClass.createElog(e, 'CmWorkspaceController', 'getTeamFeed');
             throw aura('Could not load the team feed: ' + e.getMessage());
         }
         return out;

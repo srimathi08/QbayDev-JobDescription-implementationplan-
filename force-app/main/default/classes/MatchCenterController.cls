@@ -170,6 +170,7 @@ public with sharing class MatchCenterController {
         } catch (AuraHandledException e) {
             throw e;
         } catch (Exception e) {
+            UtilityClass.createElog(e, 'MatchCenterController', 'getView');
             throw aura('Match Center could not load: ' + e.getMessage());
         }
     }
@@ -406,6 +407,7 @@ public with sharing class MatchCenterController {
         } catch (AuraHandledException e) {
             throw e;
         } catch (Exception e) {
+            UtilityClass.createElog(e, 'MatchCenterController', 'getMatches');
             throw aura('Could not load the matches: ' + e.getMessage());
         }
     }
@@ -457,6 +459,7 @@ public with sharing class MatchCenterController {
             }
             return rows.values();
         } catch (Exception e) {
+            UtilityClass.createElog(e, 'MatchCenterController', 'getJobs');
             throw aura('Could not load the jobs: ' + e.getMessage());
         }
     }
@@ -469,6 +472,7 @@ public with sharing class MatchCenterController {
             if (jobId != null) return jobSteps(new List<Id>{ jobId }).get(jobId);
             return dueSteps(matchesFor(idsOf(openJobs(null)), null));
         } catch (Exception e) {
+            UtilityClass.createElog(e, 'MatchCenterController', 'getChecklist');
             throw aura('Could not load the checklist: ' + e.getMessage());
         }
     }
@@ -490,6 +494,7 @@ public with sharing class MatchCenterController {
         try {
             upsert it Unique_Key__c;
         } catch (Exception e) {
+            UtilityClass.createElog(e, 'MatchCenterController', 'setStep');
             throw aura('Could not save the step: ' + e.getMessage());
         }
     }
@@ -510,6 +515,7 @@ public with sharing class MatchCenterController {
             }
             return posts(parents, mode == 'tab' ? 30 : 20);
         } catch (Exception e) {
+            UtilityClass.createElog(e, 'MatchCenterController', 'getFeed');
             throw aura('Could not load Chatter: ' + e.getMessage());
         }
     }
@@ -536,6 +542,7 @@ public with sharing class MatchCenterController {
             input.body.messageSegments.add(body);
             ConnectApi.ChatterFeeds.postFeedElement(Network.getNetworkId(), input);
         } catch (Exception e) {
+            UtilityClass.createElog(e, 'MatchCenterController', 'postToFeed');
             throw aura('Could not post: ' + e.getMessage());
         }
     }
@@ -554,6 +561,7 @@ public with sharing class MatchCenterController {
         } catch (AuraHandledException e) {
             throw e;
         } catch (Exception e) {
+            UtilityClass.createElog(e, 'MatchCenterController', 'getItems');
             throw aura('Could not load this list: ' + e.getMessage());
         }
     }
@@ -573,6 +581,7 @@ public with sharing class MatchCenterController {
             }
             return a;
         } catch (Exception e) {
+            UtilityClass.createElog(e, 'MatchCenterController', 'getAutomation');
             throw aura('Could not load automations: ' + e.getMessage());
         }
     }
@@ -591,6 +600,7 @@ public with sharing class MatchCenterController {
                 + (String.isBlank(note) ? '' : ' ' + note);
             insert new FeedItem(ParentId = m.Candidate_Name__c, Body = text, Type = 'TextPost');
         } catch (Exception e) {
+            UtilityClass.createElog(e, 'MatchCenterController', 'markReviewed');
             throw aura('Could not mark it reviewed: ' + e.getMessage());
         }
     }
@@ -607,6 +617,7 @@ public with sharing class MatchCenterController {
         } catch (AuraHandledException e) {
             throw e;
         } catch (Exception e) {
+            UtilityClass.createElog(e, 'MatchCenterController', 'logCall');
             throw aura('Could not log the call: ' + e.getMessage());
         }
     }

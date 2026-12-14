@@ -62,6 +62,7 @@ public with sharing class CmLeadConvertController {
             }
             return i;
         } catch (Exception e) {
+            UtilityClass.createElog(e, 'CmLeadConvertController', 'getConvertInfo');
             throw aura('Could not read the lead: ' + e.getMessage());
         }
     }
@@ -121,9 +122,11 @@ public with sharing class CmLeadConvertController {
             throw e;
         } catch (DmlException e) {
             Database.rollback(sp);
+            UtilityClass.createElog(e, 'CmLeadConvertController', 'convertLead');
             throw aura(e.getDmlMessage(0));
         } catch (Exception e) {
             Database.rollback(sp);
+            UtilityClass.createElog(e, 'CmLeadConvertController', 'convertLead');
             throw aura('Could not convert the lead: ' + e.getMessage());
         }
     }

@@ -141,9 +141,11 @@ String opportunityDetails =
                 insertedMatches.add(match);
 
             } catch (Exception e) {
+                UtilityClass.collectElog(e, 'OpportunityMatchHelper', 'generateMatchesForSubset'); // logged after the loop
                 System.debug('❌ Error processing Account ' + acc.Id + ': ' + e.getMessage());
             }
         }
+        UtilityClass.flushElogs();
 
         // Step 5: Insert Job_Match__c
         if (!insertedMatches.isEmpty()) {
@@ -151,6 +153,7 @@ String opportunityDetails =
                 insert insertedMatches;
                 System.debug('✅ Inserted ' + insertedMatches.size() + ' Job_Match__c records');
             } catch (Exception e) {
+                UtilityClass.createElog(e, 'OpportunityMatchHelper', 'generateMatchesForSubset');
                 System.debug('❌ Insert failed: ' + e.getMessage());
             }
         }
@@ -206,6 +209,7 @@ inputParams.put('Input:Candidate_Projects', projectsVal);
             return output.generations[0].text;
 
         } catch (Exception e) {
+            UtilityClass.createElog(e, 'OpportunityMatchHelper', 'getCandidateJobMatch');
             return '{"score":0, "explanation":"Error: ' + e.getMessage().replace('"','') + '"}';
         }
     }
@@ -306,6 +310,7 @@ inputParams.put('Input:Candidate_Projects', projectsVal);
             System.debug('✅ Interview inserted successfully: ' + interview.Id);
 
         } catch (Exception e) {
+            UtilityClass.createElog(e, 'OpportunityMatchHelper', 'saveInterview');
             System.debug('❌ Error in saveInterview: ' + e.getMessage());
             throw new AuraHandledException('Failed to save interview: ' + e.getMessage());
         }
@@ -428,9 +433,11 @@ if (acc.Project_Experiences__r != null) {
                 insertedMatches.add(match);
 
             } catch (Exception e) {
+                UtilityClass.collectElog(e, 'OpportunityMatchHelper', 'generateMatchesForSubset'); // logged after the loop
                 System.debug('❌ Error processing Account ' + acc.Id + ': ' + e.getMessage());
             }
         }
+        UtilityClass.flushElogs();
 
         // Step 5: Insert Job_Match__c
         if (!insertedMatches.isEmpty()) {
@@ -438,6 +445,7 @@ if (acc.Project_Experiences__r != null) {
                 insert insertedMatches;
                 System.debug('✅ Inserted ' + insertedMatches.size() + ' Job_Match__c records');
             } catch (Exception e) {
+                UtilityClass.createElog(e, 'OpportunityMatchHelper', 'generateMatchesForSubset');
                 System.debug('❌ Insert failed: ' + e.getMessage());
             }
         }
@@ -493,6 +501,7 @@ inputParams.put('Input:Candidate_Projects', projectsVal);
             return output.generations[0].text;
 
         } catch (Exception e) {
+            UtilityClass.createElog(e, 'OpportunityMatchHelper', 'getCandidateJobMatch');
             return '{"score":0, "explanation":"Error: ' + e.getMessage().replace('"','') + '"}';
         }
     }
@@ -588,6 +597,7 @@ inputParams.put('Input:Candidate_Projects', projectsVal);
             System.debug('✅ Interview inserted successfully: ' + interview.Id);
 
         } catch (Exception e) {
+            UtilityClass.createElog(e, 'OpportunityMatchHelper', 'saveInterview');
             System.debug('❌ Error in saveInterview: ' + e.getMessage());
             throw new AuraHandledException('Failed to save interview: ' + e.getMessage());
         }

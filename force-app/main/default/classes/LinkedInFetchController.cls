@@ -94,6 +94,7 @@ public with sharing class LinkedInFetchController {
         try {
             update new Account(Id = accountId, LinkedIn_Consent__c = value == true);
         } catch (Exception e) {
+            UtilityClass.createElog(e, 'LinkedInFetchController', 'setConsent');
             throw aura('Could not save consent: ' + e.getMessage());
         }
     }
@@ -147,6 +148,7 @@ public with sharing class LinkedInFetchController {
         try {
             update u;
         } catch (Exception e) {
+            UtilityClass.createElog(e, 'LinkedInFetchController', 'saveProfile');
             throw aura('Could not save the LinkedIn data: ' + e.getMessage());
         }
 
@@ -183,6 +185,7 @@ public with sharing class LinkedInFetchController {
         try {
             update new Account(Id = accountId, LinkedIn_Status__c = status);
         } catch (Exception e) {
+            UtilityClass.createElog(e, 'LinkedInFetchController', 'markResult');
             throw aura('Could not save the status: ' + e.getMessage());
         }
     }

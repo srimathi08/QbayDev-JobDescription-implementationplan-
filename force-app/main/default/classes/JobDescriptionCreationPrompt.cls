@@ -40,6 +40,7 @@ public without sharing class JobDescriptionCreationPrompt {
         } catch (AuraHandledException ahe) {
             throw ahe;
         } catch (Exception e) {
+            UtilityClass.createElog(e, 'JobDescriptionCreationPrompt', 'getJDPromptResponses');
             throw new AuraHandledException('Error in JD Prompt: ' + e.getMessage());
         }
     }

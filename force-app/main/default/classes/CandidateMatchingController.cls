@@ -209,6 +209,7 @@ public with sharing class CandidateMatchingController {
             ];
             return o;
         } catch (Exception e) {
+            UtilityClass.createElog(e, 'CandidateMatchingController', 'getOverview');
             throw aura('Could not load the overview: ' + e.getMessage());
         }
     }
@@ -240,6 +241,7 @@ public with sharing class CandidateMatchingController {
             }
             return rows.values();
         } catch (Exception e) {
+            UtilityClass.createElog(e, 'CandidateMatchingController', 'getJobs');
             throw aura('Could not load the jobs: ' + e.getMessage());
         }
     }
@@ -306,6 +308,7 @@ public with sharing class CandidateMatchingController {
             }
             return x;
         } catch (Exception e) {
+            UtilityClass.createElog(e, 'CandidateMatchingController', 'getJobExtras');
             throw aura('Could not load the job: ' + e.getMessage());
         }
     }
@@ -334,8 +337,10 @@ public with sharing class CandidateMatchingController {
             if (!rows.isEmpty()) insert rows;
             return rows.size();
         } catch (DmlException e) {
+            UtilityClass.createElog(e, 'CandidateMatchingController', 'presentCandidates');
             throw aura(e.getDmlMessage(0));
         } catch (Exception e) {
+            UtilityClass.createElog(e, 'CandidateMatchingController', 'presentCandidates');
             throw aura('Could not present the candidates: ' + e.getMessage());
         }
     }
@@ -356,6 +361,7 @@ public with sharing class CandidateMatchingController {
             for (Presented_Candidate__c p : presentedFor(new Map<Id, Opportunity>(openJobs(mine)).keySet())) out.add(personFromPresented(p));
             return out;
         } catch (Exception e) {
+            UtilityClass.createElog(e, 'CandidateMatchingController', 'getPresented');
             throw aura('Could not load the lineups: ' + e.getMessage());
         }
     }
@@ -370,6 +376,7 @@ public with sharing class CandidateMatchingController {
             }
             return out;
         } catch (Exception e) {
+            UtilityClass.createElog(e, 'CandidateMatchingController', 'getInterviews');
             throw aura('Could not load the interviews: ' + e.getMessage());
         }
     }
@@ -563,6 +570,7 @@ public with sharing class CandidateMatchingController {
             while (out.size() > 30) out.remove(out.size() - 1);
             return out;
         } catch (Exception e) {
+            UtilityClass.createElog(e, 'CandidateMatchingController', 'getFeed');
             throw aura('Could not load the feed: ' + e.getMessage());
         }
     }
@@ -574,8 +582,10 @@ public with sharing class CandidateMatchingController {
         try {
             insert new FeedItem(ParentId = parentId, Body = text.left(10000), Type = 'TextPost');
         } catch (DmlException e) {
+            UtilityClass.createElog(e, 'CandidateMatchingController', 'postUpdate');
             throw aura(e.getDmlMessage(0));
         } catch (Exception e) {
+            UtilityClass.createElog(e, 'CandidateMatchingController', 'postUpdate');
             throw aura('Could not post: ' + e.getMessage());
         }
     }
@@ -659,14 +669,14 @@ public with sharing class CandidateMatchingController {
         c.linkedInStatus = a.LinkedIn_Status__c == null ? null : String.valueOf(a.LinkedIn_Status__c);
         c.linkedInOn = a.LinkedIn_Captured_On__c == null ? null : Date.valueOf(a.LinkedIn_Captured_On__c);
 
-        try { loadMatches(c); } catch (Exception e) { log(e, 'matches'); }
-        try { loadExperience(c, a); } catch (Exception e) { log(e, 'experience'); }
-        try { loadEducation(c, a); } catch (Exception e) { log(e, 'education'); }
-        try { loadSkills(c, a); } catch (Exception e) { log(e, 'skills'); }
-        try { loadCertifications(c); } catch (Exception e) { log(e, 'certifications'); }
-        try { loadProjects(c); } catch (Exception e) { log(e, 'projects'); }
-        try { loadPipeline(c); } catch (Exception e) { log(e, 'pipeline'); }
-        try { loadFilesAndActivity(c); } catch (Exception e) { log(e, 'files'); }
+        try { loadMatches(c); } catch (Exception e) { UtilityClass.createElog(e, 'CandidateMatchingController', 'getCandidate360'); log(e, 'matches'); }
+        try { loadExperience(c, a); } catch (Exception e) { UtilityClass.createElog(e, 'CandidateMatchingController', 'getCandidate360'); log(e, 'experience'); }
+        try { loadEducation(c, a); } catch (Exception e) { UtilityClass.createElog(e, 'CandidateMatchingController', 'getCandidate360'); log(e, 'education'); }
+        try { loadSkills(c, a); } catch (Exception e) { UtilityClass.createElog(e, 'CandidateMatchingController', 'getCandidate360'); log(e, 'skills'); }
+        try { loadCertifications(c); } catch (Exception e) { UtilityClass.createElog(e, 'CandidateMatchingController', 'getCandidate360'); log(e, 'certifications'); }
+        try { loadProjects(c); } catch (Exception e) { UtilityClass.createElog(e, 'CandidateMatchingController', 'getCandidate360'); log(e, 'projects'); }
+        try { loadPipeline(c); } catch (Exception e) { UtilityClass.createElog(e, 'CandidateMatchingController', 'getCandidate360'); log(e, 'pipeline'); }
+        try { loadFilesAndActivity(c); } catch (Exception e) { UtilityClass.createElog(e, 'CandidateMatchingController', 'getCandidate360'); log(e, 'files'); }
         return c;
     }
 

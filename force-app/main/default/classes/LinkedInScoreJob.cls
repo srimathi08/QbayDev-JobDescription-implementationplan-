@@ -163,6 +163,7 @@ public with sharing class LinkedInScoreJob implements Queueable, Database.Allows
                         ai = Math.max(0, Math.min(100, Integer.valueOf(String.valueOf(fit.get('score')).replaceAll('[^0-9]', ''))));
                         fitOk = true;
                     } catch (Exception e) {
+                        UtilityClass.collectElog(e, 'LinkedInScoreJob', 'run'); // logged after the loop, so no publish between AI calls
                         reasons.add('LinkedIn AI fit failed: ' + e.getMessage().left(120));
                     }
                     if (resumeInput != null) {
@@ -176,6 +177,7 @@ public with sharing class LinkedInScoreJob implements Queueable, Database.Allows
                                     'Input:linkedin' => liInput }, mockCompare));
                                 compareContradiction = addReasons(cmp, compareReasons);
                             } catch (Exception e) {
+                                UtilityClass.collectElog(e, 'LinkedInScoreJob', 'run'); // logged after the loop, so no publish between AI calls
                                 compareFailed = true;
                                 compareReasons.add('Comparison failed: ' + e.getMessage().left(120));
                             }
@@ -202,6 +204,7 @@ public with sharing class LinkedInScoreJob implements Queueable, Database.Allows
         }
         System.debug(LoggingLevel.INFO, 'LinkedInScoreJob ' + accountId + ': ' + promptCalls + ' prompt calls, ' + aiJobs + ' AI-checked jobs');
         if (!updates.isEmpty()) Database.update(updates, false);
+        UtilityClass.flushElogs();
     }
 
     /** Adds the comparison items to reasons; returns true when there is a factual contradiction. */

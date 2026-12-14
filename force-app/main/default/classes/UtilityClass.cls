@@ -11,6 +11,11 @@ public class UtilityClass {
      */
     public static void createElog(Exception e, String className, String methodName) {
         try {
+            // Fix 4 (14-12-2026): never let logging use the last DML statement of the transaction
+            if (Limits.getDmlStatements() >= Limits.getLimitDmlStatements()) {
+                System.debug(LoggingLevel.ERROR, className + '.' + methodName + ': ' + (e == null ? 'Unknown error' : e.getMessage()));
+                return;
+            }
             Error_Log_Event__e ev = new Error_Log_Event__e(
                 Class_Name__c = className == null ? null : className.left(255),
                 Method_Name__c = methodName == null ? null : methodName.left(255),
@@ -21,6 +26,33 @@ public class UtilityClass {
         } catch (Exception ignore) {
             System.debug(LoggingLevel.ERROR, 'Could not log error: ' + ignore.getMessage());
         }
+    }
+
+    // Fix 2/4 (14-12-2026): errors caught inside a loop are collected and published once after the loop
+    // (no publish per record, no publish between AI calls). At most MAX_LOGS_PER_TRANSACTION are kept.
+    private static final Integer MAX_LOGS_PER_TRANSACTION = 50;
+    private static List<Error_Log_Event__e> pending = new List<Error_Log_Event__e>();
+
+    /** Keeps the error to publish later with flushElogs(); use inside loops. */
+    public static void collectElog(Exception e, String className, String methodName) {
+        if (pending.size() >= MAX_LOGS_PER_TRANSACTION) return;
+        pending.add(new Error_Log_Event__e(
+            Class_Name__c = className == null ? null : className.left(255),
+            Method_Name__c = methodName == null ? null : methodName.left(255),
+            Error_Message__c = e == null ? 'Unknown error' : (e.getTypeName() + ': ' + e.getMessage()).left(32000),
+            Stack_Trace__c = e == null ? null : e.getStackTraceString().left(32000)
+        ));
+    }
+
+    /** Publishes the collected errors in one call (one DML statement). */
+    public static void flushElogs() {
+        if (pending.isEmpty()) return;
+        try {
+            if (Limits.getDmlStatements() < Limits.getLimitDmlStatements()) EventBus.publish(pending);
+        } catch (Exception ignore) {
+            System.debug(LoggingLevel.ERROR, 'Could not log errors: ' + ignore.getMessage());
+        }
+        pending.clear();
     }
 
     /** Called by ErrorLogEventTrigger. */
