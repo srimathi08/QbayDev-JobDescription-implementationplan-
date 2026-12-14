@@ -9,7 +9,12 @@
 public with sharing class LinkedInRetentionJob implements Database.Batchable<SObject>, Schedulable {
 
     public void execute(SchedulableContext ctx) {
-        Database.executeBatch(new LinkedInRetentionJob(), 200);
+        // Fix 3 (14-12-2026): failures are written to Error_Log instead of failing silently
+        try {
+            Database.executeBatch(new LinkedInRetentionJob(), 200);
+        } catch (Exception e) {
+            UtilityClass.createElog(e, 'LinkedInRetentionJob', 'execute(Schedulable)');
+        }
     }
 
     public static Integer retentionMonths() {
@@ -25,7 +30,11 @@ public with sharing class LinkedInRetentionJob implements Database.Batchable<SOb
     }
 
     public void execute(Database.BatchableContext ctx, List<Account> scope) {
-        clear(new Map<Id, Account>(scope).keySet());
+        try {
+            clear(new Map<Id, Account>(scope).keySet());
+        } catch (Exception e) {
+            UtilityClass.createElog(e, 'LinkedInRetentionJob', 'execute(Batch)');
+        }
     }
 
     public void finish(Database.BatchableContext ctx) {}
@@ -45,7 +54,19 @@ public with sharing class LinkedInRetentionJob implements Database.Batchable<SOb
                 LinkedIn_Match_Score__c = null, Verified_Score__c = null, Score_Verdict__c = null,
                 Verdict_Reasons__c = null, LinkedIn_Scored_On__c = null));
         }
-        Database.update(accs, false);
-        Database.update(matches, false);
+        List<Database.SaveResult> results = new List<Database.SaveResult>();
+        results.addAll(Database.update(accs, false));
+        results.addAll(Database.update(matches, false));
+        // records that could not be cleared: one log entry with the first errors (no log per record)
+        List<String> failed = new List<String>();
+        for (Database.SaveResult r : results) {
+            if (!r.isSuccess() && failed.size() < 20) failed.add(r.getId() + ': ' + r.getErrors()[0].getMessage());
+        }
+        if (!failed.isEmpty()) {
+            UtilityClass.createElog(new RetentionException(failed.size() + ' record(s) could not be cleared: ' + String.join(failed, '; ')),
+                'LinkedInRetentionJob', 'clear');
+        }
     }
+
+    public class RetentionException extends Exception {}
 }

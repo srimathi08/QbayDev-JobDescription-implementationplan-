@@ -5,7 +5,12 @@
  */
 public without sharing class JobMatchNightly implements Schedulable {
     public void execute(SchedulableContext ctx) {
-        List<Id> ids = new List<Id>(new Map<Id, Opportunity>(JobMatchEngine.queryJobs(null, true)).keySet());
-        JobMatchJob.enqueueJobs(ids);
+        // Fix 3 (14-12-2026): a failed run is written to Error_Log instead of failing silently
+        try {
+            List<Id> ids = new List<Id>(new Map<Id, Opportunity>(JobMatchEngine.queryJobs(null, true)).keySet());
+            JobMatchJob.enqueueJobs(ids);
+        } catch (Exception e) {
+            UtilityClass.createElog(e, 'JobMatchNightly', 'execute');
+        }
     }
 }
