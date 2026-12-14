@@ -114,6 +114,7 @@ public class CandidateSkillQueueable implements Queueable {
         for (Employee_Skill__c es : [
             SELECT Id, Employee_Name__c, Skill__c, Full_Skill_Name__c, Proficiency__c
             FROM Employee_Skill__c WHERE Employee_Name__c IN :accounts
+            LIMIT 10000 // Fix 4 (14-12-2026): upper bound (a resume has tens of skills)
         ]) {
             existingMap.put(es.Employee_Name__c + '::' + clean(es.Full_Skill_Name__c), es);
         }
@@ -164,6 +165,7 @@ public class CandidateSkillQueueable implements Queueable {
             SELECT Id, Skill_Name__c, Skill_Key__c FROM Skill__c
             WHERE Skill_Key__c IN :keys OR Skill_Name__c IN :rawNames
             ORDER BY CreatedDate ASC
+            LIMIT 10000 // Fix 4 (14-12-2026): upper bound
         ]) {
             String k = String.isNotBlank(sk.Skill_Key__c) ? sk.Skill_Key__c : clean(sk.Skill_Name__c);
             if (!m.containsKey(k)) m.put(k, sk);

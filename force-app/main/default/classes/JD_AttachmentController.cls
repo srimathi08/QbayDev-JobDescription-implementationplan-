@@ -57,7 +57,7 @@ public class JD_AttachmentController {
 
     public static ContentDocumentLink createContentLink(String contentVersionId, String recordId) {
         if (contentVersionId == null || recordId == null) return null;
-        Id contentDocumentId = [SELECT ContentDocumentId FROM ContentVersion WHERE Id = :contentVersionId].ContentDocumentId;
+        Id contentDocumentId = [SELECT ContentDocumentId FROM ContentVersion WHERE Id = :contentVersionId LIMIT 1].ContentDocumentId;
         ContentDocumentLink cdl = new ContentDocumentLink(
             ContentDocumentId = contentDocumentId,
             LinkedEntityId = recordId,

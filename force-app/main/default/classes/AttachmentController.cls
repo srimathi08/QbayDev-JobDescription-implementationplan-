@@ -64,7 +64,7 @@ public class AttachmentController {
     public static ContentDocumentLink createContentLink(String contentVersionId, String recordId) {
         if (contentVersionId == null || recordId == null) return null;
         ContentDocumentLink cdl = new ContentDocumentLink();
-        cdl.ContentDocumentId = [SELECT ContentDocumentId FROM ContentVersion WHERE Id = :contentVersionId].ContentDocumentId;
+        cdl.ContentDocumentId = [SELECT ContentDocumentId FROM ContentVersion WHERE Id = :contentVersionId LIMIT 1].ContentDocumentId;
         cdl.LinkedEntityId = recordId;
         cdl.ShareType = 'V';
         cdl.Visibility = 'AllUsers';
@@ -80,7 +80,7 @@ public class AttachmentController {
     public static ContentDocumentLink createContentLinkwhatsapp(String contentVersionId, String recordId) {
         if (contentVersionId == null || recordId == null) return null;
         ContentDocumentLink cdl = new ContentDocumentLink();
-        cdl.ContentDocumentId = [SELECT ContentDocumentId FROM ContentVersion WHERE Id = :contentVersionId].ContentDocumentId;
+        cdl.ContentDocumentId = [SELECT ContentDocumentId FROM ContentVersion WHERE Id = :contentVersionId LIMIT 1].ContentDocumentId;
         cdl.LinkedEntityId = recordId;
         cdl.ShareType = 'V';
         cdl.Visibility = 'AllUsers';
@@ -96,6 +96,7 @@ public class AttachmentController {
         for (Account a : [
             SELECT Id, Name FROM Account
             WHERE CreatedDate = TODAY AND RecordType.DeveloperName = 'Candidates'
+            LIMIT 2000 // Fix 4 (14-12-2026): upper bound, far above a day's uploads
         ]) {
             accNameMap.put(a.Id, a.Name);
         }
@@ -103,6 +104,7 @@ public class AttachmentController {
         for (ContentDocumentLink cdl : [
             SELECT LinkedEntityId, ContentDocumentId, ContentDocument.Title, ContentDocument.CreatedDate
             FROM ContentDocumentLink WHERE LinkedEntityId IN :accNameMap.keySet()
+            LIMIT 5000 // Fix 4 (14-12-2026): upper bound
         ]) {
             result.add(new Map<String, Object>{
                 'id' => cdl.ContentDocumentId,

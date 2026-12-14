@@ -61,6 +61,7 @@ public without sharing class CandidateCreationPrompt {
         if (inputs == null || inputs.isEmpty() || inputs[0] == null || inputs[0].recordId == null) return result;
         for (ContentDocumentLink cdl : [
             SELECT ContentDocumentId FROM ContentDocumentLink WHERE LinkedEntityId = :inputs[0].recordId
+            LIMIT 50 // Fix 4 (14-12-2026): upper bound; each file is one AI call
         ]) {
             List<Account> accs = getPDDPromptResponses(String.valueOf(cdl.ContentDocumentId));
             if (accs == null) continue;
