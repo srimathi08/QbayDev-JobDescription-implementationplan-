@@ -74,8 +74,13 @@ export default class SearchablityUsingAi extends NavigationMixin(LightningElemen
     get typeButtons() {
         return this.typeOptions.map((o) => ({
             ...o,
-            cls: 'qb-segment-btn' + (this.types.includes(o.value) ? ' is-active' : '')
+            cls: 'qb-segment-btn' + (this.types.includes(o.value) ? ' is-active' : ''),
+            pressed: this.types.includes(o.value) ? 'true' : 'false'
         }));
+    }
+    // 16-12-2026: the people filter only matters for people searches; hidden while a records / setup answer is shown
+    get showPeopleFilter() {
+        return this.mode !== 'data';
     }
     get examples() {
         return EXAMPLES.map((e) => ({ label: e }));

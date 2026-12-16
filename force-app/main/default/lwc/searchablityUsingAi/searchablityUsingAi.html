@@ -19,14 +19,17 @@
         <template lwc:if={voiceNote}>
             <div class="qb-muted voice-note" role="status">{voiceNote}</div>
         </template>
-        <div class="controls">
-            <span class="qb-muted">People search in</span>
-            <div class="qb-segment" aria-label="People search in">
-                <template for:each={typeButtons} for:item="b">
-                    <button key={b.value} class={b.cls} data-value={b.value} onclick={handleTypeClick}>{b.label}</button>
-                </template>
+        <!-- Which people a people search looks through (hidden while a records / setup answer is shown) -->
+        <template lwc:if={showPeopleFilter}>
+            <div class="controls">
+                <span class="qb-muted" title="Pick one or more groups. Record and setup questions are not affected.">Find people among</span>
+                <div class="qb-segment" role="group" aria-label="Find people among">
+                    <template for:each={typeButtons} for:item="b">
+                        <button key={b.value} class={b.cls} data-value={b.value} aria-pressed={b.pressed} onclick={handleTypeClick}>{b.label}</button>
+                    </template>
+                </div>
             </div>
-        </div>
+        </template>
 
         <!-- Start: suggestions -->
         <template lwc:if={showStart}>
