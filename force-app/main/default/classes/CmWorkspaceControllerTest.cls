@@ -245,4 +245,38 @@ private class CmWorkspaceControllerTest {
             null, 'Priya', null, new Map<String, String>{ 'Channel__c' => 'Email' }, 30, 50);
         System.assertEquals(0, rows.size());
     }
+
+    @isTest
+    static void recordKindTellsWhereARecordOpens() {
+        Account cand = [SELECT Id FROM Account WHERE Name = 'Priya Sharma'];
+        Account client = [SELECT Id FROM Account WHERE Name = 'Client Co'];
+        Opportunity job = [SELECT Id FROM Opportunity WHERE Name = 'Salesforce Developer'];
+        Lead l = [SELECT Id FROM Lead LIMIT 1];
+        Contact c = [SELECT Id FROM Contact LIMIT 1];
+        Job_Description__c jdLinked = new Job_Description__c(Opportunity__c = job.Id);
+        Job_Description__c jdAlone = new Job_Description__c();
+        insert new List<Job_Description__c>{ jdLinked, jdAlone };
+        Test.startTest();
+        System.assertEquals('candidate', CmWorkspaceController.recordKind(cand.Id).kind);
+        System.assertEquals('client', CmWorkspaceController.recordKind(client.Id).kind);
+        CmWorkspaceController.RecordKind j = CmWorkspaceController.recordKind(job.Id);
+        System.assertEquals('job', j.kind);
+        System.assertEquals(job.Id, j.jobId);
+        System.assertEquals('lead', CmWorkspaceController.recordKind(l.Id).kind);
+        CmWorkspaceController.RecordKind ck = CmWorkspaceController.recordKind(c.Id);
+        System.assertEquals('record', ck.kind);
+        System.assertEquals('Contact', ck.objectApiName);
+        System.assertEquals(job.Id, CmWorkspaceController.recordKind(jdLinked.Id).jobId);
+        CmWorkspaceController.RecordKind alone = CmWorkspaceController.recordKind(jdAlone.Id);
+        System.assertEquals('record', alone.kind);
+        System.assertNotEquals(null, alone.note);
+        delete l;
+        try {
+            CmWorkspaceController.recordKind(l.Id);
+            System.assert(false, 'a deleted record must be refused');
+        } catch (AuraHandledException e) {
+            System.assert(e.getMessage().contains('deleted'), e.getMessage());
+        }
+        Test.stopTest();
+    }
 }

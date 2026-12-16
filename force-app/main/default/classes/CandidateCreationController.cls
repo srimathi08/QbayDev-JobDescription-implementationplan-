@@ -10,6 +10,15 @@
  *  - An existing candidate is never renamed and never overwritten with blanks:
  *    only empty fields are filled.
  *  - An email that belongs to a non-candidate Account (Employee, Contractor...) is not touched.
+ *  - Update rules (11-12-2026, Anantha; Intake_Setting__mdt.Update_Existing_Candidates__c, off = fill blanks only):
+ *      A. latest resume wins: experience (a decrease is applied and flagged), designation, current company
+ *         (the old one is added to past companies), location, degree, college, languages;
+ *      B. added, never removed: past companies (certifications, projects and skills already work this way);
+ *      C. filled only when empty: summary;
+ *      D. never changed automatically: name, email, phone, LinkedIn, date of birth (a different value is reported).
+ *      A field a person changed after the last intake is kept (AI_Last_Values__c holds what the intake last wrote),
+ *      and a resume whose current company is already a past company is treated as older: rule A is skipped.
+ *      The summary lists what changed and what was kept.
  */
 public without sharing class CandidateCreationController {
 
@@ -128,7 +137,7 @@ public without sharing class CandidateCreationController {
             SELECT Id, Name, RecordTypeId, RecordType.Name, Phone, Phone_Normalized__c, Personal_Email__c,
                    Description, Designation__c, Years_of_Experience__c, Experience_Years__c,
                    Languages_Known__c, Current_Location__c, Current_Organization__c, Past_Companies__c,
-                   College_Name__c, FileName__c, Degree__c, Date_of_Birth__c, LinkedIn__c,
+                   College_Name__c, FileName__c, Degree__c, Date_of_Birth__c, LinkedIn__c, AI_Last_Values__c,
                    (SELECT Id FROM Contacts WHERE Candidate_Contact__c = true LIMIT 1)
             FROM Account
             WHERE Personal_Email__c IN :emails
@@ -154,6 +163,7 @@ public without sharing class CandidateCreationController {
         }
 
         Id ownerId = JobDescriptionCreationController.resolveOwner(serviceId);
+        Boolean rulesOn = updatesOn();
 
         // ---------- 3. Match or create ----------
         List<Account> toInsert = new List<Account>();
@@ -192,7 +202,7 @@ public without sharing class CandidateCreationController {
             if (match == null) match = seenInThisFile.get(c.dedupeKey());
 
             if (match != null) {
-                if (c.fillBlanks(match)) toUpdate.put(match.Id, match);
+                if (c.updateExisting(match, rulesOn)) toUpdate.put(match.Id, match);
                 c.account = match;
                 c.isNew = false;
             } else {
@@ -270,8 +280,10 @@ public without sharing class CandidateCreationController {
             projs.add(projsByAcc.get(a.Id));
             skills.add(skillsByAcc.get(a.Id));
         }
-        handleCertifications(accounts, certs);
-        handleProjects(accounts, projs);
+        // new skills of existing candidates, for the summary (the skills themselves are saved in the background below)
+        Map<Id, List<String>> newSkillNames = rulesOn ? newSkillsOfExisting(ordered, skillsByAcc) : new Map<Id, List<String>>();
+        Map<Id, Integer> newCerts = handleCertifications(accounts, certs);
+        Map<Id, Integer> newProjects = handleProjects(accounts, projs);
 
         // ---------- 7. Skills (async, own transaction) ----------
         // (in tests a queueable cannot chain another one)
@@ -289,6 +301,9 @@ public without sharing class CandidateCreationController {
         List<String> parts = new List<String>();
         for (Candidate c : ordered) {
             String line = (c.isNew ? 'Created ' : 'Updated existing ') + 'candidate ' + c.account.Name;
+            if (!c.isNew && rulesOn) {
+                line += c.changeText(newSkillNames.get(c.account.Id), newCerts.get(c.account.Id), newProjects.get(c.account.Id));
+            }
             if (c.isNew && c.phoneConflict != null) {
                 line += ' (the phone number ' + c.phone + ' is also on the existing candidate ' + c.phoneConflict
                     + ', but the names differ, so the two were kept separate)';
@@ -445,6 +460,7 @@ public without sharing class CandidateCreationController {
             for (String k : f.keySet()) {
                 if (f.get(k) != null) a.put(k, f.get(k));
             }
+            a.AI_Last_Values__c = snapshotOf(a, null, new Set<String>());
             return a;
         }
 
@@ -463,6 +479,152 @@ public without sharing class CandidateCreationController {
             }
             if (k_fileNameIsId(a) && fileTitle != null) { a.FileName__c = fileTitle.left(255); changed = true; }
             return changed;
+        }
+
+        // ----- update rules (11-12-2026) -----
+        List<String> changes = new List<String>();   // what was changed, for the summary
+        List<String> kept = new List<String>();      // what was found but deliberately not changed
+        String olderNote;
+
+        /** Applies the update rules (or only fills blanks when they are off). Returns true if the Account changed. */
+        Boolean updateExisting(Account a, Boolean rulesOn) {
+            Map<String, String> oldSnap = readSnapshot(a.AI_Last_Values__c);
+            Set<String> edited = new Set<String>();
+            for (String k : SNAPSHOT_FIELDS) {
+                if (oldSnap != null && oldSnap.containsKey(k) && norm(k, a.get(k)) != norm(k, oldSnap.get(k))) edited.add(k);
+            }
+            Map<String, Object> before = new Map<String, Object>();
+            for (String k : SNAPSHOT_FIELDS) before.put(k, a.get(k));
+            Boolean changed = rulesOn ? applyRules(a, edited) : fillBlanks(a);
+            // a field this intake has just written belongs to the intake again (no longer "changed by a person")
+            for (String k : SNAPSHOT_FIELDS) {
+                if (norm(k, before.get(k)) != norm(k, a.get(k))) edited.remove(k);
+            }
+            String snap = snapshotOf(a, oldSnap, edited);
+            if (snap != a.AI_Last_Values__c) { a.AI_Last_Values__c = snap; changed = true; }
+            return changed;
+        }
+
+        private Boolean applyRules(Account a, Set<String> edited) {
+            Boolean changed = false;
+            Map<String, Object> f = fields();
+
+            // D. identity: fill when empty, otherwise only report a different value
+            for (String k : IDENTITY_FIELDS) {
+                Object v = f.get(k);
+                if (v == null) continue;
+                Object cur = a.get(k);
+                if (isBlankValue(cur)) {
+                    a.put(k, v);
+                    if (k == 'Phone') a.Phone_Normalized__c = phoneKey;
+                    changes.add('added ' + LABELS.get(k) + ' ' + String.valueOf(v));
+                    changed = true;
+                } else if (!sameIdentity(k, cur, v)) {
+                    kept.add(LABELS.get(k) + ' (a different ' + LABELS.get(k) + ' ' + String.valueOf(v) + ' was found in the resume, please check)');
+                }
+            }
+
+            // older resume: its current company is already one of the candidate's past companies
+            String newCompany = (String) f.get('Current_Organization__c');
+            Boolean older = newCompany != null && String.isNotBlank(a.Current_Organization__c)
+                && !sameValue('Current_Organization__c', a.Current_Organization__c, newCompany)
+                && pastHas(a.Past_Companies__c, newCompany);
+            if (older) {
+                olderNote = 'this looks like an older resume (' + newCompany + ' is a past company), so the career details were not changed';
+            }
+
+            // A. experience (text + number move together)
+            String newExpText = (String) f.get('Years_of_Experience__c');
+            Decimal newExp = (Decimal) f.get('Experience_Years__c');
+            Decimal curExp = a.Experience_Years__c != null ? a.Experience_Years__c : AiJson.toNumber(a.Years_of_Experience__c);
+            if (newExpText != null || newExp != null) {
+                if (curExp == null && String.isBlank(a.Years_of_Experience__c)) {
+                    a.Years_of_Experience__c = newExpText;
+                    a.Experience_Years__c = newExp;
+                    changes.add('added Experience ' + (newExpText != null ? newExpText : years(newExp)));
+                    changed = true;
+                } else if (newExp == null || curExp == null || newExp == curExp) {
+                    // same number, or one side has no number to compare: only fill what is empty
+                    if (String.isBlank(a.Years_of_Experience__c) && newExpText != null) { a.Years_of_Experience__c = newExpText; changed = true; }
+                    if (a.Experience_Years__c == null && newExp != null) { a.Experience_Years__c = newExp; changed = true; }
+                } else if (edited.contains('Years_of_Experience__c') || edited.contains('Experience_Years__c')) {
+                    kept.add('Experience (changed by a person, the resume says ' + years(newExp) + ')');
+                } else if (!older) {
+                    changes.add('Experience ' + years(curExp) + ' → ' + years(newExp)
+                        + (newExp < curExp ? ' (decreased, please check)' : ''));
+                    a.Years_of_Experience__c = newExpText != null ? newExpText : years(newExp);
+                    a.Experience_Years__c = newExp;
+                    changed = true;
+                }
+            }
+
+            // A. other career fields: latest resume wins
+            for (String k : CAREER_FIELDS) {
+                String v = (String) f.get(k);
+                if (v == null) continue;
+                String cur = (String) a.get(k);
+                if (String.isBlank(cur)) {
+                    a.put(k, v);
+                    changes.add('added ' + LABELS.get(k) + ' ' + v);
+                    changed = true;
+                } else if (sameValue(k, cur, v)) {
+                    continue;
+                } else if (edited.contains(k)) {
+                    kept.add(LABELS.get(k) + ' (changed by a person, the resume says ' + v + ')');
+                } else if (!older) {
+                    if (k == 'Current_Organization__c') addPastCompanies(a, new List<String>{ cur }, false);
+                    a.put(k, v);
+                    changes.add(LABELS.get(k) + ' ' + cur + ' → ' + v);
+                    changed = true;
+                }
+            }
+
+            // B. past companies: add the new ones
+            List<String> added = addPastCompanies(a, AiJson.strList(acc, 'pastCompanies'), true);
+            if (!added.isEmpty()) {
+                changes.add('added past ' + (added.size() == 1 ? 'company ' : 'companies ') + String.join(added, ', '));
+                changed = true;
+            }
+
+            // C. summary: only when empty; file name: the latest file
+            String summary = (String) f.get('Description');
+            if (String.isBlank(a.Description) && summary != null) { a.Description = summary; changed = true; }
+            if (fileTitle != null && a.FileName__c != fileTitle.left(255)) { a.FileName__c = fileTitle.left(255); changed = true; }
+            return changed;
+        }
+
+        /** Adds companies that are not on the list yet (never the current company). Returns the ones added. */
+        private List<String> addPastCompanies(Account a, List<String> names, Boolean report) {
+            // the AI writes entries like "Wipro (2021-01 to 2023-05) Associate Developer": compare by the company name only
+            List<String> added = new List<String>();
+            List<String> parts = String.isBlank(a.Past_Companies__c) ? new List<String>() : new List<String>{ a.Past_Companies__c.trim() };
+            for (String n : names) {
+                if (String.isBlank(n)) continue;
+                String company = companyNameOf(n);
+                if (companyKey(company) == '') continue;
+                if (pastHas(String.join(parts, ', '), company)) continue;
+                if (report && sameValue('Current_Organization__c', a.Current_Organization__c == null ? '' : a.Current_Organization__c, company)) continue;
+                parts.add(n.trim());
+                added.add(company);
+            }
+            if (!added.isEmpty()) a.Past_Companies__c = String.join(parts, ', ').left(50000);
+            return added;
+        }
+
+        /** ": Experience 4 -> 5 years; ... Not changed: ..." for the summary ('' when the rules are off). */
+        String changeText(List<String> newSkills, Integer newCertCount, Integer newProjectCount) {
+            List<String> all = new List<String>(changes);
+            if (newSkills != null && !newSkills.isEmpty()) {
+                all.add('added ' + (newSkills.size() == 1 ? 'skill ' : 'skills ') + joinFew(newSkills, 5));
+            }
+            if (newCertCount != null && newCertCount > 0) all.add('added ' + newCertCount + (newCertCount == 1 ? ' certification' : ' certifications'));
+            if (newProjectCount != null && newProjectCount > 0) all.add('added ' + newProjectCount + (newProjectCount == 1 ? ' project' : ' projects'));
+            List<String> notes = new List<String>();
+            if (olderNote != null) notes.add(olderNote);
+            String text = all.isEmpty() ? ': no changes' : ': ' + joinFew(all, MAX_SUMMARY_ITEMS);
+            if (!notes.isEmpty()) text += '; ' + String.join(notes, '; ');
+            if (!kept.isEmpty()) text += '. Not changed: ' + joinFew(kept, MAX_SUMMARY_ITEMS);
+            return text;
         }
 
         Contact toContact(Id rtId, Id ownerId) {
@@ -487,6 +649,176 @@ public without sharing class CandidateCreationController {
             if (ownerId != null) c.OwnerId = ownerId;
             return c;
         }
+    }
+
+    // =====================================================================
+    // Update rules for an existing candidate (11-12-2026, Anantha)
+    // =====================================================================
+
+    /** Tests set this; null = the Intake Configuration switch (tests written before the rules keep fill-blanks-only). */
+    @TestVisible private static Boolean updateRulesOverride;
+
+    private static Boolean updatesOn() {
+        if (updateRulesOverride != null) return updateRulesOverride;
+        if (Test.isRunningTest()) return false;
+        Intake_Setting__mdt s = Intake_Setting__mdt.getInstance('Default');
+        return s != null && s.Update_Existing_Candidates__c == true;
+    }
+
+    private static final Integer MAX_SUMMARY_ITEMS = 6;
+    private static final List<String> IDENTITY_FIELDS = new List<String>{ 'Personal_Email__c', 'Phone', 'LinkedIn__c', 'Date_of_Birth__c' };
+    private static final List<String> CAREER_FIELDS = new List<String>{
+        'Designation__c', 'Current_Organization__c', 'Current_Location__c', 'Degree__c', 'College_Name__c', 'Languages_Known__c'
+    };
+    private static final List<String> SNAPSHOT_FIELDS = new List<String>{
+        'Years_of_Experience__c', 'Experience_Years__c', 'Designation__c', 'Current_Organization__c', 'Current_Location__c',
+        'Degree__c', 'College_Name__c', 'Languages_Known__c'
+    };
+    private static final Map<String, String> LABELS = new Map<String, String>{
+        'Personal_Email__c' => 'email', 'Phone' => 'phone', 'LinkedIn__c' => 'LinkedIn', 'Date_of_Birth__c' => 'date of birth',
+        'Designation__c' => 'Designation', 'Current_Organization__c' => 'Company', 'Current_Location__c' => 'Location',
+        'Degree__c' => 'Degree', 'College_Name__c' => 'College', 'Languages_Known__c' => 'Languages'
+    };
+    private static final Set<String> COMPANY_SUFFIXES = new Set<String>{
+        'pvt', 'private', 'ltd', 'limited', 'inc', 'incorporated', 'llc', 'llp', 'plc', 'corp', 'corporation', 'co', 'company', 'gmbh'
+    };
+
+    /** What the intake last wrote, per field ('' = empty). null = no snapshot yet (candidate saved before 11-12-2026). */
+    @TestVisible
+    private static Map<String, String> readSnapshot(String raw) {
+        if (String.isBlank(raw)) return null;
+        try {
+            Map<String, Object> m = (Map<String, Object>) JSON.deserializeUntyped(raw);
+            Map<String, String> out = new Map<String, String>();
+            for (String k : m.keySet()) out.put(k, m.get(k) == null ? '' : String.valueOf(m.get(k)));
+            return out;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** New snapshot: the current values, except fields a person changed (their old intake value is kept, so they stay protected). */
+    private static String snapshotOf(Account a, Map<String, String> oldSnap, Set<String> edited) {
+        Map<String, String> m = new Map<String, String>();
+        for (String k : SNAPSHOT_FIELDS) {
+            if (edited.contains(k) && oldSnap != null) m.put(k, oldSnap.get(k));
+            else m.put(k, a.get(k) == null ? '' : String.valueOf(a.get(k)));
+        }
+        return JSON.serialize(m).left(32768);
+    }
+
+    /** Comparable form of a value: numbers without trailing zeros, text lower-case with single spaces. */
+    private static String norm(String field, Object v) {
+        if (v == null) return '';
+        String s = String.valueOf(v).trim();
+        if (s == '') return '';
+        if (field == 'Experience_Years__c') {
+            try { return Decimal.valueOf(s).stripTrailingZeros().toPlainString(); } catch (Exception e) { return s; }
+        }
+        return s.toLowerCase().replaceAll('\\s+', ' ');
+    }
+
+    private static Boolean isBlankValue(Object v) {
+        return v == null || (v instanceof String && String.isBlank((String) v));
+    }
+
+    private static Boolean sameIdentity(String field, Object cur, Object v) {
+        if (field == 'Phone') return AiJson.digitsOnly(String.valueOf(cur)) == AiJson.digitsOnly(String.valueOf(v));
+        if (field == 'Personal_Email__c') return AiJson.normalizeEmail(String.valueOf(cur)) == AiJson.normalizeEmail(String.valueOf(v));
+        if (field == 'LinkedIn__c') return AiJson.normalizeUrl(String.valueOf(cur)) == AiJson.normalizeUrl(String.valueOf(v));
+        return cur == v;
+    }
+
+    /** True when two values mean the same ("Infosys Ltd." = "infosys", "Chennai, Tamil Nadu" = "Chennai"). */
+    @TestVisible
+    private static Boolean sameValue(String field, String a, String b) {
+        if (field == 'Current_Organization__c') return companyKey(a) == companyKey(b);
+        if (field == 'Current_Location__c') return words(a.substringBefore(',')) == words(b.substringBefore(','));
+        if (field == 'Languages_Known__c') return new Set<String>(words(a).split(' ')).equals(new Set<String>(words(b).split(' ')));
+        if (field == 'Degree__c' || field == 'College_Name__c') {
+            // "B.E." = "B.E. Computer Science" (the AI writes it shorter or longer each time); "B.E." != "M.E."
+            Set<String> wa = new Set<String>(words(a).split(' ')), wb = new Set<String>(words(b).split(' '));
+            return wa.containsAll(wb) || wb.containsAll(wa);
+        }
+        return words(a) == words(b);
+    }
+
+    private static String words(String s) {
+        return s == null ? '' : s.toLowerCase().replaceAll('[^a-z0-9]+', ' ').trim();
+    }
+
+    @TestVisible
+    private static String companyKey(String name) {
+        List<String> kept = new List<String>();
+        for (String w : words(name).split(' ')) {
+            if (w != '' && !COMPANY_SUFFIXES.contains(w)) kept.add(w);
+        }
+        return String.join(kept, '');
+    }
+
+    /** "Wipro (2021-01 to 2023-05) Associate Developer" -> "Wipro". */
+    @TestVisible
+    private static String companyNameOf(String entry) {
+        if (entry == null) return '';
+        String s = entry.substringBefore('(').trim();
+        return s == '' ? entry.trim() : s;
+    }
+
+    /** True when one entry of the past-companies text is this company (by name; dates and titles are ignored). */
+    @TestVisible
+    private static Boolean pastHas(String listText, String company) {
+        if (String.isBlank(listText) || String.isBlank(company)) return false;
+        Set<String> wanted = companyWords(companyNameOf(company));
+        if (wanted.isEmpty()) return false;
+        for (String entry : listText.split('[,;\\n|]')) {
+            if (companyWords(companyNameOf(entry)).equals(wanted)) return true;
+        }
+        return false;
+    }
+
+    private static Set<String> companyWords(String name) {
+        Set<String> out = new Set<String>();
+        for (String w : words(name).split(' ')) {
+            if (w != '' && !COMPANY_SUFFIXES.contains(w)) out.add(w);
+        }
+        return out;
+    }
+
+    private static String years(Decimal d) {
+        if (d == null) return '';
+        return d.stripTrailingZeros().toPlainString() + (d == 1 ? ' year' : ' years');
+    }
+
+    private static String joinFew(List<String> items, Integer max) {
+        if (items.size() <= max) return String.join(items, '; ');
+        List<String> first = new List<String>();
+        for (Integer i = 0; i < max; i++) first.add(items[i]);
+        return String.join(first, '; ') + '; and ' + (items.size() - max) + ' more';
+    }
+
+    /** Skill names in the resume that an existing candidate does not have yet (for the summary only). */
+    private static Map<Id, List<String>> newSkillsOfExisting(List<Candidate> ordered, Map<Id, List<Map<String, Object>>> skillsByAcc) {
+        Map<Id, List<String>> out = new Map<Id, List<String>>();
+        Set<Id> existingIds = new Set<Id>();
+        for (Candidate c : ordered) if (!c.isNew && c.account.Id != null) existingIds.add(c.account.Id);
+        if (existingIds.isEmpty()) return out;
+        Set<String> have = new Set<String>();
+        for (Employee_Skill__c es : [SELECT Employee_Name__c, Full_Skill_Name__c FROM Employee_Skill__c WHERE Employee_Name__c IN :existingIds]) {
+            have.add(es.Employee_Name__c + '::' + clean(es.Full_Skill_Name__c));
+        }
+        for (Id accId : existingIds) {
+            List<String> names = new List<String>();
+            Set<String> seen = new Set<String>();
+            for (Map<String, Object> s : skillsByAcc.get(accId)) {
+                String raw = AiJson.str(s, 'name');
+                String key = accId + '::' + clean(raw);
+                if (raw == null || clean(raw) == '' || have.contains(key) || seen.contains(key)) continue;
+                seen.add(key);
+                names.add(raw);
+            }
+            if (!names.isEmpty()) out.put(accId, names);
+        }
+        return out;
     }
 
     // =====================================================================
@@ -584,7 +916,8 @@ public without sharing class CandidateCreationController {
 
     /* ================= CERTIFICATIONS ================= */
 
-    private static void handleCertifications(List<Account> accounts, List<List<Map<String, Object>>> certsByResume) {
+    /** Returns how many certifications were added per candidate (for the summary). */
+    private static Map<Id, Integer> handleCertifications(List<Account> accounts, List<List<Map<String, Object>>> certsByResume) {
         Map<String, Certification__c> existingMap = new Map<String, Certification__c>();
         for (Certification__c cert : [
             SELECT Id, Candidate_Name__c, Full_Certification_Name__c, Issuing_Organization__c,
@@ -631,6 +964,9 @@ public without sharing class CandidateCreationController {
         }
         if (!toInsert.isEmpty()) insert toInsert;
         if (!toUpdate.isEmpty()) update toUpdate.values();
+        Map<Id, Integer> added = new Map<Id, Integer>();
+        for (Certification__c c : toInsert) added.put(c.Candidate_Name__c, (added.containsKey(c.Candidate_Name__c) ? added.get(c.Candidate_Name__c) : 0) + 1);
+        return added;
     }
 
     /* ================= PROJECTS ================= */
@@ -648,7 +984,8 @@ public without sharing class CandidateCreationController {
         'environment' => 'Environment__c'
     };
 
-    private static void handleProjects(List<Account> accounts, List<List<Map<String, Object>>> projsByResume) {
+    /** Returns how many projects were added per candidate (for the summary). */
+    private static Map<Id, Integer> handleProjects(List<Account> accounts, List<List<Map<String, Object>>> projsByResume) {
         Map<String, Project_Experience__c> existingMap = new Map<String, Project_Experience__c>();
         for (Project_Experience__c pe : [
             SELECT Id, Employee_Name__c, Full_Project_Name__c, Client_Name__c, Project_Role__c, Situtation__c,
@@ -704,5 +1041,8 @@ public without sharing class CandidateCreationController {
         }
         if (!toInsert.isEmpty()) insert toInsert;
         if (!toUpdate.isEmpty()) update toUpdate.values();
+        Map<Id, Integer> added = new Map<Id, Integer>();
+        for (Project_Experience__c p : toInsert) added.put(p.Employee_Name__c, (added.containsKey(p.Employee_Name__c) ? added.get(p.Employee_Name__c) : 0) + 1);
+        return added;
     }
 }

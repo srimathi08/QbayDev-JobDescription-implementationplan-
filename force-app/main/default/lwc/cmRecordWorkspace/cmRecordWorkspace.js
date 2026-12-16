@@ -244,11 +244,63 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
         this.sortDir = event.detail.sortDirection;
     }
 
-    connectedCallback() {
-        this.activeTab = (this.recordTypeTabs[0] || {}).key;
+    /**
+     * CM-NAV (15-12-2026): panelOnly shows only the detail drawer (no list, no queries for the list);
+     * openRecordId / openRecordName open that record's drawer, here or on top of the list.
+     * The drawer sends drawerclose when it is closed, so the page can clear c__rec in the URL.
+     */
+    @api panelOnly = false;
+    @api
+    get openRecordName() {
+        return this._openName;
+    }
+    set openRecordName(v) {
+        this._openName = v;
+        if (v && this.drawerId && this.drawerId === this._openId) this.drawerName = v;
+    }
+    _openName;
+    @api
+    get openRecordId() {
+        return this._openId;
+    }
+    set openRecordId(v) {
+        this._openId = v;
+        if (v && v !== this.drawerId) this.openDrawer({ Id: v, Name: this._openName || '' });
+        else if (!v && this.drawerId && this.panelOnly) this.drawerId = undefined;
+    }
+    _openId;
+    get showList() {
+        return !this.panelOnly;
+    }
+
+    // CM-MSG-4 (15-12-2026): failed loads say so, with Retry, instead of hidden counts or an empty record type list
+    countsError;
+    rtError;
+    loadRecordTypes() {
+        this.rtError = undefined;
         getRecordTypes({ objectApiName: this.objectApiName })
             .then((r) => (this.rtList = r || []))
-            .catch(() => (this.rtList = []));
+            .catch((e) => {
+                this.rtList = [];
+                this.rtError = 'Could not load the record types. ' + errorText(e);
+            });
+    }
+    retryCounts() {
+        this.countsError = undefined;
+        this.loadCounts();
+    }
+    /** panel-only sits on top of Candidate 360 and other popups */
+    get scrimClass() {
+        return 'cm-ws-scrim' + (this.panelOnly ? ' cm-ws-top' : '');
+    }
+    get drawerClass() {
+        return 'cm-ws-drawer' + (this.panelOnly ? ' cm-ws-top' : '');
+    }
+
+    connectedCallback() {
+        if (this.panelOnly) return;
+        this.activeTab = (this.recordTypeTabs[0] || {}).key;
+        this.loadRecordTypes();
         if (this._scope === undefined) this._scope = '';
         this.load();
         this.loadCounts();
@@ -775,8 +827,10 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
             out._total = Math.max(0, ...Object.values(res || {}));
             out._max = false;
             this.counts = out;
+            this.countsError = undefined;
         } catch (e) {
             this.counts = undefined;
+            this.countsError = errorText(e); // CM-MSG-4
         }
     }
     async loadCounts() {
@@ -809,8 +863,10 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
             out._total = rows.length;
             out._max = rows.length >= 500;
             this.counts = out;
+            this.countsError = undefined;
         } catch (e) {
             this.counts = undefined;
+            this.countsError = errorText(e); // CM-MSG-4
         }
     }
     get showRefresh() {
@@ -862,6 +918,7 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
     }
     @api
     refresh() {
+        if (this.panelOnly) return Promise.resolve();
         this.cache = new Map();
         this.loadCounts();
         return this.load(true);
@@ -1157,7 +1214,7 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
     }
     async newSaved(event) {
         this.newOpen = false;
-        this.toast('Created', 'The record was saved.', 'success');
+        this.toast('Created', 'The new record was saved and added to this list.', 'success');
         await this.refresh();
         const id = event.detail && event.detail.id;
         if (id) this.openDrawer({ Id: id, Name: (event.detail.fields && event.detail.fields.Name && event.detail.fields.Name.value) || 'New record' });
@@ -1173,8 +1230,10 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
         this.related = undefined;
     }
     closeDrawer() {
+        const id = this.drawerId;
         this.drawerId = undefined;
         this.related = undefined;
+        if (id) this.dispatchEvent(new CustomEvent('drawerclose', { detail: { recordId: id } }));
     }
     get drawerTabs() {
         return DRAWER_TABS.map((t) => ({ ...t, cls: 'cm-ws-dtab' + (t.key === this.drawerTab ? ' is-on' : '') }));
@@ -1270,7 +1329,7 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
         this.navTo(event.currentTarget.dataset.id);
     }
     get isWho() {
-        return this.objectApiName === 'Lead';
+        return this.objectApiName === 'Lead' || this.objectApiName === 'Contact';
     }
     newTask() {
         this.newActivity('Task', {});

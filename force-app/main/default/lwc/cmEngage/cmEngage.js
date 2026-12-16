@@ -80,9 +80,20 @@ export default class CmEngage extends NavigationMixin(LightningElement) {
     message(e) {
         return (e && e.body && e.body.message) || (e && e.message) || 'Something went wrong.';
     }
+    /**
+     * CM-NAV (15-12-2026): ask the Candidate Matching page to open the record inside the tab (panel = its details
+     * panel). Returns false when nobody handled it (component used outside the tab): the caller then opens the
+     * standard record page as before.
+     */
+    openInTab(recordId, panel) {
+        const ask = new CustomEvent('openrecord', { detail: { recordId, panel: !!panel }, bubbles: true, composed: true, cancelable: true });
+        this.dispatchEvent(ask);
+        return ask.defaultPrevented;
+    }
     openRecord(event) {
         const id = event.currentTarget.dataset.id;
         if (!id) return;
+        if (this.openInTab(id, false)) return;
         this[NavigationMixin.Navigate]({ type: 'standard__recordPage', attributes: { recordId: id, actionName: 'view' } });
     }
 
@@ -145,7 +156,9 @@ export default class CmEngage extends NavigationMixin(LightningElement) {
         const id = event.currentTarget.dataset.id;
         try {
             await completeTask({ taskId: id });
-            this.toast('Task completed', '', 'success');
+            // CM-MSG-5: name the task
+            const row = (this.activityRows || []).find((r) => r.id === id);
+            this.toast('Task completed', (row && row.subject ? '"' + row.subject + '"' : 'The task') + ' is marked as completed and removed from your open list.', 'success');
             this.loadTasks();
         } catch (e) {
             this.toast('Could not complete', this.message(e), 'error');
@@ -177,7 +190,7 @@ export default class CmEngage extends NavigationMixin(LightningElement) {
     handleNewSuccess() {
         const label = NEW_KINDS[this.newKind].title;
         this.newKind = undefined;
-        this.toast(label + ' saved', '', 'success');
+        this.toast(label + ' saved', 'It is now on the Tasks & events list.', 'success');
         this.loadTasks();
     }
     handleNewError(event) {
@@ -337,7 +350,7 @@ export default class CmEngage extends NavigationMixin(LightningElement) {
         try {
             await postFeed({ parentId: this.postParentId, text: this.postText.trim(), mentionUserId: this.mentionId || null });
             this.postText = '';
-            this.toast('Posted', '', 'success');
+            this.toast('Posted', "Your post is on the selected record's Chatter feed.", 'success');
             this.loadFeed();
         } catch (e) {
             this.toast('Could not post', this.message(e), 'error');

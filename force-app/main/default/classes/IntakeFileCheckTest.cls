@@ -162,7 +162,7 @@ private class IntakeFileCheckTest {
         Test.stopTest();
         Service__c s = load(auto);
         System.assertEquals('Rejected', s.Status__c);
-        System.assertEquals('This file does not look like a resume or a job description. Nothing was created.', s.Status_Message__c);
+        System.assertEquals(IntakeProcessor.NOT_RESUME_OR_JD_MESSAGE, s.Status_Message__c);
     }
 
     // ---------------------------------------------------------------- acknowledgement

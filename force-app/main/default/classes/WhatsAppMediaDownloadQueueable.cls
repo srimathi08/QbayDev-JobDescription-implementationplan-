@@ -19,7 +19,7 @@ public without sharing class WhatsAppMediaDownloadQueueable implements Queueable
         System.attachFinalizer(new DownloadFinalizer(serviceId));
 
         List<Service__c> svcs = [
-            SELECT Id, Name, Status__c, File_Checksum__c
+            SELECT Id, Name, Status__c, File_Checksum__c, whatsappfrom__c, Requested_Type__c, Detected_Type__c, Email_Body__c
             FROM Service__c
             WHERE Id = :serviceId
             LIMIT 1
@@ -73,10 +73,35 @@ public without sharing class WhatsAppMediaDownloadQueueable implements Queueable
             return;
         }
 
-        // P12 (07-12-2026): the same check through FileTextService when the WhatsApp switch is on
+        if (WhatsAppVoiceService.isVoiceFileName(displayName) || svc.Detected_Type__c == 'Voice') {
+            String digits = AiJson.digitsOnly(svc.whatsappfrom__c);
+            WhatsApp_Chat_Session__c activeSess = null;
+            String pendingStep = null;
+            if (digits != null) {
+                List<WhatsApp_Chat_Session__c> sessList = [
+                    SELECT Id, Phone_Digits__c, Selected_Type__c, Pending_Service_Id__c, Pending_Step__c,
+                           Expires_At__c, Last_Welcomed_At__c
+                    FROM WhatsApp_Chat_Session__c
+                    WHERE Phone_Digits__c = :digits
+                    LIMIT 1
+                ];
+                if (!sessList.isEmpty()) {
+                    activeSess = sessList[0];
+                    if (activeSess.Expires_At__c != null && activeSess.Expires_At__c > Datetime.now()) {
+                        pendingStep = activeSess.Pending_Step__c;
+                    }
+                }
+            }
+            String transcript = WhatsAppVoiceService.transcribeAudio(data, displayName, info != null ? info.mimeType : null);
+            WhatsAppVoiceService.VoiceAnalysis va = WhatsAppVoiceService.analyzeVoiceIntent(transcript, pendingStep);
+            data = null;
+            WhatsAppVoiceService.executeVoiceAction(svc, va, activeSess);
+            return;
+        }
+
+        // P12 (07-12-2026, switch retired 08-12-2026): the password-PDF check through FileTextService
         Boolean passwordProtectedPdf = displayName.toLowerCase().endsWith('.pdf')
-            && (IntakeRouter.getSettings().sharedServicesWhatsApp
-                ? FileTextService.isPasswordProtectedPdf(data) : IntakeRouter.isPasswordProtectedPdf(data));
+            && FileTextService.isPasswordProtectedPdf(data);
 
         String title = displayName.contains('.')
             ? displayName.substringBeforeLast('.').left(255)

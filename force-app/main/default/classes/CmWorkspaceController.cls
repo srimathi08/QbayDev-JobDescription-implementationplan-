@@ -111,7 +111,7 @@ public with sharing class CmWorkspaceController {
             return out;
         } catch (Exception e) {
             UtilityClass.createElog(e, 'CmWorkspaceController', 'countTabs');
-            throw aura('Could not count the list: ' + e.getMessage());
+            throw aura(CmErrors.friendly('Could not count the list', e));
         }
     }
 
@@ -178,7 +178,7 @@ public with sharing class CmWorkspaceController {
             throw e;
         } catch (Exception e) {
             UtilityClass.createElog(e, 'CmWorkspaceController', 'getRecords');
-            throw aura('Could not load the list: ' + e.getMessage());
+            throw aura(CmErrors.friendly('Could not load the list', e));
         }
     }
 
@@ -288,7 +288,7 @@ public with sharing class CmWorkspaceController {
             throw e;
         } catch (Exception e) {
             UtilityClass.createElog(e, 'CmWorkspaceController', 'getRelated');
-            throw aura('Could not load the related records: ' + e.getMessage());
+            throw aura(CmErrors.friendly('Could not load the related records', e));
         }
     }
 
@@ -436,7 +436,7 @@ public with sharing class CmWorkspaceController {
             return out;
         } catch (Exception e) {
             UtilityClass.createElog(e, 'CmWorkspaceController', 'getActivities');
-            throw aura('Could not load your tasks: ' + e.getMessage());
+            throw aura(CmErrors.friendly('Could not load your tasks', e));
         }
     }
 
@@ -450,7 +450,7 @@ public with sharing class CmWorkspaceController {
             Database.update(new Task(Id = taskId, Status = status), AccessLevel.USER_MODE);
         } catch (Exception e) {
             UtilityClass.createElog(e, 'CmWorkspaceController', 'completeTask');
-            throw aura('Could not complete the task: ' + e.getMessage());
+            throw aura(CmErrors.friendly('Could not complete the task', e));
         }
     }
 
@@ -502,7 +502,7 @@ public with sharing class CmWorkspaceController {
             }
         } catch (Exception e) {
             UtilityClass.createElog(e, 'CmWorkspaceController', 'getTeamFeed');
-            throw aura('Could not load the team feed: ' + e.getMessage());
+            throw aura(CmErrors.friendly('Could not load the team feed', e));
         }
         return out;
     }
@@ -543,6 +543,95 @@ public with sharing class CmWorkspaceController {
         if (String.isNotBlank(b)) parts.add(b);
         return String.join(parts, ' · ');
     }
+    // ------------------------------------------------------------------ CM-NAV (15-12-2026)
+
+    /** Where a record opens inside Candidate Matching (see recordKind). */
+    public class RecordKind {
+        @AuraEnabled public String kind;          // candidate, client, job, opportunity, lead, record
+        @AuraEnabled public Id recordId;
+        @AuraEnabled public String objectApiName;
+        @AuraEnabled public String name;
+        @AuraEnabled public Id jobId;             // the job (Resourcing Opportunity) to open, when there is one
+        @AuraEnabled public String jobName;
+        @AuraEnabled public String note;          // shown when the record has no screen of its own here
+    }
+
+    /**
+     * CM-NAV: what kind of record an Id is, so a link inside Candidate Matching opens Candidate 360, Job 360 or the
+     * record's details panel instead of the standard record page. Candidate = Account of record type Candidates;
+     * job = Opportunity of record type Resourcing; a JD or SOW opens the job it belongs to; a Contact opens itself.
+     */
+    @AuraEnabled
+    public static RecordKind recordKind(Id recordId) {
+        if (recordId == null) throw aura('No record was given to open.');
+        RecordKind k = new RecordKind();
+        k.recordId = recordId;
+        Schema.SObjectType t = recordId.getSObjectType();
+        k.objectApiName = t.getDescribe().getName();
+        k.kind = 'record';
+        try {
+            if (t == Account.SObjectType) {
+                List<Account> a = [SELECT Name, RecordType.DeveloperName FROM Account WHERE Id = :recordId WITH USER_MODE LIMIT 1];
+                if (a.isEmpty()) throw notFound();
+                k.name = a[0].Name;
+                k.kind = a[0].RecordType.DeveloperName == 'Candidates' ? 'candidate' : 'client';
+            } else if (t == Opportunity.SObjectType) {
+                List<Opportunity> o = [SELECT Name, RecordType.DeveloperName FROM Opportunity WHERE Id = :recordId WITH USER_MODE LIMIT 1];
+                if (o.isEmpty()) throw notFound();
+                k.name = o[0].Name;
+                if (o[0].RecordType.DeveloperName == 'Resourcing') {
+                    k.kind = 'job';
+                    k.jobId = recordId;
+                    k.jobName = o[0].Name;
+                } else {
+                    k.kind = 'opportunity';
+                }
+            } else if (t == Lead.SObjectType) {
+                List<Lead> l = [SELECT Name FROM Lead WHERE Id = :recordId WITH USER_MODE LIMIT 1];
+                if (l.isEmpty()) throw notFound();
+                k.name = l[0].Name;
+                k.kind = 'lead';
+            } else if (t == Job_Description__c.SObjectType) {
+                List<Job_Description__c> j = [SELECT Name, Opportunity__c, Opportunity__r.Name FROM Job_Description__c WHERE Id = :recordId WITH USER_MODE LIMIT 1];
+                if (j.isEmpty()) throw notFound();
+                k.name = j[0].Name;
+                Id jobId = j[0].Opportunity__c;
+                String jobName = j[0].Opportunity__r?.Name;
+                if (jobId == null) {
+                    List<Opportunity> o = [SELECT Id, Name FROM Opportunity WHERE JD_Lookup__c = :recordId WITH USER_MODE ORDER BY CreatedDate DESC LIMIT 1];
+                    if (!o.isEmpty()) {
+                        jobId = o[0].Id;
+                        jobName = o[0].Name;
+                    }
+                }
+                setJob(k, jobId, jobName, 'This job description is not linked to a job yet. Its details are shown here.');
+            } else if (t == SOW__c.SObjectType) {
+                List<SOW__c> w = [SELECT Name, Opportunity_Name__c, Opportunity_Name__r.Name FROM SOW__c WHERE Id = :recordId WITH USER_MODE LIMIT 1];
+                if (w.isEmpty()) throw notFound();
+                k.name = w[0].Name;
+                setJob(k, w[0].Opportunity_Name__c, w[0].Opportunity_Name__r?.Name, 'This SOW is not linked to a job. Its details are shown here.');
+            } else {
+                List<SObject> r = Database.query('SELECT Id FROM ' + k.objectApiName + ' WHERE Id = :recordId WITH USER_MODE LIMIT 1');
+                if (r.isEmpty()) throw notFound();
+            }
+        } catch (QueryException e) {
+            throw aura('You don\'t have access to this record. Ask your admin if you need it.');
+        }
+        return k;
+    }
+    static void setJob(RecordKind k, Id jobId, String jobName, String noJobNote) {
+        if (jobId != null) {
+            k.kind = 'job';
+            k.jobId = jobId;
+            k.jobName = jobName;
+        } else {
+            k.note = noJobNote;
+        }
+    }
+    static AuraHandledException notFound() {
+        return aura('This record was deleted, or you don\'t have access to it.');
+    }
+
     static AuraHandledException aura(String msg) {
         AuraHandledException e = new AuraHandledException(msg);
         e.setMessage(msg);

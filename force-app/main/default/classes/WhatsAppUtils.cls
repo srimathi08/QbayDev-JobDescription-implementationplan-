@@ -7,14 +7,20 @@
  *   - Downloading media (images or documents) using media ID from webhook payload
  * 
  *   Requires:
- *   - WhatsApp permanent access token stored in `System.Label.WhatsAppToken`
- *   - WhatsApp phone number ID stored in `System.Label.WHATSAPP_PHONE_ID`
- * 
+ *   - Active Meta configuration in `WhatsApp_Setting__mdt.Default`
+ *   - Live credentials (Access Token, App Secret, Verify Token) in `WhatsApp_Credential__c`
+ *
  * @author Afrose Ahamed @updated Sathish
  */
 public without sharing class WhatsAppUtils {
 
+    public static final String CREDENTIAL_DEFAULT_KEY = 'Default';
+    private static final String CREDENTIAL_PROFILE_PREFIX = 'Profile:';
+    private static final Integer TOKEN_CHUNK_SIZE = 255;
+    private static final Integer TOKEN_CHUNK_COUNT = 8;
+
     @TestVisible private static WhatsApp_Setting__mdt cachedSetting;
+    @TestVisible private static Map<String, WhatsApp_Credential__c> cachedCredentials;
     @TestVisible private static String cachedSiteBaseUrl;
 
     public static final String DEFAULT_API_VERSION = 'v20.0';
@@ -69,12 +75,107 @@ public without sharing class WhatsAppUtils {
         return (s != null && String.isNotBlank(s.Meta_App_Id__c)) ? s.Meta_App_Id__c.trim() : null;
     }
 
+    /** Returns the Profile_Key__c used in WhatsApp_Credential__c for a saved Meta profile. */
+    public static String profileCredentialKey(String developerName) {
+        return String.isBlank(developerName) ? null : CREDENTIAL_PROFILE_PREFIX + developerName.trim();
+    }
+
+    /** Generates a deterministic <= 38-char Custom Setting Name for any profile key. */
+    private static String buildCredentialName(String profileKey) {
+        if (profileKey == CREDENTIAL_DEFAULT_KEY) return CREDENTIAL_DEFAULT_KEY;
+        String digest = EncodingUtil.convertToHex(Crypto.generateDigest('SHA-256', Blob.valueOf(profileKey)));
+        return ('P_' + digest).left(38);
+    }
+
+    /** Loads all WhatsApp_Credential__c records keyed by Profile_Key__c once per transaction. */
+    public static Map<String, WhatsApp_Credential__c> getCredentialsByKey() {
+        if (cachedCredentials != null) return cachedCredentials;
+        Map<String, WhatsApp_Credential__c> byKey = new Map<String, WhatsApp_Credential__c>();
+        for (WhatsApp_Credential__c c : [
+            SELECT Id, Name, Profile_Key__c, App_Secret__c, Verify_Token__c,
+                   Access_Token_1__c, Access_Token_2__c, Access_Token_3__c, Access_Token_4__c,
+                   Access_Token_5__c, Access_Token_6__c, Access_Token_7__c, Access_Token_8__c
+            FROM WhatsApp_Credential__c
+        ]) {
+            String key = String.isNotBlank(c.Profile_Key__c) ? c.Profile_Key__c.trim() : c.Name;
+            if (String.isNotBlank(key)) byKey.put(key, c);
+        }
+        cachedCredentials = byKey;
+        return cachedCredentials;
+    }
+
+    /** Returns the protected Custom Setting credential row for the given key ('Default' or 'Profile:...'). */
+    public static WhatsApp_Credential__c getCredential(String profileKey) {
+        if (String.isBlank(profileKey)) return null;
+        return getCredentialsByKey().get(profileKey.trim());
+    }
+
+    /** Reassembles the chunked Meta Access Token stored across Access_Token_1..8__c. */
+    public static String unpackAccessToken(WhatsApp_Credential__c cred) {
+        if (cred == null) return null;
+        String combined = '';
+        for (Integer i = 1; i <= TOKEN_CHUNK_COUNT; i++) {
+            String part = (String) cred.get('Access_Token_' + i + '__c');
+            if (part != null) combined += part;
+        }
+        return String.isBlank(combined) ? null : combined.trim();
+    }
+
+    /** Splits a Meta Access Token into 255-char Custom Setting chunks. */
+    public static void packAccessToken(WhatsApp_Credential__c cred, String rawToken) {
+        String clean = String.isBlank(rawToken) ? '' : rawToken.trim();
+        Integer len = clean.length();
+        for (Integer i = 1; i <= TOKEN_CHUNK_COUNT; i++) {
+            Integer startIdx = (i - 1) * TOKEN_CHUNK_SIZE;
+            String chunk = null;
+            if (startIdx < len) {
+                Integer endIdx = Math.min(len, startIdx + TOKEN_CHUNK_SIZE);
+                chunk = clean.substring(startIdx, endIdx);
+            }
+            cred.put('Access_Token_' + i + '__c', chunk);
+        }
+    }
+
+    /** Upserts protected WhatsApp credentials in WhatsApp_Credential__c and refreshes the transaction cache. */
+    public static WhatsApp_Credential__c upsertCredential(String profileKey, String accessToken, String appSecret, String verifyToken) {
+        if (String.isBlank(profileKey)) return null;
+        String key = profileKey.trim();
+        Map<String, WhatsApp_Credential__c> byKey = getCredentialsByKey();
+        WhatsApp_Credential__c existing = byKey.get(key);
+        WhatsApp_Credential__c cred = existing != null
+            ? existing.clone(true, true, false, false)
+            : new WhatsApp_Credential__c(Name = buildCredentialName(key), Profile_Key__c = key);
+        if (String.isBlank(cred.Name)) cred.Name = buildCredentialName(key);
+        cred.Profile_Key__c = key;
+        packAccessToken(cred, accessToken);
+        cred.App_Secret__c = String.isBlank(appSecret) ? null : appSecret.trim().left(255);
+        cred.Verify_Token__c = String.isBlank(verifyToken) ? null : verifyToken.trim().left(255);
+        upsert cred;
+        byKey.put(key, cred);
+        return cred;
+    }
+
+    /** Removes the protected WhatsApp credential row for the given key (for example on disconnect). */
+    public static void clearCredential(String profileKey) {
+        if (String.isBlank(profileKey)) return;
+        String key = profileKey.trim();
+        Map<String, WhatsApp_Credential__c> byKey = getCredentialsByKey();
+        WhatsApp_Credential__c existing = byKey.remove(key);
+        if (existing != null && existing.Id != null) {
+            delete existing;
+        }
+    }
+
     public static String resolveAppSecret() {
+        WhatsApp_Credential__c c = getCredential(CREDENTIAL_DEFAULT_KEY);
+        if (c != null && String.isNotBlank(c.App_Secret__c)) return c.App_Secret__c.trim();
         WhatsApp_Setting__mdt s = getSetting();
         return (s != null && String.isNotBlank(s.App_Secret__c)) ? s.App_Secret__c.trim() : null;
     }
 
     public static String resolveVerifyToken() {
+        WhatsApp_Credential__c c = getCredential(CREDENTIAL_DEFAULT_KEY);
+        if (c != null && String.isNotBlank(c.Verify_Token__c)) return c.Verify_Token__c.trim();
         WhatsApp_Setting__mdt s = getSetting();
         return (s != null && String.isNotBlank(s.Verify_Token__c)) ? s.Verify_Token__c.trim() : null;
     }
@@ -93,8 +194,31 @@ public without sharing class WhatsAppUtils {
     }
 
     public static String resolveAccessToken() {
+        String fromCred = unpackAccessToken(getCredential(CREDENTIAL_DEFAULT_KEY));
+        if (String.isNotBlank(fromCred)) return fromCred;
         WhatsApp_Setting__mdt s = getSetting();
         return (s != null && String.isNotBlank(s.Access_Token__c)) ? s.Access_Token__c.trim() : null;
+    }
+
+    public static String resolveProfileAccessToken(WhatsApp_Meta_Profile__mdt p) {
+        if (p == null) return null;
+        String fromCred = unpackAccessToken(getCredential(profileCredentialKey(p.DeveloperName)));
+        if (String.isNotBlank(fromCred)) return fromCred;
+        return String.isNotBlank(p.Access_Token__c) ? p.Access_Token__c.trim() : null;
+    }
+
+    public static String resolveProfileAppSecret(WhatsApp_Meta_Profile__mdt p) {
+        if (p == null) return null;
+        WhatsApp_Credential__c c = getCredential(profileCredentialKey(p.DeveloperName));
+        if (c != null && String.isNotBlank(c.App_Secret__c)) return c.App_Secret__c.trim();
+        return String.isNotBlank(p.App_Secret__c) ? p.App_Secret__c.trim() : null;
+    }
+
+    public static String resolveProfileVerifyToken(WhatsApp_Meta_Profile__mdt p) {
+        if (p == null) return null;
+        WhatsApp_Credential__c c = getCredential(profileCredentialKey(p.DeveloperName));
+        if (c != null && String.isNotBlank(c.Verify_Token__c)) return c.Verify_Token__c.trim();
+        return String.isNotBlank(p.Verify_Token__c) ? p.Verify_Token__c.trim() : null;
     }
 
     public static String resolvePhoneId() {

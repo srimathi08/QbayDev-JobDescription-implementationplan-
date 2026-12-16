@@ -121,4 +121,27 @@ private class InterviewTranscriptServiceTest {
         System.assertEquals(0, InterviewQuestionRelatedOpp.getInterviewQuestions(null).size());
         System.assertEquals(0, InterviewQuestionRelatedOpp.getInterviewQuestionDetails(null).size());
     }
+
+    private class GroqChatMock implements HttpCalloutMock {
+        public HttpResponse respond(HttpRequest req) {
+            HttpResponse res = new HttpResponse();
+            res.setStatusCode(200);
+            res.setHeader('Content-Type', 'application/json');
+            res.setBody('{"choices":[{"message":{"content":"{\\"candidateName\\":\\"Arun Kumar\\",\\"opportunityName\\":\\"Senior Salesforce\\",\\"interviewDate\\":\\"2026-12-14\\",\\"questions\\":[\\"What is Salesforce?\\"]}"}}]}');
+            return res;
+        }
+    }
+
+    @IsTest
+    static void testGroqFallbackExtraction() {
+        InterviewTranscriptService.saveTranscriptConfig('gsk_test_key_123', null, null);
+        Test.setMock(HttpCalloutMock.class, new GroqChatMock());
+        Test.startTest();
+        String jsonOut = InterviewTranscriptService.extractWithGroqFallback(
+            'Interviewer: What is Salesforce.',
+            new CalloutException('No active template version')
+        );
+        Test.stopTest();
+        System.assert(jsonOut.contains('What is Salesforce?'));
+    }
 }

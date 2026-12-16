@@ -29,6 +29,15 @@ function fmtWhen(v) {
  * Part 1b (10-12-2026): the publisher has Post / File / Poll, like the standard one: attach files to a post
  * (they open in the standard file preview) and create a poll; everyone can vote and see the counts.
  */
+/** CM-MSG-5: the detail line of each success toast */
+const DONE_TEXT = {
+    Posted: "Your post is on this record's Chatter feed.",
+    'Posted with files': "Your post and its files are on this record's Chatter feed.",
+    'Poll posted': "Your poll is on this record's Chatter feed.",
+    'Comment added': 'Your comment was added to the post.',
+    'Vote saved': 'Your vote was counted.'
+};
+
 export default class CmChatterFeed extends NavigationMixin(LightningElement) {
     @api
     get recordId() {
@@ -261,7 +270,8 @@ export default class CmChatterFeed extends NavigationMixin(LightningElement) {
         this.busy = true;
         try {
             await action();
-            if (doneTitle) this.toast(doneTitle, '', 'success');
+            // CM-MSG-5 (15-12-2026): every success toast says what happened
+            if (doneTitle) this.toast(doneTitle, DONE_TEXT[doneTitle] || '', 'success');
             await this.load();
             return true;
         } catch (e) {

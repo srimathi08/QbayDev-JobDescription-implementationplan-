@@ -33,6 +33,7 @@ public with sharing class IntakeController {
         @AuraEnabled public Boolean canReview;
         @AuraEnabled public Boolean canAttach;
         @AuraEnabled public Boolean canRetry;
+        @AuraEnabled public Boolean canResendAsJd; // CM-MSG-1: a resume upload rejected because it looks like a JD
         /** Possible duplicate JD: the recruiter picks "Use existing" or "Create new". */
         @AuraEnabled public Boolean canChooseJd;
         /** Queued file of a multi-file upload: "Waiting, file 3 of 5". Null otherwise. */
@@ -399,11 +400,11 @@ public with sharing class IntakeController {
     public static List<IntakeStatus> submitUploadedFilesWithClient(List<Id> contentDocumentIds, List<String> requestedTypes,
             String batchKey, String clientName) {
         String client = String.isBlank(clientName) ? null : clientName.normalizeSpace().left(255);
-        if (contentDocumentIds == null || contentDocumentIds.isEmpty()) throw error('No files were uploaded.');
+        if (contentDocumentIds == null || contentDocumentIds.isEmpty()) throw error('No files were added. Please add at least one PDF or DOCX file in step 2.');
         if (String.isBlank(batchKey)) throw error('Missing upload key. Please refresh the page and try again.');
-        if (requestedTypes == null || requestedTypes.size() != contentDocumentIds.size()) throw error('Unknown upload type.');
+        if (requestedTypes == null || requestedTypes.size() != contentDocumentIds.size()) throw error(UNKNOWN_TYPE_MESSAGE);
         for (String t : requestedTypes) {
-            if (t != TYPE_AUTO && t != TYPE_RESUME && t != TYPE_JD) throw error('Unknown upload type.');
+            if (t != TYPE_AUTO && t != TYPE_RESUME && t != TYPE_JD) throw error(UNKNOWN_TYPE_MESSAGE);
         }
         UploadSettings cfg = getUploadSettings();
         String batch = batchKey.left(64);
@@ -508,7 +509,7 @@ public with sharing class IntakeController {
         } catch (Exception e) {
             Database.rollback(sp);
             UtilityClass.createElog(e, 'IntakeController', 'submitUploadedFiles');
-            throw error('Upload failed: ' + e.getMessage());
+            throw error(CmErrors.friendly('Upload failed', e));
         }
         List<Id> ids = new List<Id>();
         for (Service__c s : services) ids.add(s.Id);
@@ -524,7 +525,7 @@ public with sharing class IntakeController {
     public static List<IntakeStatus> submitPastedText(String textContent, String requestedType,
             String batchKey, String clientName) {
         if (requestedType != TYPE_AUTO && requestedType != TYPE_RESUME && requestedType != TYPE_JD) {
-            throw error('Unknown upload type.');
+            throw error(UNKNOWN_TYPE_MESSAGE);
         }
         if (String.isBlank(batchKey)) throw error('Missing upload key. Please refresh the page and try again.');
 
@@ -581,7 +582,7 @@ public with sharing class IntakeController {
         } catch (Exception e) {
             Database.rollback(sp);
             UtilityClass.createElog(e, 'IntakeController', 'submitPastedText');
-            throw error('Text submission failed: ' + e.getMessage());
+            throw error(CmErrors.friendly('Text submission failed', e));
         }
         return getStatus(new List<Id>{ serv.Id });
     }
@@ -669,7 +670,7 @@ public with sharing class IntakeController {
         } catch (Exception e) {
             Database.rollback(sp);
             UtilityClass.createElog(e, 'IntakeController', 'completeReview');
-            throw error('Could not save the candidate: ' + e.getMessage());
+            throw error(CmErrors.friendly('Could not save the candidate', e));
         }
         svc.AI_Response__c = patched.left(131000);
         update svc;
@@ -685,7 +686,7 @@ public with sharing class IntakeController {
             throw error('This upload is linked to a client, not a candidate. A resume cannot be attached to it.');
         }
         ContentVersion file = IntakeProcessor.latestFile(svc.Id);
-        if (file == null) throw error('The file of this upload was not found.');
+        if (file == null) throw error('The file of this upload was not found (it may have been deleted). Please upload it again.');
         // The same content is already on this candidate (e.g. renamed copy): do not attach it twice
         Map<String, FileOnCandidate> already = filesOnCandidates(new Set<String>{ file.Checksum }, new Set<Id>{ svc.Account__c });
         if (already.containsKey(file.Checksum)) throw error(already.get(file.Checksum).message() + ' Nothing was attached.');
@@ -730,7 +731,7 @@ public with sharing class IntakeController {
         } catch (Exception e) {
             Database.rollback(sp);
             UtilityClass.createElog(e, 'IntakeController', 'resolveJdDuplicate');
-            throw error('Could not save the Job Description: ' + e.getMessage());
+            throw error(CmErrors.friendly('Could not save the Job Description', e));
         }
         return getStatus(new List<Id>{ svc.Id })[0];
     }
@@ -770,7 +771,7 @@ public with sharing class IntakeController {
         } catch (Exception e) {
             Database.rollback(sp);
             UtilityClass.createElog(e, 'IntakeController', 'provideClientName');
-            throw error('Could not save the Job Description: ' + e.getMessage());
+            throw error(CmErrors.friendly('Could not save the Job Description', e));
         }
         update svc;
         return getStatus(new List<Id>{ svc.Id })[0];
@@ -823,9 +824,34 @@ public with sharing class IntakeController {
         st.canAttach = ui && s.Status__c == 'Duplicate' && s.Account__c != null && st.requestedType != TYPE_JD
             && s.Account__r?.RecordType?.DeveloperName == 'Candidates';
         st.canRetry = canRetry(s);
+        st.canResendAsJd = canResendAsJd(s);
         st.isStuck = (s.Status__c == 'New' || s.Status__c == 'Queued') && s.LastModifiedDate != null
             && s.LastModifiedDate < Datetime.now().addMinutes(-STUCK_INBOX_MINUTES);
         return st;
+    }
+
+    /** CM-MSG-1: Qbay Home upload sent as Resume and rejected because no person was found, or because it reads as a JD. */
+    private static Boolean canResendAsJd(Service__c s) {
+        return s.Source_Channel__c == CHANNEL_UI && s.Status__c == 'Rejected' && s.Requested_Type__c == TYPE_RESUME
+            && s.Status_Message__c != null
+            && (s.Status_Message__c.startsWith(IntakeProcessor.NO_CANDIDATE_UPLOAD_MESSAGE.left(40))
+                || s.Status_Message__c.startsWith('This file looks like a Job Description'));
+    }
+
+    /**
+     * CM-MSG-1 (15-12-2026): read the same file again as a Job Description (one AI call), without uploading it again.
+     */
+    @AuraEnabled
+    public static IntakeStatus resendAsJd(Id serviceId) {
+        Service__c svc = loadForAction(serviceId);
+        if (!canResendAsJd(svc)) throw error('Only a resume upload that was rejected because no candidate was found can be sent again as a job description.');
+        svc.Requested_Type__c = TYPE_JD;
+        svc.Status__c = 'Queued';
+        svc.Retry_Count__c = (svc.Retry_Count__c == null ? 0 : svc.Retry_Count__c) + 1;
+        svc.Status_Message__c = 'Sent again as a Job Description by ' + UserInfo.getName() + '.';
+        update svc;
+        System.enqueueJob(new IntakeProcessor(svc.Id, false));
+        return getStatus(new List<Id>{ svc.Id })[0];
     }
 
     private static Boolean canRetry(Service__c s) {
@@ -843,8 +869,8 @@ public with sharing class IntakeController {
                    AI_Response__c, Retry_Count__c, LastModifiedDate, CreatedDate, Upload_Batch__c, Client_Name__c
             FROM Service__c WHERE Id = :serviceId
         ];
-        if (rows.isEmpty()) throw error('This upload was not found.');
-        if (rows[0].Source_Channel__c != CHANNEL_UI) throw error('Only Qbay Home uploads can be changed here.');
+        if (rows.isEmpty()) throw error('This upload was not found (it may have been deleted). Please refresh the inbox.');
+        if (rows[0].Source_Channel__c != CHANNEL_UI) throw error('Only files uploaded from this screen can be changed here. Email and WhatsApp files are handled by their own channel.');
         return rows[0];
     }
 
@@ -857,6 +883,9 @@ public with sharing class IntakeController {
         String t = fileName.contains('.') ? fileName.substringBeforeLast('.') : fileName;
         return t.left(255);
     }
+
+    /** CM-MSG-6 (15-12-2026) */
+    @TestVisible static final String UNKNOWN_TYPE_MESSAGE = 'Please choose Auto-detect, Resume or Job Description in step 1, then send the files again.';
 
     private static AuraHandledException error(String msg) {
         AuraHandledException e = new AuraHandledException(msg);

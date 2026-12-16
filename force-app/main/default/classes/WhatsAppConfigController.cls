@@ -18,6 +18,9 @@ public with sharing class WhatsAppConfigController {
     public static final String WA_RECORD = 'WhatsApp_Setting.Default';
     public static final String PROFILE_PREFIX = 'WhatsApp_Meta_Profile.';
     private static final String SECRET_SENTINEL = '********';
+    private static final Set<String> SECRET_CRED_FIELDS = new Set<String>{
+        'Access_Token__c', 'App_Secret__c', 'Verify_Token__c'
+    };
     @TestVisible private static Boolean permissionOverride;
     @TestVisible private static Id lastDeployId;
 
@@ -279,21 +282,23 @@ public with sharing class WhatsAppConfigController {
             'Captured automatically from Meta WABA on Login with Facebook and used for outbound Graph API calls.',
             'text', w?.Phone_Number_Id__c, '(not configured)', null, 80, null));
 
+        String activeToken = WhatsAppUtils.resolveAccessToken();
         Field tok = f('whatsapp', 'Access_Token__c', 'connection', 'Meta Access Token',
             'Captured automatically on Login with Facebook (or paste a Business System User token). Leave empty to keep existing.',
-            'secret', '', (w != null && String.isNotBlank(w.Access_Token__c)) ? 'Saved (' + maskSecret(w.Access_Token__c) + ')' : '(not configured)', null, 2000, null);
-        tok.hasSecret = w != null && String.isNotBlank(w.Access_Token__c);
+            'secret', '', String.isNotBlank(activeToken) ? 'Saved (' + maskSecret(activeToken) + ')' : '(not configured)', null, 2000, null);
+        tok.hasSecret = String.isNotBlank(activeToken);
         out.add(tok);
 
+        String activeSecret = WhatsAppUtils.resolveAppSecret();
         Field sec = f('whatsapp', 'App_Secret__c', 'connection', 'Meta App Secret',
             'Used to exchange OAuth codes and verify X-Hub-Signature-256 on inbound webhooks. Leave empty to keep existing.',
-            'secret', '', (w != null && String.isNotBlank(w.App_Secret__c)) ? 'Saved (' + maskSecret(w.App_Secret__c) + ')' : '(not configured)', null, 255, null);
-        sec.hasSecret = w != null && String.isNotBlank(w.App_Secret__c);
+            'secret', '', String.isNotBlank(activeSecret) ? 'Saved (' + maskSecret(activeSecret) + ')' : '(not configured)', null, 255, null);
+        sec.hasSecret = String.isNotBlank(activeSecret);
         out.add(sec);
 
         out.add(f('whatsapp', 'Verify_Token__c', 'connection', 'Webhook Verify Token',
             'Auto-generated on Facebook login if blank. Must match the Verify Token registered in Meta Webhooks.',
-            'text', w?.Verify_Token__c, '(auto-generated on connect)', null, 255, null));
+            'text', WhatsAppUtils.resolveVerifyToken(), '(auto-generated on connect)', null, 255, null));
 
         Field apiVer = f('whatsapp', 'Graph_API_Version__c', 'connection', 'Meta Graph API version',
             'Captured dynamically from Meta Graph API response headers (e.g. v21.0).',
@@ -325,17 +330,17 @@ public with sharing class WhatsAppConfigController {
         String verifyToken = WhatsAppUtils.resolveVerifyToken();
         String appSecret = WhatsAppUtils.resolveAppSecret();
 
-        Boolean hasCustomAccount = w != null && (
-            String.isNotBlank(w.Account_Label__c)
-            || String.isNotBlank(w.Meta_App_Id__c)
-            || String.isNotBlank(w.WABA_Id__c)
-            || String.isNotBlank(w.Phone_Number_Id__c)
-            || String.isNotBlank(w.Access_Token__c)
-            || String.isNotBlank(w.App_Secret__c)
-            || String.isNotBlank(w.Verify_Token__c)
-            || String.isNotBlank(w.Graph_API_Version__c)
-            || String.isNotBlank(w.Display_Phone_Number__c)
-        );
+        Boolean hasCustomAccount = String.isNotBlank(activeToken)
+            || String.isNotBlank(appSecret)
+            || String.isNotBlank(verifyToken)
+            || (w != null && (
+                String.isNotBlank(w.Account_Label__c)
+                || String.isNotBlank(w.Meta_App_Id__c)
+                || String.isNotBlank(w.WABA_Id__c)
+                || String.isNotBlank(w.Phone_Number_Id__c)
+                || String.isNotBlank(w.Graph_API_Version__c)
+                || String.isNotBlank(w.Display_Phone_Number__c)
+            ));
 
         c.connectionInfo.put('accountLabel', (w != null && String.isNotBlank(w.Account_Label__c)) ? w.Account_Label__c.trim() : 'Not Connected');
         c.connectionInfo.put('activeProfile', w?.Active_Profile__c);
@@ -356,6 +361,7 @@ public with sharing class WhatsAppConfigController {
         c.connectionInfo.put('hasSecret', String.isNotBlank(appSecret));
         c.connectionInfo.put('verifyToken', verifyToken);
 
+        WhatsAppUtils.getCredentialsByKey();
         for (WhatsApp_Meta_Profile__mdt p : [
             SELECT DeveloperName, MasterLabel, Account_Name__c, Display_Phone_Number__c, Meta_App_Id__c,
                    WABA_Id__c, Phone_Number_Id__c, Access_Token__c, App_Secret__c, Verify_Token__c,
@@ -363,6 +369,9 @@ public with sharing class WhatsAppConfigController {
             FROM WhatsApp_Meta_Profile__mdt
             ORDER BY MasterLabel ASC
         ]) {
+            String profTok = WhatsAppUtils.resolveProfileAccessToken(p);
+            String profSec = WhatsAppUtils.resolveProfileAppSecret(p);
+            String profVer = WhatsAppUtils.resolveProfileVerifyToken(p);
             c.profiles.add(new Map<String, Object>{
                 'developerName' => p.DeveloperName,
                 'label' => p.MasterLabel,
@@ -371,12 +380,12 @@ public with sharing class WhatsAppConfigController {
                 'appId' => p.Meta_App_Id__c,
                 'wabaId' => p.WABA_Id__c,
                 'phoneId' => p.Phone_Number_Id__c,
-                'verifyToken' => p.Verify_Token__c,
+                'verifyToken' => profVer,
                 'apiVersion' => String.isNotBlank(p.Graph_API_Version__c) ? p.Graph_API_Version__c : WhatsAppUtils.DEFAULT_API_VERSION,
                 'notes' => p.Notes__c,
-                'hasToken' => String.isNotBlank(p.Access_Token__c),
-                'tokenPreview' => maskSecret(p.Access_Token__c),
-                'hasSecret' => String.isNotBlank(p.App_Secret__c),
+                'hasToken' => String.isNotBlank(profTok),
+                'tokenPreview' => maskSecret(profTok),
+                'hasSecret' => String.isNotBlank(profSec),
                 'isActive' => (w != null && w.Active_Profile__c == p.DeveloperName)
             });
         }
@@ -769,8 +778,19 @@ public with sharing class WhatsAppConfigController {
         String secLabel = 'WhatsApp: ' + (String.isBlank(section) ? 'General' : section);
 
         if (!cleanWa.isEmpty()) {
-            records.add(recordFor(WA_RECORD, w, WhatsApp_Setting__mdt.SObjectType, cleanWa));
             appendLogs(log, groupId, secLabel, WA_RECORD, w, waDefs, cleanWa);
+            Map<String, Object> credWa = new Map<String, Object>();
+            Map<String, Object> metaWa = new Map<String, Object>();
+            for (String api : cleanWa.keySet()) {
+                if (SECRET_CRED_FIELDS.contains(api)) credWa.put(api, cleanWa.get(api));
+                else metaWa.put(api, cleanWa.get(api));
+            }
+            if (!credWa.isEmpty()) {
+                saveActiveCredentials(credWa);
+            }
+            if (!metaWa.isEmpty()) {
+                records.add(recordFor(WA_RECORD, w, WhatsApp_Setting__mdt.SObjectType, metaWa));
+            }
         }
         if (!cleanSet.isEmpty()) {
             records.add(recordFor(SETTING_RECORD, s, Intake_Setting__mdt.SObjectType, cleanSet));
@@ -778,6 +798,28 @@ public with sharing class WhatsAppConfigController {
         }
         deploy(records, log);
         return groupId;
+    }
+
+    private static void saveActiveCredentials(Map<String, Object> credWa) {
+        String tok = credWa.containsKey('Access_Token__c')
+            ? (String) credWa.get('Access_Token__c')
+            : WhatsAppUtils.resolveAccessToken();
+        String sec = credWa.containsKey('App_Secret__c')
+            ? (String) credWa.get('App_Secret__c')
+            : WhatsAppUtils.resolveAppSecret();
+        String ver = credWa.containsKey('Verify_Token__c')
+            ? (String) credWa.get('Verify_Token__c')
+            : WhatsAppUtils.resolveVerifyToken();
+        WhatsAppUtils.upsertCredential(WhatsAppUtils.CREDENTIAL_DEFAULT_KEY, tok, sec, ver);
+    }
+
+    private static Object currentFieldValue(SObject current, Field def) {
+        if (def != null && def.record == 'whatsapp' && SECRET_CRED_FIELDS.contains(def.apiName)) {
+            if (def.apiName == 'Access_Token__c') return WhatsAppUtils.resolveAccessToken();
+            if (def.apiName == 'App_Secret__c') return WhatsAppUtils.resolveAppSecret();
+            return WhatsAppUtils.resolveVerifyToken();
+        }
+        return current == null ? null : current.get(def.apiName);
     }
 
     @AuraEnabled
@@ -802,7 +844,7 @@ public with sharing class WhatsAppConfigController {
             Object incoming = changes.get(api);
             if (def.kind == 'secret' && String.valueOf(incoming) == SECRET_SENTINEL) continue;
 
-            Object now = current == null ? null : current.get(api);
+            Object now = currentFieldValue(current, def);
             if (def.kind != 'secret' && original != null && original.containsKey(api) && !sameValue(original.get(api), now)) {
                 throw error('"' + def.label + '" was changed by someone else since you opened this page. Please refresh and try again.');
             }
@@ -811,7 +853,8 @@ public with sharing class WhatsAppConfigController {
             else clean.put(api, normalise(def, incoming));
         }
         for (String api : new List<String>(clean.keySet())) {
-            if (sameValue(clean.get(api), current == null ? null : current.get(api))) clean.remove(api);
+            Field def = defs.get(api);
+            if (sameValue(clean.get(api), currentFieldValue(current, def))) clean.remove(api);
         }
         return clean;
     }
@@ -827,9 +870,10 @@ public with sharing class WhatsAppConfigController {
     ) {
         for (String api : clean.keySet()) {
             Field def = defs.get(api);
+            Object oldVal = currentFieldValue(current, def);
             String oldDisp = def.kind == 'secret'
-                ? maskSecret((String) (current == null ? null : current.get(api)))
-                : display(current == null ? null : current.get(api));
+                ? maskSecret((String) oldVal)
+                : display(oldVal);
             String newDisp = def.kind == 'secret'
                 ? maskSecret((String) clean.get(api))
                 : display(clean.get(api));
@@ -1124,6 +1168,7 @@ public with sharing class WhatsAppConfigController {
     public static String disconnectMetaAccount() {
         requireEdit();
         blockWhileApplying();
+        WhatsAppUtils.clearCredential(WhatsAppUtils.CREDENTIAL_DEFAULT_KEY);
         WhatsApp_Setting__mdt curSet = queryWhatsAppSetting();
         Map<String, Object> clears = new Map<String, Object>{
             'Active_Profile__c' => null,
@@ -1204,14 +1249,30 @@ public with sharing class WhatsAppConfigController {
 
         String targetAppId = cleanOrNull(profileData.get('Meta_App_Id__c'), 60);
         String activeAppId = WhatsAppUtils.resolveAppId();
+        String existingVerify = WhatsAppUtils.resolveProfileVerifyToken(curProf);
         String rawVerify = cleanOrNull(profileData.get('Verify_Token__c'), 255);
         String resolvedVerify = String.isNotBlank(rawVerify)
             ? rawVerify
-            : (curProf != null && String.isNotBlank(curProf.Verify_Token__c)
-                ? curProf.Verify_Token__c
+            : (String.isNotBlank(existingVerify)
+                ? existingVerify
                 : ((targetAppId != null && targetAppId == activeAppId && String.isNotBlank(WhatsAppUtils.resolveVerifyToken()))
                     ? WhatsAppUtils.resolveVerifyToken()
                     : 'qb_wa_' + newGroupId()));
+
+        String newTok = cleanOrNull(profileData.get('Access_Token__c'), 2000);
+        String newSec = cleanOrNull(profileData.get('App_Secret__c'), 255);
+        String resolvedTok = String.isNotBlank(newTok) ? newTok : WhatsAppUtils.resolveProfileAccessToken(curProf);
+        String existingSecret = WhatsAppUtils.resolveProfileAppSecret(curProf);
+        String inheritedSecret = String.isNotBlank(existingSecret)
+            ? existingSecret
+            : ((targetAppId != null && targetAppId == activeAppId) ? WhatsAppUtils.resolveAppSecret() : null);
+        String resolvedSec = String.isNotBlank(newSec) ? newSec : inheritedSecret;
+
+        // Store profile secrets in Protected Custom Setting (never in Custom Metadata XML)
+        WhatsAppUtils.upsertCredential(WhatsAppUtils.profileCredentialKey(devName), resolvedTok, resolvedSec, resolvedVerify);
+        if (activateNow == true) {
+            WhatsAppUtils.upsertCredential(WhatsAppUtils.CREDENTIAL_DEFAULT_KEY, resolvedTok, resolvedSec, resolvedVerify);
+        }
 
         Map<String, Object> profileChanges = new Map<String, Object>{
             'Account_Name__c' => label.left(100),
@@ -1219,17 +1280,12 @@ public with sharing class WhatsAppConfigController {
             'Meta_App_Id__c' => targetAppId,
             'WABA_Id__c' => cleanOrNull(profileData.get('WABA_Id__c'), 80),
             'Phone_Number_Id__c' => cleanOrNull(profileData.get('Phone_Number_Id__c'), 80),
-            'Verify_Token__c' => resolvedVerify,
+            'Access_Token__c' => null,
+            'App_Secret__c' => null,
+            'Verify_Token__c' => null,
             'Graph_API_Version__c' => String.isBlank(apiVer) ? WhatsAppUtils.resolveApiVersion() : apiVer,
             'Notes__c' => cleanOrNull(profileData.get('Notes__c'), 255)
         };
-        String newTok = cleanOrNull(profileData.get('Access_Token__c'), 2000);
-        String newSec = cleanOrNull(profileData.get('App_Secret__c'), 255);
-        profileChanges.put('Access_Token__c', String.isNotBlank(newTok) ? newTok : (curProf != null ? curProf.Access_Token__c : null));
-        String inheritedSecret = (curProf != null && String.isNotBlank(curProf.App_Secret__c))
-            ? curProf.App_Secret__c
-            : ((targetAppId != null && targetAppId == activeAppId) ? WhatsAppUtils.resolveAppSecret() : null);
-        profileChanges.put('App_Secret__c', String.isNotBlank(newSec) ? newSec : inheritedSecret);
 
         Metadata.CustomMetadata mdProf = recordFor(PROFILE_PREFIX + devName, curProf, WhatsApp_Meta_Profile__mdt.SObjectType, profileChanges);
         mdProf.label = label.left(40);
@@ -1275,15 +1331,19 @@ public with sharing class WhatsAppConfigController {
         WhatsApp_Meta_Profile__mdt p = rows[0];
         WhatsApp_Setting__mdt curSet = queryWhatsAppSetting();
 
+        WhatsAppUtils.upsertCredential(
+            WhatsAppUtils.CREDENTIAL_DEFAULT_KEY,
+            WhatsAppUtils.resolveProfileAccessToken(p),
+            WhatsAppUtils.resolveProfileAppSecret(p),
+            WhatsAppUtils.resolveProfileVerifyToken(p)
+        );
+
         Map<String, Object> profMap = new Map<String, Object>{
             'Account_Name__c' => String.isNotBlank(p.Account_Name__c) ? p.Account_Name__c : p.MasterLabel,
             'Display_Phone_Number__c' => p.Display_Phone_Number__c,
             'Meta_App_Id__c' => p.Meta_App_Id__c,
             'WABA_Id__c' => p.WABA_Id__c,
             'Phone_Number_Id__c' => p.Phone_Number_Id__c,
-            'Access_Token__c' => p.Access_Token__c,
-            'App_Secret__c' => p.App_Secret__c,
-            'Verify_Token__c' => p.Verify_Token__c,
             'Graph_API_Version__c' => p.Graph_API_Version__c
         };
         Map<String, Object> activeChanges = buildActivationMap(p.DeveloperName, profMap);
@@ -1308,9 +1368,9 @@ public with sharing class WhatsAppConfigController {
             'Meta_App_Id__c' => prof.get('Meta_App_Id__c'),
             'WABA_Id__c' => prof.get('WABA_Id__c'),
             'Phone_Number_Id__c' => prof.get('Phone_Number_Id__c'),
-            'Access_Token__c' => prof.get('Access_Token__c'),
-            'App_Secret__c' => prof.get('App_Secret__c'),
-            'Verify_Token__c' => prof.get('Verify_Token__c'),
+            'Access_Token__c' => null,
+            'App_Secret__c' => null,
+            'Verify_Token__c' => null,
             'Graph_API_Version__c' => prof.get('Graph_API_Version__c')
         };
     }
@@ -1769,18 +1829,26 @@ public with sharing class WhatsAppConfigController {
         Metadata.CustomMetadata md = new Metadata.CustomMetadata();
         md.fullName = fullName;
         md.label = current == null ? fullName.substringAfter('.') : String.valueOf(current.get('MasterLabel'));
+        Boolean stripSecrets = type == WhatsApp_Setting__mdt.SObjectType || type == WhatsApp_Meta_Profile__mdt.SObjectType;
         for (Schema.SObjectField sf : type.getDescribe().fields.getMap().values()) {
             String api = sf.getDescribe().getName();
             if (!api.endsWith('__c')) continue;
             Metadata.CustomMetadataValue v = new Metadata.CustomMetadataValue();
             v.field = api;
-            v.value = changes.containsKey(api) ? changes.get(api) : (current == null ? null : current.get(api));
+            v.value = (stripSecrets && SECRET_CRED_FIELDS.contains(api))
+                ? null
+                : (changes.containsKey(api) ? changes.get(api) : (current == null ? null : current.get(api)));
             md.values.add(v);
         }
         return md;
     }
 
     private static void deploy(List<Metadata.Metadata> records, List<Intake_Config_Change__c> log) {
+        if (records.isEmpty()) {
+            for (Intake_Config_Change__c c : log) c.Status__c = 'Applied';
+            insert log;
+            return;
+        }
         String groupId = log.isEmpty() ? newGroupId() : log[0].Change_Group__c;
         for (Intake_Config_Change__c c : log) c.Status__c = 'Applying';
         Metadata.DeployContainer container = new Metadata.DeployContainer();

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <GenAiPromptTemplate xmlns="http://soap.sforce.com/2006/04/metadata">
-    <activeVersionIdentifier>ZMPj0Xg0dayy6tngciqqkBHSOcctacxTsXtp72k+Ojo=_14</activeVersionIdentifier>
+    <activeVersionIdentifier>ZMPj0Xg0dayy6tngciqqkBHSOcctacxTsXtp72k+Ojo=_28</activeVersionIdentifier>
     <developerName>JD_Prompt</developerName>
     <masterLabel>JD Prompt</masterLabel>
     <overridable>false</overridable>
@@ -17,7 +17,7 @@ DOCUMENT CHECK (do this first)
 • If documentType is not &quot;Job Description&quot;, return only {&quot;documentType&quot;:&quot;&lt;value&gt;&quot;,&quot;jobs&quot;:[]} and nothing else.
 
 TASKS
-1. Parse each Job Description and output one JSON object per file.
+1. Parse EVERY distinct Job Description found in the inputs and output one JSON object per Job Description inside &quot;jobs&quot; (if the file or text contains 10+ job descriptions, output all of them in &quot;jobs&quot;).
 2. Use the exact schema below.
 3. Fill missing data as an empty string &quot;&quot; (do not use null, unknown, or omit the field).
 4. Preserve the exact spelling and formatting from the JD for all text fields.
@@ -101,7 +101,6 @@ STRICT RULES
  - If multiple signatures appear, use only the latest sender.
 
 </content>
-        <fileDroppingStrategy>{&quot;dropFilesBy&quot;:&quot;LAST_MODIFIED_DATE&quot;,&quot;dropFileStartingWith&quot;:&quot;OLDEST&quot;}</fileDroppingStrategy>
         <inputs>
             <apiName>Document</apiName>
             <definition>SOBJECT://Service__c</definition>
@@ -128,7 +127,7 @@ STRICT RULES
             </parameters>
             <referenceName>RelatedList:Document.CombinedAttachments.Records</referenceName>
         </templateDataProviders>
-        <versionIdentifier>ZMPj0Xg0dayy6tngciqqkBHSOcctacxTsXtp72k+Ojo=_14</versionIdentifier>
+        <versionIdentifier>ZMPj0Xg0dayy6tngciqqkBHSOcctacxTsXtp72k+Ojo=_15</versionIdentifier>
     </templateVersions>
     <templateVersions>
         <content> {!$Input:Document.Id}
@@ -137,7 +136,7 @@ You have received one or more Job Description documents from  
 {!$RelatedList:Document.CombinedAttachments.Records}.  
 
 TASKS
-1. Parse each Job Description and output one JSON object per file.
+1. Parse EVERY distinct Job Description found in the inputs and output one JSON object per Job Description inside &quot;jobs&quot; (if the file or text contains 10+ job descriptions, output all of them in &quot;jobs&quot;).
 2. Use the exact schema below.
 3. Fill missing data as an empty string &quot;&quot; (do not use null, unknown, or omit the field).
 4. Preserve the exact spelling and formatting from the JD for all text fields.
@@ -205,7 +204,7 @@ STRICT RULES
             </parameters>
             <referenceName>RelatedList:Document.CombinedAttachments.Records</referenceName>
         </templateDataProviders>
-        <versionIdentifier>UkUp4Nt/oZx7Zd+XVT3G4Yd9kl0FOK3cbCeyNRlRFIE=_1</versionIdentifier>
+        <versionIdentifier>ZMPj0Xg0dayy6tngciqqkBHSOcctacxTsXtp72k+Ojo=_16</versionIdentifier>
     </templateVersions>
     <templateVersions>
         <content> {!$Input:Document.Id}
@@ -216,7 +215,7 @@ You have received one or more Job Description documents from following inputs 
 - Only If it is not detailed, create a detailed job description yourself
 
 TASKS
-1. Parse each Job Description and output one JSON object per file.
+1. Parse EVERY distinct Job Description found in the inputs and output one JSON object per Job Description inside &quot;jobs&quot; (if the file or text contains 10+ job descriptions, output all of them in &quot;jobs&quot;).
 2. Use the exact schema below.
 3. Fill missing data as an empty string &quot;&quot; (do not use null, unknown, or omit the field).
 4. Preserve the exact spelling and formatting from the JD for all text fields.
@@ -284,7 +283,7 @@ STRICT RULES
             </parameters>
             <referenceName>RelatedList:Document.CombinedAttachments.Records</referenceName>
         </templateDataProviders>
-        <versionIdentifier>UkUp4Nt/oZx7Zd+XVT3G4Yd9kl0FOK3cbCeyNRlRFIE=_2</versionIdentifier>
+        <versionIdentifier>ZMPj0Xg0dayy6tngciqqkBHSOcctacxTsXtp72k+Ojo=_17</versionIdentifier>
     </templateVersions>
     <templateVersions>
         <content> {!$Input:Document.Id}
@@ -295,7 +294,7 @@ You have received one or more Job Description documents from following inputs 
 - Only If it is not detailed, create a detailed job description yourself
 
 TASKS
-1. Parse each Job Description and output one JSON object per file.
+1. Parse EVERY distinct Job Description found in the inputs and output one JSON object per Job Description inside &quot;jobs&quot; (if the file or text contains 10+ job descriptions, output all of them in &quot;jobs&quot;).
 2. Use the exact schema below.
 3. Fill missing data as an empty string &quot;&quot; (do not use null, unknown, or omit the field).
 4. Preserve the exact spelling and formatting from the JD for all text fields.
@@ -364,7 +363,7 @@ STRICT RULES
             </parameters>
             <referenceName>RelatedList:Document.CombinedAttachments.Records</referenceName>
         </templateDataProviders>
-        <versionIdentifier>UkUp4Nt/oZx7Zd+XVT3G4Yd9kl0FOK3cbCeyNRlRFIE=_3</versionIdentifier>
+        <versionIdentifier>ZMPj0Xg0dayy6tngciqqkBHSOcctacxTsXtp72k+Ojo=_18</versionIdentifier>
     </templateVersions>
     <templateVersions>
         <content>{!$Input:Document.Id}
@@ -375,7 +374,7 @@ You have received one or more Job Description documents from following inputs 
 - Only If it is not detailed, create a detailed job description yourself
 
 TASKS
-1. Parse each Job Description and output one JSON object per file.
+1. Parse EVERY distinct Job Description found in the inputs and output one JSON object per Job Description inside &quot;jobs&quot; (if the file or text contains 10+ job descriptions, output all of them in &quot;jobs&quot;).
 2. Use the exact schema below.
 3. Fill missing data as an empty string &quot;&quot; (do not use null, unknown, or omit the field).
 4. Preserve the exact spelling and formatting from the JD for all text fields.
@@ -449,7 +448,7 @@ STRICT RULES
             </parameters>
             <referenceName>RelatedList:Document.CombinedAttachments.Records</referenceName>
         </templateDataProviders>
-        <versionIdentifier>UkUp4Nt/oZx7Zd+XVT3G4Yd9kl0FOK3cbCeyNRlRFIE=_5</versionIdentifier>
+        <versionIdentifier>ZMPj0Xg0dayy6tngciqqkBHSOcctacxTsXtp72k+Ojo=_19</versionIdentifier>
     </templateVersions>
     <templateVersions>
         <content>{!$Input:Document.Id}
@@ -460,7 +459,7 @@ You have received one or more Job Description documents from following inputs 
 - Only If it is not detailed, create a detailed job description yourself
 
 TASKS
-1. Parse each Job Description and output one JSON object per file.
+1. Parse EVERY distinct Job Description found in the inputs and output one JSON object per Job Description inside &quot;jobs&quot; (if the file or text contains 10+ job descriptions, output all of them in &quot;jobs&quot;).
 2. Use the exact schema below.
 3. Fill missing data as an empty string &quot;&quot; (do not use null, unknown, or omit the field).
 4. Preserve the exact spelling and formatting from the JD for all text fields.
@@ -535,7 +534,7 @@ STRICT RULES
             </parameters>
             <referenceName>RelatedList:Document.CombinedAttachments.Records</referenceName>
         </templateDataProviders>
-        <versionIdentifier>UkUp4Nt/oZx7Zd+XVT3G4Yd9kl0FOK3cbCeyNRlRFIE=_6</versionIdentifier>
+        <versionIdentifier>ZMPj0Xg0dayy6tngciqqkBHSOcctacxTsXtp72k+Ojo=_20</versionIdentifier>
     </templateVersions>
     <templateVersions>
         <content>{!$Input:Document.Id}
@@ -546,7 +545,7 @@ You have received one or more Job Description documents from following inputs 
 - Only If it is not detailed, create a detailed job description yourself
 
 TASKS
-1. Parse each Job Description and output one JSON object per file.
+1. Parse EVERY distinct Job Description found in the inputs and output one JSON object per Job Description inside &quot;jobs&quot; (if the file or text contains 10+ job descriptions, output all of them in &quot;jobs&quot;).
 2. Use the exact schema below.
 3. Fill missing data as an empty string &quot;&quot; (do not use null, unknown, or omit the field).
 4. Preserve the exact spelling and formatting from the JD for all text fields.
@@ -624,7 +623,7 @@ STRICT RULES
             </parameters>
             <referenceName>RelatedList:Document.CombinedAttachments.Records</referenceName>
         </templateDataProviders>
-        <versionIdentifier>UkUp4Nt/oZx7Zd+XVT3G4Yd9kl0FOK3cbCeyNRlRFIE=_8</versionIdentifier>
+        <versionIdentifier>ZMPj0Xg0dayy6tngciqqkBHSOcctacxTsXtp72k+Ojo=_21</versionIdentifier>
     </templateVersions>
     <templateVersions>
         <content>{!$Input:Document.Id}
@@ -635,7 +634,7 @@ You have received one or more Job Description documents from following inputs 
 - Only If it is not detailed, create a detailed job description yourself
 
 TASKS
-1. Parse each Job Description and output one JSON object per file.
+1. Parse EVERY distinct Job Description found in the inputs and output one JSON object per Job Description inside &quot;jobs&quot; (if the file or text contains 10+ job descriptions, output all of them in &quot;jobs&quot;).
 2. Use the exact schema below.
 3. Fill missing data as an empty string &quot;&quot; (do not use null, unknown, or omit the field).
 4. Preserve the exact spelling and formatting from the JD for all text fields.
@@ -715,7 +714,7 @@ STRICT RULES
             </parameters>
             <referenceName>RelatedList:Document.CombinedAttachments.Records</referenceName>
         </templateDataProviders>
-        <versionIdentifier>UkUp4Nt/oZx7Zd+XVT3G4Yd9kl0FOK3cbCeyNRlRFIE=_9</versionIdentifier>
+        <versionIdentifier>ZMPj0Xg0dayy6tngciqqkBHSOcctacxTsXtp72k+Ojo=_22</versionIdentifier>
     </templateVersions>
     <templateVersions>
         <content>{!$Input:Document.Id}
@@ -726,7 +725,7 @@ You have received one or more Job Description documents from following inputs 
 - Only If it is not detailed, create a detailed job description yourself
 
 TASKS
-1. Parse each Job Description and output one JSON object per file.
+1. Parse EVERY distinct Job Description found in the inputs and output one JSON object per Job Description inside &quot;jobs&quot; (if the file or text contains 10+ job descriptions, output all of them in &quot;jobs&quot;).
 2. Use the exact schema below.
 3. Fill missing data as an empty string &quot;&quot; (do not use null, unknown, or omit the field).
 4. Preserve the exact spelling and formatting from the JD for all text fields.
@@ -810,7 +809,7 @@ STRICT RULES
             </parameters>
             <referenceName>RelatedList:Document.CombinedAttachments.Records</referenceName>
         </templateDataProviders>
-        <versionIdentifier>UkUp4Nt/oZx7Zd+XVT3G4Yd9kl0FOK3cbCeyNRlRFIE=_10</versionIdentifier>
+        <versionIdentifier>ZMPj0Xg0dayy6tngciqqkBHSOcctacxTsXtp72k+Ojo=_23</versionIdentifier>
     </templateVersions>
     <templateVersions>
         <content>{!$Input:Document.Id}
@@ -821,7 +820,7 @@ You have received one or more Job Description documents from following inputs 
 - Only If it is not detailed, create a detailed job description yourself
 
 TASKS
-1. Parse each Job Description and output one JSON object per file.
+1. Parse EVERY distinct Job Description found in the inputs and output one JSON object per Job Description inside &quot;jobs&quot; (if the file or text contains 10+ job descriptions, output all of them in &quot;jobs&quot;).
 2. Use the exact schema below.
 3. Fill missing data as an empty string &quot;&quot; (do not use null, unknown, or omit the field).
 4. Preserve the exact spelling and formatting from the JD for all text fields.
@@ -907,7 +906,7 @@ STRICT RULES
             </parameters>
             <referenceName>RelatedList:Document.CombinedAttachments.Records</referenceName>
         </templateDataProviders>
-        <versionIdentifier>UkUp4Nt/oZx7Zd+XVT3G4Yd9kl0FOK3cbCeyNRlRFIE=_11</versionIdentifier>
+        <versionIdentifier>ZMPj0Xg0dayy6tngciqqkBHSOcctacxTsXtp72k+Ojo=_24</versionIdentifier>
     </templateVersions>
     <templateVersions>
         <content>{!$Input:Document.Id}
@@ -918,7 +917,7 @@ You have received one or more Job Description documents from following inputs 
 - Only If it is not detailed, create a detailed job description yourself
 
 TASKS
-1. Parse each Job Description and output one JSON object per file.
+1. Parse EVERY distinct Job Description found in the inputs and output one JSON object per Job Description inside &quot;jobs&quot; (if the file or text contains 10+ job descriptions, output all of them in &quot;jobs&quot;).
 2. Use the exact schema below.
 3. Fill missing data as an empty string &quot;&quot; (do not use null, unknown, or omit the field).
 4. Preserve the exact spelling and formatting from the JD for all text fields.
@@ -978,7 +977,6 @@ STRICT RULES
   - `&quot;opportunityName&quot;` = the same role title.
 - If the JD does not clearly specify a role title, infer it from the first line (e.g., “We are hiring a Salesforce Developer”) and use that as `&quot;title&quot;` and `&quot;opportunityName&quot;`.
 </content>
-        <fileDroppingStrategy>{&quot;dropFilesBy&quot;:&quot;LAST_MODIFIED_DATE&quot;,&quot;dropFileStartingWith&quot;:&quot;OLDEST&quot;}</fileDroppingStrategy>
         <inputs>
             <apiName>Document</apiName>
             <definition>SOBJECT://Service__c</definition>
@@ -1005,7 +1003,7 @@ STRICT RULES
             </parameters>
             <referenceName>RelatedList:Document.CombinedAttachments.Records</referenceName>
         </templateDataProviders>
-        <versionIdentifier>ZMPj0Xg0dayy6tngciqqkBHSOcctacxTsXtp72k+Ojo=_10</versionIdentifier>
+        <versionIdentifier>ZMPj0Xg0dayy6tngciqqkBHSOcctacxTsXtp72k+Ojo=_25</versionIdentifier>
     </templateVersions>
     <templateVersions>
         <content>{!$Input:Document.Id}
@@ -1016,7 +1014,7 @@ You have received one or more Job Description documents from the following input
 - Only if it is not detailed, create a detailed job description yourself.
 
 TASKS
-1. Parse each Job Description and output one JSON object per file.
+1. Parse EVERY distinct Job Description found in the inputs and output one JSON object per Job Description inside &quot;jobs&quot; (if the file or text contains 10+ job descriptions, output all of them in &quot;jobs&quot;).
 2. Use the exact schema below.
 3. Fill missing data as an empty string &quot;&quot; (do not use null, unknown, or omit the field).
 4. Preserve the exact spelling and formatting from the JD for all text fields.
@@ -1094,7 +1092,6 @@ STRICT RULES
  - If multiple signatures appear, use only the latest sender.
 
 </content>
-        <fileDroppingStrategy>{&quot;dropFilesBy&quot;:&quot;LAST_MODIFIED_DATE&quot;,&quot;dropFileStartingWith&quot;:&quot;OLDEST&quot;}</fileDroppingStrategy>
         <inputs>
             <apiName>Document</apiName>
             <definition>SOBJECT://Service__c</definition>
@@ -1121,7 +1118,7 @@ STRICT RULES
             </parameters>
             <referenceName>RelatedList:Document.CombinedAttachments.Records</referenceName>
         </templateDataProviders>
-        <versionIdentifier>ZMPj0Xg0dayy6tngciqqkBHSOcctacxTsXtp72k+Ojo=_11</versionIdentifier>
+        <versionIdentifier>ZMPj0Xg0dayy6tngciqqkBHSOcctacxTsXtp72k+Ojo=_26</versionIdentifier>
     </templateVersions>
     <templateVersions>
         <content>{!$Input:Document.Id}
@@ -1132,7 +1129,7 @@ You have received one or more Job Description documents from the following input
 - Only if it is not detailed, create a detailed job description yourself.
 
 TASKS
-1. Parse each Job Description and output one JSON object per file.
+1. Parse EVERY distinct Job Description found in the inputs and output one JSON object per Job Description inside &quot;jobs&quot; (if the file or text contains 10+ job descriptions, output all of them in &quot;jobs&quot;).
 2. Use the exact schema below.
 3. Fill missing data as an empty string &quot;&quot; (do not use null, unknown, or omit the field).
 4. Preserve the exact spelling and formatting from the JD for all text fields.
@@ -1215,7 +1212,6 @@ STRICT RULES
  - If multiple signatures appear, use only the latest sender.
 
 </content>
-        <fileDroppingStrategy>{&quot;dropFilesBy&quot;:&quot;LAST_MODIFIED_DATE&quot;,&quot;dropFileStartingWith&quot;:&quot;OLDEST&quot;}</fileDroppingStrategy>
         <inputs>
             <apiName>Document</apiName>
             <definition>SOBJECT://Service__c</definition>
@@ -1242,7 +1238,7 @@ STRICT RULES
             </parameters>
             <referenceName>RelatedList:Document.CombinedAttachments.Records</referenceName>
         </templateDataProviders>
-        <versionIdentifier>ZMPj0Xg0dayy6tngciqqkBHSOcctacxTsXtp72k+Ojo=_12</versionIdentifier>
+        <versionIdentifier>ZMPj0Xg0dayy6tngciqqkBHSOcctacxTsXtp72k+Ojo=_27</versionIdentifier>
     </templateVersions>
     <templateVersions>
         <content>{!$Input:Document.Id}
@@ -1253,7 +1249,7 @@ You have received one or more Job Description documents from the following input
 - Only if it is not detailed, create a detailed job description yourself.
 
 TASKS
-1. Parse each Job Description and output one JSON object per file.
+1. Parse EVERY distinct Job Description found in the inputs and output one JSON object per Job Description inside &quot;jobs&quot; (if the file or text contains 10+ job descriptions, output all of them in &quot;jobs&quot;).
 2. Use the exact schema below.
 3. Fill missing data as an empty string &quot;&quot; (do not use null, unknown, or omit the field).
 4. Preserve the exact spelling and formatting from the JD for all text fields.
@@ -1336,7 +1332,6 @@ STRICT RULES
  - If multiple signatures appear, use only the latest sender.
 
 </content>
-        <fileDroppingStrategy>{&quot;dropFilesBy&quot;:&quot;LAST_MODIFIED_DATE&quot;,&quot;dropFileStartingWith&quot;:&quot;OLDEST&quot;}</fileDroppingStrategy>
         <inputs>
             <apiName>Document</apiName>
             <definition>SOBJECT://Service__c</definition>
@@ -1363,7 +1358,7 @@ STRICT RULES
             </parameters>
             <referenceName>RelatedList:Document.CombinedAttachments.Records</referenceName>
         </templateDataProviders>
-        <versionIdentifier>ZMPj0Xg0dayy6tngciqqkBHSOcctacxTsXtp72k+Ojo=_13</versionIdentifier>
+        <versionIdentifier>ZMPj0Xg0dayy6tngciqqkBHSOcctacxTsXtp72k+Ojo=_28</versionIdentifier>
     </templateVersions>
     <type>einstein_gpt__flex</type>
     <visibility>Global</visibility>

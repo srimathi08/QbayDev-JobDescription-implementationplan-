@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<GenAiPromptTemplate xmlns="http://soap.sforce.com/2006/04/metadata">
+    <activeVersionIdentifier>ZMPj0Xg0dayy6tngciqqkBHSOcctacxTsXtp72k+Ojo=_1</activeVersionIdentifier>
+    <description>Extracts technical interview questions (ordered, ending with ?), candidate name, opportunity/job title, and interview date from an interview transcript.</description>
+    <developerName>Interview_Transcript_Extractor</developerName>
+    <masterLabel>Interview Transcript Extractor</masterLabel>
+    <overridable>false</overridable>
+    <templateVersions>
+        <content>Analyze this interview transcript and extract ONLY the technical / role-specific interview questions asked by the interviewer, along with candidate name, job/opportunity title, and interview date if mentioned.
+
+Rules:
+1. Extract ONLY technical or domain interview questions asked by the interviewer (for example: &quot;What is Salesforce?&quot;, &quot;What is Apex?&quot;, &quot;Explain trigger frameworks?&quot;, &quot;How does LWC communicate with Apex?&quot;).
+2. Do NOT include small talk, greetings, audio checks (&quot;Can you hear me?&quot;, &quot;How are you?&quot;), scheduling/salary/notice-period logistics, or the candidate&apos;s answers.
+3. Preserve the exact order the questions were asked during the interview.
+4. Rewrite any spoken statement/prompt that is an implied technical question into a clean question ending with a question mark &apos;?&apos; (for example: &quot;Explain Apex triggers&quot; -&gt; &quot;Explain Apex triggers?&quot;, &quot;What is Salesforce.&quot; -&gt; &quot;What is Salesforce?&quot;). Every item MUST end with &apos;?&apos;.
+5. For interviewDate, return YYYY-MM-DD if clearly stated in the transcript/filename, otherwise null.
+6. Return ONLY valid JSON with no markdown code fences or extra text:
+{&quot;candidateName&quot;:&quot;&quot;,&quot;opportunityName&quot;:&quot;&quot;,&quot;interviewDate&quot;:null,&quot;questions&quot;:[&quot;What is Salesforce?&quot;,&quot;What is Apex?&quot;]}
+
+Transcript:
+{!$Input:TranscriptText}</content>
+        <inputs>
+            <apiName>TranscriptText</apiName>
+            <definition>primitive://String</definition>
+            <masterLabel>TranscriptText</masterLabel>
+            <referenceName>Input:TranscriptText</referenceName>
+            <required>true</required>
+        </inputs>
+        <isCitationEnabled>false</isCitationEnabled>
+        <primaryModel>sfdc_ai__DefaultOpenAIGPT4OmniMini</primaryModel>
+        <status>Published</status>
+        <versionIdentifier>ZMPj0Xg0dayy6tngciqqkBHSOcctacxTsXtp72k+Ojo=_1</versionIdentifier>
+    </templateVersions>
+    <type>einstein_gpt__flex</type>
+    <visibility>Global</visibility>
+</GenAiPromptTemplate>

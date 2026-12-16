@@ -21,13 +21,13 @@
         <template lwc:if={hasLinks}>
             <div class="links">
                 <template lwc:if={accountUrl}>
-                    <a href={accountUrl} target="_blank" class="qb-chip">{accountLabel}</a>
+                    <a href={accountUrl} target="_blank" data-id={row.accountId} onclick={openRecord} class="qb-chip">{accountLabel}</a>
                 </template>
                 <template lwc:if={opportunityUrl}>
-                    <a href={opportunityUrl} target="_blank" class="qb-chip qb-chip-alt">Opportunity: {row.opportunityName}</a>
+                    <a href={opportunityUrl} target="_blank" data-id={row.opportunityId} onclick={openRecord} class="qb-chip qb-chip-alt">Opportunity: {row.opportunityName}</a>
                 </template>
                 <template lwc:if={jobDescriptionUrl}>
-                    <a href={jobDescriptionUrl} target="_blank" class="qb-chip qb-chip-alt">JD: {row.jobDescriptionName}</a>
+                    <a href={jobDescriptionUrl} target="_blank" data-id={row.jobDescriptionId} onclick={openRecord} class="qb-chip qb-chip-alt">JD: {row.jobDescriptionName}</a>
                 </template>
             </div>
         </template>
@@ -43,6 +43,9 @@
                 </template>
                 <template lwc:if={row.canAttach}>
                     <lightning-button label="Attach resume to existing candidate" icon-name="utility:attach" onclick={handleAttach} disabled={busy}></lightning-button>
+                </template>
+                <template lwc:if={row.canResendAsJd}>
+                    <lightning-button variant="brand" label="Send again as Job Description" icon-name="utility:change_record_type" onclick={handleResendAsJd} disabled={busy}></lightning-button>
                 </template>
                 <template lwc:if={row.canRetry}>
                     <lightning-button label="Retry" icon-name="utility:refresh" onclick={handleRetry} disabled={busy}></lightning-button>

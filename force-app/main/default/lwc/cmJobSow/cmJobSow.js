@@ -42,13 +42,20 @@ export default class CmJobSow extends NavigationMixin(LightningElement) {
         try {
             const c = await getSowContext({ jobId: id });
             if (id === this._jobId) this.ctx = c;
+            this.loadError = undefined;
         } catch (e) {
             this.ctx = undefined;
+            // CM-MSG-4: say so with Retry instead of a blank panel
+            this.loadError = (e && e.body && e.body.message) || (e && e.message) || 'Unknown error.';
         } finally {
             this.loading = false;
         }
     }
 
+    loadError;
+    retry() {
+        this.load();
+    }
     get show() {
         return !!this.ctx && (this.ctx.canCreate || (this.ctx.sows || []).length > 0);
     }
@@ -111,8 +118,20 @@ export default class CmJobSow extends NavigationMixin(LightningElement) {
             this.load();
         }
     }
+    /**
+     * CM-NAV (15-12-2026): ask the Candidate Matching page to open the record inside the tab (panel = its details
+     * panel). Returns false when nobody handled it (component used outside the tab): the caller then opens the
+     * standard record page as before.
+     */
+    openInTab(recordId, panel) {
+        const ask = new CustomEvent('openrecord', { detail: { recordId, panel: !!panel }, bubbles: true, composed: true, cancelable: true });
+        this.dispatchEvent(ask);
+        return ask.defaultPrevented;
+    }
     openSow(event) {
         const recordId = event.currentTarget.dataset.id;
+        // the SOW's own details panel (opening "its job" would just reopen this Job 360)
+        if (this.openInTab(recordId, true)) return;
         this[NavigationMixin.Navigate]({ type: 'standard__recordPage', attributes: { recordId, objectApiName: 'SOW__c', actionName: 'view' } });
     }
 }

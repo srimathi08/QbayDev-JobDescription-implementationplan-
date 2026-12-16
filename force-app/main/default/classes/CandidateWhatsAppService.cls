@@ -1,8 +1,7 @@
 /**
  * Isolated WhatsApp Business Cloud API adapter for the Candidate Communication Center.
- * Safely reuses existing org configuration (WhatsApp_Setting__mdt when present, falling
- * back to System.Label.WhatsAppToken / WHATSAPPACCESSTOKEN / WHATSAPP_PHONE_ID) without
- * modifying WhatsAppUtils.cls or WhatsAppWebhook.cls.
+ * Safely reuses existing org configuration (WhatsApp_Setting__mdt.Default and
+ * WhatsApp_Credential__c via WhatsAppUtils) without modifying WhatsAppWebhook.cls.
  *
  * Enforces approved WhatsApp Business template sending for recruiter-initiated outreach.
  */
@@ -61,9 +60,10 @@ public with sharing class CandidateWhatsAppService {
             if (String.isNotBlank(row.Graph_API_Version__c)) cfg.apiVersion = row.Graph_API_Version__c.trim();
             if (String.isNotBlank(row.Phone_Number_Id__c)) cfg.phoneNumberId = row.Phone_Number_Id__c.trim();
             if (String.isNotBlank(row.WABA_Id__c)) cfg.wabaId = row.WABA_Id__c.trim();
-            if (String.isNotBlank(row.Access_Token__c)) cfg.accessToken = row.Access_Token__c.trim();
             if (String.isNotBlank(row.Display_Phone_Number__c)) cfg.displayPhoneNumber = row.Display_Phone_Number__c.trim();
         }
+        String resolvedTok = WhatsAppUtils.resolveAccessToken();
+        if (String.isNotBlank(resolvedTok)) cfg.accessToken = resolvedTok;
         return cfg;
     }
 

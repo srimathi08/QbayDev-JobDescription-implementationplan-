@@ -105,11 +105,43 @@ public class WhatsAppUtils_Test {
     @isTest
     static void test_noHardcodedFallbacksWhenUnconfigured() {
         WhatsAppUtils.cachedSetting = new WhatsApp_Setting__mdt();
+        WhatsAppUtils.cachedCredentials = new Map<String, WhatsApp_Credential__c>();
         System.assertEquals(null, WhatsAppUtils.resolveAccessToken());
         System.assertEquals(null, WhatsAppUtils.resolvePhoneId());
         System.assertEquals(null, WhatsAppUtils.resolveAppSecret());
         System.assertEquals(null, WhatsAppUtils.resolveVerifyToken());
         System.assertEquals(null, WhatsAppUtils.resolveAppId());
         System.assertEquals(null, WhatsAppUtils.resolveWabaId());
+    }
+
+    // ✅ Test 6: Protected Custom Setting packs/unpacks long tokens cleanly across chunks
+    @isTest
+    static void test_protectedCredentialStorageAndChunking() {
+        WhatsAppUtils.cachedSetting = new WhatsApp_Setting__mdt();
+        WhatsAppUtils.cachedCredentials = null;
+
+        String longToken = 'EAAT_' + 'X'.repeat(620) + '_END';
+        WhatsAppUtils.upsertCredential(
+            WhatsAppUtils.CREDENTIAL_DEFAULT_KEY,
+            longToken,
+            'SEC_999',
+            'VERIFY_999'
+        );
+
+        // Clear memory cache so we verify round-trip from SOQL Custom Setting
+        WhatsAppUtils.cachedCredentials = null;
+        System.assertEquals(longToken, WhatsAppUtils.resolveAccessToken());
+        System.assertEquals('SEC_999', WhatsAppUtils.resolveAppSecret());
+        System.assertEquals('VERIFY_999', WhatsAppUtils.resolveVerifyToken());
+
+        // CandidateWhatsAppService should also resolve the token from Custom Setting
+        CandidateWhatsAppService.WhatsAppConfig cfg = CandidateWhatsAppService.resolveConfig();
+        System.assertEquals(longToken, cfg.accessToken);
+
+        WhatsAppUtils.clearCredential(WhatsAppUtils.CREDENTIAL_DEFAULT_KEY);
+        WhatsAppUtils.cachedCredentials = null;
+        System.assertEquals(null, WhatsAppUtils.resolveAccessToken());
+        System.assertEquals(null, WhatsAppUtils.resolveAppSecret());
+        System.assertEquals(null, WhatsAppUtils.resolveVerifyToken());
     }
 }

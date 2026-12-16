@@ -4,7 +4,8 @@ import transcribeAudioChunk from '@salesforce/apex/InterviewTranscriptService.tr
 import processTranscriptAndAutoSave from '@salesforce/apex/InterviewTranscriptService.processTranscriptAndAutoSave';
 
 const TARGET_SAMPLE_RATE = 16000;
-const CHUNK_SECONDS = 45;
+const CHUNK_SECONDS = 60;
+const OVERLAP_SECONDS = 5;
 
 export default class InterviewTranscriptUploader extends LightningElement {
     @api opportunityId;
@@ -64,7 +65,7 @@ export default class InterviewTranscriptUploader extends LightningElement {
             this.lastSaved = result;
             this.toast(
                 'Interview Questions Saved',
-                `Auto-saved ${result.questionCount} technical question(s) to Submit Interview Questions.`,
+                `Auto-saved ${result.questionCount} technical question(s) to Submitted Interview Questions.`,
                 'success'
             );
             this.dispatchEvent(new CustomEvent('saved', { detail: result }));
@@ -103,12 +104,17 @@ export default class InterviewTranscriptUploader extends LightningElement {
         const samples = rendered.getChannelData(0);
 
         const chunkSamples = TARGET_SAMPLE_RATE * CHUNK_SECONDS;
-        const totalChunks = Math.max(1, Math.ceil(samples.length / chunkSamples));
+        const stepSamples = TARGET_SAMPLE_RATE * (CHUNK_SECONDS - OVERLAP_SECONDS);
+        const totalChunks = samples.length <= chunkSamples
+            ? 1
+            : 1 + Math.ceil((samples.length - chunkSamples) / stepSamples);
         const textParts = [];
 
         for (let idx = 0; idx < totalChunks; idx++) {
             this.statusMessage = `Transcribing audio (${idx + 1} of ${totalChunks})...`;
-            const slice = samples.subarray(idx * chunkSamples, Math.min(samples.length, (idx + 1) * chunkSamples));
+            const start = idx * stepSamples;
+            const end = Math.min(samples.length, start + chunkSamples);
+            const slice = samples.subarray(start, end);
             const wavBase64 = this.encodeWavBase64(slice, TARGET_SAMPLE_RATE);
             const chunkText = await transcribeAudioChunk({
                 base64Wav: wavBase64,
@@ -117,6 +123,7 @@ export default class InterviewTranscriptUploader extends LightningElement {
             if (chunkText && chunkText.trim()) {
                 textParts.push(chunkText.trim());
             }
+            if (end >= samples.length) break;
         }
         return textParts.join('\n');
     }

@@ -278,6 +278,8 @@ public class WhatsAppWebhook_Test {
     static void test_doPost_imageAndUnsupportedDocAreRejected() {
         String imgBody = '{"entry":[{"changes":[{"value":{"messages":[{"id":"wamid.IMG1","from":"' + AUTH_PHONE
             + '","type":"image","image":{"id":"img1","mime_type":"image/jpeg"}}]}}]}]}';
+        String badImgBody = '{"entry":[{"changes":[{"value":{"messages":[{"id":"wamid.IMG2","from":"' + AUTH_PHONE
+            + '","type":"image","image":{"id":"img2","mime_type":"image/gif"}}]}}]}]}';
         String docBody = '{"entry":[{"changes":[{"value":{"messages":[{"id":"wamid.OLD1","from":"' + AUTH_PHONE
             + '","type":"document","document":{"id":"docOld","mime_type":"application/msword","filename":"legacy.doc"}}]}}]}]}';
 
@@ -285,17 +287,20 @@ public class WhatsAppWebhook_Test {
         Test.startTest();
         initContext('POST', imgBody, new Map<String, String>{ 'X-Hub-Signature-256' => signBody(imgBody) });
         WhatsAppWebhook.doPost();
+        initContext('POST', badImgBody, new Map<String, String>{ 'X-Hub-Signature-256' => signBody(badImgBody) });
+        WhatsAppWebhook.doPost();
         initContext('POST', docBody, new Map<String, String>{ 'X-Hub-Signature-256' => signBody(docBody) });
         WhatsAppWebhook.doPost();
         Test.getEventBus().deliver();
         Test.stopTest();
 
         List<Service__c> svcs = [SELECT Name, Status__c, Detected_Type__c FROM Service__c ORDER BY CreatedDate ASC];
-        System.assertEquals(2, svcs.size());
-        System.assertEquals('Rejected', svcs[0].Status__c);
-        System.assertEquals('Other', svcs[0].Detected_Type__c);
+        System.assertEquals(3, svcs.size());
+        System.assertNotEquals('Rejected', svcs[0].Status__c, 'JPG image should be accepted for intake');
         System.assertEquals('Rejected', svcs[1].Status__c);
         System.assertEquals('Other', svcs[1].Detected_Type__c);
+        System.assertEquals('Rejected', svcs[2].Status__c);
+        System.assertEquals('Other', svcs[2].Detected_Type__c);
     }
 
     @IsTest
@@ -1255,6 +1260,27 @@ public class WhatsAppWebhook_Test {
         initContext('POST', btnResumeBody, new Map<String, String>{ 'X-Hub-Signature-256' => signBody(btnResumeBody) });
         WhatsAppWebhook.doPost();
 
+        // 2b. Tapping Job Description or Content Text directly while Resume is active is blocked (must tap Change Option)
+        String blockedJdTap = btnResumeBody
+            .replace('wamid.BTN1', 'wamid.BTN_BLOCK_JD')
+            .replace(WhatsAppWebhook.BTN_RESUME, WhatsAppWebhook.BTN_JD)
+            .replace('"Resume"', '"Job Description"');
+        initContext('POST', blockedJdTap, new Map<String, String>{ 'X-Hub-Signature-256' => signBody(blockedJdTap) });
+        WhatsAppWebhook.doPost();
+
+        String blockedTextTap = btnResumeBody
+            .replace('wamid.BTN1', 'wamid.BTN_BLOCK_TXT')
+            .replace(WhatsAppWebhook.BTN_RESUME, WhatsAppWebhook.BTN_TEXT)
+            .replace('"Resume"', '"Content Text"');
+        initContext('POST', blockedTextTap, new Map<String, String>{ 'X-Hub-Signature-256' => signBody(blockedTextTap) });
+        WhatsAppWebhook.doPost();
+
+        System.assertEquals(
+            IntakeController.TYPE_RESUME,
+            [SELECT Selected_Type__c FROM WhatsApp_Chat_Session__c WHERE Phone_Digits__c = :AiJson.digitsOnly(AUTH_PHONE) LIMIT 1].Selected_Type__c,
+            'Direct taps on JD/Content Text while Resume is active must not overwrite Selected_Type__c'
+        );
+
         // 3. Sending PDF uses Requested_Type__c = 'Resume' and clears session selection
         String pdfBody = '{"entry":[{"changes":[{"value":{"messages":[{"id":"wamid.RESPDF1","from":"' + AUTH_PHONE
             + '","type":"document","document":{"id":"docRes1","mime_type":"application/pdf","filename":"Priya_CV.pdf"}}]}}]}]}';
@@ -1382,6 +1408,7 @@ public class WhatsAppWebhook_Test {
         System.assert(allSent.contains(WhatsAppWebhook.BTN_RESUME), allSent);
         System.assert(allSent.contains(WhatsAppWebhook.BTN_JD), allSent);
         System.assert(allSent.contains(WhatsAppWebhook.BTN_TEXT), allSent);
+        System.assert(allSent.contains('already have *Resume* selected'), allSent);
 
         Map<String, String> prev = WhatsAppWebhook.previewReplies();
         System.assertEquals(WhatsAppWebhook.DEFAULT_WELCOME_TITLE, prev.get('welcomeTitle'));
@@ -1922,6 +1949,18 @@ public class WhatsAppWebhook_Test {
         WhatsAppWebhook.doPost();
         Test.getEventBus().deliver();
 
+        // 3b. Clicking stale Cancel or stale Confirm Delete after confirmation says already completed/expired (not Cancelled)
+        String staleCancelBtn = '{"entry":[{"changes":[{"value":{"messages":[{"id":"wamid.DELC_STALE","from":"' + AUTH_PHONE
+            + '","type":"interactive","interactive":{"type":"button_reply","button_reply":{"id":"'
+            + WhatsAppWebhook.BTN_CANCEL + '","title":"Cancel"}}}]}}]}]}';
+        initContext('POST', staleCancelBtn, new Map<String, String>{ 'X-Hub-Signature-256' => signBody(staleCancelBtn) });
+        WhatsAppWebhook.doPost();
+        String staleConfirmBtn = '{"entry":[{"changes":[{"value":{"messages":[{"id":"wamid.DELOK_STALE","from":"' + AUTH_PHONE
+            + '","type":"interactive","interactive":{"type":"button_reply","button_reply":{"id":"'
+            + WhatsAppWebhook.BTN_CONFIRM_DELETE + '","title":"Confirm Delete"}}}]}}]}]}';
+        initContext('POST', staleConfirmBtn, new Map<String, String>{ 'X-Hub-Signature-256' => signBody(staleConfirmBtn) });
+        WhatsAppWebhook.doPost();
+
         // 4. Delete Candidate -> Confirm via text deletes Account & Contact
         initContext('POST', delCand, new Map<String, String>{ 'X-Hub-Signature-256' => signBody(delCand) });
         WhatsAppWebhook.doPost();
@@ -1955,6 +1994,9 @@ public class WhatsAppWebhook_Test {
         System.assert(allSent.contains('permanently delete'), allSent);
         System.assert(allSent.contains('nothing was deleted'), allSent);
         System.assert(allSent.contains('has been deleted from Salesforce'), allSent);
+        System.assert(allSent.contains('That action is already completed or expired'), allSent);
+        System.assert(allSent.contains('That delete confirmation has already been completed or expired'), allSent);
+        System.assert(!allSent.contains('Cancelled. Send a Resume'), 'Stale Cancel must not reply Cancelled: ' + allSent);
     }
 
     @IsTest
@@ -2032,5 +2074,225 @@ public class WhatsAppWebhook_Test {
         String allSent = String.join(mock.capturedPostBodies, '\n');
         System.assert(allSent.contains('personal LinkedIn profile URL'), allSent);
         System.assert(allSent.contains('LinkedIn URL'), allSent);
+    }
+
+    @IsTest
+    static void test_whatsAppPhotoAutoRenamesToCandidateName() {
+        Id svcId = IntakeTestData.newIntake('Resume', 'WhatsAppImage.jpeg', 'img-bytes-rename-1');
+        CandidateCreationPrompt.mockResponse = IntakeTestData.resumeJson('Vignesh Balaji', 'vignesh.rename@example.com', '9876500099');
+        Test.startTest();
+        System.enqueueJob(new IntakeProcessor(svcId));
+        Test.stopTest();
+
+        Service__c svc = [SELECT Name, Status__c, Account__c FROM Service__c WHERE Id = :svcId];
+        System.assertEquals('Completed', svc.Status__c);
+        System.assertEquals('Vignesh_Balaji.jpeg', svc.Name);
+        Account acc = [SELECT FileName__c FROM Account WHERE Id = :svc.Account__c];
+        System.assertEquals('Vignesh_Balaji.jpeg', acc.FileName__c);
+    }
+
+    @IsTest
+    static void test_voiceToAction_createUpdateDeleteResumeAndJd_withoutGreeting() {
+        String voiceWebhook = '{"entry":[{"changes":[{"value":{"messages":[{"id":"wamid.VOICE1","from":"' + AUTH_PHONE
+            + '","type":"audio","audio":{"id":"aud1","mime_type":"audio/ogg; codecs=opus"}}]}}]}]}';
+
+        Test.setMock(HttpCalloutMock.class, new WhatsAppMockCallout());
+        Test.startTest();
+        initContext('POST', voiceWebhook, new Map<String, String>{ 'X-Hub-Signature-256' => signBody(voiceWebhook) });
+        WhatsAppWebhook.doPost();
+
+        Service__c voiceSvc = [SELECT Id, Name, Status__c, whatsappfrom__c, Detected_Type__c FROM Service__c WHERE Name = 'WhatsAppVoice.ogg' LIMIT 1];
+        System.assertEquals('WhatsAppVoice.ogg', voiceSvc.Name);
+
+        // 1. Voice Create Resume (no Hi/Hey)
+        WhatsAppVoiceService.VoiceAnalysis vaResume = new WhatsAppVoiceService.VoiceAnalysis();
+        vaResume.transcript = 'Create a resume for Karthik Raja, email karthik.voice@example.com, phone 9876511223, 3 years experience in Apex';
+        vaResume.intent = 'create_resume';
+        vaResume.humanReply = 'All set! Saved Karthik Raja.';
+        vaResume.candidateData = new Map<String, Object>{
+            'name' => 'Karthik Raja',
+            'email' => 'karthik.voice@example.com',
+            'phone' => '9876511223',
+            'experience' => '3 years',
+            'skills' => new List<Object>{ new Map<String, Object>{ 'name' => 'Apex', 'proficiency' => 'Intermediate', 'Category' => 'Technical' } }
+        };
+        WhatsAppVoiceService.executeVoiceAction(voiceSvc, vaResume, null);
+
+        Service__c afterResume = [SELECT Status__c, Detected_Type__c, Account__c FROM Service__c WHERE Id = :voiceSvc.Id];
+        System.assertEquals('Completed', afterResume.Status__c);
+        System.assertEquals('Resume', afterResume.Detected_Type__c);
+        System.assertNotEquals(null, afterResume.Account__c);
+
+        // 2. Voice Update Candidate LinkedIn
+        Service__c updSvc = new Service__c(Name = 'WhatsAppVoice.ogg', Status__c = 'New', Source_Channel__c = WhatsAppWebhook.CHANNEL, whatsappfrom__c = AUTH_PHONE, Request_Key__c = 'wamid.VOICE2');
+        insert updSvc;
+        WhatsAppVoiceService.VoiceAnalysis vaUpd = new WhatsAppVoiceService.VoiceAnalysis();
+        vaUpd.transcript = 'Update Karthik Raja LinkedIn to linkedin.com/in/karthik-raja';
+        vaUpd.intent = 'update_candidate';
+        vaUpd.targetName = 'Karthik Raja';
+        vaUpd.updateFields = new Map<String, Object>{ 'linkedin' => 'linkedin.com/in/karthik-raja' };
+        WhatsAppVoiceService.executeVoiceAction(updSvc, vaUpd, null);
+        Account accUpd = [SELECT LinkedIn__c FROM Account WHERE Id = :afterResume.Account__c];
+        System.assertEquals('https://linkedin.com/in/karthik-raja', accUpd.LinkedIn__c);
+
+        // 3. Voice Create JD
+        Service__c jdSvc = new Service__c(Name = 'WhatsAppVoice.ogg', Status__c = 'New', Source_Channel__c = WhatsAppWebhook.CHANNEL, whatsappfrom__c = AUTH_PHONE, Request_Key__c = 'wamid.VOICE3');
+        insert jdSvc;
+        WhatsAppVoiceService.VoiceAnalysis vaJd = new WhatsAppVoiceService.VoiceAnalysis();
+        vaJd.transcript = 'Create a job description for Senior Apex Developer at Infosys, 5 years experience';
+        vaJd.intent = 'create_jd';
+        vaJd.humanReply = 'Created the Senior Apex Developer JD for Infosys.';
+        vaJd.jobData = new Map<String, Object>{
+            'companyName' => 'Infosys',
+            'opportunityName' => 'Senior Apex Developer',
+            'title' => 'Senior Apex Developer',
+            'experience' => '5',
+            'ar' => '1',
+            'skillsRequired' => 'Apex, LWC'
+        };
+        WhatsAppVoiceService.executeVoiceAction(jdSvc, vaJd, null);
+        Service__c afterJd = [SELECT Status__c, Detected_Type__c, Opportunity__c FROM Service__c WHERE Id = :jdSvc.Id];
+        System.assertEquals('Completed', afterJd.Status__c);
+        System.assertEquals('Job Description', afterJd.Detected_Type__c);
+        System.assertNotEquals(null, afterJd.Opportunity__c);
+
+        // 4. Voice Delete lookup
+        Service__c delSvc = new Service__c(Name = 'WhatsAppVoice.ogg', Status__c = 'New', Source_Channel__c = WhatsAppWebhook.CHANNEL, whatsappfrom__c = AUTH_PHONE, Request_Key__c = 'wamid.VOICE4');
+        insert delSvc;
+        WhatsAppVoiceService.VoiceAnalysis vaDel = new WhatsAppVoiceService.VoiceAnalysis();
+        vaDel.transcript = 'Delete Karthik Raja';
+        vaDel.intent = 'delete_record';
+        vaDel.targetType = 'Resume';
+        vaDel.targetName = 'Karthik Raja';
+        WhatsAppVoiceService.executeVoiceAction(delSvc, vaDel, null);
+        WhatsApp_Chat_Session__c sess = [SELECT Pending_Step__c, Pending_Service_Id__c FROM WhatsApp_Chat_Session__c WHERE Phone_Digits__c = :AiJson.digitsOnly(AUTH_PHONE) LIMIT 1];
+        System.assertEquals('confirm_delete', sess.Pending_Step__c);
+        System.assertEquals(afterResume.Account__c, [SELECT Account__c FROM Service__c WHERE Id = :sess.Pending_Service_Id__c].Account__c);
+
+        // 5. Voice Update JD & Chat
+        Service__c jdUpdSvc = new Service__c(Name = 'WhatsAppVoice.ogg', Status__c = 'New', Source_Channel__c = WhatsAppWebhook.CHANNEL, whatsappfrom__c = AUTH_PHONE, Request_Key__c = 'wamid.VOICE5');
+        insert jdUpdSvc;
+        WhatsAppVoiceService.VoiceAnalysis vaJdUpd = new WhatsAppVoiceService.VoiceAnalysis();
+        vaJdUpd.transcript = 'Update Senior Apex Developer location to Chennai and openings to 3';
+        vaJdUpd.intent = 'update_jd';
+        vaJdUpd.targetName = 'Senior Apex Developer';
+        vaJdUpd.updateFields = new Map<String, Object>{ 'preferredLocation' => 'Chennai', 'ar' => '3' };
+        WhatsAppVoiceService.executeVoiceAction(jdUpdSvc, vaJdUpd, null);
+        Opportunity oppUpd = [SELECT Job_Location__c, Resource_Needed__c FROM Opportunity WHERE Id = :afterJd.Opportunity__c];
+        System.assertEquals('Chennai', oppUpd.Job_Location__c);
+        System.assertEquals(3, oppUpd.Resource_Needed__c);
+
+        // 6. Voice Intent parser, helper & transcription mock
+        System.assertEquals(true, WhatsAppVoiceService.isVoiceFileName('WhatsAppVoice.ogg'));
+        System.assertEquals(false, WhatsAppVoiceService.isVoiceFileName('resume.pdf'));
+        WhatsAppVoiceService.mockTranscript = 'Hi there';
+        WhatsAppVoiceService.mockIntentJson = '{"intent":"chat","humanReply":"Hey! How can I help?"}';
+        System.assertEquals('Hi there', WhatsAppVoiceService.transcribeAudio(Blob.valueOf('audio'), 'voice.ogg', 'audio/ogg'));
+        WhatsAppVoiceService.VoiceAnalysis vaChat = WhatsAppVoiceService.analyzeVoiceIntent('Hi there', null);
+        System.assertEquals('chat', vaChat.intent);
+        Service__c chatSvc = new Service__c(Name = 'WhatsAppVoice.ogg', Status__c = 'New', Source_Channel__c = WhatsAppWebhook.CHANNEL, whatsappfrom__c = AUTH_PHONE, Request_Key__c = 'wamid.VOICE6');
+        insert chatSvc;
+        WhatsAppVoiceService.executeVoiceAction(chatSvc, vaChat, null);
+        System.assertEquals('Completed', [SELECT Status__c FROM Service__c WHERE Id = :chatSvc.Id].Status__c);
+        Test.stopTest();
+    }
+
+    private class VoiceGroqMock implements HttpCalloutMock {
+        public HttpResponse respond(HttpRequest req) {
+            HttpResponse res = new HttpResponse();
+            res.setStatusCode(200);
+            if (req.getEndpoint().contains('/audio/transcriptions')) {
+                res.setBody('{"text":"Create a resume for Meena"}');
+            } else if (req.getEndpoint().contains('/chat/completions')) {
+                res.setBody('{"choices":[{"message":{"content":"{\\"intent\\":\\"create_resume\\",\\"humanReply\\":\\"Got it!\\",\\"candidateData\\":{\\"name\\":\\"Meena\\"}}"}}]}');
+            } else {
+                res.setBody('{"messages":[{"id":"wamid.out"}]}');
+            }
+            return res;
+        }
+    }
+
+    @IsTest
+    static void test_voiceServiceCalloutsAndEdgeBranches() {
+        upsert new Transcript_Setting__c(SetupOwnerId = UserInfo.getOrganizationId(), Api_Key__c = 'gsk_test_voice');
+        Test.setMock(HttpCalloutMock.class, new VoiceGroqMock());
+        Test.startTest();
+        String tx = WhatsAppVoiceService.transcribeAudio(Blob.valueOf('oggdata'), 'WhatsAppVoice.ogg', 'audio/ogg');
+        System.assertEquals('Create a resume for Meena', tx);
+        WhatsAppVoiceService.VoiceAnalysis va = WhatsAppVoiceService.analyzeVoiceIntent(tx, null);
+        System.assertEquals('create_resume', va.intent);
+
+        Service__c nrSvc = new Service__c(Name = 'WhatsAppVoice.ogg', Status__c = 'New', Source_Channel__c = WhatsAppWebhook.CHANNEL, whatsappfrom__c = AUTH_PHONE, Request_Key__c = 'wamid.VNR');
+        insert nrSvc;
+        WhatsAppVoiceService.executeVoiceAction(nrSvc, va, null);
+        System.assertEquals(IntakeProcessor.STATUS_NEEDS_REVIEW, [SELECT Status__c FROM Service__c WHERE Id = :nrSvc.Id].Status__c);
+
+        // Voice follow-up for missing contact details merges into pending candidate
+        WhatsApp_Chat_Session__c pendSess = [SELECT Id, Phone_Digits__c, Pending_Service_Id__c, Pending_Step__c, Expires_At__c FROM WhatsApp_Chat_Session__c WHERE Phone_Digits__c = :AiJson.digitsOnly(AUTH_PHONE) LIMIT 1];
+        Service__c followSvc = new Service__c(Name = 'WhatsAppVoice.ogg', Status__c = 'New', Source_Channel__c = WhatsAppWebhook.CHANNEL, whatsappfrom__c = AUTH_PHONE, Request_Key__c = 'wamid.VFOLLOW');
+        insert followSvc;
+        WhatsAppVoiceService.VoiceAnalysis vaFollow = new WhatsAppVoiceService.VoiceAnalysis();
+        vaFollow.intent = 'create_resume';
+        vaFollow.candidateData = new Map<String, Object>{ 'email' => 'meena.voice@example.com', 'phone' => '9876543219' };
+        WhatsAppVoiceService.executeVoiceAction(followSvc, vaFollow, pendSess);
+        Test.getEventBus().deliver();
+        System.assertEquals('Completed', [SELECT Status__c FROM Service__c WHERE Id = :followSvc.Id].Status__c);
+
+        Service__c ncSvc = new Service__c(Name = 'WhatsAppVoice.ogg', Status__c = 'New', Source_Channel__c = WhatsAppWebhook.CHANNEL, whatsappfrom__c = AUTH_PHONE, Request_Key__c = 'wamid.VNC');
+        insert ncSvc;
+        WhatsAppVoiceService.VoiceAnalysis vaJdNoCo = new WhatsAppVoiceService.VoiceAnalysis();
+        vaJdNoCo.transcript = 'Create JD for Java Dev';
+        vaJdNoCo.intent = 'create_jd';
+        vaJdNoCo.jobData = new Map<String, Object>{ 'title' => 'Java Dev', 'opportunityName' => 'Java Dev', 'skillsRequired' => 'Java, Spring Boot', 'experience' => '3' };
+        WhatsAppVoiceService.executeVoiceAction(ncSvc, vaJdNoCo, null);
+        System.assertEquals(IntakeProcessor.STATUS_NEEDS_REVIEW, [SELECT Status__c FROM Service__c WHERE Id = :ncSvc.Id].Status__c);
+
+        Service__c missSvc = new Service__c(Name = 'WhatsAppVoice.ogg', Status__c = 'New', Source_Channel__c = WhatsAppWebhook.CHANNEL, whatsappfrom__c = AUTH_PHONE, Request_Key__c = 'wamid.VMISS');
+        insert missSvc;
+        WhatsAppVoiceService.VoiceAnalysis vaMiss = new WhatsAppVoiceService.VoiceAnalysis();
+        vaMiss.intent = 'update_candidate';
+        vaMiss.targetName = 'NoSuchCandidateXYZ';
+        WhatsAppVoiceService.executeVoiceAction(missSvc, vaMiss, null);
+        System.assertEquals('Rejected', [SELECT Status__c FROM Service__c WHERE Id = :missSvc.Id].Status__c);
+
+        System.enqueueJob(new WhatsAppVoiceService.SendReplyQueueable(AUTH_PHONE, 'Hello from voice assistant', null));
+
+        // 7. Voice Org Queries (Closed Won Opportunities, Account lookup, Org Summary)
+        Id clientRt = Schema.SObjectType.Account.getRecordTypeInfosByDeveloperName().get('Direct_Customers').getRecordTypeId();
+        Account wonClient = new Account(Name = 'Won Client Pvt Ltd', RecordTypeId = clientRt);
+        insert wonClient;
+        Opportunity wonOpp = new Opportunity(
+            Name = 'Closed Won Voice Deal',
+            AccountId = wonClient.Id,
+            StageName = 'Closed Won',
+            CloseDate = Date.today(),
+            Job_Location__c = 'Chennai'
+        );
+        insert wonOpp;
+
+        Service__c qOppSvc = new Service__c(Name = 'WhatsAppVoice.ogg', Status__c = 'New', Source_Channel__c = WhatsAppWebhook.CHANNEL, whatsappfrom__c = AUTH_PHONE, Request_Key__c = 'wamid.VQOPP');
+        insert qOppSvc;
+        WhatsAppVoiceService.VoiceAnalysis vaQOpp = new WhatsAppVoiceService.VoiceAnalysis();
+        vaQOpp.intent = 'query_org';
+        vaQOpp.querySpec = new Map<String, Object>{ 'objectType' => 'Opportunity', 'stageFilter' => 'Closed Won' };
+        WhatsAppVoiceService.executeVoiceAction(qOppSvc, vaQOpp, null);
+        System.assertEquals('Completed', [SELECT Status__c FROM Service__c WHERE Id = :qOppSvc.Id].Status__c);
+
+        Service__c qAccSvc = new Service__c(Name = 'WhatsAppVoice.ogg', Status__c = 'New', Source_Channel__c = WhatsAppWebhook.CHANNEL, whatsappfrom__c = AUTH_PHONE, Request_Key__c = 'wamid.VQACC');
+        insert qAccSvc;
+        WhatsAppVoiceService.VoiceAnalysis vaQAcc = new WhatsAppVoiceService.VoiceAnalysis();
+        vaQAcc.intent = 'query_org';
+        vaQAcc.querySpec = new Map<String, Object>{ 'objectType' => 'Account', 'nameFilter' => 'Won Client' };
+        WhatsAppVoiceService.executeVoiceAction(qAccSvc, vaQAcc, null);
+        System.assertEquals('Completed', [SELECT Status__c FROM Service__c WHERE Id = :qAccSvc.Id].Status__c);
+
+        Service__c qSumSvc = new Service__c(Name = 'WhatsAppVoice.ogg', Status__c = 'New', Source_Channel__c = WhatsAppWebhook.CHANNEL, whatsappfrom__c = AUTH_PHONE, Request_Key__c = 'wamid.VQSUM');
+        insert qSumSvc;
+        WhatsAppVoiceService.VoiceAnalysis vaQSum = new WhatsAppVoiceService.VoiceAnalysis();
+        vaQSum.intent = 'query_org';
+        vaQSum.querySpec = new Map<String, Object>{ 'objectType' => 'Summary' };
+        WhatsAppVoiceService.executeVoiceAction(qSumSvc, vaQSum, null);
+        System.assertEquals('Completed', [SELECT Status__c FROM Service__c WHERE Id = :qSumSvc.Id].Status__c);
+        Test.stopTest();
     }
 }

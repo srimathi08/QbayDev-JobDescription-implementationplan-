@@ -23,6 +23,7 @@ import scoreNow from '@salesforce/apex/CmLinkedInCheckController.scoreNow';
 import postUpdate from '@salesforce/apex/CandidateMatchingController.postUpdate';
 import searchAll from '@salesforce/apex/CmSearchController.search';
 import jobCounts from '@salesforce/apex/CmSowController.jobCounts';
+import recordKind from '@salesforce/apex/CmWorkspaceController.recordKind';
 
 const STORE = 'qbay.candidateMatching.';
 const NAV = [
@@ -210,7 +211,7 @@ const JOB_FILTERS = [
 const PAGE = 50; // CM-360: long lists render 50 rows at a time
 const FRAME_MIN = 300; // px: the smallest frame; below this the page may scroll
 const FIRST = { jobs: PAGE, li: PAGE, pool: PAGE, feed: 30, presented: PAGE, interviews: PAGE };
-const URL_KEYS = ['c__view', 'c__job', 'c__cand', 'c__full'];
+const URL_KEYS = ['c__view', 'c__job', 'c__cand', 'c__full', 'c__rec'];
 
 /** CM-M1: a phone - the Salesforce mobile app on a phone, or any window narrower than 768px. */
 function isPhoneNow() {
@@ -356,6 +357,12 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
         if (cand !== this.profileId) this.profileId = cand;
         const full = st.c__full === '1';
         if (full !== this.jobFull) this.jobFull = full;
+        // CM-NAV: c__rec = the record whose details panel is open (Back closes it, Refresh keeps it)
+        const rec = st.c__rec || undefined;
+        if (rec !== this.recId) {
+            if (rec) this.openRecordInTab(rec);
+            else this.clearOpenRecord();
+        }
         if (reload && this._started) this.loadPage();
     }
     syncUrl() {
@@ -369,6 +376,7 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
         if (this.page === 'jobs' && this.jobId) state.c__job = this.jobId;
         if (this.page === 'jobs' && this.jobFull) state.c__full = '1';
         if (this.profileId) state.c__cand = this.profileId;
+        if (this.recId) state.c__rec = this.recId;
         const now = ref.state || {};
         if (URL_KEYS.every((k) => (now[k] || '') === (state[k] || ''))) return;
         this[NavigationMixin.Navigate]({ type: ref.type, attributes: ref.attributes, state });
@@ -395,6 +403,9 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
         };
         window.addEventListener('scroll', this._onPageScroll, { passive: true });
         this._started = true;
+        // CM-NAV: links inside the tab (inbox chips and others) ask the page to open a record here
+        this._onOpenRecord = (e) => this.handleOpenRecord(e);
+        this.template.addEventListener('openrecord', this._onOpenRecord);
         this.loadPage();
         this.loadCounts(true);
     }
@@ -415,6 +426,7 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
     disconnectedCallback() {
         window.removeEventListener('resize', this._onResize);
         window.removeEventListener('scroll', this._onPageScroll);
+        if (this._onOpenRecord) this.template.removeEventListener('openrecord', this._onOpenRecord);
         window.clearTimeout(this._resizeTimer);
     }
     renderedCallback() {
@@ -565,6 +577,10 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
             this.jobFull = false;
             this.backCandidate = undefined;
         }
+        this.openRecId = undefined;
+        this.openRecName = undefined;
+        this.recordPanel = undefined;
+        this.recId = undefined;
         if (extra) Object.assign(this, extra);
         this.hideTip();
         this.loadPage();
@@ -601,10 +617,26 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
     async loadCounts(autoSwitch) {
         try {
             this.counts = await jobCounts();
+            this.countsError = undefined;
             if (autoSwitch && this.mine && this.counts.mine === 0 && this.counts.team > 0) this.setScope(false, false);
         } catch (e) {
             this.counts = undefined;
+            this.countsError = errorText(e); // CM-MSG-4: shown next to the Mine / Team switch, with Retry
         }
+    }
+    feedError;
+    countsError;
+    retryFeed() {
+        this.feed = undefined;
+        this.feedError = undefined;
+        this.loadPage();
+    }
+    retryCounts() {
+        this.countsError = undefined;
+        this.loadCounts(false);
+    }
+    get countsErrorText() {
+        return 'Could not load the job counts. ' + (this.countsError || '');
     }
     get ownerScope() {
         return this.mine ? 'mine' : 'team';
@@ -651,7 +683,18 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
             const tasks = [];
             if (!this.overview) tasks.push(getOverview({ mine }).then((o) => (this.overview = o)));
             if (['jobs', 'lineups', 'overview'].includes(p) && !this.jobs) tasks.push(getJobs({ mine }).then((j) => (this.jobs = j)));
-            if (p === 'overview' && !this.feed) tasks.push(getFeed({ mine }).then((f) => (this.feed = f)).catch(() => (this.feed = [])));
+            if (p === 'overview' && !this.feed) tasks.push(
+                    getFeed({ mine })
+                        .then((f) => {
+                            this.feed = f;
+                            this.feedError = undefined;
+                        })
+                        .catch((e) => {
+                            // CM-MSG-4: say it failed (with Retry) instead of "No posts or activity"
+                            this.feed = [];
+                            this.feedError = errorText(e);
+                        })
+                );
             if ((p === 'lineups' || p === 'interviews') && !this.presented) tasks.push(getPresented({ mine }).then((x) => (this.presented = x)));
             if (p === 'interviews' && !this.interviews) tasks.push(getInterviews({ mine }).then((x) => (this.interviews = x)));
             if (p === 'linkedin' && !this.liCheck) tasks.push(getLinkedInRows().then((x) => (this.liCheck = x)));
@@ -1650,6 +1693,70 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
         }
         this[NavigationMixin.Navigate]({ type: 'standard__objectPage', attributes: { objectApiName: item.object, actionName: 'new' } });
     }
+    // ------------------------------------------------------------------ CM-NAV: open records inside the tab
+
+    recId; // record whose details panel is open (URL c__rec)
+    openRecId; // details panel on the Leads / Accounts / Opportunities page
+    openRecName;
+    recordPanel; // { id, objectApiName, name } details panel for any other record, on top of the current page
+
+    /** An openrecord event from a link inside the tab: cancel it (so the link does not leave) and open it here. */
+    handleOpenRecord(event) {
+        const id = event.detail && event.detail.recordId;
+        if (!id) return;
+        event.preventDefault();
+        event.stopPropagation();
+        this.openRecordInTab(id, event.detail.panel === true);
+    }
+    /**
+     * Candidate -> Candidate 360; job, or a JD / SOW of a job -> Job 360; client account, other opportunity or lead
+     * -> that page with the record's details panel; anything else, or asPanel -> a details panel on top of the
+     * current page (Candidate 360 stays open behind it).
+     */
+    async openRecordInTab(id, asPanel) {
+        this.recId = id; // set first, so the URL change that follows does not open it twice
+        let k;
+        try {
+            k = await recordKind({ recordId: id });
+        } catch (e) {
+            this.recId = undefined;
+            this.toast('Could not open the record', errorText(e), 'error');
+            return;
+        }
+        if (this.recId !== id) return; // another record was opened meanwhile
+        const page = asPanel ? undefined : { client: 'accounts', opportunity: 'opps', lead: 'leads' }[k.kind];
+        if (asPanel) {
+            this.recordPanel = { id, objectApiName: k.objectApiName, name: k.name || '' };
+            this.syncUrl();
+        } else if (k.kind === 'candidate') {
+            this.recId = undefined;
+            this.profileId = k.recordId;
+            this.profileFromJob = undefined;
+            this.syncUrl();
+        } else if (k.kind === 'job') {
+            this.recId = undefined;
+            this.openWorkspaceJob({ detail: { jobId: k.jobId, jobName: k.jobName } });
+        } else if (page) {
+            this.go(page, { recId: id, openRecId: id, openRecName: k.name });
+        } else {
+            this.recordPanel = { id, objectApiName: k.objectApiName, name: k.name || '' };
+            if (k.note) this.toast('Opened here', k.note, 'info');
+            this.syncUrl();
+        }
+    }
+    clearOpenRecord() {
+        this.recId = undefined;
+        this.openRecId = undefined;
+        this.openRecName = undefined;
+        this.recordPanel = undefined;
+    }
+    /** The details panel was closed: forget it in the URL too. */
+    recordDrawerClosed() {
+        if (!this.recId) return;
+        this.clearOpenRecord();
+        this.syncUrl();
+    }
+
     // ------------------------------------------------------------------ navigation helpers
 
     openRecord(event) {

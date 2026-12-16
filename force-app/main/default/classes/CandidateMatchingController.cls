@@ -210,7 +210,7 @@ public with sharing class CandidateMatchingController {
             return o;
         } catch (Exception e) {
             UtilityClass.createElog(e, 'CandidateMatchingController', 'getOverview');
-            throw aura('Could not load the overview: ' + e.getMessage());
+            throw aura(CmErrors.friendly('Could not load the overview', e));
         }
     }
 
@@ -242,7 +242,7 @@ public with sharing class CandidateMatchingController {
             return rows.values();
         } catch (Exception e) {
             UtilityClass.createElog(e, 'CandidateMatchingController', 'getJobs');
-            throw aura('Could not load the jobs: ' + e.getMessage());
+            throw aura(CmErrors.friendly('Could not load the jobs', e));
         }
     }
 
@@ -309,7 +309,7 @@ public with sharing class CandidateMatchingController {
             return x;
         } catch (Exception e) {
             UtilityClass.createElog(e, 'CandidateMatchingController', 'getJobExtras');
-            throw aura('Could not load the job: ' + e.getMessage());
+            throw aura(CmErrors.friendly('Could not load the job', e));
         }
     }
 
@@ -341,7 +341,7 @@ public with sharing class CandidateMatchingController {
             throw aura(e.getDmlMessage(0));
         } catch (Exception e) {
             UtilityClass.createElog(e, 'CandidateMatchingController', 'presentCandidates');
-            throw aura('Could not present the candidates: ' + e.getMessage());
+            throw aura(CmErrors.friendly('Could not present the candidates', e));
         }
     }
 
@@ -362,7 +362,7 @@ public with sharing class CandidateMatchingController {
             return out;
         } catch (Exception e) {
             UtilityClass.createElog(e, 'CandidateMatchingController', 'getPresented');
-            throw aura('Could not load the lineups: ' + e.getMessage());
+            throw aura(CmErrors.friendly('Could not load the lineups', e));
         }
     }
 
@@ -377,7 +377,7 @@ public with sharing class CandidateMatchingController {
             return out;
         } catch (Exception e) {
             UtilityClass.createElog(e, 'CandidateMatchingController', 'getInterviews');
-            throw aura('Could not load the interviews: ' + e.getMessage());
+            throw aura(CmErrors.friendly('Could not load the interviews', e));
         }
     }
 
@@ -571,7 +571,7 @@ public with sharing class CandidateMatchingController {
             return out;
         } catch (Exception e) {
             UtilityClass.createElog(e, 'CandidateMatchingController', 'getFeed');
-            throw aura('Could not load the feed: ' + e.getMessage());
+            throw aura(CmErrors.friendly('Could not load the feed', e));
         }
     }
 
@@ -586,7 +586,7 @@ public with sharing class CandidateMatchingController {
             throw aura(e.getDmlMessage(0));
         } catch (Exception e) {
             UtilityClass.createElog(e, 'CandidateMatchingController', 'postUpdate');
-            throw aura('Could not post: ' + e.getMessage());
+            throw aura(CmErrors.friendly('Could not post', e));
         }
     }
 

@@ -8,7 +8,7 @@
  *       -> IntakeRouter (identify Resume vs JD)
  *       -> IntakeProcessor (create Candidate or JD/Opportunity records)
  *
- *   - GET: verification challenge using System.Label.WHATSAPP_VERIFY_TOKEN
+ *   - GET: verification challenge using WhatsAppUtils.resolveVerifyToken() (from WhatsApp_Credential__c)
  *   - POST: validates HMAC SHA-256 signature, checks active internal @quadrobay.com User
  *     by phone number (when Restrict_WhatsApp_To_Internal__c is enabled), deduplicates by
  *     message ID (Request_Key__c), downloads supported documents (PDF/DOCX) before DML,
@@ -381,11 +381,13 @@ global without sharing class WhatsAppWebhook {
             }
 
             Boolean hasMedia = hasInboundMedia(msgMap);
+            Map<String, Object> audioMap = (Map<String, Object>) msgMap.get('audio');
+            Boolean hasAudio = (audioMap != null && String.isNotBlank((String) audioMap.get('id')));
             String rawText = extractBodyText(msgMap);
             String trimmedText = rawText == null ? '' : rawText.trim();
             String activeSelection = sessionActive ? sess.Selected_Type__c : null;
 
-            if (hasMedia && activeSelection == 'Content Text') {
+            if (hasMedia && !hasAudio && activeSelection == 'Content Text') {
                 out.promptNotices.add(buildPromptNotice(
                     replyTo,
                     resolveDynamicBody(TPL_CONTENT_TEXT_NO_FILES, null, DEFAULT_CONTENT_TEXT_NO_FILES, null),
@@ -394,7 +396,7 @@ global without sharing class WhatsAppWebhook {
                 continue;
             }
 
-            if (!hasMedia && pendingStep != STEP_CONFIRM_DELETE && !isMenuKeyword(trimmedText)) {
+            if (!hasMedia && !hasAudio && pendingStep != STEP_CONFIRM_DELETE && !isMenuKeyword(trimmedText)) {
                 Map<String, String> delCmd = parseDeleteCommand(trimmedText);
                 if (delCmd != null) {
                     handleDeleteRequest(delCmd, replyTo, digits, sess, out);
@@ -402,7 +404,7 @@ global without sharing class WhatsAppWebhook {
                 }
             }
 
-            if (!hasMedia && pendingServiceId != null && String.isNotBlank(pendingStep)) {
+            if (!hasMedia && !hasAudio && pendingServiceId != null && String.isNotBlank(pendingStep)) {
                 Boolean menuCmd = isMenuKeyword(trimmedText);
                 if (menuCmd) {
                     if (sendWelcomeMenu) {
@@ -448,7 +450,7 @@ global without sharing class WhatsAppWebhook {
                 }
             }
 
-            if (!hasMedia && sendWelcomeMenu && shouldShowWelcomeMenu(trimmedText, activeSelection, cfg)) {
+            if (!hasMedia && !hasAudio && sendWelcomeMenu && shouldShowWelcomeMenu(trimmedText, activeSelection, cfg)) {
                 if (String.isNotBlank(activeSelection) && !isMenuKeyword(trimmedText)) {
                     out.promptNotices.add(buildPromptNotice(
                         replyTo,
@@ -533,6 +535,7 @@ global without sharing class WhatsAppWebhook {
     ) {
         Map<String, Object> imageMap = (Map<String, Object>) msgMap.get('image');
         Map<String, Object> docMap   = (Map<String, Object>) msgMap.get('document');
+        Map<String, Object> audioMap = (Map<String, Object>) msgMap.get('audio');
         String bodyText = extractBodyText(msgMap);
 
         InboundItem item = new InboundItem();
@@ -555,6 +558,8 @@ global without sharing class WhatsAppWebhook {
 
         String senderLabel = String.isNotBlank(replyTo) ? replyTo : 'unknown sender';
 
+        Set<String> supportedImageExts = new Set<String>{ 'jpg', 'jpeg', 'png' };
+
         if (docMap != null && String.isNotBlank((String) docMap.get('id'))) {
             String mime = (String) docMap.get('mime_type');
             String docFilename = (String) docMap.get('filename');
@@ -564,7 +569,7 @@ global without sharing class WhatsAppWebhook {
                 : ('WhatsAppDocument' + (ext == '' ? '' : '.' + ext));
             if (!displayName.contains('.') && ext != '') displayName += '.' + ext;
 
-            if (cfg.allowedExtensions.contains(ext)) {
+            if (cfg.allowedExtensions.contains(ext) || supportedImageExts.contains(ext)) {
                 // Hand off media download to async Queueable (12 MB limit) via WhatsApp_Intake_Event__e
                 item.mediaId = (String) docMap.get('id');
                 item.fileName = displayName;
@@ -594,15 +599,55 @@ global without sharing class WhatsAppWebhook {
                 item.replyMessage = buildFinalSummary(serv, null);
             }
         } else if (imageMap != null && String.isNotBlank((String) imageMap.get('id'))) {
-            String rejectMsg = 'Images are not supported. Please send resumes and job descriptions as '
-                + String.join(new List<String>(cfg.allowedExtensions), ' or ').toUpperCase()
-                + '. Nothing was created.';
-            serv.Name = firstNonBlank(replyTo, 'WhatsApp Image').left(80);
-            serv.Status__c = 'Rejected';
-            serv.Detected_Type__c = 'Other';
-            serv.Acknowledged__c = true;
-            serv.Status_Message__c = rejectMsg;
-            item.replyMessage = buildFinalSummary(serv, null);
+            String mime = (String) imageMap.get('mime_type');
+            String ext = parseEmail.extensionOf(null, mime);
+            if (String.isBlank(ext)) ext = 'jpg';
+            if (supportedImageExts.contains(ext)) {
+                String rawCaption = (String) imageMap.get('caption');
+                String cleanCaption = (String.isNotBlank(rawCaption) && !rawCaption.contains('\n') && rawCaption.trim().length() <= 60)
+                    ? rawCaption.trim().replaceAll('[^A-Za-z0-9._-]+', '_').replaceAll('^_+|_+$', '')
+                    : null;
+                String displayName = String.isNotBlank(cleanCaption)
+                    ? (cleanCaption.toLowerCase().endsWith('.' + ext) ? cleanCaption : cleanCaption + '.' + ext)
+                    : ('WhatsAppImage.' + ext);
+                String receiptLabel = String.isNotBlank(cleanCaption) ? displayName : 'your image';
+                item.mediaId = (String) imageMap.get('id');
+                item.fileName = displayName;
+                item.shouldRoute = true;
+                serv.Name = displayName.left(80);
+                serv.Status__c = IntakeRouter.STATUS_NEW;
+                serv.Status_Message__c = ('Received by WhatsApp from ' + senderLabel
+                    + '. Waiting to download and identify whether it is a resume or a job description.').left(32000);
+                item.replyMessage = resolveDynamicBody(
+                    TPL_RECEIPT_DOC,
+                    WhatsAppUtils.getSetting()?.Receipt_Document_Text__c,
+                    DEFAULT_RECEIPT_DOC,
+                    new Map<String, String>{ '0' => receiptLabel, 'fileName' => receiptLabel }
+                ).replace('*your image*', 'your image');
+            } else {
+                String rejectMsg = 'This image format is not supported. Please send resumes and job descriptions as '
+                    + String.join(new List<String>(cfg.allowedExtensions), ' or ').toUpperCase()
+                    + ' or JPG/PNG. Nothing was created.';
+                serv.Name = firstNonBlank(replyTo, 'WhatsApp Image').left(80);
+                serv.Status__c = 'Rejected';
+                serv.Detected_Type__c = 'Other';
+                serv.Acknowledged__c = true;
+                serv.Status_Message__c = rejectMsg;
+                item.replyMessage = buildFinalSummary(serv, null);
+            }
+        } else if (audioMap != null && String.isNotBlank((String) audioMap.get('id'))) {
+            String mime = (String) audioMap.get('mime_type');
+            String ext = parseEmail.extensionOf(null, mime);
+            if (String.isBlank(ext) || ext.contains('ogg')) ext = 'ogg';
+            String displayName = 'WhatsAppVoice.' + ext;
+            item.mediaId = (String) audioMap.get('id');
+            item.fileName = displayName;
+            item.shouldRoute = true;
+            serv.Name = displayName.left(80);
+            serv.Status__c = IntakeRouter.STATUS_NEW;
+            serv.Status_Message__c = ('Received WhatsApp voice note from ' + senderLabel
+                + '. Waiting to transcribe and process.').left(32000);
+            item.replyMessage = 'Got it! Listening to your voice note now...';
         } else {
             String trimmed = bodyText == null ? '' : bodyText.trim();
             if (trimmed.length() >= cfg.minBodyLength) {
@@ -798,6 +843,11 @@ global without sharing class WhatsAppWebhook {
 
         List<String> lines = new List<String>{ intro, '' };
 
+        Boolean isMultiRecord = isCompleted && String.isNotBlank(s.Status_Message__c)
+            && (s.Status_Message__c.contains('. Created ')
+                || s.Status_Message__c.contains('. Updated ')
+                || s.Status_Message__c.contains('; '));
+
         if (!isCompleted && String.isNotBlank(s.Status_Message__c)) {
             lines.add(forWhatsAppSender(s.Status_Message__c).left(500));
             if (isDuplicate && (hasCandLink || hasOppLink)) {
@@ -805,6 +855,9 @@ global without sharing class WhatsAppWebhook {
             }
         } else if (isCompleted && !hasCandLink && !hasOppLink && String.isNotBlank(s.Status_Message__c)) {
             lines.add(forWhatsAppSender(s.Status_Message__c).left(500));
+        } else if (isMultiRecord) {
+            lines.add(forWhatsAppSender(s.Status_Message__c).left(1500));
+            lines.add('');
         }
 
         String completedPrefix = isCompleted ? 'Created ' : '';
@@ -1071,7 +1124,14 @@ global without sharing class WhatsAppWebhook {
         WhatsApp_Setting__mdt ws,
         CollectResult out
     ) {
+        Boolean hasActiveSelection = (sess != null && sess.Expires_At__c != null
+            && sess.Expires_At__c > Datetime.now() && String.isNotBlank(sess.Selected_Type__c));
+
         if (replyId == BTN_DONE) {
+            if (pendingServiceId == null || pendingStep != STEP_MISSING_DETAILS) {
+                out.textReplies.add(new ReplyNotice(replyTo, 'That prompt is already completed or expired. Send another Resume or Job Description anytime, or type *Hi* to open the menu.'));
+                return;
+            }
             if (digits != null) {
                 out.sessionsByDigits.put(digits, updatedSession(
                     sess, digits, null, null, null, null, sess != null ? sess.Last_Welcomed_At__c : null
@@ -1081,14 +1141,14 @@ global without sharing class WhatsAppWebhook {
             return;
         }
         if (replyId == BTN_CONFIRM_DELETE) {
+            if (pendingServiceId == null || pendingStep != STEP_CONFIRM_DELETE) {
+                out.textReplies.add(new ReplyNotice(replyTo, 'That delete confirmation has already been completed or expired — nothing was changed. Send `delete last` or `delete Job Description : <Name>` for a new delete, or type *Hi* for the menu.'));
+                return;
+            }
             if (digits != null) {
                 out.sessionsByDigits.put(digits, updatedSession(
                     sess, digits, null, null, null, null, sess != null ? sess.Last_Welcomed_At__c : null
                 ));
-            }
-            if (pendingServiceId == null) {
-                out.textReplies.add(new ReplyNotice(replyTo, 'No pending record to delete. Send `delete last` or `delete Job Description : <Name>`, or type *Hi* for the menu.'));
-                return;
             }
             out.followUpEvents.add(buildFollowUpEvent(pendingServiceId, STEP_CONFIRM_DELETE, new Map<String, Object>{
                 'replyTo' => replyTo,
@@ -1097,6 +1157,10 @@ global without sharing class WhatsAppWebhook {
             return;
         }
         if (replyId == BTN_CANCEL) {
+            if (pendingServiceId == null && String.isBlank(pendingStep) && !hasActiveSelection) {
+                out.textReplies.add(new ReplyNotice(replyTo, 'That action is already completed or expired — nothing was changed. Send a Resume or Job Description anytime, or type *Hi* to open the menu.'));
+                return;
+            }
             Boolean wasDelete = (pendingStep == STEP_CONFIRM_DELETE);
             if (!wasDelete && pendingServiceId != null) {
                 cancelPendingService(pendingServiceId);
@@ -1111,7 +1175,11 @@ global without sharing class WhatsAppWebhook {
                 : 'Cancelled. Send a Resume or Job Description anytime, or type *Hi* to open the menu.'));
             return;
         }
-        if ((replyId == BTN_JD_EXISTING || replyId == BTN_JD_NEW) && pendingServiceId != null) {
+        if (replyId == BTN_JD_EXISTING || replyId == BTN_JD_NEW) {
+            if (pendingServiceId == null || pendingStep != STEP_JD_DECISION) {
+                out.textReplies.add(new ReplyNotice(replyTo, 'That Job Description prompt has already been completed or expired. Please send the Job Description again or type *Hi* to open the menu.'));
+                return;
+            }
             if (ws == null || ws.Send_Receipt_Reply__c != false) {
                 out.textReplies.add(new ReplyNotice(replyTo, 'Thanks! Updating the Job Description in Salesforce now...'));
             }
@@ -1143,6 +1211,18 @@ global without sharing class WhatsAppWebhook {
                 + IntakeRouter.getSettings().minBodyLength + ' characters) and I will detect and process it automatically.';
         } else {
             out.welcomeNotices.add(buildWelcomeNotice(replyTo, matchedUser, ws, false));
+            return;
+        }
+        if (hasActiveSelection) {
+            String activeWhat = sess.Selected_Type__c == 'Content Text'
+                ? 'pasted Resume or Job Description text'
+                : sess.Selected_Type__c;
+            out.promptNotices.add(buildPromptNotice(
+                replyTo,
+                'You already have *' + sess.Selected_Type__c + '* selected. Please send your '
+                    + activeWhat + ', or tap *Change Option* first if you want to switch.',
+                menuSwitchButtonsJson()
+            ));
             return;
         }
         if (digits != null) {
@@ -1405,6 +1485,14 @@ global without sharing class WhatsAppWebhook {
                 updateMissingCandidateFields(svc, (String) p.get('email'), (String) p.get('phone'), (String) p.get('linkedIn'), replyTo, digits, sess);
             } else if (ev.Action__c == STEP_CONFIRM_DELETE) {
                 executeConfirmDelete(svc, replyTo, digits, sess);
+            } else if (ev.Action__c == 'VoiceReply') {
+                String msgText = (String) p.get('text');
+                String btnJson = (String) p.get('buttons');
+                if (String.isNotBlank(btnJson)) {
+                    sendInteractivePromptSafe(msgText, btnJson, replyTo);
+                } else {
+                    sendWhatsAppSafe(msgText, replyTo);
+                }
             }
         }
     }
@@ -1488,7 +1576,7 @@ global without sharing class WhatsAppWebhook {
         out.promptNotices.add(buildPromptNotice(replyTo, body, confirmDeleteButtonsJson()));
     }
 
-    private static Service__c findDeleteTargetService(String digits, String typeHint, String nameHint) {
+    public static Service__c findDeleteTargetService(String digits, String typeHint, String nameHint) {
         if (String.isBlank(digits)) return null;
         String needle = String.isBlank(nameHint) ? null : nameHint.toLowerCase().trim();
         Service__c firstTypeMatch = null;
@@ -1530,7 +1618,7 @@ global without sharing class WhatsAppWebhook {
         return firstNameMatch;
     }
 
-    private static String formatDeleteRecordLabel(Service__c s) {
+    public static String formatDeleteRecordLabel(Service__c s) {
         if (s == null) return 'this record';
         if (s.Detected_Type__c == IntakeController.TYPE_JD) {
             String jdTitle = (s.Opportunity__r != null && String.isNotBlank(s.Opportunity__r.Name))
@@ -2069,13 +2157,13 @@ global without sharing class WhatsAppWebhook {
         });
     }
 
-    private static String doneButtonJson() {
+    public static String doneButtonJson() {
         return resolveDynamicButtons(TPL_MISSING_FIELDS, JSON.serialize(new List<Map<String, String>>{
             new Map<String, String>{ 'id' => BTN_DONE, 'title' => 'Done' }
         }));
     }
 
-    private static String confirmDeleteButtonsJson() {
+    public static String confirmDeleteButtonsJson() {
         return resolveDynamicButtons(TPL_DELETE_CONFIRM, JSON.serialize(new List<Map<String, String>>{
             new Map<String, String>{ 'id' => BTN_CONFIRM_DELETE, 'title' => 'Confirm Delete' },
             new Map<String, String>{ 'id' => BTN_CANCEL, 'title' => 'Cancel' }

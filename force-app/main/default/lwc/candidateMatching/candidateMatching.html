@@ -57,6 +57,9 @@
                         <button class={scopeMineCls} onclick={setMine}>{scopeMineLabel}</button>
                         <button class={scopeTeamCls} onclick={setTeam}>{scopeTeamLabel}</button>
                     </div>
+                    <template lwc:if={countsError}>
+                        <span class="cm-load-error" role="alert" title={countsErrorText}>Counts not loaded<button onclick={retryCounts}>Retry</button></span>
+                    </template>
                 </template>
                 <template lwc:if={showViewSearch}>
                     <lightning-input class="cm-viewsearch" type="search" label="Filter this view" variant="label-hidden" placeholder={viewSearchPlaceholder}
@@ -261,6 +264,9 @@
                                     </template>
                                 </ul>
                                 <template lwc:if={feedMore}><div class="cm-more"><button class="cm-btn cm-btn-sm" data-list="feed" onclick={showMore}>{feedMore}</button></div></template>
+                            </template>
+                            <template lwc:elseif={feedError}>
+                                <div class="cm-load-error" role="alert">Could not load recent activity. {feedError}<button onclick={retryFeed}>Retry</button></div>
                             </template>
                             <template lwc:else><div class="cm-empty">No posts or activity in the last 14 days.</div></template>
                         </section>
@@ -571,17 +577,17 @@
 
                 <!-- ============ CM-03: leads (10-12-2026 evening: kept here, with the extras) ============ -->
                 <template lwc:if={isLeads}>
-                    <c-cm-record-workspace hide-refresh object-api-name="Lead" record-type-tabs={leadTabs} columns={leadCols} list-views={leadViews}
+                    <c-cm-record-workspace hide-refresh object-api-name="Lead" open-record-name={openRecName} open-record-id={openRecId} ondrawerclose={recordDrawerClosed} record-type-tabs={leadTabs} columns={leadCols} list-views={leadViews}
                         row-actions={leadActions} create-label="New lead" empty-text="No lead with this status." empty-all-text="No leads yet." count-field="Status" owner-scope={ownerScope} oncustomaction={handleLeadAction}></c-cm-record-workspace>
                 </template>
 
                 <!-- ============ CM-02: accounts and opportunities ============ -->
                 <template lwc:if={isAccounts}>
-                    <c-cm-record-workspace hide-refresh object-api-name="Account" record-type-tabs={accountTabs} columns={accountCols}
+                    <c-cm-record-workspace hide-refresh object-api-name="Account" open-record-name={openRecName} open-record-id={openRecId} ondrawerclose={recordDrawerClosed} record-type-tabs={accountTabs} columns={accountCols}
                         create-label="New account" empty-text="No account of this type matches."></c-cm-record-workspace>
                 </template>
                 <template lwc:if={isOpps}>
-                    <c-cm-record-workspace hide-refresh object-api-name="Opportunity" record-type-tabs={oppTabs} columns={oppCols} job-record-types={jobRts}
+                    <c-cm-record-workspace hide-refresh object-api-name="Opportunity" open-record-name={openRecName} open-record-id={openRecId} ondrawerclose={recordDrawerClosed} record-type-tabs={oppTabs} columns={oppCols} job-record-types={jobRts}
                         create-label="New opportunity" empty-text="No opportunity matches." onopenjob={openWorkspaceJob}></c-cm-record-workspace>
                 </template>
 
@@ -645,6 +651,11 @@
         <!-- Candidate 360: every detail of one candidate in a single popup of cards -->
         <template lwc:if={profileId}>
             <c-candidate-matching360 candidate-id={profileId} from-job={profileFromJob} onclose={close360} onopenjob={from360Job} onfetch={from360Fetch}></c-candidate-matching360>
+        </template>
+        <!-- CM-NAV (15-12-2026): details panel of any other record opened from a link in the tab (no standard page) -->
+        <template lwc:if={recordPanel}>
+            <c-cm-record-workspace panel-only object-api-name={recordPanel.objectApiName} open-record-name={recordPanel.name}
+                open-record-id={recordPanel.id} ondrawerclose={recordDrawerClosed}></c-cm-record-workspace>
         </template>
 
         <!-- Fetch LinkedIn: the existing card, unchanged -->

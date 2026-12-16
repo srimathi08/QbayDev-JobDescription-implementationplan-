@@ -81,7 +81,7 @@ export default class CmLayoutEdit extends LightningElement {
     handleSuccess() {
         this.editing = false;
         this.saving = false;
-        this.dispatchEvent(new ShowToastEvent({ title: 'Saved', variant: 'success' }));
+        this.dispatchEvent(new ShowToastEvent({ title: 'Saved', message: 'Your changes to this record were saved.', variant: 'success' }));
         this.dispatchEvent(new CustomEvent('saved', { detail: { recordId: this.recordId } }));
     }
 }

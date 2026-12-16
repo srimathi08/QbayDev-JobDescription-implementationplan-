@@ -319,7 +319,9 @@ export default class CandidateMatchingJob extends NavigationMixin(LightningEleme
             });
             if (!ok) return;
             await rescoreJob({ jobId: this._jobId });
-            this.toast('Re-scoring started', 'Refresh in a minute to see the new scores.', 'success');
+            // CM-MSG-5: say how many AI calls it uses
+            const used = calls === null || calls === undefined ? '' : ' It uses about ' + calls + (calls === 1 ? ' AI call.' : ' AI calls.');
+            this.toast('Re-scoring started', 'The candidates of this job are being scored again.' + used + ' Refresh in a minute to see the new scores.', 'success');
         } catch (e) {
             this.toast('Could not re-score', errorText(e), 'error');
         } finally {

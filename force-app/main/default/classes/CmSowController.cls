@@ -50,7 +50,7 @@ public with sharing class CmSowController {
             throw e;
         } catch (Exception e) {
             UtilityClass.createElog(e, 'CmSowController', 'jobCounts');
-            throw aura('The job counts could not be loaded: ' + e.getMessage().left(200));
+            throw aura(CmErrors.friendly('The job counts could not be loaded', e));
         }
     }
 
@@ -77,7 +77,7 @@ public with sharing class CmSowController {
             throw e;
         } catch (Exception e) {
             UtilityClass.createElog(e, 'CmSowController', 'getSowContext');
-            throw aura('The SOW details could not be loaded: ' + e.getMessage().left(200));
+            throw aura(CmErrors.friendly('The SOW details could not be loaded', e));
         }
     }
 

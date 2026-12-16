@@ -27,6 +27,17 @@ public without sharing class IntakeProcessor implements Queueable, Database.Allo
     /** Thrown for business rejections (wrong file type, not enough data). Not logged as errors. */
     public class RejectException extends Exception {}
 
+    /**
+     * CM-MSG-1 (15-12-2026): Qbay Home upload as Resume with no person in it (often a JD sent as a resume). The email
+     * and WhatsApp channels keep CandidateCreationController's own text (their replies match on it).
+     */
+    public static final String NO_CANDIDATE_UPLOAD_MESSAGE = 'No candidate\'s name with an email, phone number or LinkedIn profile '
+        + 'was found. If this is a job description, click Send again as Job Description, or choose Job Description or '
+        + 'Auto-detect in step 1 and send it again. Nothing was created.';
+    /** CM-MSG-2: Auto-detect, neither reader found anything (keeps "does not look like a resume or a job description" for parseEmail). */
+    public static final String NOT_RESUME_OR_JD_MESSAGE = 'This file does not look like a resume or a job description: '
+        + 'no person with a name, and no job role or company, was found. Nothing was created.';
+
     /** The candidate already exists: nothing is created and the upload is linked to that Account. */
     public class DuplicateException extends Exception {
         public Id accountId;
@@ -132,8 +143,9 @@ public without sharing class IntakeProcessor implements Queueable, Database.Allo
                     if (dt == IntakeController.TYPE_JD) {
                         type = IntakeController.TYPE_JD;
                         rawJson = JobDescriptionCreationPrompt.generate(svc.Id);
-                    } else if (dt == 'Other' || !hasAnyCandidateData(rawJson)) {
-                        // No person in it: before rejecting, ask the JD prompt too (27-11-2026: a JD read as an empty "Resume")
+                    } else if (dt == 'Other' || !hasNamedCandidate(rawJson)) {
+                        // No person in it: before rejecting, ask the JD prompt too (27-11-2026: a JD read as an empty "Resume";
+                        // CM-MSG-2 15-12-2026: also when the "resume" has an email or phone but no name, e.g. a JD's apply-to address)
                         String jdJson = JobDescriptionCreationPrompt.generate(svc.Id);
                         if (JobDescriptionCreationController.hasJobContent(jdJson)) {
                             type = IntakeController.TYPE_JD;
@@ -166,7 +178,7 @@ public without sharing class IntakeProcessor implements Queueable, Database.Allo
             if (type == null) {
                 svc.Detected_Type__c = 'Other';
                 finish(svc, 'Rejected', lockedAndUnread(file, rawJson) ? IntakeRouter.PASSWORD_PDF_MESSAGE
-                    : 'This file does not look like a resume or a job description. Nothing was created.', rawJson);
+                    : NOT_RESUME_OR_JD_MESSAGE, rawJson);
                 return;
             }
             svc.Requested_Type__c = type;
@@ -182,6 +194,12 @@ public without sharing class IntakeProcessor implements Queueable, Database.Allo
                 svc.Account__c = r.accountId;
                 svc.Opportunity__c = r.opportunityId;
                 svc.Job_Description__c = r.jobDescriptionId;
+                String oppLabel = null;
+                if (r.opportunityId != null) {
+                    List<Opportunity> opps = [SELECT Name FROM Opportunity WHERE Id = :r.opportunityId LIMIT 1];
+                    if (!opps.isEmpty()) oppLabel = opps[0].Name;
+                }
+                renameWhatsAppImageIfGeneric(svc, file, oppLabel, null);
                 finish(svc, 'Completed', r.summary, rawJson);
             } else {
                 // A text copy is only for the AI: the candidate gets the original file
@@ -190,6 +208,8 @@ public without sharing class IntakeProcessor implements Queueable, Database.Allo
                     CandidateCreationController.process(rawJson, fileToLink, svc.Id, true);
                 svc.Detected_Type__c = 'Resume';
                 svc.Account__c = r.primaryAccountId;
+                String candLabel = (r.accounts != null && !r.accounts.isEmpty()) ? r.accounts[0].Name : null;
+                renameWhatsAppImageIfGeneric(svc, file, candLabel, r.primaryAccountId);
                 finish(svc, 'Completed', r.summary, rawJson);
                 // reverse matching: score the new or updated candidate against the open jobs
                 Set<Id> people = new Set<Id>();
@@ -222,6 +242,7 @@ public without sharing class IntakeProcessor implements Queueable, Database.Allo
             Database.rollback(sp);
             svc.Detected_Type__c = 'Resume';
             if (svc.Source_Channel__c == CHANNEL_UI || svc.Source_Channel__c == WhatsAppWebhook.CHANNEL) {
+                renameWhatsAppImageIfGeneric(svc, file, nr.candidateName, null);
                 finish(svc, STATUS_NEEDS_REVIEW, reviewMessage(nr.candidateName), rawJson);
             } else {
                 finish(svc, 'Rejected', nr.getMessage(), rawJson);
@@ -237,11 +258,16 @@ public without sharing class IntakeProcessor implements Queueable, Database.Allo
                 ? 'Other' : detectedTypeFrom(rawJson);
             Boolean locked = lockedAndUnread(file, rawJson);
             if (locked) svc.Detected_Type__c = 'Other';
-            finish(svc, 'Rejected', locked ? IntakeRouter.PASSWORD_PDF_MESSAGE : rej.getMessage(), rawJson);
+            String why = rej.getMessage();
+            if (svc.Source_Channel__c == CHANNEL_UI && why != null && why.startsWith('Could not find the candidate')) {
+                why = NO_CANDIDATE_UPLOAD_MESSAGE;
+            }
+            finish(svc, 'Rejected', locked ? IntakeRouter.PASSWORD_PDF_MESSAGE : why, rawJson);
         } catch (Exception e) {
             Database.rollback(sp);
             UtilityClass.createElog(e, 'IntakeProcessor', 'execute');
-            finish(svc, 'Failed', 'Could not save the records: ' + e.getMessage(), rawJson);
+            // CM-MSG-3: a plain sentence (validation / lookup filter message, access, lock) instead of the raw error
+            finish(svc, 'Failed', 'Could not save the records. ' + CmErrors.reason(e), rawJson);
         }
     }
 
@@ -271,22 +297,8 @@ public without sharing class IntakeProcessor implements Queueable, Database.Allo
      * reads the copy. Returns false when the text cannot be read; the normal rejection then follows.
      */
     private Boolean requeueWithTextCopy(Service__c svc, ContentVersion file) {
-        if (IntakeRouter.getSettings().sharedServicesCreation) {
-            // P12 (07-12-2026): the same copy (file title printed in the PDF, 50-character minimum) via FileTextService
-            if (!FileTextService.createTextCopy(svc.Id, file, 50, file.Title, false)) return false;
-        } else {
-            List<ContentVersion> data = [SELECT VersionData FROM ContentVersion WHERE Id = :file.Id];
-            String text = data.isEmpty() ? null : DocxText.extract(data[0].VersionData);
-            if (String.isBlank(text) || text.length() < 50) return false;
-            String title = (file.Title == null ? 'Document' : file.Title).left(200) + TEXT_COPY_SUFFIX;
-            Blob pdf = parseEmail.bodyAsPdf(file.Title, text);
-            insert new ContentVersion(
-                Title = title,
-                PathOnClient = title + (pdf != null ? '.pdf' : '.txt'),
-                VersionData = pdf != null ? pdf : Blob.valueOf(text),
-                FirstPublishLocationId = svc.Id
-            );
-        }
+        // P12 (switch retired 08-12-2026): the copy (file title printed in the PDF, 50-character minimum) via FileTextService
+        if (!FileTextService.createTextCopy(svc.Id, file, 50, file.Title, false)) return false;
         svc.Status_Message__c = 'The AI could not read this Word file directly, so a text copy of it is being read. Please wait.';
         update svc;
         lastTextCopyFor = svc.Id;
@@ -308,7 +320,7 @@ public without sharing class IntakeProcessor implements Queueable, Database.Allo
                 && (hasAnyCandidateData(rawJson) || JobDescriptionCreationController.hasJobContent(rawJson))) {
             return false;
         }
-        return IntakeRouter.getSettings().sharedServicesCreation ? FileTextService.isLockedPdf(file) : IntakeFileCheck.isLockedPdf(file);
+        return FileTextService.isLockedPdf(file);
     }
     public static String reviewMessage(String name) {
         return 'Found the name "' + name + '" but no email, phone number or LinkedIn profile in this file '
@@ -354,6 +366,22 @@ public without sharing class IntakeProcessor implements Queueable, Database.Allo
 
     /** True when at least one resume in the AI JSON has a name, email, phone or LinkedIn. */
     @TestVisible
+    /** CM-MSG-2: at least one resume in the AI answer names a person (name, first or last name). */
+    private static Boolean hasNamedCandidate(String rawJson) {
+        Map<String, Object> parsed = AiJson.parse(rawJson);
+        if (parsed == null) return false;
+        List<Map<String, Object>> resumes = AiJson.objList(parsed, 'resumes');
+        if (resumes.isEmpty() && parsed.containsKey('account')) resumes.add(parsed);
+        for (Map<String, Object> r : resumes) {
+            Map<String, Object> acc = AiJson.obj(r, 'account');
+            if (acc == null) continue;
+            for (String k : new List<String>{ 'name', 'firstName', 'lastName' }) {
+                if (AiJson.str(acc, k) != null) return true;
+            }
+        }
+        return false;
+    }
+
     private static Boolean hasAnyCandidateData(String rawJson) {
         Map<String, Object> parsed = AiJson.parse(rawJson);
         if (parsed == null) return false;
@@ -428,6 +456,29 @@ public without sharing class IntakeProcessor implements Queueable, Database.Allo
         String t = AiJson.documentType(rawJson);
         if (t == 'Resume' || t == 'Job Description') return t;
         return 'Other';
+    }
+
+    /** Renames generic WhatsApp photo filenames (WhatsAppImage.jpeg) to the extracted candidate or job name. */
+    @TestVisible
+    private static void renameWhatsAppImageIfGeneric(Service__c svc, ContentVersion file, String label, Id accountId) {
+        if (svc == null || String.isBlank(svc.Name) || !svc.Name.startsWithIgnoreCase('WhatsAppImage.') || String.isBlank(label)) {
+            return;
+        }
+        String cleanLabel = label.trim().replaceAll('[^A-Za-z0-9._-]+', '_').replaceAll('^_+|_+$', '');
+        if (String.isBlank(cleanLabel)) return;
+        String ext = svc.Name.contains('.') ? svc.Name.substringAfterLast('.').toLowerCase() : 'jpeg';
+        String newFileName = (cleanLabel.left(70) + '.' + ext).left(80);
+        svc.Name = newFileName;
+        if (file != null && file.ContentDocumentId != null) {
+            try {
+                update new ContentDocument(Id = file.ContentDocumentId, Title = newFileName);
+            } catch (Exception ignored) { }
+        }
+        if (accountId != null) {
+            try {
+                update new Account(Id = accountId, FileName__c = newFileName.left(255));
+            } catch (Exception ignored) { }
+        }
     }
 
     /**

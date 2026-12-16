@@ -1,4 +1,6 @@
 <template>
+    <!-- CM-NAV (15-12-2026): panel-only = just the detail drawer of one record (opened from the inbox and other links) -->
+    <template lwc:if={showList}>
     <section class="cm-card cm-ws">
         <!-- Fix 5 (14-12-2026): shown only when a section inside crashed (errorCallback) -->
         <template lwc:if={hasChildError}>
@@ -16,6 +18,9 @@
             </nav>
         </template>
 
+        <template lwc:if={countsError}>
+            <div class="cm-load-error" role="alert">Could not load the counts. {countsError}<button onclick={retryCounts}>Retry</button></div>
+        </template>
         <!-- tools -->
         <div class="cm-ws-tools">
             <template lwc:if={hasOrgViews}>
@@ -191,11 +196,12 @@
         <div class="slds-backdrop slds-backdrop_open" role="presentation"></div>
     </template>
     <c-cm-list-view-editor object-api-name={objectApiName} list-view-api-name={orgView} onchanged={listViewChanged}></c-cm-list-view-editor>
+    </template>
 
     <!-- detail drawer -->
     <template lwc:if={drawerId}>
-        <div class="cm-ws-scrim" onclick={closeDrawer}></div>
-        <aside class="cm-ws-drawer" role="dialog" aria-modal="true" aria-label={drawerName}>
+        <div class={scrimClass} onclick={closeDrawer}></div>
+        <aside class={drawerClass} role="dialog" aria-modal="true" aria-label={drawerName}>
             <header class="cm-ws-drawer-head">
                 <div class="cm-ws-drawer-title">
                     <div class="cm-eyebrow">{objectApiName}</div>
@@ -289,6 +295,9 @@
             <div class="slds-modal__container cm-ws-new">
                 <div class="slds-modal__content cm-ws-new-body">
                     <div class="cm-card-title">{createLabel}</div>
+                    <template lwc:if={rtError}>
+                        <div class="cm-load-error" role="alert">{rtError}<button onclick={loadRecordTypes}>Retry</button></div>
+                    </template>
                     <template lwc:if={needsRtPick}>
                         <lightning-radio-group class="cm-ws-rt" label="Record type" options={newRtOptions} value={newRtId} onchange={handleNewRt} type="button"></lightning-radio-group>
                     </template>

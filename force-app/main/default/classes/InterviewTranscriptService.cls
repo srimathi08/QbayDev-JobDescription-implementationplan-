@@ -94,6 +94,9 @@ public with sharing class InterviewTranscriptService {
             + 'Content-Disposition: form-data; name="response_format"\r\n\r\n'
             + 'json\r\n'
             + '--' + boundary + '\r\n'
+            + 'Content-Disposition: form-data; name="prompt"\r\n\r\n'
+            + 'Technical job interview transcript with questions on Salesforce, Apex, LWC, @api, Flows, SOQL, triggers, and software engineering.\r\n'
+            + '--' + boundary + '\r\n'
             + 'Content-Disposition: form-data; name="file"; filename="' + fileName + '"\r\n'
             + 'Content-Type: audio/wav\r\n\r\n';
         String footerPart = '\r\n--' + boundary + '--\r\n';
@@ -125,13 +128,17 @@ public with sharing class InterviewTranscriptService {
         String promptInput = (String.isNotBlank(fileName) ? '[Filename: ' + fileName.trim() + ']\n' : '')
             + cleaned.left(45000);
 
-        AiService.Request aiReq = new AiService.Request(PROMPT_TEMPLATE)
-            .input('Input:TranscriptText', promptInput);
-        aiReq.source = 'InterviewTranscriptService';
-        aiReq.emptyMessage = 'AI could not extract technical questions from the transcript.';
-        aiReq.mock = '{"candidateName":"Test Candidate","opportunityName":"Salesforce Developer","interviewDate":"2026-12-10","questions":["What is Salesforce","What is Apex."]}';
-
-        String rawAi = AiService.call(aiReq);
+        String rawAi;
+        try {
+            AiService.Request aiReq = new AiService.Request(PROMPT_TEMPLATE)
+                .input('Input:TranscriptText', promptInput);
+            aiReq.source = 'InterviewTranscriptService';
+            aiReq.emptyMessage = 'AI could not extract technical questions from the transcript.';
+            aiReq.mock = '{"candidateName":"Test Candidate","opportunityName":"Salesforce Developer","interviewDate":"2026-12-10","questions":["What is Salesforce","What is Apex."]}';
+            rawAi = AiService.call(aiReq);
+        } catch (Exception aiEx) {
+            rawAi = extractWithGroqFallback(promptInput, aiEx);
+        }
         String jsonStr = AiService.cleanJson(rawAi);
         Map<String, Object> parsed;
         try {
@@ -286,6 +293,52 @@ public with sharing class InterviewTranscriptService {
         String likePat = '%' + clean + '%';
         List<Opportunity> fuzzy = [SELECT Id, Name FROM Opportunity WHERE Name LIKE :likePat ORDER BY LastModifiedDate DESC LIMIT 1];
         return fuzzy.isEmpty() ? null : fuzzy[0];
+    }
+
+    @TestVisible
+    private static String extractWithGroqFallback(String transcriptInput, Exception originalErr) {
+        Transcript_Setting__c cfg = Transcript_Setting__c.getOrgDefaults();
+        if (cfg == null || String.isBlank(cfg.Api_Key__c)) {
+            throw error('Prompt template is not activated yet (' + originalErr.getMessage() + '). Please activate "Interview Transcript Extractor" in Setup -> Prompt Builder.');
+        }
+
+        String systemPrompt =
+            'Read the ENTIRE interview transcript from start to finish and extract EVERY technical or role-specific interview question '
+            + 'asked by the interviewer, along with candidateName, opportunityName, and interviewDate (YYYY-MM-DD or null). '
+            + 'Speaker labels may be missing and audio transcription may omit question marks, so also capture technical prompts like '
+            + '"Tell me about...", "Explain...", "Walk me through...", "Difference between...", "How do you...", and follow-up technical questions, '
+            + 'rephrasing each into a clean question ending with "?". '
+            + 'Do NOT include greetings, small talk, logistics, or the candidate\'s answers. '
+            + 'Preserve exact chronological order and do not omit any technical question. '
+            + 'Return ONLY valid JSON: {"candidateName":"","opportunityName":"","interviewDate":null,"questions":["What is Salesforce?"]}';
+
+        HttpRequest req = new HttpRequest();
+        req.setEndpoint('https://api.groq.com/openai/v1/chat/completions');
+        req.setMethod('POST');
+        req.setTimeout(120000);
+        req.setHeader('Authorization', 'Bearer ' + cfg.Api_Key__c.trim());
+        req.setHeader('Content-Type', 'application/json');
+        req.setBody(JSON.serialize(new Map<String, Object>{
+            'model' => 'openai/gpt-oss-120b',
+            'temperature' => 0,
+            'response_format' => new Map<String, String>{ 'type' => 'json_object' },
+            'messages' => new List<Map<String, String>>{
+                new Map<String, String>{ 'role' => 'system', 'content' => systemPrompt },
+                new Map<String, String>{ 'role' => 'user', 'content' => transcriptInput }
+            }
+        }));
+
+        HttpResponse res = new Http().send(req);
+        if (res.getStatusCode() < 200 || res.getStatusCode() >= 300) {
+            throw error('AI extraction failed (' + originalErr.getMessage() + '; fallback HTTP ' + res.getStatusCode() + ').');
+        }
+        Map<String, Object> body = (Map<String, Object>) JSON.deserializeUntyped(res.getBody());
+        List<Object> choices = body != null ? (List<Object>) body.get('choices') : null;
+        if (choices == null || choices.isEmpty()) {
+            throw error('AI returned no choices.');
+        }
+        Map<String, Object> msg = (Map<String, Object>) ((Map<String, Object>) choices[0]).get('message');
+        return msg != null && msg.get('content') != null ? String.valueOf(msg.get('content')) : '';
     }
 
     private static AuraHandledException error(String message) {

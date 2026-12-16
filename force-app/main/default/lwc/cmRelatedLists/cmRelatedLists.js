@@ -148,8 +148,20 @@ export default class CmRelatedLists extends NavigationMixin(LightningElement) {
     get isEmpty() {
         return !this.loading && !this.errorMessage && !this.hasSections;
     }
+    /**
+     * CM-NAV (15-12-2026): ask the Candidate Matching page to open the record inside the tab (panel = its details
+     * panel). Returns false when nobody handled it (component used outside the tab): the caller then opens the
+     * standard record page as before.
+     */
+    openInTab(recordId, panel) {
+        const ask = new CustomEvent('openrecord', { detail: { recordId, panel: !!panel }, bubbles: true, composed: true, cancelable: true });
+        this.dispatchEvent(ask);
+        return ask.defaultPrevented;
+    }
     openRow(event) {
-        this[NavigationMixin.Navigate]({ type: 'standard__recordPage', attributes: { recordId: event.currentTarget.dataset.id, actionName: 'view' } });
+        const recordId = event.currentTarget.dataset.id;
+        if (this.openInTab(recordId, false)) return;
+        this[NavigationMixin.Navigate]({ type: 'standard__recordPage', attributes: { recordId, actionName: 'view' } });
     }
     viewAll(event) {
         this[NavigationMixin.Navigate]({

@@ -1,4 +1,10 @@
 <template>
+    <template lwc:if={loadError}>
+        <section class="cm-card sow-card">
+            <div class="cm-card-title">Statement of Work (SOW)</div>
+            <div class="cm-load-error" role="alert">Could not load the SOW details. {loadError}<button onclick={retry}>Retry</button></div>
+        </section>
+    </template>
     <template lwc:if={show}>
         <section class="cm-card sow-card">
             <div class="cm-card-title">Statement of Work (SOW)

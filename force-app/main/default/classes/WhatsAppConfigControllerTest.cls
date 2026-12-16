@@ -577,4 +577,52 @@ private class WhatsAppConfigControllerTest {
         WhatsAppConfigController.deleteReplyTemplate(secondId);
         System.assertEquals(0, [SELECT COUNT() FROM WhatsApp_Reply_Template__c WHERE Id = :secondId]);
     }
+
+    @IsTest
+    static void secretOnlySaveAndDisconnectUseProtectedCustomSetting() {
+        WhatsAppConfigController.permissionOverride = true;
+        WhatsAppUtils.cachedSetting = new WhatsApp_Setting__mdt(
+            WhatsApp_Enabled__c = true,
+            Account_Label__c = 'Secret Check Profile',
+            Phone_Number_Id__c = '1438667399338681'
+        );
+        WhatsAppUtils.cachedCredentials = new Map<String, WhatsApp_Credential__c>();
+
+        String groupId = WhatsAppConfigController.saveAll(
+            new Map<String, Object>{
+                'Access_Token__c' => 'EAAT_ONLY_SECRET_SAVE_9999',
+                'App_Secret__c' => 'APP_SEC_ONLY_8888',
+                'Verify_Token__c' => 'VERIFY_ONLY_7777'
+            },
+            null, null, null, 'Facebook / Meta account'
+        );
+
+        List<Intake_Config_Change__c> logs = [
+            SELECT Status__c, Setting_Key__c, New_Value__c
+            FROM Intake_Config_Change__c
+            WHERE Change_Group__c = :groupId
+        ];
+        System.assertEquals(3, logs.size());
+        for (Intake_Config_Change__c l : logs) {
+            System.assertEquals('Applied', l.Status__c, 'Secret-only save should finalize immediately');
+        }
+
+        WhatsAppUtils.cachedCredentials = null;
+        System.assertEquals('EAAT_ONLY_SECRET_SAVE_9999', WhatsAppUtils.resolveAccessToken());
+        System.assertEquals('APP_SEC_ONLY_8888', WhatsAppUtils.resolveAppSecret());
+        System.assertEquals('VERIFY_ONLY_7777', WhatsAppUtils.resolveVerifyToken());
+
+        WhatsAppConfigController.Config cfg = WhatsAppConfigController.getConfig();
+        System.assertEquals(true, cfg.connectionInfo.get('hasToken'));
+        System.assertEquals('****9999', cfg.connectionInfo.get('tokenPreview'));
+        System.assertEquals(true, cfg.connectionInfo.get('hasSecret'));
+        System.assertEquals('VERIFY_ONLY_7777', cfg.connectionInfo.get('verifyToken'));
+
+        String discGroup = WhatsAppConfigController.disconnectMetaAccount();
+        System.assertNotEquals(null, discGroup);
+        WhatsAppUtils.cachedCredentials = null;
+        System.assertEquals(null, WhatsAppUtils.resolveAccessToken());
+        System.assertEquals(null, WhatsAppUtils.resolveAppSecret());
+        System.assertEquals(null, WhatsAppUtils.resolveVerifyToken());
+    }
 }

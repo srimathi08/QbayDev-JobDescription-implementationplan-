@@ -126,7 +126,7 @@ public with sharing class CmChatterController {
             insert new FeedComment(FeedItemId = feedItemId, CommentBody = text.trim().left(10000));
         } catch (Exception e) {
             UtilityClass.createElog(e, 'CmChatterController', 'addComment');
-            throw aura('Could not add the comment: ' + e.getMessage());
+            throw aura(CmErrors.friendly('Could not add the comment', e));
         }
     }
 
@@ -148,7 +148,7 @@ public with sharing class CmChatterController {
             return true;
         } catch (Exception e) {
             UtilityClass.createElog(e, 'CmChatterController', 'toggleLike');
-            throw aura('Could not change the like: ' + e.getMessage());
+            throw aura(CmErrors.friendly('Could not change the like', e));
         }
     }
 
@@ -169,7 +169,7 @@ public with sharing class CmChatterController {
             return true;
         } catch (Exception e) {
             UtilityClass.createElog(e, 'CmChatterController', 'toggleFollow');
-            throw aura('Could not change the follow: ' + e.getMessage());
+            throw aura(CmErrors.friendly('Could not change the follow', e));
         }
     }
 
@@ -196,7 +196,7 @@ public with sharing class CmChatterController {
             throw e;
         } catch (Exception e) {
             UtilityClass.createElog(e, 'CmChatterController', 'postWithFiles');
-            throw aura('Could not post the files: ' + e.getMessage());
+            throw aura(CmErrors.friendly('Could not post the files', e));
         }
     }
 
@@ -224,7 +224,7 @@ public with sharing class CmChatterController {
             return ConnectApi.ChatterFeeds.postFeedElement(Network.getNetworkId(), input).id;
         } catch (Exception e) {
             UtilityClass.createElog(e, 'CmChatterController', 'postPoll');
-            throw aura('Could not post the poll: ' + e.getMessage());
+            throw aura(CmErrors.friendly('Could not post the poll', e));
         }
     }
 
@@ -236,7 +236,7 @@ public with sharing class CmChatterController {
             ConnectApi.ChatterFeeds.voteOnFeedElementPoll(Network.getNetworkId(), feedItemId, choiceId);
         } catch (Exception e) {
             UtilityClass.createElog(e, 'CmChatterController', 'votePoll');
-            throw aura('Could not save the vote: ' + e.getMessage());
+            throw aura(CmErrors.friendly('Could not save the vote', e));
         }
     }
 

@@ -392,4 +392,94 @@ private class IntakeUploadFlowTest {
         Assert.isFalse(emails[0].canRetry, 'email intakes are read-only here');
         Assert.areEqual('Email', emails[0].channel);
     }
+
+    // ---------------- CM-MSG-1 / CM-MSG-2 (15-12-2026) ----------------
+
+    @IsTest
+    static void jdSentAsResumeSaysWhatToDoAndCanBeSentAgainAsJd() {
+        Id svcId = IntakeTestData.newIntake('Resume', 'pasted-text.txt', 'jd-as-resume');
+        update new Service__c(Id = svcId, Upload_Batch__c = 'b-msg1');
+        // a JD read by the resume reader: only the "apply to" address, no person
+        CandidateCreationPrompt.mockResponse = IntakeTestData.resumeJson('', 'careers@infosys.example', '');
+        Test.startTest();
+        System.enqueueJob(new IntakeProcessor(svcId));
+        Test.stopTest();
+        Service__c s = load(svcId);
+        Assert.areEqual('Rejected', s.Status__c);
+        Assert.areEqual(IntakeProcessor.NO_CANDIDATE_UPLOAD_MESSAGE, s.Status_Message__c);
+        IntakeController.IntakeStatus st = IntakeController.getStatus(new List<Id>{ svcId })[0];
+        Assert.isTrue(st.canResendAsJd, 'the inbox must offer Send again as Job Description');
+
+        IntakeController.IntakeStatus again = IntakeController.resendAsJd(svcId);
+        Assert.areEqual('Queued', again.status);
+        Assert.areEqual('Job Description', load(svcId).Requested_Type__c);
+        try {
+            IntakeController.resendAsJd(svcId);
+            Assert.fail('a queued upload cannot be sent again');
+        } catch (AuraHandledException e) {
+            Assert.isTrue(e.getMessage().contains('job description'), e.getMessage());
+        }
+    }
+
+    @IsTest
+    static void autoJdWithAnEmailButNoPersonIsReadAsJd() {
+        Id svcId = IntakeTestData.newIntake(null, 'jd-with-apply-email.pdf', 'auto-jd');
+        // the resume reader wrongly says "Resume" and returns the JD's apply-to email (no name)
+        CandidateCreationPrompt.mockResponse = IntakeTestData.resumeJson('', 'careers@infosys.example', '');
+        JobDescriptionCreationPrompt.mockResponse = IntakeTestData.jdJson('Infosys Ltd.', 'Salesforce Developer', 'Job Description');
+        Test.startTest();
+        System.enqueueJob(new IntakeProcessor(svcId));
+        Test.stopTest();
+        Service__c s = load(svcId);
+        Assert.areEqual('Completed', s.Status__c, s.Status_Message__c);
+        Assert.areEqual('Job Description', s.Detected_Type__c);
+        Assert.isNotNull(s.Job_Description__c);
+    }
+
+    // ---------------- 15-12-2026: referral contact must belong to the job's client ----------------
+
+    @IsTest
+    static void jdReferralNamingACandidateDoesNotBlockTheSave() {
+        // the only "Arun Kumar" Contact belongs to a candidate: before the fix the job got it and the save failed
+        // (FIELD_FILTER_VALIDATION_EXCEPTION, "Please select a Contact related to the selected Account")
+        Account cand = new Account(Name = 'Arun Kumar', RecordTypeId = LinkedInFetchControllerTest.rt('Account', 'Candidates'));
+        insert cand;
+        insert new Contact(FirstName = 'Arun', LastName = 'Kumar', AccountId = cand.Id);
+        Id svcId = IntakeTestData.newIntake('Job Description', 'PastedText.pdf', 'jd-referral');
+        JobDescriptionCreationPrompt.mockResponse = IntakeTestData.jdJson('TechSolutions Pvt. Ltd.', 'Salesforce Developer', 'Job Description')
+            .replace('"referralContact":""', '"referralContact":"Arun Kumar"');
+        Test.startTest();
+        System.enqueueJob(new IntakeProcessor(svcId));
+        Test.stopTest();
+        Service__c s = load(svcId);
+        Assert.areEqual('Completed', s.Status__c, s.Status_Message__c);
+        Opportunity job = [SELECT Referral_Contact__c, AccountId FROM Opportunity WHERE Id IN (SELECT Opportunity__c FROM Service__c WHERE Id = :svcId)];
+        Assert.isNull(job.Referral_Contact__c, 'a contact of another account must not be used');
+    }
+
+    @IsTest
+    static void jdReferralOnTheClientIsLinked() {
+        Account client = new Account(Name = 'Referral Client Ltd', RecordTypeId = LinkedInFetchControllerTest.rt('Account', 'Direct_Customers'));
+        insert client;
+        Contact c = new Contact(FirstName = 'Meena', LastName = 'Rao', AccountId = client.Id);
+        insert c;
+        Opportunity opp = new Opportunity(AccountId = client.Id);
+        JobDescriptionCreationController.applyReferral(opp, 'Meena Rao');
+        Assert.areEqual(c.Id, opp.Referral_Contact__c);
+        Opportunity other = new Opportunity(AccountId = null);
+        JobDescriptionCreationController.applyReferral(other, 'Meena Rao');
+        Assert.isNull(other.Referral_Contact__c, 'no client yet: left blank');
+    }
+
+    @IsTest
+    static void unexpectedSaveErrorIsAPlainSentence() {
+        DmlException e;
+        try {
+            insert new Opportunity(Name = 'x', CloseDate = Date.today());
+        } catch (DmlException ex) {
+            e = ex;
+        }
+        String s = 'Could not save the records. ' + CmErrors.reason(e);
+        Assert.isFalse(s.contains('REQUIRED_FIELD_MISSING'), s);
+    }
 }

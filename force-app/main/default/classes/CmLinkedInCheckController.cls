@@ -109,7 +109,7 @@ public with sharing class CmLinkedInCheckController {
             return rows.values();
         } catch (Exception e) {
             UtilityClass.createElog(e, 'CmLinkedInCheckController', 'getRows');
-            throw aura('Could not load the LinkedIn check: ' + e.getMessage());
+            throw aura(CmErrors.friendly('Could not load the LinkedIn check', e));
         }
     }
 

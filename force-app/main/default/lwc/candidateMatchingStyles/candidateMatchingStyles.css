@@ -388,3 +388,27 @@ tr:hover .cm-bar > i,
 .cm-score {
     color: var(--cm-teal-700);
 }
+
+/* CM-MSG-4 (15-12-2026): a load that failed says so, with Retry (never shown as an empty list) */
+.cm-load-error {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.5rem 0.7rem;
+    color: var(--cm-error);
+    background: var(--cm-error-bg);
+    border: 1px solid #fecdca;
+    border-radius: 0.4rem;
+    font-size: 0.82rem;
+}
+.cm-load-error button {
+    border: 0;
+    background: none;
+    padding: 0;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
+}

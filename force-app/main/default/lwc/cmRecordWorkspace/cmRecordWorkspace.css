@@ -141,6 +141,13 @@
     box-shadow: -16px 0 40px rgba(36, 36, 36, 0.14);
     font-size: 0.9rem;
 }
+/* CM-NAV: panel-only drawer above Candidate 360 (SLDS modal 9001) */
+.cm-ws-scrim.cm-ws-top {
+    z-index: 9300;
+}
+.cm-ws-drawer.cm-ws-top {
+    z-index: 9301;
+}
 .cm-ws-drawer-head {
     display: flex;
     align-items: flex-start;

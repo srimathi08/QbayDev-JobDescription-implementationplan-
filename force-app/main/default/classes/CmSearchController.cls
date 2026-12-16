@@ -27,7 +27,7 @@ public with sharing class CmSearchController {
             throw e;
         } catch (Exception e) {
             UtilityClass.createElog(e, 'CmSearchController', 'search');
-            throw aura('The search could not run: ' + e.getMessage().left(200));
+            throw aura(CmErrors.friendly('The search could not run', e));
         }
     }
 

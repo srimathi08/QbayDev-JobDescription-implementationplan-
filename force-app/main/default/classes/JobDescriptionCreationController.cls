@@ -363,7 +363,8 @@ public without sharing class JobDescriptionCreationController {
             }
             res.legacy.add(p.client.Name);
             res.legacy.add(String.valueOf(opp.Id));
-            summaries.add((p.createdOpp ? 'Created Opportunity ' : 'Updated open Opportunity ') + opp.Name + ' for ' + p.client.Name
+            // 15-12-2026: no double full stop when the client name ends with one ("Pvt. Ltd.")
+            summaries.add((p.createdOpp ? 'Created Opportunity ' : 'Updated open Opportunity ') + opp.Name + ' for ' + p.client.Name.removeEnd('.')
                 + (p.possibleNote == null ? '' : '.' + p.possibleNote.removeEnd('.')));
         }
 
@@ -683,9 +684,17 @@ public without sharing class JobDescriptionCreationController {
         opp.Budget_Confirmed__c = opp.Amount != null && opp.Amount > 0;
     }
 
+    /**
+     * Referral contact named in the JD. 15-12-2026 fix: only a Contact of the job's own client Account (the lookup
+     * filter on Opportunity.Referral_Contact__c allows nothing else). Before, the name was looked up in the whole org,
+     * so a candidate with the same name (e.g. "Arun Kumar", a Candidates Account) was picked and the save failed with
+     * FIELD_FILTER_VALIDATION_EXCEPTION. No match on the client = left blank.
+     */
+    @TestVisible
     private static void applyReferral(Opportunity opp, String name) {
-        if (name == null || opp.Referral_Contact__c != null) return;
-        List<Contact> cs = [SELECT Id FROM Contact WHERE Name = :name LIMIT 2];
+        if (name == null || opp.Referral_Contact__c != null || opp.AccountId == null) return;
+        Id clientId = opp.AccountId;
+        List<Contact> cs = [SELECT Id FROM Contact WHERE Name = :name AND AccountId = :clientId LIMIT 2];
         if (cs.size() == 1) opp.Referral_Contact__c = cs[0].Id; // only when unambiguous
     }
 

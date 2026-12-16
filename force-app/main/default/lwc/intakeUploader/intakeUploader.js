@@ -69,7 +69,7 @@ export default class IntakeUploader extends LightningElement {
     staged = []; // review step: uploaded, not processed yet
     isSubmitting = false;
     busyText = '';
-    acceptedFormats = ['.pdf', '.docx'];
+    acceptedFormats = ['.pdf', '.docx', '.jpg', '.jpeg', '.png'];
     hiddenResults = []; // "Hide" only moves results here; "Show hidden" brings them back
 
     showModal = false;

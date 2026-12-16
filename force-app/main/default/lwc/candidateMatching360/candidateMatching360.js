@@ -358,8 +358,20 @@ export default class CandidateMatching360 extends NavigationMixin(LightningEleme
     get telHref() {
         return this.d.phone ? 'tel:' + this.d.phone : null;
     }
+    /**
+     * CM-NAV (15-12-2026): ask the Candidate Matching page to open the record inside the tab (panel = its details
+     * panel). Returns false when nobody handled it (component used outside the tab): the caller then opens the
+     * standard record page as before.
+     */
+    openInTab(recordId, panel) {
+        const ask = new CustomEvent('openrecord', { detail: { recordId, panel: !!panel }, bubbles: true, composed: true, cancelable: true });
+        this.dispatchEvent(ask);
+        return ask.defaultPrevented;
+    }
     navTo(recordId) {
         if (!recordId) return;
+        // the record's details panel on top of this 360 (the candidate itself, certifications, projects, interviews, activities)
+        if (this.openInTab(recordId, true)) return;
         this[NavigationMixin.Navigate]({ type: 'standard__recordPage', attributes: { recordId, actionName: 'view' } });
     }
 
@@ -410,7 +422,7 @@ export default class CandidateMatching360 extends NavigationMixin(LightningEleme
     async quickDone() {
         const label = (QUICK[this.quickKey] || {}).done || 'Saved';
         this.closeQuick();
-        this.dispatchEvent(new ShowToastEvent({ title: label, variant: 'success' }));
+        this.dispatchEvent(new ShowToastEvent({ title: label, message: 'Saved on ' + ((this.d && this.d.name) || 'this candidate') + '.', variant: 'success' }));
         // only the 360 data is fetched again; the popup stays open
         await this.load();
     }

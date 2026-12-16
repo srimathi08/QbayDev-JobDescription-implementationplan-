@@ -3,6 +3,7 @@ import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import completeReview from '@salesforce/apex/IntakeController.completeReview';
 import attachToExisting from '@salesforce/apex/IntakeController.attachToExisting';
 import retryIntake from '@salesforce/apex/IntakeController.retryIntake';
+import resendAsJd from '@salesforce/apex/IntakeController.resendAsJd';
 import resolveJdDuplicate from '@salesforce/apex/IntakeController.resolveJdDuplicate';
 import provideClientName from '@salesforce/apex/IntakeController.provideClientName';
 
@@ -96,8 +97,20 @@ export default class IntakeRow extends LightningElement {
     get jobDescriptionUrl() {
         return this.row.jobDescriptionId ? `/${this.row.jobDescriptionId}` : null;
     }
+    /**
+     * CM-NAV (15-12-2026): inside Candidate Matching the page opens the record in the tab (Candidate 360, Job 360 or
+     * the details panel) and cancels this event; anywhere else (Qbay Home) nobody cancels it and the link opens the
+     * record page in a new browser tab, as before.
+     */
+    openRecord(event) {
+        const recordId = event.currentTarget.dataset.id;
+        if (!recordId) return;
+        const ask = new CustomEvent('openrecord', { detail: { recordId }, bubbles: true, composed: true, cancelable: true });
+        this.dispatchEvent(ask);
+        if (ask.defaultPrevented) event.preventDefault();
+    }
     get hasActions() {
-        return this.row.canReview || this.row.canAttach || this.row.canRetry || this.row.canChooseJd;
+        return this.row.canReview || this.row.canAttach || this.row.canRetry || this.row.canChooseJd || this.row.canResendAsJd;
     }
     get reviewLabel() {
         return this.row.status === 'Duplicate' ? 'Different person? Add contact details' : 'Add contact details';
@@ -160,6 +173,10 @@ export default class IntakeRow extends LightningElement {
         await this.run(() => provideClientName({ serviceId: this.row.serviceId, clientName: this.clientName }), false);
     }
 
+    /** CM-MSG-1 (15-12-2026): a resume upload rejected because it looks like a JD is read again as a JD (no new upload). */
+    async handleResendAsJd() {
+        await this.run(() => resendAsJd({ serviceId: this.row.serviceId }), false);
+    }
     async handleRetry() {
         await this.run(() => retryIntake({ serviceId: this.row.serviceId }), false);
     }
