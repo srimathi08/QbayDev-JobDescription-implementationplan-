@@ -68,6 +68,8 @@ public with sharing class DataAskService {
         @AuraEnabled public String listViewLabel;
         /** True when the list view has the same filter (its name matches); false = the object's "All" view. */
         @AuraEnabled public Boolean listViewExact = false;
+        /** 16-12-2026: 'setup' when read from the org setup (OrgSetupService), otherwise empty. */
+        @AuraEnabled public String source;
     }
 
     /** Fix 3: what the search box will do, shown to the user before any people / data search runs. */
@@ -98,6 +100,27 @@ public with sharing class DataAskService {
         return words > 0;
     }
 
+    /** Job titles, people words and experience: the question is about people even when no skill is recognised. */
+    private static final Pattern PEOPLE_QUESTION = Pattern.compile(
+        '(?i)\\b(candidates?|employees?|contractors?|people|persons?|resumes?|cvs?|profiles?|freshers?|developers?|engineers?|'
+        + 'consultants?|architects?|analysts?|testers?|administrators?|admins?|designers?|managers?|leads?|specialists?|'
+        + 'programmers?|experts?|interns?|trainees?|skills?|skilled|certified|certifications?|experience|experienced|knows?|'
+        + 'who (has|have|knows|can))\\b');
+
+    /**
+     * 16-12-2026: rules only, no AI. A question with no record words is a people search only when it looks like one:
+     * people words or job titles, an experience phrase, or a word that is a skill name in the org.
+     */
+    @TestVisible
+    private static Boolean looksLikePeopleSearch(String question) {
+        if (PEOPLE_QUESTION.matcher(question).find()) return true;
+        CandidateSearchController.Parsed p = CandidateSearchController.parse(question);
+        if (p.minYears != null) return true;
+        if (p.keywords.isEmpty()) return false;
+        return ![SELECT Id FROM Employee_Skill__c WHERE Name IN :p.keywords WITH USER_MODE LIMIT 1].isEmpty()
+            || ![SELECT Id FROM Certification__c WHERE Name IN :p.keywords WITH USER_MODE LIMIT 1].isEmpty();
+    }
+
     public class RoutePlan {
         /** people | data | chat (16-12-2026: greeting / small talk, nothing is searched) */
         @AuraEnabled public String kind;
@@ -114,8 +137,9 @@ public with sharing class DataAskService {
     public static Answer ask(String question) {
         if (String.isBlank(question)) throw error('Please type a question.');
         if (question.length() > 500) throw error('Please keep the question under 500 characters.');
-        String rtObject = recordTypeQuestionObject(question);
-        if (rtObject != null) return recordTypesAnswer(rtObject);
+        // 16-12-2026: questions about the org setup (objects, fields, picklists, record types, users, flows ...)
+        OrgSetupService.Topic setup = OrgSetupService.detect(question);
+        if (setup != null) return OrgSetupService.answer(setup);
         List<String> objects = pickObjects(question);
         // fixes 1, 2: rules first - no AI call when the question is fully understood
         MagicSearchRules.Plan rules = MagicSearchRules.parse(question, objects);
@@ -159,74 +183,6 @@ public with sharing class DataAskService {
         addListView(a, rules != null && rules.objectApiName == a.objectApiName ? rules : null);
         return a;
     }
-
-    // =====================================================================
-    // 16-12-2026: "what are the record types we use for accounts?" - answered from the org setup, no AI
-    // =====================================================================
-
-    /** Asks for the list of record types ("what / which / list ... record types", "record types of / for ..."). */
-    private static final Pattern RECORD_TYPE_QUESTION = Pattern.compile(
-        '(?i)(\\b(what|which|list|show|all|available|how many)\\b.*\\brecord\\s*types\\b)|(\\brecord\\s*types\\s+(of|for|on|in|used|we|are)\\b)');
-
-    /** The object whose record types the question asks for; null when it is not such a question. Accounts when no object is named. */
-    @TestVisible
-    private static String recordTypeQuestionObject(String question) {
-        if (String.isBlank(question) || !RECORD_TYPE_QUESTION.matcher(question).find()) return null;
-        // without the phrase itself, so "type" does not pick an object such as Leave Type
-        List<String> objects = pickObjects(question.replaceAll('(?i)\\brecord\\s*types?\\b', ' '));
-        String obj = objects.isEmpty() ? 'Account' : objects[0];
-        // "show me the Direct Customers record types records" asks for records of one record type, not for the list
-        String q = ' ' + question.toLowerCase().replaceAll('[^a-z0-9]+', ' ') + ' ';
-        for (Schema.RecordTypeInfo info : Schema.getGlobalDescribe().get(obj.toLowerCase()).getDescribe().getRecordTypeInfos()) {
-            if (info.isMaster()) continue;
-            String label = ' ' + info.getName().toLowerCase().replaceAll('[^a-z0-9]+', ' ').trim() + ' ';
-            if (q.contains(label)) return null;
-        }
-        return obj;
-    }
-
-    /** The record types of one object: label, API name, active, available to you, your default. User mode. */
-    @TestVisible
-    private static Answer recordTypesAnswer(String objectApiName) {
-        Schema.DescribeSObjectResult d = Schema.getGlobalDescribe().get(objectApiName.toLowerCase()).getDescribe();
-        Map<Id, Schema.RecordTypeInfo> infos = d.getRecordTypeInfosById();
-        Answer a = new Answer();
-        a.objectApiName = d.getName();
-        a.objectLabel = d.getLabelPlural();
-        a.title = 'Record types of ' + a.objectLabel;
-        a.soql = 'SELECT Id, Name, DeveloperName, IsActive, Description FROM RecordType WHERE SobjectType = \'' + d.getName() + '\' ORDER BY Name';
-        String obj = d.getName();
-        List<RecordType> rts = Database.query(
-            'SELECT Id, Name, DeveloperName, IsActive, Description FROM RecordType WHERE SobjectType = :obj ORDER BY Name',
-            AccessLevel.USER_MODE);
-        a.columns.add(column('Name', 'Record type', 'text'));
-        a.columns.add(column('DeveloperName', 'API name', 'text'));
-        a.columns.add(column('IsActive', 'Active', 'boolean'));
-        a.columns.add(column('Available', 'Available to you', 'boolean'));
-        a.columns.add(column('IsDefault', 'Your default', 'boolean'));
-        a.columns.add(column('Description', 'Description', 'text'));
-        for (RecordType rt : rts) {
-            Schema.RecordTypeInfo info = infos.get(rt.Id);
-            a.rows.add(new Map<String, Object>{
-                'Id' => rt.Id, 'Name' => rt.Name, 'DeveloperName' => rt.DeveloperName, 'IsActive' => rt.IsActive,
-                'Available' => info != null && info.isAvailable(), 'IsDefault' => info != null && info.isDefaultRecordTypeMapping(),
-                'Description' => rt.Description
-            });
-        }
-        a.totalCount = a.rows.size();
-        a.understood = 'Listed the record types of ' + a.objectLabel + ' from the org setup (no AI call).';
-        a.note = rts.isEmpty() ? a.objectLabel + ' have no record types.' : a.understood;
-        return a;
-    }
-
-    private static Column column(String fieldName, String label, String type) {
-        Column c = new Column();
-        c.fieldName = fieldName;
-        c.label = label;
-        c.type = type;
-        return c;
-    }
-
     /** Fixes 1, 2: the rules understood the whole question; run it in user mode, no AI. */
     @TestVisible
     private static Answer answerFromRules(MagicSearchRules.Plan plan) {
@@ -301,12 +257,11 @@ public with sharing class DataAskService {
             return r;
         }
         try {
-            String rtObject = recordTypeQuestionObject(question);
-            if (rtObject != null) {
+            // 16-12-2026: org setup questions are answered from the setup (no AI)
+            OrgSetupService.Topic setup = OrgSetupService.detect(question);
+            if (setup != null) {
                 r.kind = 'data';
-                r.understood = 'Listing the record types of '
-                    + Schema.getGlobalDescribe().get(rtObject.toLowerCase()).getDescribe(SObjectDescribeOptions.DEFERRED).getLabelPlural()
-                    + ' from the org setup.';
+                r.understood = OrgSetupService.understoodText(setup);
                 return r;
             }
             List<String> objects = pickObjects(question);
@@ -323,7 +278,14 @@ public with sharing class DataAskService {
                     return r;
                 }
             }
-            if (objects.isEmpty()) return r;
+            if (objects.isEmpty()) {
+                // 16-12-2026 (rules only, no AI): no record words and nothing that looks like a people search = ask the user
+                if (!looksLikePeopleSearch(question)) {
+                    r.kind = 'unclear';
+                    r.understood = 'I am not sure what you are looking for. Is it people (candidates, employees, contractors) or records?';
+                }
+                return r;
+            }
             // the best-matching object decides: people objects without a date / count / status word = people search
             if (!PEOPLE_OBJECTS.contains(objects[0]) || DATA_INTENT.matcher(question).find()) {
                 r.kind = 'data';
@@ -339,8 +301,7 @@ public with sharing class DataAskService {
     // 1. Object finder
     // =====================================================================
 
-    @TestVisible
-    private static List<String> pickObjects(String question) {
+    public static List<String> pickObjects(String question) {
         Set<String> words = new Set<String>();
         for (String w : question.toLowerCase().split('[^a-z0-9]+')) {
             if (w.length() < 2 || IGNORE_WORDS.contains(w)) continue;

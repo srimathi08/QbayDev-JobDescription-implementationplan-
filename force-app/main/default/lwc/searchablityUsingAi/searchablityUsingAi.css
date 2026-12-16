@@ -54,6 +54,15 @@
     background: var(--qb-plum-soft);
     color: var(--qb-ink);
 }
+.unclear-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.6rem;
+}
+.unclear-tip {
+    margin-top: 0.5rem;
+}
 .chat-reply-icon {
     --slds-c-icon-color-foreground-default: var(--qb-plum);
 }

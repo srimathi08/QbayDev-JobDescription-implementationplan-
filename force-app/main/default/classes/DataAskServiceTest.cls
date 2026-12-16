@@ -209,7 +209,7 @@ private class DataAskServiceTest {
         String q = 'what are the record types we are used for the accounts';
         DataAskService.RoutePlan r = DataAskService.plan(q);
         Assert.areEqual('data', r.kind, r.understood);
-        Assert.isTrue(r.understood.contains('record types of Accounts'), r.understood);
+        Assert.isTrue(r.understood.contains('record types of Account'), r.understood);
         DataAskService.Answer a = DataAskService.ask(q);
         Assert.areEqual('Account', a.objectApiName);
         Assert.areEqual('Record types of Accounts', a.title);
@@ -220,11 +220,25 @@ private class DataAskServiceTest {
         for (Map<String, Object> row : a.rows) names.add((String) row.get('DeveloperName'));
         Assert.isTrue(names.contains('Candidates'), String.join(new List<String>(names), ', '));
         // other wordings and objects
-        Assert.areEqual('Opportunity', DataAskService.recordTypeQuestionObject('record types of opportunities'));
-        Assert.areEqual('Account', DataAskService.recordTypeQuestionObject('which record types are available?'));
+        Assert.areEqual('Opportunity', OrgSetupService.detect('record types of opportunities').objectApiName);
+        Assert.areEqual('RECORD_TYPES', OrgSetupService.detect('which record types are available?').key);
         // records of one record type, and ordinary questions, are not this question
-        Assert.isNull(DataAskService.recordTypeQuestionObject('show me the Direct Customers record types records'));
-        Assert.isNull(DataAskService.recordTypeQuestionObject('Salesforce developer Chennai 5+ years'));
+        Assert.isNull(OrgSetupService.detect('show me the Direct Customers record types records'));
+        Assert.isNull(OrgSetupService.detect('Salesforce developer Chennai 5+ years'));
+    }
+
+    @IsTest
+    static void unclearQuestionsAskPeopleOrRecords() {
+        // 16-12-2026 (rules only): no record words and nothing people-like = the user chooses, no wrong people search
+        DataAskService.RoutePlan r = DataAskService.plan('blue sky thinking');
+        Assert.areEqual('unclear', r.kind, r.understood);
+        Assert.isTrue(r.understood.contains('people'), r.understood);
+        // people words, job titles, experience or a known skill name keep the people search
+        Assert.areEqual('people', DataAskService.plan('Salesforce developer Chennai 5+ years').kind);
+        Assert.areEqual('people', DataAskService.plan('who knows Kubernetes').kind);
+        Assert.areEqual('people', DataAskService.plan('3 years Java').kind);
+        insert new Employee_Skill__c(Name = 'Mulesoft');
+        Assert.areEqual('people', DataAskService.plan('Mulesoft').kind);
     }
 
     @IsTest

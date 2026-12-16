@@ -304,8 +304,8 @@ public with sharing class CandidateSearchController {
     // =====================================================================
 
     /** Simple rules: experience phrase -> minimum years; the remaining meaningful words -> keywords. */
-    @TestVisible
-    private static Parsed parse(String query) {
+    /** Also used by DataAskService.looksLikePeopleSearch (16-12-2026). */
+    public static Parsed parse(String query) {
         Parsed p = new Parsed();
         String q = query.toLowerCase().normalizeSpace();
         Matcher m = Pattern.compile('(?:(?:at least|more than|above|over|min(?:imum)?)\\s*)?(\\d{1,2}(?:\\.\\d)?)\\s*\\+?\\s*(?:years?|yrs?)').matcher(q);

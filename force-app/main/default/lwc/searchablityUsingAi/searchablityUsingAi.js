@@ -51,6 +51,8 @@ export default class SearchablityUsingAi extends NavigationMixin(LightningElemen
     voiceNote = '';
     // 16-12-2026: reply to a greeting / small talk (plan kind 'chat'), nothing searched
     chatReply = '';
+    // 16-12-2026: the rules could not tell people from records (plan kind 'unclear'): the user picks
+    unclearText = '';
     // shared
     searched = false;
     isLoading = false;
@@ -213,6 +215,9 @@ export default class SearchablityUsingAi extends NavigationMixin(LightningElemen
         if (!this.dataAnswer) {
             return '';
         }
+        if (this.dataAnswer.source === 'setup') {
+            return 'Read from the org setup - no AI call. You only see what your own access allows.';
+        }
         return this.dataAnswer.usedAi
             ? 'Einstein wrote this query from your question (1 AI call). It ran with your own access.'
             : 'Read by rules from your question - no AI call. It ran with your own access.';
@@ -286,6 +291,7 @@ export default class SearchablityUsingAi extends NavigationMixin(LightningElemen
         this.switchNote = '';
         this.voiceNote = '';
         this.chatReply = '';
+        this.unclearText = '';
         this.searched = false;
         this.errorMessage = '';
         this.question = '';
@@ -303,6 +309,7 @@ export default class SearchablityUsingAi extends NavigationMixin(LightningElemen
         this.loadingText = 'Understanding your question...';
         this.errorMessage = '';
         this.chatReply = '';
+        this.unclearText = '';
         this.answerHtml = '';
         this.dataAnswer = undefined;
         this.results = [];
@@ -314,6 +321,14 @@ export default class SearchablityUsingAi extends NavigationMixin(LightningElemen
             if (p.kind === 'chat') {
                 // 16-12-2026: a greeting / small talk is not searched; the suggestions stay on screen
                 this.chatReply = p.understood;
+                this.routeText = '';
+                this.mode = undefined;
+                this.searched = false;
+                return;
+            }
+            if (p.kind === 'unclear') {
+                // 16-12-2026: no guess - the user says whether it is people or records
+                this.unclearText = p.understood;
                 this.routeText = '';
                 this.mode = undefined;
                 this.searched = false;
@@ -342,6 +357,31 @@ export default class SearchablityUsingAi extends NavigationMixin(LightningElemen
             this.errorMessage = this.errorText(e);
             this.searched = true;
         } finally {
+            this.isLoading = false;
+        }
+    }
+
+    // 16-12-2026: the answer to the "people or records?" question
+    async handleUnclearPeople() {
+        await this.runChosen(() => this.peopleSearch(this.lastQuery, []));
+    }
+    async handleUnclearRecords() {
+        await this.runChosen(async () => {
+            this.loadingText = 'Searching your records...';
+            this.dataAnswer = await ask({ question: this.lastQuery });
+            this.mode = 'data';
+        });
+    }
+    async runChosen(work) {
+        this.unclearText = '';
+        this.errorMessage = '';
+        this.isLoading = true;
+        try {
+            await work();
+        } catch (e) {
+            this.errorMessage = this.errorText(e);
+        } finally {
+            this.searched = true;
             this.isLoading = false;
         }
     }

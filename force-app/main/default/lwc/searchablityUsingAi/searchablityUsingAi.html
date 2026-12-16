@@ -36,6 +36,19 @@
                     <span>{chatReply}</span>
                 </div>
             </template>
+            <template lwc:if={unclearText}>
+                <div class="chat-reply unclear" role="status">
+                    <lightning-icon icon-name="utility:question" size="x-small" class="chat-reply-icon"></lightning-icon>
+                    <div>
+                        <div>{unclearText}</div>
+                        <div class="unclear-actions">
+                            <lightning-button label="Search people" icon-name="utility:people" onclick={handleUnclearPeople}></lightning-button>
+                            <lightning-button label="Search records" icon-name="utility:database" onclick={handleUnclearRecords}></lightning-button>
+                        </div>
+                        <div class="qb-muted unclear-tip">Tip: name what you mean, for example "candidates with Java", "opportunities created this week", "fields of Job Description" or "active flows".</div>
+                    </div>
+                </div>
+            </template>
             <div class="start">
                 <div class="qb-section-title">Try asking</div>
                 <div class="suggestions">
