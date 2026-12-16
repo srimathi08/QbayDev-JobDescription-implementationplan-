@@ -204,6 +204,30 @@ private class DataAskServiceTest {
     }
 
     @IsTest
+    static void recordTypeQuestionsAnswerFromSetup() {
+        // 16-12-2026: this question ran a people search for "what, record, types, we, used, accounts"
+        String q = 'what are the record types we are used for the accounts';
+        DataAskService.RoutePlan r = DataAskService.plan(q);
+        Assert.areEqual('data', r.kind, r.understood);
+        Assert.isTrue(r.understood.contains('record types of Accounts'), r.understood);
+        DataAskService.Answer a = DataAskService.ask(q);
+        Assert.areEqual('Account', a.objectApiName);
+        Assert.areEqual('Record types of Accounts', a.title);
+        Assert.areEqual(6, a.columns.size());
+        Assert.areEqual(a.rows.size(), a.totalCount);
+        Assert.isFalse(a.usedAi);
+        Set<String> names = new Set<String>();
+        for (Map<String, Object> row : a.rows) names.add((String) row.get('DeveloperName'));
+        Assert.isTrue(names.contains('Candidates'), String.join(new List<String>(names), ', '));
+        // other wordings and objects
+        Assert.areEqual('Opportunity', DataAskService.recordTypeQuestionObject('record types of opportunities'));
+        Assert.areEqual('Account', DataAskService.recordTypeQuestionObject('which record types are available?'));
+        // records of one record type, and ordinary questions, are not this question
+        Assert.isNull(DataAskService.recordTypeQuestionObject('show me the Direct Customers record types records'));
+        Assert.isNull(DataAskService.recordTypeQuestionObject('Salesforce developer Chennai 5+ years'));
+    }
+
+    @IsTest
     static void unknownWordsGoToEinstein() {
         MagicSearchRules.Plan p = MagicSearchRules.parse('opportunities for banking clients with big budgets', new List<String>{ 'Opportunity' });
         Assert.isFalse(p.complete());
