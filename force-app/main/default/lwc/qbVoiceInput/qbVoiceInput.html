@@ -1,0 +1,10 @@
+<template>
+    <template lwc:if={supported}>
+        <button type="button" class={buttonClass} onclick={handleClick} onkeyup={handleKeyUp} disabled={disabled}
+            title={buttonTitle} aria-label={buttonTitle} aria-pressed={listening}>
+            <lightning-icon icon-name={iconName} size="x-small" class="mic-icon"></lightning-icon>
+            <template lwc:if={listening}><span class="pulse" aria-hidden="true"></span></template>
+        </button>
+        <template lwc:if={listening}><span class="slds-assistive-text" role="status">Listening</span></template>
+    </template>
+</template>

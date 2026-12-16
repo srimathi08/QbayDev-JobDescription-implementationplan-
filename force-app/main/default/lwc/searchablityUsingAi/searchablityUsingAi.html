@@ -12,8 +12,13 @@
             <template lwc:if={showClear}>
                 <button class="qb-link clear" onclick={handleClear} title="Clear">Clear</button>
             </template>
+            <c-qb-voice-input label="Ask by voice" disabled={isLoading} onvoiceinterim={handleVoiceInterim}
+                onvoiceresult={handleVoiceResult} onvoiceerror={handleVoiceError}></c-qb-voice-input>
             <lightning-button variant="brand" label="Search" onclick={runSearch} disabled={searchDisabled}></lightning-button>
         </div>
+        <template lwc:if={voiceNote}>
+            <div class="qb-muted voice-note" role="status">{voiceNote}</div>
+        </template>
         <div class="controls">
             <span class="qb-muted">People search in</span>
             <div class="qb-segment" aria-label="People search in">

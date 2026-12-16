@@ -47,6 +47,8 @@ export default class SearchablityUsingAi extends NavigationMixin(LightningElemen
     answerProgress = '';
     _answerTimer;
     _answerToken = 0;
+    // 16-12-2026: voice search (c-qb-voice-input, browser speech recognition, no Apex)
+    voiceNote = '';
     // shared
     searched = false;
     isLoading = false;
@@ -239,6 +241,20 @@ export default class SearchablityUsingAi extends NavigationMixin(LightningElemen
     handleSearchChange(event) {
         this.searchKey = event.target.value;
     }
+    // ---------------- voice ----------------
+    // The spoken words fill the box live; when the speaker stops, the same search runs as for typed text.
+    handleVoiceInterim(event) {
+        this.voiceNote = '';
+        this.searchKey = event.detail.text;
+    }
+    handleVoiceResult(event) {
+        this.voiceNote = '';
+        this.searchKey = event.detail.text;
+        this.runSearch();
+    }
+    handleVoiceError(event) {
+        this.voiceNote = event.detail.message;
+    }
     handleKeyUp(event) {
         if (event.key === 'Enter' && !this.searchDisabled) {
             this.runSearch();
@@ -266,6 +282,7 @@ export default class SearchablityUsingAi extends NavigationMixin(LightningElemen
         this.dataAnswer = undefined;
         this.routeText = '';
         this.switchNote = '';
+        this.voiceNote = '';
         this.searched = false;
         this.errorMessage = '';
         this.question = '';

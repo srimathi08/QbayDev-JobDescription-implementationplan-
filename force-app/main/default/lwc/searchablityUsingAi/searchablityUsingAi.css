@@ -40,6 +40,10 @@
 .clear {
     margin-right: 0.25rem;
 }
+.voice-note {
+    margin-top: 0.4rem;
+    padding-left: 0.25rem;
+}
 .controls {
     display: flex;
     flex-wrap: wrap;
