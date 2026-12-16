@@ -195,7 +195,7 @@ private class DataAskServiceTest {
         for (String q : new List<String>{ 'hello hi how are you', 'Hi!', 'good morning', 'thank you', 'can you help me' }) {
             DataAskService.RoutePlan r = DataAskService.plan(q);
             Assert.areEqual('chat', r.kind, q);
-            Assert.isTrue(r.understood.contains('Magic Search'), r.understood);
+            Assert.isTrue(String.isNotBlank(r.understood), q);
         }
         // a greeting with real search words is still a search
         Assert.areEqual('people', DataAskService.plan('hi, find Java developers in Chennai').kind);

@@ -94,7 +94,7 @@ public with sharing class DataAskService {
         Integer words = 0;
         for (String w : question.toLowerCase().split('[^a-z0-9]+')) {
             if (String.isBlank(w)) continue;
-            if (!CHAT_WORDS.contains(w)) return false;
+            if (!CHAT_WORDS.contains(w) && !MagicSearchChat.WORDS.contains(w)) return false;
             words++;
         }
         return words > 0;
@@ -252,8 +252,7 @@ public with sharing class DataAskService {
         if (String.isBlank(question)) return r;
         if (isSmallTalk(question)) {
             r.kind = 'chat';
-            r.understood = 'Hi! I am Magic Search. Ask me about people or records, for example "Salesforce developer Chennai 5+ years" '
-                + 'or "How many opportunities were created last week?"';
+            r.understood = MagicSearchChat.reply(question); // 16-12-2026: a friendly reply to what was said
             return r;
         }
         try {
