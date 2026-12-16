@@ -71,7 +71,35 @@ public with sharing class DataAskService {
     }
 
     /** Fix 3: what the search box will do, shown to the user before any people / data search runs. */
+    /**
+     * 16-12-2026: greetings and small talk ("hello hi how are you", often from voice search). A question made only of
+     * these words is not searched: Magic Search answers with a short help text instead (RoutePlan.kind = 'chat').
+     */
+    @TestVisible
+    private static final Set<String> CHAT_WORDS = new Set<String>{
+        'hello', 'hi', 'hii', 'hiii', 'hey', 'hai', 'helo', 'hallo', 'hiya', 'yo', 'greetings', 'namaste', 'vanakkam',
+        'good', 'morning', 'afternoon', 'evening', 'night', 'day', 'how', 'are', 'is', 'am', 'you', 'u', 'r', 'ya', 'doing',
+        'it', 'going', 'what', 'whats', 's', 'up', 'sup', 'wassup', 'thanks', 'thank', 'thx', 'ok', 'okay', 'k', 'fine',
+        'great', 'nice', 'cool', 'bye', 'goodbye', 'see', 'later', 'test', 'testing', 'yes', 'no', 'please', 'there', 'can',
+        'could', 'do', 'help', 'me', 'your', 'name', 'who', 'i', 'im', 'and', 'so', 'much', 'very', 'the', 'a', 'to',
+        'magic', 'search', 'assistant', 'bot', 'qbay', 'dear', 'sir', 'madam', 'friend', 'all', 'everyone'
+    };
+
+    /** True when the question has words, and every one of them is a greeting / small-talk word. */
+    @TestVisible
+    private static Boolean isSmallTalk(String question) {
+        if (String.isBlank(question)) return false;
+        Integer words = 0;
+        for (String w : question.toLowerCase().split('[^a-z0-9]+')) {
+            if (String.isBlank(w)) continue;
+            if (!CHAT_WORDS.contains(w)) return false;
+            words++;
+        }
+        return words > 0;
+    }
+
     public class RoutePlan {
+        /** people | data | chat (16-12-2026: greeting / small talk, nothing is searched) */
         @AuraEnabled public String kind;
         @AuraEnabled public String understood;
         /** People search: the Account record types to search in (Candidates, Employee, Contractor), when the question names one. */
@@ -197,6 +225,12 @@ public with sharing class DataAskService {
         RoutePlan r = new RoutePlan();
         r.kind = 'people';
         if (String.isBlank(question)) return r;
+        if (isSmallTalk(question)) {
+            r.kind = 'chat';
+            r.understood = 'Hi! I am Magic Search. Ask me about people or records, for example "Salesforce developer Chennai 5+ years" '
+                + 'or "How many opportunities were created last week?"';
+            return r;
+        }
         try {
             List<String> objects = pickObjects(question);
             MagicSearchRules.Plan p = MagicSearchRules.parse(question, objects);

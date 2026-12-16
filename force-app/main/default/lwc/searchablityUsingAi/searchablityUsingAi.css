@@ -44,6 +44,19 @@
     margin-top: 0.4rem;
     padding-left: 0.25rem;
 }
+.chat-reply {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    margin-top: 1rem;
+    padding: 0.75rem 0.9rem;
+    border-radius: 10px;
+    background: var(--qb-plum-soft);
+    color: var(--qb-ink);
+}
+.chat-reply-icon {
+    --slds-c-icon-color-foreground-default: var(--qb-plum);
+}
 .controls {
     display: flex;
     flex-wrap: wrap;

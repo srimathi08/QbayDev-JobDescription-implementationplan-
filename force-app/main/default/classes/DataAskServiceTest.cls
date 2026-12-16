@@ -190,6 +190,20 @@ private class DataAskServiceTest {
     }
 
     @IsTest
+    static void smallTalkIsNotSearched() {
+        // 16-12-2026: voice search heard "hello hi how are you" and ran a people search for hello / hi / how / you
+        for (String q : new List<String>{ 'hello hi how are you', 'Hi!', 'good morning', 'thank you', 'can you help me' }) {
+            DataAskService.RoutePlan r = DataAskService.plan(q);
+            Assert.areEqual('chat', r.kind, q);
+            Assert.isTrue(r.understood.contains('Magic Search'), r.understood);
+        }
+        // a greeting with real search words is still a search
+        Assert.areEqual('people', DataAskService.plan('hi, find Java developers in Chennai').kind);
+        Assert.areEqual('data', DataAskService.plan('hello, how many opportunities were created last week?').kind);
+        Assert.isFalse(DataAskService.isSmallTalk(''));
+    }
+
+    @IsTest
     static void unknownWordsGoToEinstein() {
         MagicSearchRules.Plan p = MagicSearchRules.parse('opportunities for banking clients with big budgets', new List<String>{ 'Opportunity' });
         Assert.isFalse(p.complete());

@@ -23,7 +23,11 @@ public with sharing class CandidateSearchController {
         'show', 'find', 'get', 'list', 'me', 'all', 'any', 'some', 'candidate', 'candidates', 'people', 'person', 'profiles',
         'profile', 'resume', 'resumes', 'cv', 'experience', 'experienced', 'exp', 'year', 'years', 'yrs', 'yr', 'plus',
         'least', 'more', 'than', 'above', 'over', 'minimum', 'min', 'good', 'strong', 'knowledge', 'skill', 'skills',
-        'skilled', 'working', 'worked', 'want', 'need', 'looking', 'available', 'based', 'from', 'like', 'please'
+        'skilled', 'working', 'worked', 'want', 'need', 'looking', 'available', 'based', 'from', 'like', 'please',
+        // 16-12-2026: greetings and question words, so "hi, find Java developers" searches only "java", "developers"
+        'hello', 'hi', 'hii', 'hey', 'hai', 'helo', 'morning', 'afternoon', 'evening', 'how', 'you', 'your', 'can',
+        'could', 'would', 'will', 'do', 'does', 'what', 'which', 'whom', 'whose', 'where', 'there', 'i', 'im', 'my', 'we',
+        'our', 'us', 'it', 'be', 'thanks', 'thank', 'ok', 'okay', 'search', 'give', 'tell', 'about', 'help'
     };
 
     public class Result {

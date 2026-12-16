@@ -49,6 +49,8 @@ export default class SearchablityUsingAi extends NavigationMixin(LightningElemen
     _answerToken = 0;
     // 16-12-2026: voice search (c-qb-voice-input, browser speech recognition, no Apex)
     voiceNote = '';
+    // 16-12-2026: reply to a greeting / small talk (plan kind 'chat'), nothing searched
+    chatReply = '';
     // shared
     searched = false;
     isLoading = false;
@@ -283,6 +285,7 @@ export default class SearchablityUsingAi extends NavigationMixin(LightningElemen
         this.routeText = '';
         this.switchNote = '';
         this.voiceNote = '';
+        this.chatReply = '';
         this.searched = false;
         this.errorMessage = '';
         this.question = '';
@@ -299,6 +302,7 @@ export default class SearchablityUsingAi extends NavigationMixin(LightningElemen
         this.isLoading = true;
         this.loadingText = 'Understanding your question...';
         this.errorMessage = '';
+        this.chatReply = '';
         this.answerHtml = '';
         this.dataAnswer = undefined;
         this.results = [];
@@ -307,6 +311,14 @@ export default class SearchablityUsingAi extends NavigationMixin(LightningElemen
         try {
             const p = await plan({ question: q });
             this.routeText = p.understood || '';
+            if (p.kind === 'chat') {
+                // 16-12-2026: a greeting / small talk is not searched; the suggestions stay on screen
+                this.chatReply = p.understood;
+                this.routeText = '';
+                this.mode = undefined;
+                this.searched = false;
+                return;
+            }
             if (p.kind === 'data') {
                 this.loadingText = p.understood ? p.understood + ' Searching...' : 'Searching your records...';
                 try {

@@ -33,6 +33,9 @@ private class CandidateSearchControllerTest {
         Assert.areEqual(3, CandidateSearchController.parse('at least 3 years C# .net').minYears);
         Assert.isTrue(CandidateSearchController.parse('C# developer').keywords.contains('c#'));
         Assert.areEqual('c\\+\\+', CandidateSearchController.escapeSosl('c++'));
+        // 16-12-2026: greetings and question words are not skill keywords
+        CandidateSearchController.Parsed g = CandidateSearchController.parse('Hi, how are you? Can you find Java developers');
+        Assert.areEqual(new List<String>{ 'java', 'developers' }, g.keywords, String.join(g.keywords, ', '));
     }
 
     @IsTest

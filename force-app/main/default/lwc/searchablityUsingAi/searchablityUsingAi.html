@@ -30,6 +30,12 @@
 
         <!-- Start: suggestions -->
         <template lwc:if={showStart}>
+            <template lwc:if={chatReply}>
+                <div class="chat-reply" role="status">
+                    <lightning-icon icon-name="utility:chat" size="x-small" class="chat-reply-icon"></lightning-icon>
+                    <span>{chatReply}</span>
+                </div>
+            </template>
             <div class="start">
                 <div class="qb-section-title">Try asking</div>
                 <div class="suggestions">
