@@ -110,3 +110,10 @@
 .cm-app c-intake-inbox .inbox {
     max-width: none;
 }
+/* 17-12-2026: the space below the last row of a table is white, as on the standard list (was the datatable's grey) */
+.cm-app .cm-ws-table .slds-table_header-fixed_container,
+.cm-app .cm-ws-table .slds-scrollable_x,
+.cm-app .cm-lv-table .slds-table_header-fixed_container,
+.cm-app .cm-lv-table .slds-scrollable_x {
+    background-color: #fff;
+}

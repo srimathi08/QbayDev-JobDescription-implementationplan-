@@ -1710,7 +1710,8 @@ tr.is-past td {
     display: flex;
     flex-direction: column;
 }
-.cm-body.is-fill > c-cm-record-workspace {
+.cm-body.is-fill > c-cm-record-workspace,
+.cm-body.is-fill > c-cm-engage {
     flex: 1 0 auto;
     display: flex;
     flex-direction: column;

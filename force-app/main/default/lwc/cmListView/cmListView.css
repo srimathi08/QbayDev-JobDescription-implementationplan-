@@ -1,7 +1,9 @@
 @import 'c/candidateMatchingStyles';
 
 :host {
-    display: block;
+    /* 17-12-2026: fills the height the record screen gives it, like the standard list */
+    display: flex;
+    flex-direction: column;
 }
 .cm-lv-meta {
     display: flex;
@@ -13,8 +15,11 @@
     margin-left: auto;
 }
 .cm-lv-table {
-    max-height: 60vh;
+    /* 17-12-2026: was max-height 60vh; now it fills the page and the rows scroll inside it */
+    flex: 1 0 auto;
+    min-height: 12rem;
     overflow: auto;
+    background: var(--cm-white, #fff);
 }
 .cm-lv-more {
     display: flex;

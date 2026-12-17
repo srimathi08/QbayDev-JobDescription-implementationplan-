@@ -149,4 +149,20 @@
     color: var(--cm-teal-700);
     border-color: var(--cm-teal-200);
     background: var(--cm-teal-50);
+}/* 17-12-2026: Tasks & events, Email and Chatter fill the page height like the other record screens */
+:host {
+    display: flex;
+    flex-direction: column;
+}
+section.cm-en,
+.cm-en-split,
+c-cm-record-workspace {
+    flex: 1 0 auto;
+}
+c-cm-record-workspace {
+    display: flex;
+    flex-direction: column;
+}
+.cm-en-split > section.cm-en:last-child {
+    align-self: stretch;
 }
