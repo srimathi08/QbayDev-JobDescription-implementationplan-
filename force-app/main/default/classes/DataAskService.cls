@@ -268,7 +268,11 @@ public with sharing class DataAskService {
             if (p != null) {
                 if (p.isPeopleRecordType() && !p.leftover.isEmpty()) {
                     r.recordTypes.add(p.recordTypeDeveloperName);
-                    r.understood = 'Searching ' + p.recordTypeLabel + ' by skills and experience: ' + String.join(p.leftover, ', ') + '.';
+                    // 17-12-2026: show the words that are really searched (request words like "present", "best" are not)
+                    List<String> kws = CandidateSearchController.parse(question).keywords;
+                    r.understood = kws.isEmpty()
+                        ? 'Showing the strongest ' + p.recordTypeLabel + ' profiles.'
+                        : 'Searching ' + p.recordTypeLabel + ' by skills and experience: ' + String.join(kws, ', ') + '.';
                     return r;
                 }
                 if (p.recordTypeLabel != null || p.complete()) {

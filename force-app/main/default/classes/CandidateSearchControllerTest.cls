@@ -71,6 +71,28 @@ private class CandidateSearchControllerTest {
     }
 
     @IsTest
+    static void requestWordsAreNotSearchedAndStrongestComeFirst() {
+        // 17-12-2026: this searched "present", "client", "best" and matched Presentation, client-facing ... in any field
+        String q = 'I want to present some of the candidates to client give me the best candidates to present';
+        Assert.areEqual(0, CandidateSearchController.parse(q).keywords.size(),
+            String.join(CandidateSearchController.parse(q).keywords, ', '));
+        CandidateSearchController.SearchResponse r = CandidateSearchController.search(q, null);
+        Assert.areEqual(2, r.results.size());
+        // Asha: 1 certification (2) + 1 skill (1) + 6 years (6) = 9; Ravi: 3 years = 3
+        Assert.areEqual('Asha Apex', r.results[0].name);
+        Assert.areEqual(9, r.results[0].strength);
+        Assert.areEqual(3, r.results[1].strength);
+        Assert.isTrue(r.note.contains('strongest candidate profiles'), r.note);
+        // skills still search as before, with no note
+        Assert.isNull(CandidateSearchController.search('best Apex candidates for the client', null).note);
+        Assert.areEqual(new List<String>{ 'apex' }, CandidateSearchController.parse('best Apex candidates for the client').keywords);
+        // the Magic Search route says what is really searched
+        DataAskService.RoutePlan p = DataAskService.plan(q);
+        Assert.areEqual('people', p.kind, p.understood);
+        Assert.isFalse(String.valueOf(p.understood).contains('present'), p.understood);
+    }
+
+    @IsTest
     static void noMatchAndBadInput() {
         CandidateSearchController.SearchResponse r = CandidateSearchController.search('cobol', null);
         Assert.areEqual(0, r.results.size());

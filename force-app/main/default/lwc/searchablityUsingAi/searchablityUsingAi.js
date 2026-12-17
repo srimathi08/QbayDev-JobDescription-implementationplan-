@@ -42,6 +42,8 @@ export default class SearchablityUsingAi extends NavigationMixin(LightningElemen
     dataAnswer;
     // fix 3: how the question was read, and a visible note when the search changed course
     routeText = '';
+    // 17-12-2026: how a people search picked its results when no skill was named
+    peopleNote = '';
     switchNote = '';
     // fix 4: AI answer progress
     answerProgress = '';
@@ -122,7 +124,7 @@ export default class SearchablityUsingAi extends NavigationMixin(LightningElemen
             parts.push(`at least ${this.minYears} years of experience`);
         }
         const own = parts.length ? 'Searched people for ' + parts.join('; ') + '.' : '';
-        return [this.routeText, own].filter((x) => x).join(' ');
+        return [this.routeText, own, this.peopleNote].filter((x) => x).join(' ');
     }
     get countText() {
         const n = this.results.length;
@@ -292,6 +294,7 @@ export default class SearchablityUsingAi extends NavigationMixin(LightningElemen
         this.keywords = [];
         this.minYears = null;
         this.dataAnswer = undefined;
+        this.peopleNote = '';
         this.routeText = '';
         this.switchNote = '';
         this.voiceNote = '';
@@ -317,6 +320,7 @@ export default class SearchablityUsingAi extends NavigationMixin(LightningElemen
         this.unclearText = '';
         this.answerHtml = '';
         this.dataAnswer = undefined;
+        this.peopleNote = '';
         this.results = [];
         this.routeText = '';
         this.switchNote = '';
@@ -402,6 +406,7 @@ export default class SearchablityUsingAi extends NavigationMixin(LightningElemen
         this.results = resp.results || [];
         this.keywords = resp.keywords || [];
         this.minYears = resp.minYears;
+        this.peopleNote = resp.note || '';
         this.page = 1;
     }
 

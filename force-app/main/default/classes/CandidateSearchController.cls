@@ -27,7 +27,13 @@ public with sharing class CandidateSearchController {
         // 16-12-2026: greetings and question words, so "hi, find Java developers" searches only "java", "developers"
         'hello', 'hi', 'hii', 'hey', 'hai', 'helo', 'morning', 'afternoon', 'evening', 'how', 'you', 'your', 'can',
         'could', 'would', 'will', 'do', 'does', 'what', 'which', 'whom', 'whose', 'where', 'there', 'i', 'im', 'my', 'we',
-        'our', 'us', 'it', 'be', 'thanks', 'thank', 'ok', 'okay', 'search', 'give', 'tell', 'about', 'help'
+        'our', 'us', 'it', 'be', 'thanks', 'thank', 'ok', 'okay', 'search', 'give', 'tell', 'about', 'help',
+        // 17-12-2026: request words, so "give me the best candidates to present to a client" is not a search for
+        // "present", "client", "best" (they matched Presentation, client-facing ... in any field)
+        'present', 'presenting', 'presented', 'client', 'clients', 'customer', 'customers', 'best', 'top', 'great',
+        'right', 'suitable', 'fit', 'fits', 'fitting', 'send', 'share', 'submit', 'shortlist', 'shortlisted', 'pick',
+        'choose', 'recommend', 'suggest', 'few', 'several', 'many', 'most', 'ready', 'should', 'shall', 'let', 'lets',
+        'them', 'these', 'those', 'this', 'that', 'so', 'just', 'now', 'today', 'immediately', 'urgent', 'urgently'
     };
 
     public class Result {
@@ -44,6 +50,8 @@ public with sharing class CandidateSearchController {
         @AuraEnabled public Integer score = 0;
         @AuraEnabled public Id resumeId;
         @AuraEnabled public String resumeTitle;
+        /** 17-12-2026: profile strength (certifications, skills, experience), used when no skill was named. */
+        @AuraEnabled public Integer strength = 0;
     }
 
     public class SearchResponse {
@@ -51,6 +59,8 @@ public with sharing class CandidateSearchController {
         @AuraEnabled public List<String> keywords = new List<String>();
         @AuraEnabled public Decimal minYears;
         @AuraEnabled public Integer keywordCount = 0;
+        /** 17-12-2026: how the results were picked, when it is not by keywords. */
+        @AuraEnabled public String note;
     }
 
     /** Parsed search text. */
@@ -117,6 +127,7 @@ public with sharing class CandidateSearchController {
             r.score = r.matched.size();
             all.add(r);
         }
+        if (p.keywords.isEmpty()) rankByStrength(all, types, resp);
         all.sort(new ByScore());
         for (Integer i = 0; i < all.size() && i < MAX_RESULTS; i++) resp.results.add(all[i]);
         enrich(resp.results);
@@ -376,9 +387,41 @@ public with sharing class CandidateSearchController {
         }
     }
 
+    /**
+     * 17-12-2026: no skill or role named ("give me the best candidates to present"): strongest profiles first.
+     * Strength = 2 per certification + 1 per skill (up to 10) + 1 per year of experience (up to 15).
+     */
+    private static void rankByStrength(List<Result> all, Set<String> types, SearchResponse resp) {
+        Set<Id> ids = new Set<Id>();
+        for (Result r : all) ids.add(r.id);
+        Map<Id, Integer> certs = new Map<Id, Integer>();
+        Map<Id, Integer> skills = new Map<Id, Integer>();
+        for (AggregateResult ar : [SELECT Candidate_Name__c who, COUNT(Id) n FROM Certification__c
+                                   WHERE Candidate_Name__c IN :ids WITH USER_MODE GROUP BY Candidate_Name__c]) {
+            certs.put((Id) ar.get('who'), (Integer) ar.get('n'));
+        }
+        for (AggregateResult ar : [SELECT Employee_Name__c who, COUNT(Id) n FROM Employee_Skill__c
+                                   WHERE Employee_Name__c IN :ids WITH USER_MODE GROUP BY Employee_Name__c]) {
+            skills.put((Id) ar.get('who'), (Integer) ar.get('n'));
+        }
+        for (Result r : all) {
+            Integer c = certs.containsKey(r.id) ? certs.get(r.id) : 0;
+            Integer s = skills.containsKey(r.id) ? Math.min(skills.get(r.id), 10) : 0;
+            Integer e = r.experience == null ? 0 : Math.min(r.experience.intValue(), 15);
+            r.strength = 2 * c + s + e;
+        }
+        List<String> labels = new List<String>();
+        for (String t : types) labels.add(t == 'Candidates' ? 'candidate' : t.toLowerCase());
+        labels.sort();
+        resp.note = 'No skill or role was named, so these are the strongest ' + String.join(labels, ' / ')
+            + ' profiles first (most certifications, skills and experience). To shortlist for a client, name the role or skills, '
+            + 'for example "Salesforce developer with LWC, 5+ years".';
+    }
+
     private class ByScore implements Comparator<Result> {
         public Integer compare(Result a, Result b) {
             if (a.score != b.score) return a.score > b.score ? -1 : 1;
+            if (a.strength != b.strength) return a.strength > b.strength ? -1 : 1;
             Decimal ea = a.experience == null ? -1 : a.experience;
             Decimal eb = b.experience == null ? -1 : b.experience;
             if (ea != eb) return ea > eb ? -1 : 1;
