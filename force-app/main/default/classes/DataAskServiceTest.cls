@@ -228,6 +228,35 @@ private class DataAskServiceTest {
     }
 
     @IsTest
+    static void asksBeforeSearchingWhenAGuessIsLikely() {
+        // 17-12-2026: clear questions search straight away
+        DataAskService.RoutePlan r = DataAskService.plan('Salesforce developer Chennai 5+ years');
+        Assert.areEqual('people', r.kind);
+        Assert.isFalse(r.confirm);
+        Assert.isTrue(r.keywords.contains('salesforce'), String.join(r.keywords, ', '));
+        Assert.areEqual(5, r.minYears);
+        Assert.isFalse(DataAskService.plan('fields of Opportunity').confirm);
+        Assert.isFalse(DataAskService.plan('hello').confirm);
+        // no skill named
+        r = DataAskService.plan('give me the best candidates to present');
+        Assert.areEqual('people', r.kind, 'understood: ' + r.understood);
+        Assert.isTrue(r.confirm);
+        Assert.isTrue(r.confirmReason.contains('No skill'), r.confirmReason);
+        // long question
+        r = DataAskService.plan('I need a senior Salesforce developer who knows Apex and LWC and can join our Chennai team soon');
+        Assert.areEqual('people', r.kind, 'understood: ' + r.understood);
+        Assert.isTrue(r.confirm);
+        Assert.isTrue(r.confirmReason.contains('long question'), r.confirmReason);
+        // Einstein would write the query
+        r = DataAskService.plan('opportunities for banking clients with big budgets');
+        Assert.areEqual('data', r.kind, 'understood: ' + r.understood);
+        Assert.isTrue(r.confirm);
+        Assert.isTrue(r.confirmReason.contains('1 AI call'), r.confirmReason);
+        // setup answers say which topic they are, for the recommended next questions
+        Assert.areEqual('FIELDS', DataAskService.ask('fields of Opportunity').setupTopic);
+    }
+
+    @IsTest
     static void unclearQuestionsAskPeopleOrRecords() {
         // 16-12-2026 (rules only): no record words and nothing people-like = the user chooses, no wrong people search
         DataAskService.RoutePlan r = DataAskService.plan('blue sky thinking');

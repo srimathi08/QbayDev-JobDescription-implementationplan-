@@ -55,6 +55,13 @@ export default class SearchablityUsingAi extends NavigationMixin(LightningElemen
     chatReply = '';
     // 16-12-2026: the rules could not tell people from records (plan kind 'unclear'): the user picks
     unclearText = '';
+    // 17-12-2026: confirm before searching when a wrong guess is likely (voice, no skill named, long, AI query)
+    pendingPlan;
+    confirmText = '';
+    confirmReason = '';
+    heardText = '';
+    _fromVoice = false;
+    _skipConfirm = false;
     // shared
     searched = false;
     isLoading = false;
@@ -264,6 +271,8 @@ export default class SearchablityUsingAi extends NavigationMixin(LightningElemen
     handleVoiceResult(event) {
         this.voiceNote = '';
         this.searchKey = event.detail.text;
+        // 17-12-2026: speech can mishear, so a voice question is always confirmed first
+        this._fromVoice = true;
         this.runSearch();
     }
     handleVoiceError(event) {
@@ -279,6 +288,7 @@ export default class SearchablityUsingAi extends NavigationMixin(LightningElemen
         const next = this.types.includes(v) ? this.types.filter((t) => t !== v) : [...this.types, v];
         this.types = next.length ? next : ['Candidates'];
         if (this.searched && this.mode === 'people') {
+            this._skipConfirm = true;
             this.runSearch();
         }
     }
@@ -300,6 +310,7 @@ export default class SearchablityUsingAi extends NavigationMixin(LightningElemen
         this.voiceNote = '';
         this.chatReply = '';
         this.unclearText = '';
+        this.clearConfirm();
         this.searched = false;
         this.errorMessage = '';
         this.question = '';
@@ -312,12 +323,17 @@ export default class SearchablityUsingAi extends NavigationMixin(LightningElemen
             return;
         }
         const q = this.searchKey.trim();
+        const fromVoice = this._fromVoice;
+        const skipConfirm = this._skipConfirm;
+        this._fromVoice = false;
+        this._skipConfirm = false;
         this.lastQuery = q;
         this.isLoading = true;
         this.loadingText = 'Understanding your question...';
         this.errorMessage = '';
         this.chatReply = '';
         this.unclearText = '';
+        this.clearConfirm();
         this.answerHtml = '';
         this.dataAnswer = undefined;
         this.peopleNote = '';
@@ -343,24 +359,18 @@ export default class SearchablityUsingAi extends NavigationMixin(LightningElemen
                 this.searched = false;
                 return;
             }
-            if (p.kind === 'data') {
-                this.loadingText = p.understood ? p.understood + ' Searching...' : 'Searching your records...';
-                try {
-                    this.dataAnswer = await ask({ question: q });
-                    this.mode = 'data';
-                } catch (e) {
-                    // fix 3: no silent switch - say that it became a people search, and why
-                    if (this.errorText(e).includes('which records')) {
-                        this.switchNote = 'This did not name a kind of record (for example accounts, opportunities, leads, cases), so it was searched as a people search instead.';
-                        this.routeText = '';
-                        await this.peopleSearch(q, p.recordTypes);
-                    } else {
-                        throw e;
-                    }
-                }
-            } else {
-                await this.peopleSearch(q, p.recordTypes);
+            // 17-12-2026: show what was understood and wait for "Yes, search"
+            if ((p.confirm || fromVoice) && !skipConfirm) {
+                this.pendingPlan = { q, p };
+                this.confirmText = this.describePlan(p);
+                this.confirmReason = p.confirmReason || 'You asked by voice, so please check that I heard you right.';
+                this.heardText = fromVoice ? q : '';
+                this.routeText = '';
+                this.mode = undefined;
+                this.searched = false;
+                return;
             }
+            await this.execute(q, p);
             this.searched = true;
         } catch (e) {
             this.errorMessage = this.errorText(e);
@@ -368,6 +378,201 @@ export default class SearchablityUsingAi extends NavigationMixin(LightningElemen
         } finally {
             this.isLoading = false;
         }
+    }
+
+    async execute(q, p) {
+        if (p.kind === 'data') {
+            this.loadingText = p.understood ? p.understood + ' Searching...' : 'Searching your records...';
+            try {
+                this.dataAnswer = await ask({ question: q });
+                this.mode = 'data';
+            } catch (e) {
+                // fix 3: no silent switch - say that it became a people search, and why
+                if (this.errorText(e).includes('which records')) {
+                    this.switchNote = 'This did not name a kind of record (for example accounts, opportunities, leads, cases), so it was searched as a people search instead.';
+                    this.routeText = '';
+                    await this.peopleSearch(q, p.recordTypes);
+                } else {
+                    throw e;
+                }
+            }
+        } else {
+            await this.peopleSearch(q, p.recordTypes);
+        }
+    }
+
+    // ---------------- 17-12-2026: confirm before searching ----------------
+    describePlan(p) {
+        if (p.kind !== 'people') {
+            return p.understood || 'Search your records for this question.';
+        }
+        const names = { Candidates: 'candidates', Employee: 'employees', Contractor: 'contractors' };
+        const types = (p.recordTypes && p.recordTypes.length ? p.recordTypes : this.types).map((t) => names[t] || t);
+        const kw = p.keywords || [];
+        let text = 'Find ' + types.join(', ') + (kw.length ? ' with: ' + kw.join(', ') : ', strongest profiles first');
+        if (p.minYears !== undefined && p.minYears !== null) {
+            text += `, at least ${p.minYears} years of experience`;
+        }
+        return text + '.';
+    }
+    get showConfirm() {
+        return !!this.pendingPlan;
+    }
+    clearConfirm() {
+        this.pendingPlan = undefined;
+        this.confirmText = '';
+        this.confirmReason = '';
+        this.heardText = '';
+    }
+    async handleConfirmYes() {
+        const { q, p } = this.pendingPlan;
+        this.clearConfirm();
+        this.routeText = p.understood || '';
+        this.errorMessage = '';
+        this.isLoading = true;
+        try {
+            await this.execute(q, p);
+        } catch (e) {
+            this.errorMessage = this.errorText(e);
+        } finally {
+            this.searched = true;
+            this.isLoading = false;
+        }
+    }
+    handleConfirmChange() {
+        this.clearConfirm();
+        const box = this.template.querySelector('.command-input');
+        if (box) {
+            box.focus();
+            box.select();
+        }
+    }
+
+    // ---------------- 17-12-2026: recommended next searches ----------------
+    get recommendations() {
+        if (!this.searched || this.isLoading || this.errorMessage) {
+            return [];
+        }
+        let list = [];
+        if (this.mode === 'people') {
+            list = this.peopleRecommendations();
+        } else if (this.mode === 'data' && this.dataAnswer) {
+            list = this.dataRecommendations();
+        }
+        const asked = (this.lastQuery || '').toLowerCase().trim();
+        const seen = new Set();
+        return list
+            .filter((r) => {
+                const key = (r.query || r.action).toLowerCase();
+                if (key === asked || seen.has(key)) {
+                    return false;
+                }
+                seen.add(key);
+                return true;
+            })
+            .slice(0, 6)
+            .map((r, i) => ({ ...r, key: 'rec' + i, label: r.label || r.query }));
+    }
+    get hasRecommendations() {
+        return this.recommendations.length > 0;
+    }
+    peopleRecommendations() {
+        const kw = this.keywords || [];
+        const base = kw.join(' ');
+        const hasYears = this.minYears !== undefined && this.minYears !== null;
+        const years = hasYears ? ` ${this.minYears}+ years` : '';
+        const out = [];
+        const used = (w) => kw.some((k) => w.includes(k) || k.includes(w));
+        if (this.results.length) {
+            // skills most of these people have that were not asked for
+            const skillCount = new Map();
+            const placeCount = new Map();
+            this.results.slice(0, 20).forEach((r) => {
+                (r.skills || []).forEach((s) => skillCount.set(s, (skillCount.get(s) || 0) + 1));
+                const place = (r.location || '').split(',')[0].trim();
+                if (place) {
+                    placeCount.set(place, (placeCount.get(place) || 0) + 1);
+                }
+            });
+            [...skillCount.entries()]
+                .filter(([s]) => !used(s.toLowerCase()))
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 3)
+                .forEach(([s]) => out.push({ query: `${base} ${s}${years}`.trim(), icon: 'utility:add' }));
+            const place = [...placeCount.entries()].filter(([p]) => !used(p.toLowerCase())).sort((a, b) => b[1] - a[1])[0];
+            if (place && kw.length) {
+                out.push({ query: `${base} ${place[0]}${years}`.trim(), icon: 'utility:location' });
+            }
+            if (!hasYears && kw.length) {
+                out.push({ query: `${base} 5+ years`, icon: 'utility:clock' });
+            }
+        } else {
+            // nothing found: widen the search
+            if (kw.length > 1) {
+                out.push({ query: `${kw.slice(0, -1).join(' ')}${years}`, icon: 'utility:undo' });
+            }
+            if (hasYears && kw.length) {
+                out.push({ query: base, label: `${base} (any experience)`, icon: 'utility:undo' });
+            }
+        }
+        if (!this.types.includes('Employee') || !this.types.includes('Contractor')) {
+            out.push({ action: 'all-types', label: 'Also search employees and contractors', icon: 'utility:people' });
+        }
+        return out;
+    }
+    dataRecommendations() {
+        const a = this.dataAnswer;
+        const x = a.objectLabel || '';
+        if (a.source === 'setup') {
+            const objectTopics = {
+                FIELDS: 'fields of', RECORD_TYPES: 'record types of', PICKLIST: 'picklist values of', LIST_VIEWS: 'list views of'
+            };
+            if (objectTopics[a.setupTopic] && x) {
+                return ['fields of', 'required fields of', 'record types of', 'picklist values of', 'list views of']
+                    .filter((t) => t !== objectTopics[a.setupTopic])
+                    .map((t) => ({ query: `${t} ${x}`, icon: 'utility:setup' }))
+                    .concat([{ query: `${x} created this month`, icon: 'utility:record_lookup' }]);
+            }
+            const related = {
+                OBJECTS: ['show all reports', 'email templates'],
+                REPORTS: ['which dashboards do we have', 'list all custom objects'],
+                DASHBOARDS: ['show all reports'],
+                EMAIL_TEMPLATES: ['show all reports'],
+                USERS: ['what profiles are in the org', 'show the role hierarchy', 'how many licenses are used'],
+                PROFILES: ['list permission sets', 'how many active users are there'],
+                ROLES: ['how many active users are there', 'what profiles are in the org'],
+                PERMISSION_SETS: ['what profiles are in the org'],
+                QUEUES: ['public groups'],
+                GROUPS: ['which queues are there'],
+                FLOWS: ['list apex triggers', 'list apex classes'],
+                APEX_CLASSES: ['list apex triggers', 'show active flows'],
+                APEX_TRIGGERS: ['list apex classes', 'show active flows'],
+                LICENSES: ['how many active users are there', 'org details'],
+                ORG: ['how many licenses are used', 'how many active users are there']
+            };
+            return (related[a.setupTopic] || []).map((q) => ({ query: q, icon: 'utility:setup' }));
+        }
+        if (!x) {
+            return [];
+        }
+        return [
+            { query: `${x} created this week`, icon: 'utility:date_input' },
+            { query: `${x} created this month`, icon: 'utility:date_input' },
+            { query: `my ${x}`, icon: 'utility:user' },
+            { query: `fields of ${x}`, icon: 'utility:setup' }
+        ];
+    }
+    handleRecommend(event) {
+        const { query, action } = event.currentTarget.dataset;
+        if (action === 'all-types') {
+            this.types = ['Candidates', 'Employee', 'Contractor'];
+            this.searchKey = this.lastQuery;
+        } else {
+            this.searchKey = query;
+        }
+        // a recommendation is already clear, so it runs straight away
+        this._skipConfirm = true;
+        this.runSearch();
     }
 
     // 16-12-2026: the answer to the "people or records?" question

@@ -228,6 +228,7 @@ public with sharing class OrgSetupService {
         DataAskService.Answer a = new DataAskService.Answer();
         a.usedAi = false;
         a.source = 'setup';
+        a.setupTopic = t.key;
         switch on t.key {
             when 'OBJECTS' { objects(a, t); }
             when 'FIELDS' { fields(a, t); }

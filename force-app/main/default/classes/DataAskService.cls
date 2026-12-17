@@ -70,6 +70,8 @@ public with sharing class DataAskService {
         @AuraEnabled public Boolean listViewExact = false;
         /** 16-12-2026: 'setup' when read from the org setup (OrgSetupService), otherwise empty. */
         @AuraEnabled public String source;
+        /** 17-12-2026: the kind of setup question (FIELDS, RECORD_TYPES ...), used for the recommended next questions. */
+        @AuraEnabled public String setupTopic;
     }
 
     /** Fix 3: what the search box will do, shown to the user before any people / data search runs. */
@@ -127,6 +129,13 @@ public with sharing class DataAskService {
         @AuraEnabled public String understood;
         /** People search: the Account record types to search in (Candidates, Employee, Contractor), when the question names one. */
         @AuraEnabled public List<String> recordTypes = new List<String>();
+        /** 17-12-2026: true = Magic Search shows what it understood and waits for "Yes, search" before searching. */
+        @AuraEnabled public Boolean confirm = false;
+        /** 17-12-2026: why it asks, shown with the confirmation. */
+        @AuraEnabled public String confirmReason;
+        /** 17-12-2026: people search - the words that will be searched, and the minimum years. */
+        @AuraEnabled public List<String> keywords = new List<String>();
+        @AuraEnabled public Decimal minYears;
     }
 
     // =====================================================================
@@ -247,6 +256,43 @@ public with sharing class DataAskService {
      */
     @AuraEnabled
     public static RoutePlan plan(String question) {
+        RoutePlan r = routeQuestion(question);
+        try {
+            addConfirmation(r, question);
+        } catch (Exception e) {
+            UtilityClass.createElog(e, 'DataAskService', 'plan');
+        }
+        return r;
+    }
+
+    /**
+     * 17-12-2026: ask before searching when a wrong guess is likely (rules only):
+     *  - a people search with no skill or role named, or a long question (more than 12 words);
+     *  - a records question the rules could not read, so Einstein would write the query (1 AI call).
+     * Voice questions are always confirmed by the component itself.
+     */
+    @TestVisible
+    private static void addConfirmation(RoutePlan r, String question) {
+        if (String.isBlank(question)) return;
+        Integer words = question.normalizeSpace().split(' ').size();
+        if (r.kind == 'people') {
+            CandidateSearchController.Parsed p = CandidateSearchController.parse(question);
+            r.keywords = p.keywords;
+            r.minYears = p.minYears;
+            if (p.keywords.isEmpty()) {
+                r.confirm = true;
+                r.confirmReason = 'No skill or role was named, so this lists the strongest profiles.';
+            } else if (words > 12) {
+                r.confirm = true;
+                r.confirmReason = 'This is a long question, so please check the words that will be searched.';
+            }
+        } else if (r.kind == 'data' && r.understood != null && r.understood.startsWith('Asking Einstein')) {
+            r.confirm = true;
+            r.confirmReason = 'The rules could not read this question fully, so Einstein will write the search (1 AI call).';
+        }
+    }
+
+    private static RoutePlan routeQuestion(String question) {
         RoutePlan r = new RoutePlan();
         r.kind = 'people';
         if (String.isBlank(question)) return r;

@@ -54,6 +54,34 @@
     background: var(--qb-plum-soft);
     color: var(--qb-ink);
 }
+/* 17-12-2026: confirm before searching, recommended next searches */
+.confirm {
+    margin-top: 0.75rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--qb-orange, #f47b20);
+    border-radius: 0.6rem;
+    background: var(--qb-plum-soft);
+    color: var(--qb-ink);
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+}
+.confirm-head {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+.confirm-title {
+    font-weight: 700;
+}
+.confirm-text {
+    font-weight: 600;
+}
+.recommend {
+    margin-top: 1rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--qb-line, #ece6ee);
+}
 .unclear-actions {
     display: flex;
     flex-wrap: wrap;

@@ -33,6 +33,24 @@
 
         <!-- Start: suggestions -->
         <template lwc:if={showStart}>
+            <!-- 17-12-2026: confirm before searching -->
+            <template lwc:if={showConfirm}>
+                <div class="confirm" role="region" aria-label="Confirm the search">
+                    <div class="confirm-head">
+                        <lightning-icon icon-name="utility:check" size="x-small" class="chat-reply-icon"></lightning-icon>
+                        <span class="confirm-title">Shall I search this?</span>
+                    </div>
+                    <template lwc:if={heardText}>
+                        <div class="qb-muted">I heard: "{heardText}"</div>
+                    </template>
+                    <div class="confirm-text">{confirmText}</div>
+                    <div class="qb-muted">{confirmReason}</div>
+                    <div class="unclear-actions">
+                        <lightning-button variant="brand" label="Yes, search" icon-name="utility:search" onclick={handleConfirmYes}></lightning-button>
+                        <lightning-button label="Change it" icon-name="utility:edit" onclick={handleConfirmChange}></lightning-button>
+                    </div>
+                </div>
+            </template>
             <template lwc:if={chatReply}>
                 <div class="chat-reply" role="status">
                     <lightning-icon icon-name="utility:chat" size="x-small" class="chat-reply-icon"></lightning-icon>
@@ -187,6 +205,21 @@
                     <lightning-button label="Next" icon-name="utility:chevronright" icon-position="right" onclick={handleNext} disabled={nextDisabled}></lightning-button>
                 </div>
             </template>
+        </template>
+
+        <!-- 17-12-2026: recommended next searches, built by rules from the answer (no AI) -->
+        <template lwc:if={hasRecommendations}>
+            <div class="recommend">
+                <div class="qb-section-title">Recommended next</div>
+                <div class="suggestions">
+                    <template for:each={recommendations} for:item="rec">
+                        <button key={rec.key} class="suggestion" data-query={rec.query} data-action={rec.action} onclick={handleRecommend}>
+                            <lightning-icon icon-name={rec.icon} size="xx-small"></lightning-icon>
+                            <span>{rec.label}</span>
+                        </button>
+                    </template>
+                </div>
+            </div>
         </template>
     </div>
 
