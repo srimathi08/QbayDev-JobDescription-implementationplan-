@@ -490,7 +490,9 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
         return this.appHeight ? 'height:' + this.appHeight + 'px;' : '';
     }
     get bodyClass() {
-        return 'cm-body' + (this.page === 'jobs' ? ' is-split' : '');
+        // 17-12-2026: leads, accounts and opportunities fill the page height like the standard list (is-fill)
+        const fill = ['leads', 'accounts', 'opps'].includes(this.page);
+        return 'cm-body' + (this.page === 'jobs' ? ' is-split' : '') + (fill ? ' is-fill' : '');
     }
     get appClass() {
         return 'cm-app' + (this.wide ? ' is-wide' : '') + (this.phone ? ' is-phone' : '') + (this.menuOpen ? ' is-menu-open' : '');

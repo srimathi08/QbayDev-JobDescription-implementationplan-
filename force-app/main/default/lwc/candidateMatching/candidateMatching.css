@@ -1705,3 +1705,13 @@ tr.is-past td {
     margin-right: 0;
     padding-right: 0;
 }
+/* 17-12-2026: the Leads / Accounts / Opportunities screens fill the page height, like the standard list */
+.cm-body.is-fill {
+    display: flex;
+    flex-direction: column;
+}
+.cm-body.is-fill > c-cm-record-workspace {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+}

@@ -370,3 +370,19 @@
         grid-template-columns: 1fr;
     }
 }
+/* 17-12-2026: fill the height the page gives (Leads / Accounts / Opportunities): the card, and the table or
+   board inside it, grow to the bottom of the page like the standard list; few rows leave white space below */
+.cm-ws {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+}
+.cm-ws > .cm-ws-table,
+.cm-ws > .cm-ws-board,
+.cm-ws > c-cm-list-view {
+    flex: 1 0 auto;
+}
+.cm-ws > .cm-ws-table {
+    min-height: 12rem;
+    background: var(--cm-white);
+}
