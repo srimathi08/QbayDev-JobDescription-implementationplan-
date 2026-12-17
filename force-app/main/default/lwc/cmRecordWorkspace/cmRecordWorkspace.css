@@ -318,12 +318,15 @@
 }
 .cm-ws-new-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    /* 17-12-2026: labels above the fields (label-stacked) and at most two columns, so labels never wrap */
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: 1.25rem;
+    row-gap: 0.15rem;
 }
 .cm-ws-new-foot {
     position: sticky;
     bottom: 0;
+    z-index: 2;
     background: var(--cm-white);
     padding: 0.6rem 0 0.2rem;
     border-top: 1px solid var(--cm-line);
@@ -356,6 +359,11 @@
 }
 @media (max-width: 640px) {
     .cm-ws-filt-row {
+        grid-template-columns: 1fr;
+    }
+}/* 17-12-2026: one column on narrow screens */
+@media (max-width: 40em) {
+    .cm-ws-new-grid {
         grid-template-columns: 1fr;
     }
 }

@@ -51,6 +51,33 @@
                     </div>
                 </div>
             </template>
+            <!-- 17-12-2026: create / edit / delete - nothing changes until the user opens the form or confirms -->
+            <template lwc:if={showAction}>
+                <div class="confirm" role="region" aria-label="Record action">
+                    <div class="confirm-head">
+                        <lightning-icon icon-name="utility:record_update" size="x-small" class="chat-reply-icon"></lightning-icon>
+                        <span class="confirm-title">{actionText}</span>
+                    </div>
+                    <template lwc:if={actionCanCreate}>
+                        <div class="unclear-actions">
+                            <lightning-button variant="brand" label={createButton} icon-name="utility:new" onclick={handleActionCreate}></lightning-button>
+                        </div>
+                    </template>
+                    <template lwc:if={hasActionMatches}>
+                        <ul class="action-list">
+                            <template for:each={actionMatches} for:item="m">
+                                <li key={m.id} class="action-row">
+                                    <button class="qb-link" data-id={m.id} onclick={handleActionOpen}>{m.label}</button>
+                                    <lightning-button variant={m.variant} label={m.buttonLabel} data-id={m.id} onclick={handleActionDo}></lightning-button>
+                                </li>
+                            </template>
+                        </ul>
+                    </template>
+                    <template lwc:if={actionNote}>
+                        <div class="qb-muted" role="status">{actionNote}</div>
+                    </template>
+                </div>
+            </template>
             <template lwc:if={chatReply}>
                 <div class="chat-reply" role="status">
                     <lightning-icon icon-name="utility:chat" size="x-small" class="chat-reply-icon"></lightning-icon>

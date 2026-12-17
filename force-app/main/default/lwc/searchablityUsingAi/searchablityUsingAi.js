@@ -5,8 +5,13 @@ import summarize from '@salesforce/apex/CandidateSearchController.summarize';
 import candidate360 from '@salesforce/apex/CandidateSearchController.candidate360';
 import plan from '@salesforce/apex/DataAskService.plan';
 import ask from '@salesforce/apex/DataAskService.ask';
+import deleteRecord from '@salesforce/apex/MagicSearchActions.deleteRecord';
+import LightningConfirm from 'lightning/confirm';
 
 const PAGE_SIZE = 10;
+// 17-12-2026: records with their own screen in Candidate Matching (Accounts / Opportunities / Leads)
+const CM_TAB = 'Candidate_Matching';
+const CM_VIEWS = { Account: 'accounts', Opportunity: 'opps', Lead: 'leads' };
 // fix 4 (09-12-2026): the AI answer gives up waiting after 30 seconds
 const AI_TIMEOUT_MS = 30000;
 const LOCATION_STOP = new Set(['the', 'and', 'for', 'with', 'who', 'top', 'best', 'role', 'senior', 'junior', 'years', 'year', 'developer', 'compare', 'these', 'them']);
@@ -62,6 +67,9 @@ export default class SearchablityUsingAi extends NavigationMixin(LightningElemen
     heardText = '';
     _fromVoice = false;
     _skipConfirm = false;
+    // 17-12-2026: create / edit / delete asked in Magic Search (plan kind 'action')
+    actionPlan;
+    actionNote = '';
     // shared
     searched = false;
     isLoading = false;
@@ -238,23 +246,140 @@ export default class SearchablityUsingAi extends NavigationMixin(LightningElemen
     }
     // fix 13: open the same records as a standard list view (filters, sorting, inline edit, Chatter on each record)
     get hasListView() {
-        return !!(this.dataAnswer && this.dataAnswer.listViewApiName);
+        const a = this.dataAnswer;
+        return !!(a && a.source !== 'setup' && (a.listViewApiName || CM_VIEWS[a.objectApiName]));
+    }
+    // 17-12-2026: accounts, opportunities and leads open in Candidate Matching's own screens
+    get opensInCm() {
+        return !!(this.dataAnswer && CM_VIEWS[this.dataAnswer.objectApiName]);
     }
     get listViewButton() {
-        return this.dataAnswer ? 'Open list view: ' + this.dataAnswer.listViewLabel : '';
-    }
-    get listViewHint() {
-        if (!this.dataAnswer || this.dataAnswer.listViewExact) {
+        const a = this.dataAnswer;
+        if (!a) {
             return '';
         }
-        return 'No list view has this exact filter yet, so this opens "' + this.dataAnswer.listViewLabel + '". Use its filter panel to narrow it.';
+        if (this.opensInCm) {
+            return a.listViewExact ? 'Open list view: ' + a.listViewLabel : 'Open in Candidate Matching';
+        }
+        return 'Open list view: ' + a.listViewLabel;
+    }
+    get listViewHint() {
+        const a = this.dataAnswer;
+        if (!a || a.listViewExact) {
+            return '';
+        }
+        if (this.opensInCm) {
+            return 'Opens the ' + a.objectLabel + ' screen in Candidate Matching' + (a.recordTypeDeveloperName ? ' on the matching tab' : '')
+                + '. Use its filters to narrow it, or create a list view there.';
+        }
+        return 'No list view has this exact filter yet, so this opens "' + a.listViewLabel + '". Use its filter panel to narrow it.';
     }
     handleOpenListView() {
+        const a = this.dataAnswer;
+        if (this.opensInCm) {
+            this.openInCm(a.objectApiName, {
+                c__lv: a.listViewExact ? a.listViewApiName : undefined,
+                c__rt: a.recordTypeDeveloperName || undefined
+            });
+            return;
+        }
         this[NavigationMixin.Navigate]({
             type: 'standard__objectPage',
-            attributes: { objectApiName: this.dataAnswer.objectApiName, actionName: 'list' },
-            state: { filterName: this.dataAnswer.listViewApiName }
+            attributes: { objectApiName: a.objectApiName, actionName: 'list' },
+            state: { filterName: a.listViewApiName }
         });
+    }
+    openInCm(objectApiName, extra) {
+        const state = { c__view: CM_VIEWS[objectApiName] };
+        Object.keys(extra || {}).forEach((k) => {
+            if (extra[k]) {
+                state[k] = extra[k];
+            }
+        });
+        this[NavigationMixin.Navigate]({ type: 'standard__navItemPage', attributes: { apiName: CM_TAB }, state });
+    }
+
+    // ---------------- 17-12-2026: create / edit / delete ----------------
+    get showAction() {
+        return !!this.actionPlan;
+    }
+    get actionText() {
+        return this.actionPlan ? this.actionPlan.message : '';
+    }
+    get actionCanCreate() {
+        return !!this.actionPlan && this.actionPlan.action === 'create';
+    }
+    get actionIsDelete() {
+        return !!this.actionPlan && this.actionPlan.action === 'delete';
+    }
+    get actionMatches() {
+        if (!this.actionPlan || !this.actionPlan.matches) {
+            return [];
+        }
+        const del = this.actionIsDelete;
+        return this.actionPlan.matches.map((m) => ({
+            ...m,
+            label: m.detail ? m.name + ' · ' + m.detail : m.name,
+            buttonLabel: del ? 'Delete' : 'Edit',
+            variant: del ? 'destructive' : 'brand'
+        }));
+    }
+    get hasActionMatches() {
+        return this.actionMatches.length > 0;
+    }
+    get createButton() {
+        const p = this.actionPlan;
+        return p ? 'Open the New ' + p.objectLabel + ' form' : '';
+    }
+    handleActionCreate() {
+        const p = this.actionPlan;
+        if (CM_VIEWS[p.objectApiName]) {
+            this.openInCm(p.objectApiName, { c__new: '1', c__rt: p.recordTypeDeveloperName });
+            return;
+        }
+        this[NavigationMixin.Navigate]({
+            type: 'standard__objectPage',
+            attributes: { objectApiName: p.objectApiName, actionName: 'new' },
+            state: p.recordTypeId ? { recordTypeId: p.recordTypeId } : {}
+        });
+    }
+    handleActionOpen(event) {
+        const id = event.currentTarget.dataset.id;
+        const p = this.actionPlan;
+        if (CM_VIEWS[p.objectApiName]) {
+            this.openInCm(p.objectApiName, { c__rec: id });
+            return;
+        }
+        this[NavigationMixin.Navigate]({ type: 'standard__recordPage', attributes: { recordId: id, actionName: 'view' } });
+    }
+    async handleActionDo(event) {
+        const id = event.currentTarget.dataset.id;
+        const p = this.actionPlan;
+        const match = p.matches.find((m) => m.id === id) || {};
+        if (p.action === 'edit') {
+            if (CM_VIEWS[p.objectApiName]) {
+                // the record's panel in Candidate Matching, where it is edited with its own layout
+                this.openInCm(p.objectApiName, { c__rec: id });
+            } else {
+                this[NavigationMixin.Navigate]({ type: 'standard__recordPage', attributes: { recordId: id, actionName: 'edit' } });
+            }
+            return;
+        }
+        const ok = await LightningConfirm.open({
+            label: 'Delete ' + p.objectLabel,
+            message: 'Delete "' + match.name + '"? It goes to the Recycle Bin, where an admin can restore it for 15 days.',
+            theme: 'error'
+        });
+        if (!ok) {
+            return;
+        }
+        try {
+            await deleteRecord({ recordId: id });
+            this.actionNote = 'Deleted "' + match.name + '". It is in the Recycle Bin for 15 days.';
+            this.actionPlan = { ...p, matches: p.matches.filter((m) => m.id !== id) };
+        } catch (e) {
+            this.actionNote = this.errorText(e);
+        }
     }
 
     // ---------------- actions ----------------
@@ -351,6 +476,14 @@ export default class SearchablityUsingAi extends NavigationMixin(LightningElemen
                 this.searched = false;
                 return;
             }
+            if (p.kind === 'action') {
+                // 17-12-2026: nothing is changed here - the user opens the form or picks the record
+                this.actionPlan = p.action;
+                this.routeText = '';
+                this.mode = undefined;
+                this.searched = false;
+                return;
+            }
             if (p.kind === 'unclear') {
                 // 16-12-2026: no guess - the user says whether it is people or records
                 this.unclearText = p.understood;
@@ -419,6 +552,8 @@ export default class SearchablityUsingAi extends NavigationMixin(LightningElemen
         return !!this.pendingPlan;
     }
     clearConfirm() {
+        this.actionPlan = undefined;
+        this.actionNote = '';
         this.pendingPlan = undefined;
         this.confirmText = '';
         this.confirmReason = '';

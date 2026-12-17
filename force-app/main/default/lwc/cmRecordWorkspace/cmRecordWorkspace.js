@@ -269,6 +269,46 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
         else if (!v && this.drawerId && this.panelOnly) this.drawerId = undefined;
     }
     _openId;
+    /**
+     * 17-12-2026: open on a tab, an org list view or the New form, from a link (Magic Search):
+     * { rt: record type developer name, orgView: list view API name, create: true, nonce }.
+     */
+    @api
+    get openWith() {
+        return this._openWith;
+    }
+    set openWith(v) {
+        const fresh = v && (!this._openWith || v.nonce !== this._openWith.nonce);
+        this._openWith = v;
+        if (fresh && this._connected) this.applyOpenWith(true);
+    }
+    _openWith;
+    _connected = false;
+    _pendingCreateRt;
+    applyOpenWith(reload) {
+        const o = this._openWith || {};
+        const tab = o.rt ? (this.recordTypeTabs || []).find((t) => (t.rts || []).includes(o.rt)) : undefined;
+        if (tab) this.activeTab = tab.key;
+        if (o.orgView) {
+            this.orgView = o.orgView;
+            this.view = 'table';
+        } else if (reload) {
+            this.orgView = '';
+            this.load();
+        }
+        if (o.create) {
+            this._pendingCreateRt = o.rt || '';
+            this.openNewFor();
+        }
+    }
+    /** the New form with the asked record type, once the record types are loaded */
+    openNewFor() {
+        if (this._pendingCreateRt === undefined || !this.rtList || !this.rtList.length) return;
+        const rt = this.rtList.find((r) => r.devName === this._pendingCreateRt && r.available);
+        this._pendingCreateRt = undefined;
+        this.openNew();
+        if (rt) this.newRtId = rt.id;
+    }
     get showList() {
         return !this.panelOnly;
     }
@@ -279,7 +319,10 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
     loadRecordTypes() {
         this.rtError = undefined;
         getRecordTypes({ objectApiName: this.objectApiName })
-            .then((r) => (this.rtList = r || []))
+            .then((r) => {
+                this.rtList = r || [];
+                this.openNewFor();
+            })
             .catch((e) => {
                 this.rtList = [];
                 this.rtError = 'Could not load the record types. ' + errorText(e);
@@ -300,6 +343,8 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
     connectedCallback() {
         if (this.panelOnly) return;
         this.activeTab = (this.recordTypeTabs[0] || {}).key;
+        this._connected = true;
+        if (this._openWith) this.applyOpenWith(false);
         this.loadRecordTypes();
         if (this._scope === undefined) this._scope = '';
         this.load();

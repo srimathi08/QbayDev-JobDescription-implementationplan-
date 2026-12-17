@@ -211,7 +211,7 @@ const JOB_FILTERS = [
 const PAGE = 50; // CM-360: long lists render 50 rows at a time
 const FRAME_MIN = 300; // px: the smallest frame; below this the page may scroll
 const FIRST = { jobs: PAGE, li: PAGE, pool: PAGE, feed: 30, presented: PAGE, interviews: PAGE };
-const URL_KEYS = ['c__view', 'c__job', 'c__cand', 'c__full', 'c__rec'];
+const URL_KEYS = ['c__view', 'c__job', 'c__cand', 'c__full', 'c__rec', 'c__lv', 'c__rt', 'c__new'];
 
 /** CM-M1: a phone - the Salesforce mobile app on a phone, or any window narrower than 768px. */
 function isPhoneNow() {
@@ -327,6 +327,8 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
     limits = { ...FIRST };
     lastLoaded;
     pageRef;
+    // 17-12-2026: what the record screens open on, from a Magic Search link (c__lv, c__rt, c__new)
+    wsOpen;
 
     @wire(getRecord, { recordId: USER_ID, fields: [FIRST_NAME] })
     user;
@@ -343,6 +345,13 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
         }
         const view = canon(st.c__view);
         if (!view || !known(view)) return;
+        // 17-12-2026: links from Magic Search - open the Accounts / Opportunities / Leads screen on a record type tab,
+        // an org list view or the New form; the keys are then taken out of the URL so Refresh does not repeat them
+        if (st.c__lv || st.c__rt || st.c__new) {
+            this.wsOpen = { orgView: st.c__lv || '', rt: st.c__rt || '', create: st.c__new === '1', nonce: Date.now() };
+            // eslint-disable-next-line @lwc/lwc/no-async-operation
+            window.setTimeout(() => this.syncUrl(), 0);
+        }
         let reload = false;
         if (view !== this.page) {
             this.page = view;

@@ -577,17 +577,17 @@
 
                 <!-- ============ CM-03: leads (10-12-2026 evening: kept here, with the extras) ============ -->
                 <template lwc:if={isLeads}>
-                    <c-cm-record-workspace hide-refresh object-api-name="Lead" open-record-name={openRecName} open-record-id={openRecId} ondrawerclose={recordDrawerClosed} record-type-tabs={leadTabs} columns={leadCols} list-views={leadViews}
+                    <c-cm-record-workspace hide-refresh object-api-name="Lead" open-with={wsOpen} open-record-name={openRecName} open-record-id={openRecId} ondrawerclose={recordDrawerClosed} record-type-tabs={leadTabs} columns={leadCols} list-views={leadViews}
                         row-actions={leadActions} create-label="New lead" empty-text="No lead with this status." empty-all-text="No leads yet." count-field="Status" owner-scope={ownerScope} oncustomaction={handleLeadAction}></c-cm-record-workspace>
                 </template>
 
                 <!-- ============ CM-02: accounts and opportunities ============ -->
                 <template lwc:if={isAccounts}>
-                    <c-cm-record-workspace hide-refresh object-api-name="Account" open-record-name={openRecName} open-record-id={openRecId} ondrawerclose={recordDrawerClosed} record-type-tabs={accountTabs} columns={accountCols}
+                    <c-cm-record-workspace hide-refresh object-api-name="Account" open-with={wsOpen} open-record-name={openRecName} open-record-id={openRecId} ondrawerclose={recordDrawerClosed} record-type-tabs={accountTabs} columns={accountCols}
                         create-label="New account" empty-text="No account of this type matches."></c-cm-record-workspace>
                 </template>
                 <template lwc:if={isOpps}>
-                    <c-cm-record-workspace hide-refresh object-api-name="Opportunity" open-record-name={openRecName} open-record-id={openRecId} ondrawerclose={recordDrawerClosed} record-type-tabs={oppTabs} columns={oppCols} job-record-types={jobRts}
+                    <c-cm-record-workspace hide-refresh object-api-name="Opportunity" open-with={wsOpen} open-record-name={openRecName} open-record-id={openRecId} ondrawerclose={recordDrawerClosed} record-type-tabs={oppTabs} columns={oppCols} job-record-types={jobRts}
                         create-label="New opportunity" empty-text="No opportunity matches." onopenjob={openWorkspaceJob}></c-cm-record-workspace>
                 </template>
 

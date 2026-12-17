@@ -72,6 +72,8 @@ public with sharing class DataAskService {
         @AuraEnabled public String source;
         /** 17-12-2026: the kind of setup question (FIELDS, RECORD_TYPES ...), used for the recommended next questions. */
         @AuraEnabled public String setupTopic;
+        /** 17-12-2026: the record type the rules read, to open the right Candidate Matching tab. */
+        @AuraEnabled public String recordTypeDeveloperName;
     }
 
     /** Fix 3: what the search box will do, shown to the user before any people / data search runs. */
@@ -131,6 +133,8 @@ public with sharing class DataAskService {
         @AuraEnabled public List<String> recordTypes = new List<String>();
         /** 17-12-2026: true = Magic Search shows what it understood and waits for "Yes, search" before searching. */
         @AuraEnabled public Boolean confirm = false;
+        /** 17-12-2026: kind 'action' - create, edit or delete a record (MagicSearchActions). */
+        @AuraEnabled public MagicSearchActions.ActionPlan action;
         /** 17-12-2026: why it asks, shown with the confirmation. */
         @AuraEnabled public String confirmReason;
         /** 17-12-2026: people search - the words that will be searched, and the minimum years. */
@@ -226,6 +230,7 @@ public with sharing class DataAskService {
             }
             ListView v = MagicSearchRules.listViewFor(p);
             if (v == null) return;
+            a.recordTypeDeveloperName = p.recordTypeDeveloperName;
             a.listViewApiName = v.DeveloperName;
             a.listViewLabel = v.Name;
             a.listViewExact = p.listViewHint != null && v.Name.toLowerCase().contains(p.listViewHint.toLowerCase());
@@ -302,6 +307,14 @@ public with sharing class DataAskService {
             return r;
         }
         try {
+            // 17-12-2026: "create / edit / delete ..." opens the form or offers the records found (MagicSearchActions)
+            MagicSearchActions.ActionPlan act = MagicSearchActions.detect(question);
+            if (act != null) {
+                r.kind = 'action';
+                r.action = act;
+                r.understood = act.message;
+                return r;
+            }
             // 16-12-2026: org setup questions are answered from the setup (no AI)
             OrgSetupService.Topic setup = OrgSetupService.detect(question);
             if (setup != null) {

@@ -12,7 +12,7 @@
                         <template lwc:if={s.heading}><div class="cmle-head">{s.heading}</div></template>
                         <div class="cmle-grid">
                             <template for:each={s.fields} for:item="f">
-                                <lightning-input-field key={f.key} field-name={f.name}></lightning-input-field>
+                                <lightning-input-field key={f.key} field-name={f.name} variant="label-stacked"></lightning-input-field>
                             </template>
                         </div>
                     </div>
