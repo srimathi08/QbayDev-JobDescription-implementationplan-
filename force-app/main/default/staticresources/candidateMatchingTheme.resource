@@ -117,3 +117,55 @@
 .cm-app .cm-lv-table .slds-scrollable_x {
     background-color: #fff;
 }
+
+/* 17-12-2026 (row 137): the org theme (Themes and Branding, brand #F47700) paints Salesforce's own selected and
+   filled controls with a darker step of its palette, which shows as brown. Inside Candidate Matching only, the
+   standard controls take the app's exact orange: #F47700 fill, #C95700 hover and orange text/links. */
+.cm-app {
+    --slds-g-color-accent-container-1: #f47700;
+    --slds-g-color-accent-container-2: #c95700;
+    --slds-g-color-accent-container-3: #9e4500;
+    --slds-g-color-on-accent-1: #ffffff;
+    --slds-g-color-on-accent-2: #ffffff;
+    --slds-g-color-on-accent-3: #ffffff;
+    --slds-g-color-accent-1: #c95700;
+    --slds-g-color-accent-2: #9e4500;
+    --slds-g-color-accent-3: #9e4500;
+    --slds-g-color-border-accent-1: #f47700;
+    --slds-g-color-border-accent-2: #c95700;
+    --slds-g-color-border-accent-3: #9e4500;
+    --slds-c-button-brand-color-background: #f47700;
+    --slds-c-button-brand-color-border: #f47700;
+    --slds-c-button-brand-text-color: #ffffff;
+    --slds-c-button-brand-color-background-hover: #c95700;
+    --slds-c-button-brand-color-border-hover: #c95700;
+    --slds-c-button-brand-text-color-hover: #ffffff;
+}
+/* selected button in a button-style radio group (e.g. Chatter's "On: Opportunity / Account") */
+.cm-app .slds-radio_button [type="radio"]:checked + .slds-radio_button__label,
+.cm-app .slds-radio_button [type="radio"]:checked + label {
+    background-color: #f47700;
+    border-color: #f47700;
+    color: #ffffff;
+}
+.cm-app .slds-radio_button [type="radio"]:checked + .slds-radio_button__label:hover,
+.cm-app .slds-radio_button [type="radio"]:checked + label:hover {
+    background-color: #c95700;
+    border-color: #c95700;
+}
+/* standard brand buttons and selected stateful / group buttons */
+.cm-app .slds-button_brand,
+.cm-app .slds-button--brand,
+.cm-app .slds-button_stateful.slds-is-selected,
+.cm-app .slds-button_icon-border-filled.slds-is-selected {
+    background-color: #f47700;
+    border-color: #f47700;
+    color: #ffffff;
+}
+.cm-app .slds-button_brand:hover:not(:disabled),
+.cm-app .slds-button--brand:hover:not(:disabled),
+.cm-app .slds-button_stateful.slds-is-selected:hover {
+    background-color: #c95700;
+    border-color: #c95700;
+    color: #ffffff;
+}
