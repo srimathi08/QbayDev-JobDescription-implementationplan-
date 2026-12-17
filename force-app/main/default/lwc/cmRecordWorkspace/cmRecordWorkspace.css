@@ -372,17 +372,27 @@
 }
 /* 17-12-2026: fill the height the page gives (Leads / Accounts / Opportunities): the card, and the table or
    board inside it, grow to the bottom of the page like the standard list; few rows leave white space below */
+/* 17-12-2026 (row 136): the card keeps its tabs, toolbar and column headers in place; only the rows scroll
+   (the datatable scrolls inside its box, with its header fixed, as on the standard list) */
 .cm-ws {
-    flex: 1 0 auto;
+    flex: 1 1 0;
+    min-height: 0;
     display: flex;
     flex-direction: column;
 }
 .cm-ws > .cm-ws-table,
 .cm-ws > .cm-ws-board,
 .cm-ws > c-cm-list-view {
-    flex: 1 0 auto;
+    flex: 1 1 0;
+    min-height: 12rem;
 }
 .cm-ws > .cm-ws-table {
-    min-height: 12rem;
     background: var(--cm-white);
+}
+.cm-ws > .cm-ws-board {
+    overflow: auto;
+}
+.cm-ws > c-cm-list-view {
+    display: flex;
+    flex-direction: column;
 }

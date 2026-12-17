@@ -154,10 +154,29 @@
     display: flex;
     flex-direction: column;
 }
+/* row 136: the lists scroll inside their card; the card's own tools stay in place */
 section.cm-en,
 .cm-en-split,
 c-cm-record-workspace {
-    flex: 1 0 auto;
+    flex: 1 1 0;
+    min-height: 0;
+}
+section.cm-en {
+    display: flex;
+    flex-direction: column;
+    overflow: auto;
+}
+/* the task list and the team feed scroll; the tools above them stay */
+section.cm-en > .cm-en-list {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: auto;
+}
+.cm-en-split {
+    grid-template-rows: minmax(0, 1fr);
+}
+.cm-en-split > section.cm-en {
+    max-height: 100%;
 }
 c-cm-record-workspace {
     display: flex;

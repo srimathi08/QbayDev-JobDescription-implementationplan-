@@ -16,9 +16,9 @@
 }
 .cm-lv-table {
     /* 17-12-2026: was max-height 60vh; now it fills the page and the rows scroll inside it */
-    flex: 1 0 auto;
-    min-height: 12rem;
-    overflow: auto;
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: hidden;
     background: var(--cm-white, #fff);
 }
 .cm-lv-more {

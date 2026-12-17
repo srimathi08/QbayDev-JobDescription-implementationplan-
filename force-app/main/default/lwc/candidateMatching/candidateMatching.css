@@ -1706,13 +1706,22 @@ tr.is-past td {
     padding-right: 0;
 }
 /* 17-12-2026: the Leads / Accounts / Opportunities screens fill the page height, like the standard list */
+/* 17-12-2026 (row 136): like the standard list, the page body itself does not scroll on these screens - the tabs,
+   list view picker, toolbar and column headers stay in place and only the rows scroll inside the table */
 .cm-body.is-fill {
     display: flex;
     flex-direction: column;
+    overflow: hidden;
 }
 .cm-body.is-fill > c-cm-record-workspace,
 .cm-body.is-fill > c-cm-engage {
-    flex: 1 0 auto;
+    flex: 1 1 0;
+    min-height: 0;
     display: flex;
     flex-direction: column;
+}
+/* phones: the page scrolls as before */
+.cm-app.is-phone .cm-body.is-fill {
+    display: block;
+    overflow: visible;
 }
