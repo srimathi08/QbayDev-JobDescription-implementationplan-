@@ -133,6 +133,8 @@ global without sharing class parseEmail implements Messaging.InboundEmailHandler
             UtilityClass.createElog(new IntakeException('Email from ' + (fromAddress == null ? 'unknown sender' : fromAddress)
                 + ' (subject: ' + (email.subject == null ? '' : email.subject.left(80)) + ') was ignored: '
                 + 'the sender is not an active Salesforce user.'), 'parseEmail', 'senderCheck');
+            // 22-12-2026 (QA CM-UPL-031 / NEW-03): also a Rejected row in the Intake inbox, so recruiters can see it
+            logBlockedSender(email, fromAddress);
             return out;
         }
 
@@ -271,6 +273,47 @@ global without sharing class parseEmail implements Messaging.InboundEmailHandler
 
     /** Tests run with the sender check off unless a test turns it on (the org setting is on). */
     @TestVisible private static Boolean senderCheckInTests = false;
+
+    /** At most this many "sender not allowed" rows a day, so a burst of spam cannot fill the inbox. */
+    @TestVisible static Integer maxBlockedRowsPerDay = 50;
+    public static final String BLOCKED_SENDER_NOTE = 'sender not allowed';
+    /** Request key of those rows (filterable, unlike the status message). */
+    static final String BLOCKED_KEY_PREFIX = 'XS-';
+
+    /**
+     * A Rejected Service__c (no files, no reply) for an email from someone who may not send resumes or JDs.
+     * Marked as acknowledged so no reply is ever sent to the outside sender. Never throws.
+     */
+    @TestVisible
+    private static void logBlockedSender(Messaging.InboundEmail email, String fromAddress) {
+        try {
+            String subject = email.subject;
+            String key = emailKeyOf(email, fromAddress, subject, bodyOf(email));
+            if ([SELECT COUNT() FROM Service__c WHERE Email_Message_Key__c = :key] > 0) return;
+            if ([SELECT COUNT() FROM Service__c WHERE Source_Channel__c = :CHANNEL AND CreatedDate = TODAY
+                    AND Request_Key__c LIKE :(BLOCKED_KEY_PREFIX + '%')] >= maxBlockedRowsPerDay) return;
+            String who = String.isBlank(fromAddress) ? 'an unknown sender' : fromAddress;
+            Integer files = (email.binaryAttachments == null ? 0 : email.binaryAttachments.size())
+                + (email.textAttachments == null ? 0 : email.textAttachments.size());
+            insert new Service__c(
+                Name = (String.isBlank(subject) ? 'Email from ' + who : subject.trim()).left(80),
+                Source_Channel__c = CHANNEL,
+                EmailFrom__c = validEmailOrNull(fromAddress),
+                Email_Subject__c = subject == null ? null : subject.left(32000),
+                Email_Message_Key__c = key,
+                Request_Key__c = (BLOCKED_KEY_PREFIX + sha256(key)).left(64),
+                Retry_Count__c = 0,
+                Status__c = STATUS_REJECTED,
+                Detected_Type__c = 'Other',
+                Acknowledged__c = true,
+                Status_Message__c = 'Rejected (' + BLOCKED_SENDER_NOTE + '): ' + who + ' is not an active Salesforce user, so the email'
+                    + (files > 0 ? ' and its ' + files + (files == 1 ? ' attachment were' : ' attachments were') : ' was')
+                    + ' not processed and no reply was sent. Nothing was created.'
+            );
+        } catch (Exception e) {
+            UtilityClass.createElog(e, 'parseEmail', 'logBlockedSender');
+        }
+    }
 
     private static Boolean senderCheckApplies(IntakeRouter.Settings cfg) {
         if (!cfg.restrictEmailToInternal) return false;
@@ -1158,6 +1201,15 @@ global without sharing class parseEmail implements Messaging.InboundEmailHandler
     }
 
     /** True for the "email text" record of an email with files that turned out not to be a JD (not worth reporting). */
+    /** The row for the email text itself (no attachment, or the text read as a JD / resume), not for a file. */
+    @TestVisible
+    private static Boolean isEmailItself(Service__c s) {
+        if (s.Name == null) return false;
+        if (s.Name == 'Email with no attachment' || s.Name.startsWith(BODY_WITH_FILES_PREFIX) || s.Name.startsWith('Email - ')) return true;
+        String subj = String.isBlank(s.Email_Subject__c) ? null : s.Email_Subject__c.trim().left(80);
+        return subj != null && s.Name == subj && s.Status__c == STATUS_REJECTED && s.Detected_Type__c == 'Other';
+    }
+
     private static Boolean isUnusedEmailText(Service__c s) {
         return s.Name != null && s.Name.startsWith(BODY_WITH_FILES_PREFIX)
             && s.Status__c == STATUS_REJECTED && s.Detected_Type__c == 'Other';
@@ -1300,8 +1352,12 @@ global without sharing class parseEmail implements Messaging.InboundEmailHandler
 
         String greeting = String.isBlank(firstName) ? IntakeText.get('ACK_GREETING_NO_NAME', System.Label.Intake_Ack_Greeting_NoName)
             : IntakeText.formatLabel('ACK_GREETING', System.Label.Intake_Ack_Greeting, new List<Object>{ firstName.trim() });
-        String fileWord = lines.size() == 1 ? IntakeText.get('ACK_ONE_FILE', System.Label.Intake_Ack_One_File)
-            : IntakeText.formatLabel('ACK_FILES', System.Label.Intake_Ack_Files, new List<Object>{ lines.size() });
+        // 22-12-2026 (QA EML-V-006 / DEF-08): count the attached files, not the rows; the email text is not a file
+        Integer fileCount = 0;
+        for (Service__c s : grp) if (!isUnusedEmailText(s) && !isEmailItself(s)) fileCount++;
+        String fileWord = fileCount == 0 ? IntakeText.get('ACK_NO_FILE', 'no attachment')
+            : fileCount == 1 ? IntakeText.get('ACK_ONE_FILE', System.Label.Intake_Ack_One_File)
+            : IntakeText.formatLabel('ACK_FILES', System.Label.Intake_Ack_Files, new List<Object>{ fileCount });
         String intro = IntakeText.formatLabel('ACK_INTRO', System.Label.Intake_Ack_Intro, new List<Object>{ subject, fileWord });
         // the reference must stay "Reference: EM-..." so a reply to this email is recognised (isAcknowledgementReply)
         String referenceText = IntakeText.get('ACK_REFERENCE', System.Label.Intake_Ack_Reference);

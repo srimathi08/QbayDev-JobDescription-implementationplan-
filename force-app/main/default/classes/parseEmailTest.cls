@@ -820,7 +820,11 @@ private class parseEmailTest {
         Messaging.InboundEmailResult r = new parseEmail().handleInboundEmail(e, env(e.fromAddress));
 
         System.assertEquals(true, r.success, 'no bounce, no reply');
-        System.assertEquals(0, intakes().size(), 'nothing created');
+        // 22-12-2026 (QA CM-UPL-031): one Rejected row for the inbox ("sender not allowed"), nothing processed
+        List<Service__c> rows = intakes();
+        System.assertEquals(1, rows.size(), 'only the Rejected inbox row');
+        System.assertEquals('Rejected', rows[0].Status__c);
+        System.assertEquals(0, [SELECT COUNT() FROM ContentVersion WHERE PathOnClient = 'cv.pdf'], 'the file is not saved');
         System.assertEquals(false, parseEmail.isActiveInternalUser(null));
     }
 
@@ -1774,5 +1778,52 @@ private class parseEmailTest {
         String t = parseEmail.chatterText(s, new Map<String, String>());
         System.assertEquals('[From email] Updated existing candidate Ravi: Experience 3 -> 4 years.\nSent by: outside@example.com | File: cv.pdf', t);
         System.assert(parseEmail.chatterText(new Service__c(), new Map<String, String>()).contains('unknown sender'));
+    }
+
+    // 22-12-2026 (QA CM-UPL-031 / NEW-03): an outside sender gets a Rejected inbox row, no reply, no records
+    @IsTest
+    static void outsideSenderIsListedAsRejectedWithoutAReply() {
+        Messaging.InboundEmail email = new Messaging.InboundEmail();
+        email.fromAddress = 'someone.outside@gmail.com';
+        email.subject = 'My resume';
+        email.plainTextBody = 'Please find my resume attached.';
+        Messaging.InboundEmail.BinaryAttachment a = new Messaging.InboundEmail.BinaryAttachment();
+        a.fileName = 'resume.pdf';
+        a.body = Blob.valueOf('%PDF-1.4 resume');
+        email.binaryAttachments = new List<Messaging.InboundEmail.BinaryAttachment>{ a };
+        Messaging.InboundEnvelope env = new Messaging.InboundEnvelope();
+        env.fromAddress = email.fromAddress;
+        parseEmail.senderCheckInTests = true;
+        Test.startTest();
+        new parseEmail().handleInboundEmail(email, env);
+        new parseEmail().handleInboundEmail(email, env); // same email delivered again
+        Integer sent = Limits.getEmailInvocations();
+        Test.stopTest();
+        List<Service__c> rows = [SELECT Name, Status__c, Status_Message__c, Acknowledged__c FROM Service__c WHERE Source_Channel__c = 'Email'];
+        Assert.areEqual(1, rows.size(), 'one row, the repeat delivery is not listed twice');
+        Assert.areEqual('Rejected', rows[0].Status__c);
+        Assert.isTrue(rows[0].Status_Message__c.contains('sender not allowed'), rows[0].Status_Message__c);
+        Assert.isTrue(rows[0].Status_Message__c.contains('its 1 attachment were'), rows[0].Status_Message__c);
+        Assert.isTrue(rows[0].Acknowledged__c, 'never replied to');
+        Assert.areEqual(0, sent, 'no email to the outside sender');
+        Assert.areEqual(0, [SELECT COUNT() FROM ContentVersion WHERE Title = 'resume'], 'the file is not saved');
+    }
+
+    // 22-12-2026 (QA EML-V-006 / DEF-08): no attachment -> "with no attachment", not "with 1 file"
+    @IsTest
+    static void acknowledgementCountsFilesNotRows() {
+        Service__c noFile = new Service__c(Name = 'Short note', Email_Subject__c = 'Short note', Status__c = 'Rejected', Email_Message_Key__c = 'qa-def08-key',
+            Detected_Type__c = 'Other', Source_Channel__c = 'Email', Status_Message__c = 'No resume or job description was found.');
+        Service__c file = new Service__c(Name = 'cv.pdf', Email_Subject__c = 'Two things', Status__c = 'Rejected',
+            Detected_Type__c = 'Other', Source_Channel__c = 'Email', Status_Message__c = 'Not a resume.');
+        Service__c text = new Service__c(Name = 'Email - Two things.pdf', Email_Subject__c = 'Two things', Status__c = 'Rejected',
+            Detected_Type__c = 'Other', Source_Channel__c = 'Email', Status_Message__c = 'Not a JD.');
+        Assert.isTrue(parseEmail.isEmailItself(noFile));
+        Assert.isTrue(parseEmail.isEmailItself(text));
+        Assert.isFalse(parseEmail.isEmailItself(file));
+        parseEmail.Ack a = parseEmail.buildAcknowledgement(new List<Service__c>{ noFile }, 'https://example.com',
+            IntakeRouter.getSettings(), parseEmail.getBranding(), 'Priya');
+        Assert.isTrue(a.text.contains('with no attachment'), a.text);
+        Assert.isFalse(a.text.contains('1 file'), a.text);
     }
 }
