@@ -9,7 +9,7 @@
  * - Each usable attachment (PDF / DOCX by default) becomes its own Service__c with its file.
  * - Files inside forwarded emails (.eml attached to the email) are read as well.
  * - Signature logos, inline images, calendar invites and similar noise are ignored.
- * - Unsupported files (.doc, .msg, .xlsx, large images, oversize files ...) get a Rejected Service__c that says why.
+ * - Unsupported files (.doc, .msg, .xlsx, .txt, attached images, oversize files ...) get a Rejected Service__c that says why.
  * - The same file attached twice in one email is processed once.
  * - An email with no usable attachment but a long text (JD or resume pasted in the mail)
  *   is turned into a PDF of the text and processed like an attachment.
@@ -150,7 +150,7 @@ global without sharing class parseEmail implements Messaging.InboundEmailHandler
         Collector c = new Collector(cfg, out);
         if (email.binaryAttachments != null) {
             for (Messaging.InboundEmail.BinaryAttachment att : email.binaryAttachments) {
-                c.addFile(att.fileName, att.mimeTypeSubType, att.body, isInlineImage(att), 0);
+                c.addFile(att.fileName, att.mimeTypeSubType, att.body, isInlineImage(att), dispositionOf(att).startsWith('attachment'), 0);
             }
         }
         if (email.textAttachments != null) {
@@ -352,7 +352,8 @@ global without sharing class parseEmail implements Messaging.InboundEmailHandler
             this.out = out;
         }
 
-        void addFile(String rawName, String mime, Blob data, Boolean inline, Integer forwardDepth) {
+        /** attached = the mail program marked the file as a real attachment (Content-Disposition: attachment). */
+        void addFile(String rawName, String mime, Blob data, Boolean inline, Boolean attached, Integer forwardDepth) {
             String name = String.isBlank(rawName) ? 'attachment' : rawName.trim();
             String ext = emailFileType(name, mime);
             if (data == null || data.size() == 0) {
@@ -363,7 +364,8 @@ global without sharing class parseEmail implements Messaging.InboundEmailHandler
                 addForwardedEmail(name, data, forwardDepth);
                 return;
             }
-            if (inline || NOISE_EXTENSIONS.contains(ext)) {
+            // 22-12-2026 Anantha (DEF-03): a .txt the sender attached is rejected below with a message, not ignored
+            if (inline || (NOISE_EXTENSIONS.contains(ext) && !isSenderTextFile(name))) {
                 out.ignored.add(name);
                 return;
             }
@@ -379,9 +381,12 @@ global without sharing class parseEmail implements Messaging.InboundEmailHandler
             if (ext != '' && !name.toLowerCase().endsWith('.' + ext)) name = name + '.' + ext;
 
             if (IMAGE_EXTENSIONS.contains(ext)) {
-                // small images are logos / signatures; a big one is usually a photographed or scanned document
+                // small images are logos / signatures; a big one is usually a photographed or scanned document.
+                // 22-12-2026 Anantha (DEF-03): an image sent as a real attachment is rejected at any size,
+                // unless its name was made up by the mail program (image001.png = a signature logo)
                 Integer minImageBytes = scannedImageMinBytes != null ? scannedImageMinBytes : cfg.scannedImageMinKb * 1024;
-                if (data.size() < minImageBytes) {
+                Boolean realAttachment = attached && !isAutoImageName(name);
+                if (!realAttachment && data.size() < minImageBytes) {
                     out.ignored.add(name);
                 } else {
                     items.add(new Item(name, data, '"' + name + '" is an image. Images (for example a photo or scan of a resume) '
@@ -424,6 +429,11 @@ global without sharing class parseEmail implements Messaging.InboundEmailHandler
                 } else {
                     addForwardedEmail(name, Blob.valueOf(content), forwardDepth);
                 }
+                return;
+            }
+            // 22-12-2026 Anantha (DEF-03): a text file the sender attached (.txt, .csv, .rtf) is rejected with a message
+            if (String.isNotBlank(content) && (isSenderTextFile(name) || DOCUMENT_EXTENSIONS.contains(emailFileType(name, mime)))) {
+                addFile(name, mime, Blob.valueOf(content), false, true, forwardDepth);
                 return;
             }
             out.ignored.add(name);
@@ -477,8 +487,10 @@ global without sharing class parseEmail implements Messaging.InboundEmailHandler
                 return;
             }
             if (!isAttachment) return;
-            Boolean inline = p.contentType.startsWith('image/') && (p.disposition.startsWith('inline') || p.header('content-id') != null);
-            addFile(fileName == null ? 'attachment' : fileName, p.contentType, p.decodedBlob(), inline, forwardDepth);
+            Boolean attached = p.disposition.startsWith('attachment');
+            Boolean inline = p.contentType.startsWith('image/') && !attached
+                && (p.disposition.startsWith('inline') || p.header('content-id') != null);
+            addFile(fileName == null ? 'attachment' : fileName, p.contentType, p.decodedBlob(), inline, attached, forwardDepth);
         }
     }
 
@@ -748,13 +760,39 @@ global without sharing class parseEmail implements Messaging.InboundEmailHandler
         String m = att.mimeTypeSubType == null ? '' : att.mimeTypeSubType.toLowerCase();
         if (!m.startsWith('image/')) return false;
         if (att.headers == null) return false;
+        // 22-12-2026 Anantha (DEF-03): Content-Disposition decides first; some mail programs (Gmail) also put a
+        // Content-ID on real attachments
+        String disposition = dispositionOf(att);
+        if (disposition.startsWith('attachment')) return false;
+        if (disposition.startsWith('inline')) return true;
         for (Messaging.InboundEmail.Header h : att.headers) {
-            if (h.name == null) continue;
-            String n = h.name.toLowerCase();
-            if (n == 'content-id') return true;
-            if (n == 'content-disposition' && h.value != null && h.value.toLowerCase().startsWith('inline')) return true;
+            if (h.name != null && h.name.toLowerCase() == 'content-id') return true;
         }
         return false;
+    }
+
+    /** Content-Disposition of an attachment in lower case; '' when the mail program sent none. */
+    private static String dispositionOf(Messaging.InboundEmail.BinaryAttachment att) {
+        if (att.headers == null) return '';
+        for (Messaging.InboundEmail.Header h : att.headers) {
+            if (h.name != null && h.name.toLowerCase() == 'content-disposition' && h.value != null) {
+                return h.value.trim().toLowerCase();
+            }
+        }
+        return '';
+    }
+
+    /** Names that mail programs give to signature logos: image001.png, image.png, Outlook-abc123.png. */
+    @TestVisible
+    private static Boolean isAutoImageName(String name) {
+        return name != null && Pattern.matches('(?i)(image\\d*|outlook-[^.]*)\\.[a-z]{2,5}', name.trim());
+    }
+
+    /** A .txt file the sender attached, not one the mail program added (ATT00001.txt, Untitled attachment 00012.txt). */
+    @TestVisible
+    private static Boolean isSenderTextFile(String name) {
+        if (name == null || !name.trim().toLowerCase().endsWith('.txt')) return false;
+        return !Pattern.matches('(?i)(att\\d+|untitled attachment \\d+)\\.+txt', name.trim());
     }
 
     /** Shared with WhatsAppWebhook: behaviour unchanged. */

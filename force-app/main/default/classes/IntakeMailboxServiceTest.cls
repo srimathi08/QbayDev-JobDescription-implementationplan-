@@ -202,6 +202,8 @@ private class IntakeMailboxServiceTest {
         Map<String, String> expected = new Map<String, String>{
             'empty senders' => 'cannot be empty',
             'bad sender' => 'is not a domain',
+            'two senders on one line' => '"abc.com xyz.com" is not a domain',
+            'bad ending' => '"abc.1" is not a domain',
             'bad email' => 'is not a valid email address',
             'routing without address' => 'needs an email address',
             'bad action' => 'choose one of the options',
@@ -211,6 +213,8 @@ private class IntakeMailboxServiceTest {
         Map<String, Map<String, Object>> cases = new Map<String, Map<String, Object>>{
             'empty senders' => new Map<String, Object>{ 'AuthorizedSenders' => '  ' },
             'bad sender' => new Map<String, Object>{ 'AuthorizedSenders' => 'quadrobay' },
+            'two senders on one line' => new Map<String, Object>{ 'AuthorizedSenders' => 'abc.com xyz.com' },
+            'bad ending' => new Map<String, Object>{ 'AuthorizedSenders' => 'abc.1' },
             'bad email' => new Map<String, Object>{ 'ErrorRoutingAddress' => 'abc@' },
             'routing without address' => new Map<String, Object>{ 'IsErrorRoutingEnabled' => true },
             'bad action' => new Map<String, Object>{ 'AuthorizationFailureAction' => 'Explode' },

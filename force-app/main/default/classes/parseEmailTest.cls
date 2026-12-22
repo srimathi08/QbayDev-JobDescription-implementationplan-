@@ -555,6 +555,115 @@ private class parseEmailTest {
         System.assert(String.join(o.ignored, ',').contains('tiny.png'), o.ignored);
     }
 
+    // ---------------- DEF-03 (22-12-2026): attached images and .txt files are not ignored silently ----------------
+
+    private static Messaging.InboundEmail.BinaryAttachment attWith(String name, String mime, String content, String disposition) {
+        Messaging.InboundEmail.BinaryAttachment a = att(name, mime, content, true); // with a Content-ID, like Gmail
+        Messaging.InboundEmail.Header h = new Messaging.InboundEmail.Header();
+        h.name = 'Content-Disposition';
+        h.value = disposition + '; filename="' + name + '"';
+        a.headers.add(h);
+        return a;
+    }
+
+    private static Messaging.InboundEmail.TextAttachment textAtt(String name, String mime, String content) {
+        Messaging.InboundEmail.TextAttachment t = new Messaging.InboundEmail.TextAttachment();
+        t.fileName = name;
+        t.mimeTypeSubType = mime;
+        t.body = content;
+        return t;
+    }
+
+    private static Map<String, Service__c> intakesByName() {
+        Map<String, Service__c> out = new Map<String, Service__c>();
+        for (Service__c s : intakes()) out.put(s.Name, s);
+        return out;
+    }
+
+    @isTest
+    static void attachedImageAndTextFileAreRejectedByNameAndThePdfIsStillRead() {
+        IntakeRouter.getSettings().enabled = false;
+        Messaging.InboundEmail e = mail('recruiter@quadrobay.com', 'Profiles', 'cv', '<def03a@x>');
+        e.binaryAttachments.add(att('Jane.pdf', 'application/pdf', 'PDF', false));
+        e.binaryAttachments.add(attWith('resume photo.jpg', 'image/jpeg', 'small', 'attachment'));
+        e.textAttachments = new List<Messaging.InboundEmail.TextAttachment>{ textAtt('resume.txt', 'text/plain', 'Jane Doe, developer') };
+
+        parseEmail.Outcome o = parseEmail.receive(e, env(e.fromAddress));
+
+        System.assertEquals(1, o.queued.size(), 'the PDF');
+        System.assertEquals(2, o.rejected.size(), 'the image and the text file');
+        Map<String, Service__c> byName = intakesByName();
+        System.assertEquals('New', byName.get('Jane.pdf').Status__c);
+        Service__c img = byName.get('resume photo.jpg');
+        System.assertEquals('Rejected', img.Status__c);
+        System.assert(img.Status_Message__c.contains('"resume photo.jpg" is an image'), img.Status_Message__c);
+        Service__c txt = byName.get('resume.txt');
+        System.assertEquals('Rejected', txt.Status__c);
+        System.assert(txt.Status_Message__c.contains('"resume.txt" is not a supported file type'), txt.Status_Message__c);
+    }
+
+    @isTest
+    static void signatureLogosAndMailProgramFilesAreStillIgnored() {
+        IntakeRouter.getSettings().enabled = false;
+        Messaging.InboundEmail e = mail('recruiter@quadrobay.com', 'Profiles', 'cv', '<def03b@x>');
+        e.binaryAttachments.add(att('Jane.pdf', 'application/pdf', 'PDF', false));
+        e.binaryAttachments.add(attWith('company logo.png', 'image/png', 'logo1', 'inline'));
+        e.binaryAttachments.add(attWith('image001.png', 'image/png', 'logo2', 'attachment'));
+        e.binaryAttachments.add(attWith('Outlook-ab12cd.png', 'image/png', 'logo3', 'attachment'));
+        e.binaryAttachments.add(att('ATT00001.txt', 'text/plain', 'footer', false));
+        e.textAttachments = new List<Messaging.InboundEmail.TextAttachment>{
+            textAtt('ATT00002.txt', 'text/plain', 'footer'),
+            textAtt('invite.ics', 'text/calendar', 'BEGIN:VCALENDAR'),
+            textAtt('jane.vcf', 'text/vcard', 'BEGIN:VCARD'),
+            textAtt(null, 'text/plain', 'unnamed')
+        };
+
+        parseEmail.Outcome o = parseEmail.receive(e, env(e.fromAddress));
+
+        System.assertEquals(1, o.queued.size());
+        System.assertEquals(0, o.rejected.size(), 'nothing extra is reported: ' + intakes());
+        System.assertEquals(8, o.ignored.size(), o.ignored);
+    }
+
+    @isTest
+    static void bigImageWithAnAutomaticNameIsStillRejected() {
+        IntakeRouter.getSettings().enabled = false;
+        parseEmail.scannedImageMinBytes = 100;
+        Messaging.InboundEmail e = mail('recruiter@quadrobay.com', 'Scan', 'cv', '<def03c@x>');
+        e.binaryAttachments.add(attWith('image0.jpeg', 'image/jpeg', 'x'.repeat(200), 'attachment'));
+
+        parseEmail.Outcome o = parseEmail.receive(e, env(e.fromAddress));
+
+        System.assertEquals(1, o.rejected.size(), 'a scanned document, as before');
+    }
+
+    @isTest
+    static void imageAndTextFileInsideAForwardedEmailAreRejected() {
+        IntakeRouter.getSettings().enabled = false;
+        String raw = 'Subject: profiles\r\nContent-Type: multipart/mixed; boundary=B\r\n\r\n'
+            + '--B\r\nContent-Type: image/png; name="scan.png"\r\nContent-ID: <f_1>\r\n'
+            + 'Content-Disposition: attachment; filename="scan.png"\r\n\r\nPNG\r\n'
+            + '--B\r\nContent-Type: text/plain; name="notes.txt"\r\n'
+            + 'Content-Disposition: attachment; filename="notes.txt"\r\n\r\nsome notes\r\n'
+            + '--B\r\nContent-Type: image/png\r\nContent-ID: <l>\r\nContent-Disposition: inline; filename="logo.png"\r\n\r\nLOGO\r\n--B--\r\n';
+        Messaging.InboundEmail e = mail('recruiter@quadrobay.com', 'FW: profiles', 'see', '<def03d@x>');
+        e.binaryAttachments.add(att('profiles.eml', 'message/rfc822', raw, false));
+
+        parseEmail.Outcome o = parseEmail.receive(e, env(e.fromAddress));
+
+        System.assertEquals(2, o.rejected.size(), intakes());
+        System.assertEquals(new Set<String>{ 'scan.png', 'notes.txt' }, intakesByName().keySet());
+        System.assert(String.join(o.ignored, ',').contains('logo.png'), o.ignored);
+    }
+
+    @isTest
+    static void automaticNamesAreRecognised() {
+        for (String n : new List<String>{ 'image001.png', 'IMAGE.JPG', 'Outlook-x1.gif' }) System.assert(parseEmail.isAutoImageName(n), n);
+        for (String n : new List<String>{ 'my image001.png', 'scan.png', 'images.png', null }) System.assert(!parseEmail.isAutoImageName(n), n);
+        for (String n : new List<String>{ 'resume.txt', 'Attachment.TXT' }) System.assert(parseEmail.isSenderTextFile(n), n);
+        for (String n : new List<String>{ 'ATT00001.txt', 'Untitled attachment 00012.txt', 'a.html', null }) System.assert(!parseEmail.isSenderTextFile(n), n);
+    }
+
     @isTest
     static void oversizeFilesAreRejectedWithoutSavingTheFile() {
         IntakeRouter.Settings cfg = IntakeRouter.getSettings();

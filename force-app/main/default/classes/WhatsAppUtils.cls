@@ -171,7 +171,12 @@ public without sharing class WhatsAppUtils {
         val.value = accessToken.trim();
         val.encrypted = true;
         credInput.credentials.put('AccessToken', val);
-        ConnectApi.NamedCredentials.createCredential(credInput);
+        try {
+            ConnectApi.NamedCredentials.updateCredential(credInput);
+        } catch (Exception e) {
+            // First-time setup when Meta_Principal has no stored credential yet
+            ConnectApi.NamedCredentials.createCredential(credInput);
+        }
     }
 
     public static Boolean hasNamedCredentialToken() {

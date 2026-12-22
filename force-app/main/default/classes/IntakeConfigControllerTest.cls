@@ -127,6 +127,17 @@ private class IntakeConfigControllerTest {
         IntakeConfigController.Field d = new IntakeConfigController.Field();
         d.kind = 'domains'; d.label = 'D';
         System.assertEquals(null, IntakeConfigController.validate(d, 'quadrobay.com, @example.co.in'));
+        // NEW-38 (22-12-2026): one entry per line, a space does not separate entries, the ending has 2+ letters
+        System.assertEquals(null, IntakeConfigController.validate(d, 'quadrobay.com\r\n example.co.in \nmy-client.io'));
+        System.assert(IntakeConfigController.validate(d, 'abc.com xyz.com').contains('"abc.com xyz.com" is not a valid domain'));
+        System.assert(IntakeConfigController.validate(d, 'quadro bay.com').contains('"quadro bay.com"'));
+        for (String bad : new List<String>{ '1.2', 'abc.c', 'quadrobay', '-abc.com', 'abc..com', 'a@abc.com' }) {
+            System.assertNotEquals(null, IntakeConfigController.validate(d, bad), bad);
+        }
+        IntakeConfigController.Field m = new IntakeConfigController.Field();
+        m.kind = 'emails'; m.label = 'M';
+        System.assertEquals(null, IntakeConfigController.validate(m, 'a@quadrobay.com\nb@quadrobay.com'));
+        System.assertNotEquals(null, IntakeConfigController.validate(m, 'a@quadrobay.com b@quadrobay.com'));
         IntakeConfigController.Field a = new IntakeConfigController.Field();
         a.kind = 'address'; a.label = 'A';
         System.assertNotEquals(null, IntakeConfigController.validate(a, 'nobody-here@example.invalid'));

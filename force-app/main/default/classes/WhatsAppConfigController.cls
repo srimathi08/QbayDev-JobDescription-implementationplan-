@@ -1309,7 +1309,7 @@ public with sharing class WhatsAppConfigController {
                 display(curSet?.Active_Profile__c), label + ' (' + devName + ')'));
         }
 
-        deploy(records, logs);
+        deployDeferred(records, logs);
         return groupId;
     }
 
@@ -1356,7 +1356,7 @@ public with sharing class WhatsAppConfigController {
                 'Switched active Meta profile', WA_RECORD + '.Active_Profile__c',
                 display(curSet?.Account_Label__c), String.valueOf(profMap.get('Account_Name__c')))
         };
-        deploy(records, logs);
+        deployDeferred(records, logs);
         return groupId;
     }
 
@@ -1861,6 +1861,27 @@ public with sharing class WhatsAppConfigController {
         lastDeployId = jobId;
         for (Intake_Config_Change__c c : log) c.Deploy_Job_Id__c = jobId;
         System.enqueueJob(new IntakeConfigDeployCallback.LogWriter(groupId, log));
+    }
+
+    /** Runs Metadata.Operations.enqueueDeployment in a separate transaction after non-setup DML (e.g. WhatsApp_Credential__c). */
+    private static void deployDeferred(List<Metadata.Metadata> records, List<Intake_Config_Change__c> log) {
+        if (Test.isRunningTest()) {
+            deploy(records, log);
+            return;
+        }
+        System.enqueueJob(new MetadataDeployQueueable(records, log));
+    }
+
+    public class MetadataDeployQueueable implements Queueable {
+        private List<Metadata.Metadata> records;
+        private List<Intake_Config_Change__c> log;
+        public MetadataDeployQueueable(List<Metadata.Metadata> records, List<Intake_Config_Change__c> log) {
+            this.records = records;
+            this.log = log;
+        }
+        public void execute(QueueableContext ctx) {
+            deploy(records, log);
+        }
     }
 
     private static Intake_Config_Change__c change(String groupId, String section, String setting, String key, String oldValue, String newValue) {

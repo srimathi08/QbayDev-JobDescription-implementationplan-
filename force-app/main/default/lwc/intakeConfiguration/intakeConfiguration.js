@@ -222,7 +222,8 @@ export default class IntakeConfiguration extends NavigationMixin(LightningElemen
     normal(f, v) {
         if (f.kind === 'toggle') return v === true || v === 'true' ? 'true' : 'false';
         if (f.kind === 'choices' || f.kind === 'domains' || f.kind === 'emails') {
-            return String(v || '').split(/[,;\s]+/).map((s) => s.trim().toLowerCase()).filter((s) => s).sort().join(',');
+            // a space does not separate domains or addresses (NEW-38)
+            return String(v || '').split(f.kind === 'choices' ? /[,;\s]+/ : /[,;\r\n]+/).map((s) => s.trim().toLowerCase()).filter((s) => s).sort().join(',');
         }
         if (f.kind === 'number') return v === '' || v === null || v === undefined ? '' : String(Number(v));
         return String(v === null || v === undefined ? '' : v).trim();
@@ -354,7 +355,7 @@ export default class IntakeConfiguration extends NavigationMixin(LightningElemen
                 return o ? o.label : x;
             }).join(', ');
         }
-        if (f.kind === 'domains' || f.kind === 'emails') return String(v).split(/[,;\s]+/).filter((s) => s).join(', ');
+        if (f.kind === 'domains' || f.kind === 'emails') return String(v).split(/[,;\r\n]+/).map((s) => s.trim()).filter((s) => s).join(', ');
         if (f.kind === 'address' && !v) return 'The system user';
         return String(v) + (f.unit && f.kind === 'number' ? ' ' + f.unit : '');
     }
@@ -374,7 +375,7 @@ export default class IntakeConfiguration extends NavigationMixin(LightningElemen
                 this.sectionChanges.forEach((f) => {
                     record = f.record;
                     let v = this.drafts[this.key(f)];
-                    if (f.kind === 'domains' || f.kind === 'emails') v = String(v || '').split(/[,;\s]+/).filter((s) => s).join(',');
+                    if (f.kind === 'domains' || f.kind === 'emails') v = String(v || '').split(/[,;\r\n]+/).map((s) => s.trim()).filter((s) => s).join(',');
                     changes[f.apiName] = f.kind === 'toggle' ? v === true || v === 'true' : v;
                     original[f.apiName] = f.value === undefined ? null : f.value;
                 });
@@ -392,7 +393,7 @@ export default class IntakeConfiguration extends NavigationMixin(LightningElemen
                 const original = {};
                 this.mailboxChanges.forEach((f) => {
                     let v = this.mbDrafts[f.apiName];
-                    if (f.kind === 'senders') v = String(v || '').split(/[,;\s]+/).filter((s) => s).join(',');
+                    if (f.kind === 'senders') v = String(v || '').split(/[,;\r\n]+/).map((s) => s.trim()).filter((s) => s).join(',');
                     changes[f.apiName] = f.kind === 'toggle' ? v === true || v === 'true' : v;
                     original[f.apiName] = f.value === undefined ? null : f.value;
                 });
@@ -792,7 +793,7 @@ export default class IntakeConfiguration extends NavigationMixin(LightningElemen
     }
     mbNormal(f, v) {
         if (f.kind === 'toggle') return v === true || v === 'true' ? 'true' : 'false';
-        if (f.kind === 'senders') return String(v || '').split(/[,;\s]+/).map((s) => s.trim().toLowerCase().replace(/^@/, '')).filter((s) => s).sort().join(',');
+        if (f.kind === 'senders') return String(v || '').split(/[,;\r\n]+/).map((s) => s.trim().toLowerCase().replace(/^@/, '')).filter((s) => s).sort().join(',');
         return String(v === null || v === undefined ? '' : v).trim();
     }
     mbChanged(f) {
@@ -832,7 +833,7 @@ export default class IntakeConfiguration extends NavigationMixin(LightningElemen
             const o = (f.options || []).find((p) => p.value === v);
             return o ? o.label : v;
         }
-        if (f.kind === 'senders') return String(v).split(/[,;\s]+/).filter((s) => s).join(', ');
+        if (f.kind === 'senders') return String(v).split(/[,;\r\n]+/).map((s) => s.trim()).filter((s) => s).join(', ');
         return String(v);
     }
     openMailboxReview() {

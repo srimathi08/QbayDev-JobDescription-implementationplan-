@@ -288,7 +288,7 @@ public with sharing class IntakeMailboxService {
         String v = raw == null ? '' : String.valueOf(raw).trim();
         if (def.kind == 'senders') {
             List<String> parts = new List<String>();
-            for (String p : v.split('[,;\\s]+')) if (String.isNotBlank(p)) parts.add(p.trim().toLowerCase().removeStart('@'));
+            for (String p : IntakeConfigController.splitLines(v)) parts.add(p.toLowerCase().removeStart('@'));
             return String.join(parts, ',');
         }
         return v;
@@ -302,7 +302,7 @@ public with sharing class IntakeMailboxService {
             if (s == '') return name + ' cannot be empty: that would let anyone send. Add at least one domain or address.';
             if (s.length() > 1000) return name + ' is too long (at most 1000 characters).';
             for (String p : s.split(',')) {
-                Boolean isDomain = Pattern.matches('^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$', p);
+                Boolean isDomain = IntakeConfigController.isDomain(p);
                 Boolean isEmail = Pattern.matches('^[a-z0-9._%+\'-]+@[a-z0-9.-]+\\.[a-z]{2,}$', p);
                 if (!isDomain && !isEmail) return name + ': "' + p + '" is not a domain (quadrobay.com) or an email address.';
             }

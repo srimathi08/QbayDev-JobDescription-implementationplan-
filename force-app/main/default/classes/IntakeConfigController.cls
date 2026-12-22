@@ -162,7 +162,7 @@ public with sharing class IntakeConfigController {
             'When an email has files, its text is also checked as a job description if it is at least this long. 0 = never.',
             'number', s?.Min_Body_Length_With_Files__c, '800', 0, 20000, 'characters'));
         Field img = f('setting', 'Scanned_Image_Min_KB__c', 'files', 'Image size treated as a scanned document',
-            'Images at least this big are treated as a scanned resume (rejected with a message). Smaller images are ignored as logos.',
+            'Images at least this big are treated as a scanned resume (rejected with a message). Smaller images are ignored as logos, unless they were sent as a real attachment.',
             'number', s?.Scanned_Image_Min_KB__c, '150', 10, 5000, 'KB');
         img.advanced = true;
         out.add(img);
@@ -491,13 +491,13 @@ public with sharing class IntakeConfigController {
             if (def.min != null && d < def.min) return name + ' must be at least ' + def.min + '.';
             if (def.max != null && d > def.max) return name + ' must be at most ' + def.max + '.';
         } else if (def.kind == 'domains') {
-            for (String p : splitList(v)) {
-                if (!Pattern.matches('^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$', p.toLowerCase().removeStart('@'))) {
+            for (String p : splitLines(v)) {
+                if (!isDomain(p.toLowerCase().removeStart('@'))) {
                     return name + ': "' + p + '" is not a valid domain (example: quadrobay.com).';
                 }
             }
         } else if (def.kind == 'emails') {
-            for (String p : splitList(v)) {
+            for (String p : splitLines(v)) {
                 if (!Pattern.matches('^[A-Za-z0-9._%+\'-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$', p)) return name + ': "' + p + '" is not a valid email address.';
             }
             if (v.length() > 255) return name + ' is too long (at most 255 characters).';
@@ -527,11 +527,11 @@ public with sharing class IntakeConfigController {
         if (def.kind == 'number') return v == '' ? null : (Object) Decimal.valueOf(v).setScale(0);
         if (def.kind == 'domains') {
             List<String> parts = new List<String>();
-            for (String p : splitList(v)) parts.add(p.toLowerCase().removeStart('@'));
+            for (String p : splitLines(v)) parts.add(p.toLowerCase().removeStart('@'));
             return parts.isEmpty() ? null : String.join(parts, ',');
         }
         if (def.kind == 'emails' || def.kind == 'choices') {
-            List<String> parts = splitList(v);
+            List<String> parts = def.kind == 'emails' ? splitLines(v) : splitList(v);
             return parts.isEmpty() ? null : String.join(parts, ',');
         }
         return v == '' ? null : v;
@@ -759,6 +759,22 @@ public with sharing class IntakeConfigController {
         if (a instanceof Boolean || b instanceof Boolean) return (a == true || x == 'true') == (b == true || y == 'true');
         try { if (x != '' && y != '') return Decimal.valueOf(x) == Decimal.valueOf(y); } catch (Exception e) { /* not numbers */ }
         return x == y;
+    }
+
+    /**
+     * 22-12-2026 Anantha (NEW-38): domains and addresses, one per line (or separated by a comma or semicolon, as saved).
+     * A space does not separate entries, so "abc.com xyz.com" on one line is reported as an invalid entry.
+     */
+    public static List<String> splitLines(String raw) {
+        List<String> out = new List<String>();
+        if (String.isBlank(raw)) return out;
+        for (String p : raw.split('[,;\\r\\n]+')) if (String.isNotBlank(p)) out.add(p.trim());
+        return out;
+    }
+
+    /** A domain such as quadrobay.com (lower case); the ending has at least 2 letters. Also used by IntakeMailboxService. */
+    public static Boolean isDomain(String d) {
+        return d != null && Pattern.matches('^([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)+([a-z]{2,}|xn--[a-z0-9-]+)$', d);
     }
 
     private static List<String> splitList(String raw) {
