@@ -1007,7 +1007,8 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
                     typeAttributes: { label: { fieldName: 'Name' }, name: 'open', variant: 'base', title: 'Open details' }
                 };
             }
-            const col = { label: c.label, fieldName: flat(c.field), type: c.type || 'text', sortable: true, editable: !this.isReadOnly && !!c.editable && !c.field.includes('.') };
+            // 22-12-2026 (CM-ACC-007): url columns show a link and edit as text (cmDatatable webUrl)
+            const col = { label: c.label, fieldName: flat(c.field), type: c.type === 'url' ? 'webUrl' : c.type || 'text', sortable: true, editable: !this.isReadOnly && !!c.editable && !c.field.includes('.') };
             if (c.initialWidth) col.initialWidth = c.initialWidth;
             if (c.type === 'date') col.typeAttributes = { day: '2-digit', month: 'short', year: 'numeric' };
             if (c.type === 'date-local') col.typeAttributes = { day: '2-digit', month: 'short', year: 'numeric' };
