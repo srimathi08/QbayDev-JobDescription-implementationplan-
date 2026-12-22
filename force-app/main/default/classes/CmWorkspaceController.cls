@@ -343,6 +343,61 @@ public with sharing class CmWorkspaceController {
         MatchCenterController.postToFeed(parentId, text, mentionUserId);
     }
 
+    /**
+     * 22-12-2026 (QA CM-CHT-006): post with a file the user uploaded (ContentDocument). The file is shared with
+     * the record through the post. Without a file this is postFeed.
+     */
+    @AuraEnabled
+    public static void postFeedWithFile(Id parentId, String text, Id mentionUserId, Id contentDocumentId) {
+        if (contentDocumentId == null) { postFeed(parentId, text, mentionUserId); return; }
+        if (parentId == null) throw aura('Choose a record first.');
+        String type = String.valueOf(parentId.getSObjectType());
+        if (!FEED_TYPES.contains(type)) throw aura('Posts go on accounts, opportunities and leads only.');
+        List<ContentVersion> vs = [SELECT Id FROM ContentVersion WHERE ContentDocumentId = :contentDocumentId AND IsLatest = true LIMIT 1];
+        if (vs.isEmpty()) throw aura('The file was not found. Please attach it again.');
+        String body = String.isBlank(text) ? '' : text.trim().left(10000);
+        try {
+            if (mentionUserId == null || Test.isRunningTest()) {
+                insert new FeedItem(ParentId = parentId, Body = String.isBlank(body) ? null : body, Type = 'ContentPost', RelatedRecordId = vs[0].Id);
+                return;
+            }
+            ConnectApi.FeedItemInput input = new ConnectApi.FeedItemInput();
+            input.subjectId = parentId;
+            input.feedElementType = ConnectApi.FeedElementType.FeedItem;
+            input.body = new ConnectApi.MessageBodyInput();
+            input.body.messageSegments = new List<ConnectApi.MessageSegmentInput>();
+            ConnectApi.MentionSegmentInput mention = new ConnectApi.MentionSegmentInput();
+            mention.id = mentionUserId;
+            input.body.messageSegments.add(mention);
+            ConnectApi.TextSegmentInput t = new ConnectApi.TextSegmentInput();
+            t.text = ' ' + body;
+            input.body.messageSegments.add(t);
+            input.capabilities = new ConnectApi.FeedElementCapabilitiesInput();
+            input.capabilities.files = new ConnectApi.FilesCapabilityInput();
+            input.capabilities.files.items = new List<ConnectApi.FileIdInput>();
+            ConnectApi.FileIdInput f = new ConnectApi.FileIdInput();
+            f.id = contentDocumentId;
+            input.capabilities.files.items.add(f);
+            ConnectApi.ChatterFeeds.postFeedElement(Network.getNetworkId(), input);
+        } catch (Exception e) {
+            UtilityClass.createElog(e, 'CmWorkspaceController', 'postFeedWithFile');
+            throw aura(CmErrors.friendly('Could not post', e));
+        }
+    }
+
+    /** 22-12-2026 (QA CM-CHT-005): comment on a team feed post. */
+    @AuraEnabled
+    public static void addFeedComment(Id feedItemId, String text) {
+        if (feedItemId == null) throw aura('Choose a post first.');
+        if (String.isBlank(text)) throw aura('Write a comment first.');
+        try {
+            insert new FeedComment(FeedItemId = feedItemId, CommentBody = text.trim().left(10000), CommentType = 'TextComment');
+        } catch (Exception e) {
+            UtilityClass.createElog(e, 'CmWorkspaceController', 'addFeedComment');
+            throw aura(CmErrors.friendly('Could not add the comment', e));
+        }
+    }
+
     // ------------------------------------------------------------------ Engage (CM-04)
 
     public class ActivityRow {
@@ -463,6 +518,17 @@ public with sharing class CmWorkspaceController {
         @AuraEnabled public String text;
         @AuraEnabled public Datetime whenOn;
         @AuraEnabled public Integer comments;
+        // 22-12-2026 (QA CM-CHT-005 / CM-CHT-006): comments under the post and the attached file
+        @AuraEnabled public List<CommentRow> commentList;
+        @AuraEnabled public Id fileId;        // ContentDocumentId
+        @AuraEnabled public String fileName;
+    }
+
+    public class CommentRow {
+        @AuraEnabled public Id id;
+        @AuraEnabled public String who;
+        @AuraEnabled public String text;
+        @AuraEnabled public Datetime whenOn;
     }
 
     /**
@@ -482,13 +548,18 @@ public with sharing class CmWorkspaceController {
             parents.addAll(new Map<Id, Account>([SELECT Id FROM Account WITH USER_MODE ORDER BY LastModifiedDate DESC LIMIT 300]).keySet());
         }
         List<FeedRow> out = new List<FeedRow>();
+        Set<Id> versionIds = new Set<Id>();
+        Map<Id, FeedRow> rowByVersion = new Map<Id, FeedRow>();
         try {
             for (FeedItem f : [
-                SELECT Id, Body, Title, CreatedDate, CreatedBy.Name, ParentId, Parent.Name, CommentCount
+                SELECT Id, Body, Title, Type, RelatedRecordId, CreatedDate, CreatedBy.Name, ParentId, Parent.Name, CommentCount,
+                    (SELECT Id, CommentBody, CreatedDate, CreatedBy.Name FROM FeedComments ORDER BY CreatedDate ASC LIMIT 20)
                 FROM FeedItem WHERE ParentId IN :parents ORDER BY CreatedDate DESC LIMIT :lim
             ]) {
-                String body = f.Body == null ? f.Title : f.Body.stripHtmlTags();
-                if (String.isBlank(body)) continue;
+                String body = f.Body == null ? '' : f.Body.stripHtmlTags();
+                Boolean hasFile = f.Type == 'ContentPost' && f.RelatedRecordId != null;
+                if (String.isBlank(body) && !hasFile) body = f.Title;
+                if (String.isBlank(body) && !hasFile) continue;
                 FeedRow r = new FeedRow();
                 r.id = f.Id;
                 r.parentId = f.ParentId;
@@ -498,7 +569,25 @@ public with sharing class CmWorkspaceController {
                 r.text = body.abbreviate(1000);
                 r.whenOn = f.CreatedDate;
                 r.comments = f.CommentCount;
+                r.commentList = new List<CommentRow>();
+                for (FeedComment c : f.FeedComments) {
+                    CommentRow cr = new CommentRow();
+                    cr.id = c.Id;
+                    cr.who = c.CreatedBy?.Name;
+                    cr.text = c.CommentBody == null ? '' : c.CommentBody.stripHtmlTags().abbreviate(1000);
+                    cr.whenOn = c.CreatedDate;
+                    r.commentList.add(cr);
+                }
+                if (hasFile) { versionIds.add(f.RelatedRecordId); rowByVersion.put(f.RelatedRecordId, r); }
                 out.add(r);
+            }
+            if (!versionIds.isEmpty()) {
+                for (ContentVersion v : [SELECT Id, ContentDocumentId, Title, FileExtension FROM ContentVersion WHERE Id IN :versionIds]) {
+                    FeedRow r = rowByVersion.get(v.Id);
+                    if (r == null) continue;
+                    r.fileId = v.ContentDocumentId;
+                    r.fileName = v.Title + (String.isBlank(v.FileExtension) || v.Title.endsWithIgnoreCase('.' + v.FileExtension) ? '' : '.' + v.FileExtension);
+                }
             }
         } catch (Exception e) {
             UtilityClass.createElog(e, 'CmWorkspaceController', 'getTeamFeed');

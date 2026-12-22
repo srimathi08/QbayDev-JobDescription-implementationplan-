@@ -185,3 +185,8 @@ c-cm-record-workspace {
 .cm-en-split > section.cm-en:last-child {
     align-self: stretch;
 }
+/* 22-12-2026 (QA CM-CHT-005 / 006): comments and files on team feed posts */
+.cm-en-comments { margin: 6px 0 0 18px; padding-left: 10px; border-left: 2px solid var(--cm-line, #e5e7eb); list-style: none; }
+.cm-en-comments li { margin: 4px 0; }
+.cm-en-comment { margin-top: 4px; font-size: 12px; }
+.cm-en-file { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; }

@@ -4,7 +4,9 @@ import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import getActivities from '@salesforce/apex/CmWorkspaceController.getActivities';
 import completeTask from '@salesforce/apex/CmWorkspaceController.completeTask';
 import getTeamFeed from '@salesforce/apex/CmWorkspaceController.getTeamFeed';
-import postFeed from '@salesforce/apex/CmWorkspaceController.postFeed';
+import postFeedWithFile from '@salesforce/apex/CmWorkspaceController.postFeedWithFile';
+import addFeedComment from '@salesforce/apex/CmWorkspaceController.addFeedComment';
+import USER_ID from '@salesforce/user/Id';
 
 /**
  * Candidate Matching - Engage (07-12-2026, CM-04).
@@ -276,7 +278,12 @@ export default class CmEngage extends NavigationMixin(LightningElement) {
             ...f,
             when: this.fmtDateTime(f.whenOn),
             icon: f.parentType === 'Account' ? 'standard:account' : 'standard:opportunity',
-            commentText: f.comments ? f.comments + (f.comments === 1 ? ' comment' : ' comments') : ''
+            commentText: f.comments ? f.comments + (f.comments === 1 ? ' comment' : ' comments') : '',
+            // 22-12-2026 (QA CM-CHT-005 / 006): comments, comment box and the attached file
+            commentRows: (f.commentList || []).map((c) => ({ ...c, when: this.fmtDateTime(c.whenOn) })),
+            hasComments: (f.commentList || []).length > 0,
+            commenting: this.commentFor === f.id,
+            hasFile: !!f.fileId
         }));
     }
     get hasFeed() {
@@ -343,13 +350,67 @@ export default class CmEngage extends NavigationMixin(LightningElement) {
         return { criteria: [{ fieldPath: 'IsActive', operator: 'eq', value: true }] };
     }
     get postDisabled() {
-        return this.posting || !this.postParentId || !(this.postText || '').trim();
+        return this.posting || !this.postParentId || (!(this.postText || '').trim() && !this.postFile);
+    }
+    // 22-12-2026 (QA CM-CHT-006): one file can go with the post
+    userId = USER_ID;
+    postFile;
+    get postFileName() {
+        return this.postFile ? this.postFile.name : '';
+    }
+    handlePostFile(event) {
+        const f = (event.detail.files || [])[0];
+        if (f) this.postFile = { id: f.documentId, name: f.name };
+    }
+    removePostFile() {
+        this.postFile = undefined;
+    }
+    openFile(event) {
+        const id = event.currentTarget.dataset.id;
+        this[NavigationMixin.Navigate]({ type: 'standard__namedPage', attributes: { pageName: 'filePreview' }, state: { selectedRecordId: id } });
+    }
+    // 22-12-2026 (QA CM-CHT-005): comment on a post
+    commentFor;
+    commentText = '';
+    commentSaving = false;
+    startComment(event) {
+        this.commentFor = event.currentTarget.dataset.id;
+        this.commentText = '';
+    }
+    cancelComment() {
+        this.commentFor = undefined;
+        this.commentText = '';
+    }
+    handleCommentText(event) {
+        this.commentText = event.detail.value;
+    }
+    get commentDisabled() {
+        return this.commentSaving || !(this.commentText || '').trim();
+    }
+    async saveComment() {
+        this.commentSaving = true;
+        try {
+            await addFeedComment({ feedItemId: this.commentFor, text: this.commentText.trim() });
+            this.toast('Comment added', 'Your comment is under the post.', 'success');
+            this.cancelComment();
+            this.loadFeed();
+        } catch (e) {
+            this.toast('Could not add the comment', this.message(e), 'error');
+        } finally {
+            this.commentSaving = false;
+        }
     }
     async handlePost() {
         this.posting = true;
         try {
-            await postFeed({ parentId: this.postParentId, text: this.postText.trim(), mentionUserId: this.mentionId || null });
+            await postFeedWithFile({
+                parentId: this.postParentId,
+                text: (this.postText || '').trim(),
+                mentionUserId: this.mentionId || null,
+                contentDocumentId: this.postFile ? this.postFile.id : null
+            });
             this.postText = '';
+            this.postFile = undefined;
             this.toast('Posted', "Your post is on the selected record's Chatter feed.", 'success');
             this.loadFeed();
         } catch (e) {

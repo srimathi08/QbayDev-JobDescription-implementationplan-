@@ -134,6 +134,17 @@
                 <lightning-record-picker class="cm-en-block" label="@Mention (optional)" placeholder="Search people" object-api-name="User"
                     filter={userFilter} onchange={handleMention}></lightning-record-picker>
                 <lightning-textarea class="cm-en-block" label="Message" value={postText} onchange={handlePostText} max-length="5000"></lightning-textarea>
+                <template lwc:if={postFile}>
+                    <div class="cm-en-block cm-en-file">
+                        <lightning-icon icon-name="doctype:attachment" size="x-small" alternative-text="File"></lightning-icon>
+                        <span>{postFileName}</span>
+                        <button class="cm-link" onclick={removePostFile}>Remove</button>
+                    </div>
+                </template>
+                <template lwc:else>
+                    <lightning-file-upload class="cm-en-block" label="Attach a file (optional)" name="postFile" record-id={userId}
+                        onuploadfinished={handlePostFile}></lightning-file-upload>
+                </template>
                 <div class="cm-actions">
                     <button class="cm-btn cm-btn-main cm-right" onclick={handlePost} disabled={postDisabled}>Post</button>
                 </div>
@@ -166,7 +177,30 @@
                                     <span class="cm-muted">· {f.who} · {f.when}</span>
                                     <template lwc:if={f.commentText}><span class="cm-muted cm-right">{f.commentText}</span></template>
                                 </div>
-                                <p class="cm-en-text">{f.text}</p>
+                                <template lwc:if={f.text}><p class="cm-en-text">{f.text}</p></template>
+                                <template lwc:if={f.hasFile}>
+                                    <button class="cm-link cm-en-file" data-id={f.fileId} onclick={openFile}>
+                                        <lightning-icon icon-name="doctype:attachment" size="x-small" alternative-text="File"></lightning-icon> {f.fileName}
+                                    </button>
+                                </template>
+                                <template lwc:if={f.hasComments}>
+                                    <ul class="cm-en-comments">
+                                        <template for:each={f.commentRows} for:item="c">
+                                            <li key={c.id}><b>{c.who}</b> <span class="cm-muted">· {c.when}</span><div>{c.text}</div></li>
+                                        </template>
+                                    </ul>
+                                </template>
+                                <template lwc:if={f.commenting}>
+                                    <lightning-textarea class="cm-en-block" label="Comment" variant="label-hidden" placeholder="Write a comment"
+                                        value={commentText} onchange={handleCommentText} max-length="5000"></lightning-textarea>
+                                    <div class="cm-actions">
+                                        <button class="cm-btn" onclick={cancelComment}>Cancel</button>
+                                        <button class="cm-btn cm-btn-main" onclick={saveComment} disabled={commentDisabled}>Comment</button>
+                                    </div>
+                                </template>
+                                <template lwc:else>
+                                    <button class="cm-link cm-en-comment" data-id={f.id} onclick={startComment}>Comment</button>
+                                </template>
                             </li>
                         </template>
                     </ul>

@@ -279,4 +279,36 @@ private class CmWorkspaceControllerTest {
         }
         Test.stopTest();
     }
+
+    @isTest
+    static void teamFeedPostsCanHaveFilesAndComments() {
+        // 22-12-2026 (QA CM-CHT-005 / CM-CHT-006)
+        Opportunity job = [SELECT Id FROM Opportunity WHERE Name = 'Salesforce Developer' LIMIT 1];
+        ContentVersion v = new ContentVersion(Title = 'Client brief', PathOnClient = 'Client brief.pdf', VersionData = Blob.valueOf('%PDF-1.4 brief'));
+        insert v;
+        Id docId = [SELECT ContentDocumentId FROM ContentVersion WHERE Id = :v.Id].ContentDocumentId;
+        Test.startTest();
+        CmWorkspaceController.postFeedWithFile(job.Id, 'Brief attached', null, docId);
+        CmWorkspaceController.postFeedWithFile(job.Id, 'Plain post', null, null);
+        List<CmWorkspaceController.FeedRow> rows = CmWorkspaceController.getTeamFeed(job.Id, 10);
+        CmWorkspaceController.FeedRow withFile;
+        for (CmWorkspaceController.FeedRow r : rows) if (r.fileId != null) withFile = r;
+        Assert.isNotNull(withFile, 'the file post is listed');
+        Assert.areEqual(docId, withFile.fileId);
+        Assert.areEqual('Client brief.pdf', withFile.fileName);
+        CmWorkspaceController.addFeedComment(withFile.id, 'Thanks, shared with the team');
+        Test.stopTest();
+        for (CmWorkspaceController.FeedRow r : CmWorkspaceController.getTeamFeed(job.Id, 10)) {
+            if (r.id == withFile.id) {
+                Assert.areEqual(1, r.commentList.size());
+                Assert.areEqual('Thanks, shared with the team', r.commentList[0].text);
+            }
+        }
+        try {
+            CmWorkspaceController.addFeedComment(withFile.id, ' ');
+            Assert.fail('blank comment must be refused');
+        } catch (AuraHandledException e) {
+            Assert.isTrue(true);
+        }
+    }
 }
