@@ -62,10 +62,10 @@ public without sharing class JobDescriptionCreationController {
         for (Map<String, Object> w : AiJson.objList(parsed, 'jobs')) {
             Map<String, Object> jd = AiJson.obj(w, 'jobDescription');
             if (jd == null) continue;
-            // 22-12-2026 (DEF-02): "Temp Holding Account" is the prompt's "no company" value, not job content;
-            // before, an empty read of a Word file counted as a JD and skipped the text-copy re-read
+            // 22-12-2026 (DEF-02): "Temp Holding Account" (or another placeholder) is the prompt's "no company" value,
+            // not job content; before, an empty read of a Word file counted as a JD and skipped the text-copy re-read
             String company = AiJson.str(jd, 'companyName');
-            if (company != null && company.equalsIgnoreCase(TEMP_ACCOUNT)) company = null;
+            if (isPlaceholderCompany(company)) company = null;
             if (company != null || AiJson.str(jd, 'responsibilities') != null || hasJobSignals(jd)) return true;
         }
         return false;
@@ -129,8 +129,9 @@ public without sharing class JobDescriptionCreationController {
         Map<String, Decimal> rates = loadRates();
         Id ownerId = resolveOwner(svc);
         String source = sourceOf(svc);
-        // Only Qbay Home uploads have a screen where the recruiter can answer a possible duplicate
-        Boolean askOnPossible = strict && jdDecision == null && svc != null && svc.Source_Channel__c == IntakeProcessor.CHANNEL_UI;
+        // Qbay Home uploads and WhatsApp intake can both ask the user for missing client name or duplicate JD choice
+        Boolean askOnPossible = strict && jdDecision == null && svc != null
+            && (svc.Source_Channel__c == IntakeProcessor.CHANNEL_UI || svc.Source_Channel__c == WhatsAppWebhook.CHANNEL);
 
         Id resourcingRt = rtId(Opportunity.SObjectType, 'Resourcing');
         Id clientRt = rtId(Account.SObjectType, 'Direct_Customers');
@@ -155,7 +156,7 @@ public without sharing class JobDescriptionCreationController {
         for (Map<String, Object> jd : jdList) {
             // ---------- company ----------
             String companyName = AiJson.str(jd, 'companyName');
-            if (companyName != null && companyName.equalsIgnoreCase(TEMP_ACCOUNT)) companyName = null;
+            if (isPlaceholderCompany(companyName)) companyName = null;
             if (companyName == null && strict && !hasJobSignals(jd)) {
                 // e.g. a report or meeting notes that the AI called a JD: say so, not "no company name"
                 throw new IntakeProcessor.RejectException(NOT_A_JD_MESSAGE);
@@ -833,6 +834,16 @@ public without sharing class JobDescriptionCreationController {
             if (e.isActive()) out.add(e.getValue());
         }
         return out;
+    }
+
+    private static Boolean isPlaceholderCompany(String raw) {
+        if (String.isBlank(raw)) return true;
+        String t = raw.trim().toLowerCase();
+        return t == TEMP_ACCOUNT.toLowerCase()
+            || t == 'unknown' || t == 'not specified' || t == 'not mentioned'
+            || t == 'n/a' || t == 'na' || t == 'none' || t == 'null'
+            || t == 'client' || t == 'company' || t == 'tbd'
+            || t == 'undisclosed' || t == 'confidential';
     }
 
     private static String matchPicklist(String v, Set<String> allowed) {
