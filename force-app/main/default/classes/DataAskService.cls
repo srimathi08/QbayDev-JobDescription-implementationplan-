@@ -63,6 +63,9 @@ public with sharing class DataAskService {
         /** "Understood as: Accounts where record type is Direct Customers." */
         @AuraEnabled public String understood;
         @AuraEnabled public Boolean usedAi = false;
+        /** 22-12-2026: true = Einstein is needed; nothing was searched, Magic Search asks the user first. */
+        @AuraEnabled public Boolean needsAiConfirm = false;
+        @AuraEnabled public String confirmReason;
         /** Fix 13: list view to open the same kind of records in the standard list (filters, inline edit, Chatter). */
         @AuraEnabled public String listViewApiName;
         @AuraEnabled public String listViewLabel;
@@ -140,7 +143,11 @@ public with sharing class DataAskService {
         /** 17-12-2026: people search - the words that will be searched, and the minimum years. */
         @AuraEnabled public List<String> keywords = new List<String>();
         @AuraEnabled public Decimal minYears;
+        /** 22-12-2026: the rules cannot answer this alone, so Einstein would write the search (confirmed first). */
+        @AuraEnabled public Boolean usesAi = false;
     }
+
+    private static final String AI_CONFIRM_REASON = 'The rules could not read this question fully, so Einstein will write the search (1 AI call).';
 
     // =====================================================================
     // Entry point
@@ -148,6 +155,16 @@ public with sharing class DataAskService {
 
     @AuraEnabled
     public static Answer ask(String question) {
+        return askChecked(question, true);
+    }
+
+    /**
+     * 22-12-2026 (CM-MSR-008): Einstein is called only when aiAllowed is true, i.e. after the user
+     * clicked "Yes, search" on the confirmation. Otherwise a question the rules cannot fully answer
+     * comes back with needsAiConfirm = true and nothing is sent to Einstein.
+     */
+    @AuraEnabled
+    public static Answer askChecked(String question, Boolean aiAllowed) {
         if (String.isBlank(question)) throw error('Please type a question.');
         if (question.length() > 500) throw error('Please keep the question under 500 characters.');
         // 16-12-2026: questions about the org setup (objects, fields, picklists, record types, users, flows ...)
@@ -159,6 +176,15 @@ public with sharing class DataAskService {
         if (rules != null && rules.complete()) return answerFromRules(rules);
         if (objects.isEmpty()) {
             throw error('I could not tell which records you mean. Try naming them, for example "opportunities", "clients", "interviews" or "job descriptions".');
+        }
+        if (aiAllowed != true) {
+            Answer c = new Answer();
+            c.needsAiConfirm = true;
+            c.understood = rules != null && rules.objectApiName != null && !String.isBlank(rules.understoodText())
+                ? rules.understoodText()
+                : 'Asking Einstein about ' + Schema.getGlobalDescribe().get(objects[0].toLowerCase()).getDescribe(SObjectDescribeOptions.DEFERRED).getLabelPlural() + '.';
+            c.confirmReason = AI_CONFIRM_REASON;
+            return c;
         }
         String schemaText = describeForPrompt(objects);
         String raw;
@@ -291,9 +317,9 @@ public with sharing class DataAskService {
                 r.confirm = true;
                 r.confirmReason = 'This is a long question, so please check the words that will be searched.';
             }
-        } else if (r.kind == 'data' && r.understood != null && r.understood.startsWith('Asking Einstein')) {
+        } else if (r.kind == 'data' && r.usesAi == true) {
             r.confirm = true;
-            r.confirmReason = 'The rules could not read this question fully, so Einstein will write the search (1 AI call).';
+            r.confirmReason = AI_CONFIRM_REASON;
         }
     }
 
@@ -337,6 +363,9 @@ public with sharing class DataAskService {
                 if (p.recordTypeLabel != null || p.complete()) {
                     r.kind = 'data';
                     r.understood = p.understoodText();
+                    // 22-12-2026 (CM-MSR-008): ask() answers from the rules only when the plan is complete;
+                    // a record type with other words left over goes to Einstein, so it must be confirmed
+                    r.usesAi = !p.complete() && !objects.isEmpty();
                     return r;
                 }
             }
@@ -351,6 +380,7 @@ public with sharing class DataAskService {
             // the best-matching object decides: people objects without a date / count / status word = people search
             if (!PEOPLE_OBJECTS.contains(objects[0]) || DATA_INTENT.matcher(question).find()) {
                 r.kind = 'data';
+                r.usesAi = true;
                 r.understood = 'Asking Einstein about ' + Schema.getGlobalDescribe().get(objects[0].toLowerCase()).getDescribe(SObjectDescribeOptions.DEFERRED).getLabelPlural() + '.';
             }
         } catch (Exception e) {

@@ -257,6 +257,36 @@ private class DataAskServiceTest {
     }
 
     @IsTest
+    static void einsteinIsCalledOnlyAfterTheUserConfirms() {
+        // 22-12-2026 (CM-MSR-008): pronouns are not left over, so this is answered by the rules (no AI, no confirm)
+        String q = 'How many open Resourcing jobs do we have?';
+        DataAskService.RoutePlan r = DataAskService.plan(q);
+        Assert.areEqual('data', r.kind, r.understood);
+        Assert.isFalse(r.confirm, r.understood);
+        DataAskService.mockResponse = 'not json'; // would fail if Einstein were asked
+        Assert.isFalse(DataAskService.askChecked(q, false).usedAi);
+
+        // a record type with unread words: the plan asks first, and the server refuses Einstein without consent
+        q = 'opportunities with Resourcing record type and zebra';
+        r = DataAskService.plan(q);
+        Assert.areEqual('data', r.kind, r.understood);
+        Assert.isTrue(r.usesAi, r.understood);
+        Assert.isTrue(r.confirm, r.understood);
+        Assert.isTrue(r.confirmReason.contains('1 AI call'), r.confirmReason);
+        DataAskService.Answer a = DataAskService.askChecked(q, false);
+        Assert.isTrue(a.needsAiConfirm);
+        Assert.isFalse(a.usedAi);
+        Assert.isTrue(a.rows.isEmpty());
+        Assert.isTrue(a.confirmReason.contains('1 AI call'), a.confirmReason);
+
+        // after "Yes, search" Einstein writes the query
+        DataAskService.mockResponse = '{"soql": "SELECT Id, Name FROM Opportunity LIMIT 5", "title": "Opportunities", "note": ""}';
+        a = DataAskService.askChecked('How many zebra opportunities were created this week?', true);
+        Assert.isTrue(a.usedAi);
+        Assert.isFalse(a.needsAiConfirm);
+    }
+
+    @IsTest
     static void unclearQuestionsAskPeopleOrRecords() {
         // 16-12-2026 (rules only): no record words and nothing people-like = the user chooses, no wrong people search
         DataAskService.RoutePlan r = DataAskService.plan('blue sky thinking');

@@ -4,7 +4,7 @@ import search from '@salesforce/apex/CandidateSearchController.search';
 import summarize from '@salesforce/apex/CandidateSearchController.summarize';
 import candidate360 from '@salesforce/apex/CandidateSearchController.candidate360';
 import plan from '@salesforce/apex/DataAskService.plan';
-import ask from '@salesforce/apex/DataAskService.ask';
+import askChecked from '@salesforce/apex/DataAskService.askChecked';
 import deleteRecord from '@salesforce/apex/MagicSearchActions.deleteRecord';
 import LightningConfirm from 'lightning/confirm';
 
@@ -503,8 +503,8 @@ export default class SearchablityUsingAi extends NavigationMixin(LightningElemen
                 this.searched = false;
                 return;
             }
-            await this.execute(q, p);
-            this.searched = true;
+            // a plan the user already confirmed (voice / long / no skill) may still use Einstein only after a click
+            this.searched = await this.execute(q, p, false);
         } catch (e) {
             this.errorMessage = this.errorText(e);
             this.searched = true;
@@ -513,12 +513,31 @@ export default class SearchablityUsingAi extends NavigationMixin(LightningElemen
         }
     }
 
-    async execute(q, p) {
+    // 22-12-2026 (CM-MSR-008): Einstein runs only after "Yes, search"; the server refuses it otherwise
+    async askRecords(q, p, aiAllowed) {
+        const a = await askChecked({ question: q, aiAllowed: !!aiAllowed });
+        if (a && a.needsAiConfirm) {
+            const plan = { ...(p || {}), kind: 'data', understood: a.understood, confirmReason: a.confirmReason, usesAi: true };
+            this.pendingPlan = { q, p: plan, aiAllowed: true };
+            this.confirmText = this.describePlan(plan);
+            this.confirmReason = a.confirmReason;
+            this.heardText = '';
+            this.routeText = '';
+            this.mode = undefined;
+            return false;
+        }
+        this.dataAnswer = a;
+        this.mode = 'data';
+        return true;
+    }
+
+    async execute(q, p, aiAllowed) {
         if (p.kind === 'data') {
             this.loadingText = p.understood ? p.understood + ' Searching...' : 'Searching your records...';
             try {
-                this.dataAnswer = await ask({ question: q });
-                this.mode = 'data';
+                if (!(await this.askRecords(q, p, aiAllowed))) {
+                    return false;
+                }
             } catch (e) {
                 // fix 3: no silent switch - say that it became a people search, and why
                 if (this.errorText(e).includes('which records')) {
@@ -532,6 +551,7 @@ export default class SearchablityUsingAi extends NavigationMixin(LightningElemen
         } else {
             await this.peopleSearch(q, p.recordTypes);
         }
+        return true;
     }
 
     // ---------------- 17-12-2026: confirm before searching ----------------
@@ -565,12 +585,14 @@ export default class SearchablityUsingAi extends NavigationMixin(LightningElemen
         this.routeText = p.understood || '';
         this.errorMessage = '';
         this.isLoading = true;
+        let done = true;
         try {
-            await this.execute(q, p);
+            // "Yes, search" is the user's consent for the Einstein call shown in the confirmation
+            done = await this.execute(q, p, p.kind === 'data' && p.usesAi === true);
         } catch (e) {
             this.errorMessage = this.errorText(e);
         } finally {
-            this.searched = true;
+            this.searched = done;
             this.isLoading = false;
         }
     }
@@ -717,20 +739,20 @@ export default class SearchablityUsingAi extends NavigationMixin(LightningElemen
     async handleUnclearRecords() {
         await this.runChosen(async () => {
             this.loadingText = 'Searching your records...';
-            this.dataAnswer = await ask({ question: this.lastQuery });
-            this.mode = 'data';
+            return this.askRecords(this.lastQuery, { kind: 'data', recordTypes: [] }, false);
         });
     }
     async runChosen(work) {
         this.unclearText = '';
         this.errorMessage = '';
         this.isLoading = true;
+        let done = true;
         try {
-            await work();
+            done = (await work()) !== false;
         } catch (e) {
             this.errorMessage = this.errorText(e);
         } finally {
-            this.searched = true;
+            this.searched = done;
             this.isLoading = false;
         }
     }

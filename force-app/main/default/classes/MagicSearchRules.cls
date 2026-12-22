@@ -31,7 +31,9 @@ public with sharing class MagicSearchRules {
         'have', 'has', 'that', 'there', 'their', 'record', 'type', 'types', 'recordtype', 'count', 'number', 'please', 'any',
         'status', 'stage', 'whose', 'where', 'it', 'them', 'those', 'these', 'this', 'last', 'created', 'added', 'new',
         'modified', 'updated', 'changed', 'closing', 'close', 'due', 'date', 'our', 'i', 'can', 'you', 'see', 'view', 'want',
-        'need', 'only', 'currently', 'now', 'set', 'as', 'under', 'total', 'tell', 'about', 'entries', 'entry', 'data'
+        'need', 'only', 'currently', 'now', 'set', 'as', 'under', 'total', 'tell', 'about', 'entries', 'entry', 'data',
+        // 22-12-2026 (CM-MSR-008): "How many open Resourcing jobs do we have?" left "we" unread and went to Einstein
+        'we', 'us', 'they', 'he', 'she', 'got', 'been', 'having', 'will', 'would', 'could', 'should', 'kindly'
     };
 
     public class Plan {
