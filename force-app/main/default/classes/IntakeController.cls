@@ -12,7 +12,8 @@ public with sharing class IntakeController {
 
     public static final String TYPE_RESUME = 'Resume';
     public static final String TYPE_JD = 'Job Description';
-    public static final Set<String> ALLOWED_EXTENSIONS = new Set<String>{ 'pdf', 'docx' };
+    /** 22-12-2026 (CM-UPL-004): JPG / PNG resumes and JDs are read by the same prompts as WhatsApp photos (1 AI call). */
+    public static final Set<String> ALLOWED_EXTENSIONS = new Set<String>{ 'pdf', 'docx', 'jpg', 'jpeg', 'png' };
 
     public class IntakeStatus {
         @AuraEnabled public Id serviceId;
@@ -302,6 +303,51 @@ public with sharing class IntakeController {
         return IntakeFileCheck.isLockedPdf(cv);
     }
 
+    /** 22-12-2026 (DEF-06): badge for a file whose content is not a real PDF / Word file. */
+    public static final String BROKEN_PROBLEM = 'Cannot be opened';
+
+    /**
+     * 22-12-2026 (DEF-06), Qbay Home upload only: a ".pdf" that does not start with %PDF, or a ".docx" that is not a
+     * Word (zip) file, is damaged or renamed. It is stopped at upload with a clear message (no AI call, no Retry).
+     * Same size and heap limits as the password check; larger files are read as before.
+     */
+    /** Test data uses short text bodies named .pdf / .docx; tests of this check switch it on. */
+    @TestVisible static Boolean checkFileContent = !Test.isRunningTest();
+
+    @TestVisible
+    static Boolean isBrokenUpload(ContentVersion cv) {
+        if (checkFileContent != true) return false;
+        if (cv == null || cv.ContentSize == null || cv.ContentSize == 0 || cv.ContentSize > MAX_LOCK_CHECK_BYTES) return false;
+        String ext = cv.FileExtension == null ? '' : cv.FileExtension.toLowerCase();
+        if (ext != 'pdf' && ext != 'docx') return false;
+        if (Limits.getLimitHeapSize() - Limits.getHeapSize() < cv.ContentSize * 4) return false;
+        try {
+            List<ContentVersion> data = [SELECT VersionData FROM ContentVersion WHERE Id = :cv.Id LIMIT 1];
+            if (data.isEmpty() || data[0].VersionData == null) return false;
+            return isBrokenContent(ext, data[0].VersionData);
+        } catch (Exception e) {
+            UtilityClass.createElog(e, 'IntakeController', 'isBrokenUpload');
+            return false;
+        }
+    }
+
+    /** PDF bytes start with "%PDF" (Base64 JVBER); a .docx is a zip file starting with "PK" (Base64 UEs). */
+    @TestVisible
+    static Boolean isBrokenContent(String ext, Blob body) {
+        if (body == null || body.size() < 4) return true;
+        String head = EncodingUtil.base64Encode(body).left(8);
+        if (ext == 'pdf') return !head.startsWith('JVBER');
+        if (ext == 'docx') return !head.startsWith('UEs');
+        return false;
+    }
+
+    @TestVisible
+    static String brokenUploadMessage(String fileName) {
+        return '"' + fileName + '" could not be opened: the file is damaged or is not a real '
+            + (fileName.toLowerCase().endsWith('.docx') ? 'Word' : 'PDF')
+            + ' file. Please check that it opens normally on your computer, then save it again as a PDF or DOCX and upload it. Nothing was created.';
+    }
+
     @TestVisible
     static String lockedUploadMessage(String fileName) {
         return '"' + fileName + '" ' + IntakeFileCheck.LOCKED_MARKER + ' it cannot be read. Open it, remove the password '
@@ -339,7 +385,7 @@ public with sharing class IntakeController {
             f.fileName = cv.FileExtension == null ? cv.Title : cv.Title + '.' + cv.FileExtension;
             f.sizeBytes = cv.ContentSize;
             if (!ALLOWED_EXTENSIONS.contains(f.extension)) {
-                f.problem = 'Not supported (PDF or DOCX only)';
+                f.problem = 'Not supported (PDF, DOCX, JPG or PNG only)';
             } else if (cv.ContentSize == null || cv.ContentSize == 0) {
                 f.problem = 'Empty file';
             } else if (cv.ContentSize > cfg.maxFileMb * 1024 * 1024) {
@@ -348,6 +394,9 @@ public with sharing class IntakeController {
                 // 30-11-2026: password-protected PDF, told at upload instead of after the AI fails
                 f.problem = LOCKED_PROBLEM;
                 f.pendingMessage = lockedUploadMessage(f.fileName);
+            } else if (isBrokenUpload(cv)) {
+                f.problem = BROKEN_PROBLEM;
+                f.pendingMessage = brokenUploadMessage(f.fileName);
             } else if (pending.containsKey(cv.Checksum)) {
                 Service__c earlier = pending.get(cv.Checksum);
                 f.problem = earlier.Status__c == 'Needs Review' ? 'Already waiting in Needs Review' : 'Already being processed';
@@ -400,7 +449,7 @@ public with sharing class IntakeController {
     public static List<IntakeStatus> submitUploadedFilesWithClient(List<Id> contentDocumentIds, List<String> requestedTypes,
             String batchKey, String clientName) {
         String client = String.isBlank(clientName) ? null : clientName.normalizeSpace().left(255);
-        if (contentDocumentIds == null || contentDocumentIds.isEmpty()) throw error('No files were added. Please add at least one PDF or DOCX file in step 2.');
+        if (contentDocumentIds == null || contentDocumentIds.isEmpty()) throw error('No files were added. Please add at least one PDF, DOCX, JPG or PNG file in step 2.');
         if (String.isBlank(batchKey)) throw error('Missing upload key. Please refresh the page and try again.');
         if (requestedTypes == null || requestedTypes.size() != contentDocumentIds.size()) throw error(UNKNOWN_TYPE_MESSAGE);
         for (String t : requestedTypes) {
@@ -447,13 +496,15 @@ public with sharing class IntakeController {
             String reason = null;
             String ext = cv.FileExtension == null ? '' : cv.FileExtension.toLowerCase();
             if (!ALLOWED_EXTENSIONS.contains(ext)) {
-                reason = '"' + fileName + '" is not supported. Please upload a PDF or DOCX file. Nothing was created.';
+                reason = '"' + fileName + '" is not supported. Please upload a PDF, DOCX, JPG or PNG file. Nothing was created.';
             } else if (cv.ContentSize == null || cv.ContentSize == 0) {
                 reason = '"' + fileName + '" is empty. Nothing was created.';
             } else if (cv.ContentSize > cfg.maxFileMb * 1024 * 1024) {
                 reason = '"' + fileName + '" is larger than ' + cfg.maxFileMb + ' MB. Please upload a smaller file. Nothing was created.';
             } else if (isLockedUpload(cv)) {
                 reason = lockedUploadMessage(fileName);
+            } else if (isBrokenUpload(cv)) {
+                reason = brokenUploadMessage(fileName);
             } else if (pending.containsKey(cv.Checksum)) {
                 reason = pendingText(pending.get(cv.Checksum)) + ' Nothing was created.';
             } else if (onCandidate.containsKey(cv.Checksum)) {
@@ -832,7 +883,9 @@ public with sharing class IntakeController {
 
     /** CM-MSG-1: Qbay Home upload sent as Resume and rejected because no person was found, or because it reads as a JD. */
     private static Boolean canResendAsJd(Service__c s) {
-        return s.Source_Channel__c == CHANNEL_UI && s.Status__c == 'Rejected' && s.Requested_Type__c == TYPE_RESUME
+        // 22-12-2026 (DEF-01): a rejected Auto-detect upload keeps a blank type
+        return s.Source_Channel__c == CHANNEL_UI && s.Status__c == 'Rejected'
+            && (s.Requested_Type__c == TYPE_RESUME || String.isBlank(s.Requested_Type__c))
             && s.Status_Message__c != null
             && (s.Status_Message__c.startsWith(IntakeProcessor.NO_CANDIDATE_UPLOAD_MESSAGE.left(40))
                 || s.Status_Message__c.startsWith('This file looks like a Job Description'));

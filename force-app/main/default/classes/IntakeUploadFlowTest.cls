@@ -272,6 +272,29 @@ private class IntakeUploadFlowTest {
     // ---------------- Review step (25-11-2026) ----------------
 
     @IsTest
+    static void damagedFileIsStoppedAtUploadAndImagesAreAccepted() {
+        // 22-12-2026 (DEF-06): text bytes named .pdf are stopped with a clear message, no AI call and no Retry
+        IntakeController.checkFileContent = true;
+        Id bad = uploadedDoc('R09_Corrupt_File', 'pdf', 'this is not a pdf file at all');
+        Id good = uploadedDoc('Real', 'pdf', '%PDF-1.4 resume');
+        // CM-UPL-004: JPG / PNG are accepted for reading
+        Id img = uploadedDoc('Resume photo', 'png', 'png bytes');
+        List<IntakeController.UploadedFile> files = IntakeController.getUploadedFileDetails(new List<Id>{ bad, good, img });
+        Assert.areEqual(IntakeController.BROKEN_PROBLEM, files[0].problem);
+        Assert.isTrue(files[0].pendingMessage.contains('could not be opened'), files[0].pendingMessage);
+        Assert.isNull(files[1].problem, 'a real PDF passes');
+        Assert.isNull(files[2].problem, 'PNG is accepted');
+        Test.startTest();
+        List<IntakeController.IntakeStatus> rows = IntakeController.submitUploadedFiles(new List<Id>{ bad }, 'Auto', 'batch-broken');
+        Test.stopTest();
+        Assert.areEqual('Rejected', rows[0].status);
+        Assert.isTrue(rows[0].message.contains('could not be opened'), rows[0].message);
+        Assert.isFalse(rows[0].canRetry == true, 'a damaged file cannot be fixed by Retry');
+        Assert.isTrue(IntakeController.isBrokenContent('docx', Blob.valueOf('plain text')));
+        Assert.isFalse(IntakeController.isBrokenContent('docx', Blob.valueOf(String.fromCharArray(new List<Integer>{ 80, 75, 3, 4, 20 }))));
+    }
+
+    @IsTest
     static void reviewListShowsTypeSizeAndChecks() {
         Id a = uploadedDoc('Resume A', 'pdf', 'aaa');
         Id b = uploadedDoc('Notes', 'txt', 'bbb');

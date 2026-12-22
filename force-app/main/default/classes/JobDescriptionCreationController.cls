@@ -62,7 +62,11 @@ public without sharing class JobDescriptionCreationController {
         for (Map<String, Object> w : AiJson.objList(parsed, 'jobs')) {
             Map<String, Object> jd = AiJson.obj(w, 'jobDescription');
             if (jd == null) continue;
-            if (AiJson.str(jd, 'companyName') != null || AiJson.str(jd, 'responsibilities') != null || hasJobSignals(jd)) return true;
+            // 22-12-2026 (DEF-02): "Temp Holding Account" is the prompt's "no company" value, not job content;
+            // before, an empty read of a Word file counted as a JD and skipped the text-copy re-read
+            String company = AiJson.str(jd, 'companyName');
+            if (company != null && company.equalsIgnoreCase(TEMP_ACCOUNT)) company = null;
+            if (company != null || AiJson.str(jd, 'responsibilities') != null || hasJobSignals(jd)) return true;
         }
         return false;
     }

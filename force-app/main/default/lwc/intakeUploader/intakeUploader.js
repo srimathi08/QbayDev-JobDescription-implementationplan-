@@ -9,6 +9,7 @@ import getStatus from '@salesforce/apex/IntakeController.getStatus';
 import getMyUploadsToday from '@salesforce/apex/IntakeController.getMyUploadsToday';
 
 const LOCKED_PROBLEM = 'Password-protected'; // IntakeController.LOCKED_PROBLEM
+const BROKEN_PROBLEM = 'Cannot be opened'; // IntakeController.BROKEN_PROBLEM (22-12-2026, DEF-06)
 const POLL_MS = 5000;
 const POLL_LIMIT_MS = 20 * 60 * 1000;
 const FINAL = ['Completed', 'Duplicate', 'Rejected', 'Failed', 'Needs Review'];
@@ -283,8 +284,17 @@ export default class IntakeUploader extends LightningElement {
                     'error'
                 );
             }
+            // 22-12-2026 (DEF-06): damaged or renamed files are not processed
+            const broken = added.filter((d) => d.problem === BROKEN_PROBLEM);
+            if (broken.length) {
+                this.toast(
+                    broken.length === 1 ? 'File cannot be opened' : 'Files cannot be opened',
+                    broken.map((d) => d.pendingMessage).join(' '),
+                    'error'
+                );
+            }
             // Same file already waiting in Needs Review or being read: say so now, before any processing
-            const pending = added.filter((d) => d.pendingMessage && d.problem !== LOCKED_PROBLEM);
+            const pending = added.filter((d) => d.pendingMessage && d.problem !== LOCKED_PROBLEM && d.problem !== BROKEN_PROBLEM);
             if (pending.length) {
                 this.toast(
                     'Already uploaded',

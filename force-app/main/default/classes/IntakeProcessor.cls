@@ -62,6 +62,8 @@ public without sharing class IntakeProcessor implements Queueable, Database.Allo
     private transient IntakeFinalizer fin;
     @TestVisible private static Id lastTextCopyFor;
     public static final String STATUS_NEEDS_REVIEW = 'Needs Review';
+    /** 22-12-2026 (DEF-01): this run is an Auto-detect upload; a Rejected / Failed result keeps Auto for Retry. */
+    private static Boolean autoRun = false;
 
     public void execute(QueueableContext ctx) {
         fin = new IntakeFinalizer(serviceId, startNext);
@@ -72,6 +74,7 @@ public without sharing class IntakeProcessor implements Queueable, Database.Allo
             FROM Service__c WHERE Id = :serviceId
         ];
         Boolean auto = String.isBlank(svc.Requested_Type__c);
+        autoRun = auto;
         // Only one run per intake: anything not Queued was already handled
         if (svc.Status__c != 'Queued') return;
 
@@ -210,11 +213,11 @@ public without sharing class IntakeProcessor implements Queueable, Database.Allo
                 svc.Account__c = r.primaryAccountId;
                 String candLabel = (r.accounts != null && !r.accounts.isEmpty()) ? r.accounts[0].Name : null;
                 renameWhatsAppImageIfGeneric(svc, file, candLabel, r.primaryAccountId);
-                finish(svc, 'Completed', r.summary, rawJson);
-                // reverse matching: score the new or updated candidate against the open jobs
                 Set<Id> people = new Set<Id>();
                 for (Account a : r.accounts) if (a.Id != null) people.add(a.Id);
                 if (r.primaryAccountId != null) people.add(r.primaryAccountId);
+                finish(svc, 'Completed', r.summary + phoneNote(svc, people), rawJson);
+                // reverse matching: score the new or updated candidate against the open jobs
                 JobMatchJob.enqueueCandidates(people);
             }
         } catch (PossibleDuplicateJdException pd) {
@@ -344,10 +347,40 @@ public without sharing class IntakeProcessor implements Queueable, Database.Allo
     }
 
     private static void finish(Service__c svc, String status, String message, String rawJson) {
+        // 22-12-2026 (DEF-01): the type guessed by Auto-detect is not kept when the file was not processed,
+        // so Retry detects again (before, a resume rejected on the JD path was retried as a JD)
+        if (autoRun && (status == 'Rejected' || status == 'Failed')) svc.Requested_Type__c = null;
         svc.Status__c = status;
         svc.Status_Message__c = message == null ? null : message.left(32000);
         if (rawJson != null) svc.AI_Response__c = rawJson.left(131000);
         update svc;
+    }
+
+    /**
+     * 22-12-2026 (DEF-07): Qbay Home upload result says when the saved phone number looks incomplete or made up
+     * (same wording as the email acknowledgement). Email and WhatsApp keep their own replies.
+     */
+    private static String phoneNote(Service__c svc, Set<Id> people) {
+        if (svc.Source_Channel__c != CHANNEL_UI || people.isEmpty()) return '';
+        for (Account a : [SELECT Phone FROM Account WHERE Id IN :people AND Phone != null]) {
+            if (looksIncompletePhone(a.Phone)) {
+                return ' ' + IntakeText.get('ACK_NOTE_CHECK_PHONE', System.Label.Intake_Ack_Check_Phone);
+            }
+        }
+        return '';
+    }
+
+    /** Fewer than 10 digits (after +91 / 0), one repeated digit, 00000 or a sample number such as 9876543210. */
+    @TestVisible
+    private static Boolean looksIncompletePhone(String phone) {
+        if (String.isBlank(phone)) return false;
+        String d = phone.replaceAll('[^0-9]', '');
+        if (d.length() == 12 && d.startsWith('91')) d = d.substring(2);
+        else if (d.length() == 11 && d.startsWith('0')) d = d.substring(1);
+        if (d.length() < 10) return true;
+        if (Pattern.matches('(\\d)\\1+', d)) return true;
+        if (d.contains('00000')) return true;
+        return d == '1234567890' || d == '0123456789' || d == '9876543210';
     }
 
     public static ContentVersion latestFile(Id serviceId) {

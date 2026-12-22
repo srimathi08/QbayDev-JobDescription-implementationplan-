@@ -266,6 +266,42 @@ private class IntakeControllerTest {
     }
 
     @IsTest
+    static void rejectedAutoUploadKeepsAutoForRetry() {
+        // 22-12-2026 (DEF-01): the type guessed by Auto-detect is not kept on a rejected file
+        Id svcId = IntakeTestData.newIntake(null, 'auto-reject.pdf', 'auto-reject');
+        CandidateCreationPrompt.mockResponse = '{"documentType":"Job Description","resumes":[]}';
+        JobDescriptionCreationPrompt.mockResponse = emptyJdJson();
+        Test.startTest();
+        System.enqueueJob(new IntakeProcessor(svcId));
+        Test.stopTest();
+        Service__c s = [SELECT Status__c, Status_Message__c, Requested_Type__c FROM Service__c WHERE Id = :svcId];
+        Assert.areEqual('Rejected', s.Status__c, s.Status_Message__c);
+        Assert.isNull(s.Requested_Type__c, 'Retry must run Auto-detect again');
+    }
+
+    @IsTest
+    static void wordFileReadAsTempHoldingAccountGetsATextCopy() {
+        // 22-12-2026 (DEF-02): the prompt's "Temp Holding Account" with every other field blank is an empty read
+        Compression.ZipWriter zw = new Compression.ZipWriter();
+        zw.addEntry('word/document.xml', Blob.valueOf('<w:document><w:body><w:p><w:r><w:t>JOB DESCRIPTION Java Developer</w:t></w:r></w:p>'
+            + '<w:p><w:r><w:t>Work Location Bengaluru. Experience 5 years. Skills Java, Spring Boot, Microservices.</w:t></w:r></w:p></w:body></w:document>'));
+        Service__c svc = new Service__c(Name = 'J02_JD.docx', Source_Channel__c = 'UI Upload', Requested_Type__c = 'Job Description',
+            Status__c = 'Queued', Request_Key__c = 'docx-temp');
+        insert svc;
+        insert new ContentVersion(Title = 'J02_JD', PathOnClient = 'J02_JD.docx', VersionData = zw.getArchive(), FirstPublishLocationId = svc.Id);
+        JobDescriptionCreationPrompt.mockResponse = JSON.serialize(new Map<String, Object>{ 'jobs' => new List<Object>{
+            new Map<String, Object>{ 'jobDescription' => new Map<String, Object>{ 'title' => 'J02_JD', 'companyName' => 'Temp Holding Account',
+                'opportunityName' => 'J02_JD', 'ar' => '1' } } } });
+        Test.startTest();
+        System.enqueueJob(new IntakeProcessor(svc.Id));
+        Test.stopTest();
+        Service__c s = [SELECT Status__c, Status_Message__c FROM Service__c WHERE Id = :svc.Id];
+        Assert.areEqual('Queued', s.Status__c, s.Status_Message__c);
+        Assert.isTrue(s.Status_Message__c.contains('text copy'), s.Status_Message__c);
+        Assert.isFalse(JobDescriptionCreationController.hasJobContent(JobDescriptionCreationPrompt.mockResponse));
+    }
+
+    @IsTest
     static void unreadableWordFileGetsATextCopy() {
         Compression.ZipWriter zw = new Compression.ZipWriter();
         zw.addEntry('word/document.xml', Blob.valueOf('<w:document><w:body><w:p><w:r><w:t>JOB DESCRIPTION Software Engineer</w:t></w:r></w:p>'

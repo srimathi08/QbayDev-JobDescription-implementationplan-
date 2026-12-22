@@ -37,6 +37,23 @@ private class IntakeProcessorTest {
     }
 
     @IsTest
+    static void incompletePhoneIsFlaggedOnUpload() {
+        // 22-12-2026 (DEF-07): same note as the email acknowledgement
+        Id svcId = IntakeTestData.newIntake('Resume', 'r15.pdf', 'resume-short-phone');
+        CandidateCreationPrompt.mockResponse = IntakeTestData.resumeJson('Meena Ravi', 'meena.r@example.com', '98400');
+        Test.startTest();
+        System.enqueueJob(new IntakeProcessor(svcId));
+        Test.stopTest();
+        Service__c s = load(svcId);
+        Assert.areEqual('Completed', s.Status__c, s.Status_Message__c);
+        Assert.isTrue(s.Status_Message__c.contains(System.Label.Intake_Ack_Check_Phone), s.Status_Message__c);
+        Assert.isTrue(IntakeProcessor.looksIncompletePhone('98400'));
+        Assert.isTrue(IntakeProcessor.looksIncompletePhone('0000000000'));
+        Assert.isFalse(IntakeProcessor.looksIncompletePhone('+91 94440 12345'));
+        Assert.isFalse(IntakeProcessor.looksIncompletePhone(null));
+    }
+
+    @IsTest
     static void reuploadMatchesByPhoneAndNeverBlanks() {
         Id rt = Schema.SObjectType.Account.getRecordTypeInfosByDeveloperName().get('Candidates').getRecordTypeId();
         Account existing = new Account(Name = 'Ravi S', RecordTypeId = rt, Phone = '9876500000',
