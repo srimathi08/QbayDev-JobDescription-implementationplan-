@@ -438,12 +438,18 @@ public without sharing class WhatsAppUtils {
 
     /** Calls Meta Graph GET /{phoneId} using supplied draft values (falling back to active config when blank). */
     public static Map<String, Object> verifyConnectionWith(String rawPhoneId, String rawToken, String rawApiVersion) {
+        return verifyConnectionWith(rawPhoneId, rawToken, rawApiVersion, null);
+    }
+
+    public static Map<String, Object> verifyConnectionWith(String rawPhoneId, String rawToken, String rawApiVersion, String rawAppId) {
         Map<String, Object> outcome = new Map<String, Object>{ 'ok' => false, 'statusCode' => 0 };
         String token = String.isNotBlank(rawToken) ? rawToken.trim() : resolveAccessToken();
         String phoneId = String.isNotBlank(rawPhoneId) ? rawPhoneId.trim() : resolvePhoneId();
         String apiVer = String.isNotBlank(rawApiVersion) ? rawApiVersion.trim() : resolveApiVersion();
+        String expectedAppId = String.isNotBlank(rawAppId) ? rawAppId.trim() : null;
         outcome.put('phoneId', phoneId);
         outcome.put('apiVersion', apiVer);
+        if (expectedAppId != null) outcome.put('expectedAppId', expectedAppId);
         Boolean hasNc = hasNamedCredentialToken();
         if ((String.isBlank(token) && !hasNc) || String.isBlank(phoneId)) {
             outcome.put('error', 'Phone Number ID or Access Token is missing.');
@@ -465,13 +471,42 @@ public without sharing class WhatsAppUtils {
             outcome.put('statusCode', res.getStatusCode());
             outcome.put('body', res.getBody());
             if (res.getStatusCode() >= 200 && res.getStatusCode() < 300) {
-                outcome.put('ok', true);
                 Map<String, Object> parsed = (Map<String, Object>) JSON.deserializeUntyped(res.getBody());
                 if (parsed != null) {
                     outcome.put('displayPhoneNumber', parsed.get('display_phone_number'));
                     outcome.put('verifiedName', parsed.get('verified_name'));
                     outcome.put('qualityRating', parsed.get('quality_rating'));
                 }
+                if (expectedAppId != null) {
+                    String appPath = '/' + EncodingUtil.urlEncode(apiVer, 'UTF-8') + '/app?fields=id,name';
+                    HttpRequest appReq = new HttpRequest();
+                    if (String.isNotBlank(rawToken)) {
+                        appReq.setEndpoint('https://graph.facebook.com' + appPath);
+                        appReq.setHeader('Authorization', 'Bearer ' + rawToken.trim());
+                    } else {
+                        appReq.setEndpoint('callout:Meta_WhatsApp_API' + appPath);
+                    }
+                    appReq.setMethod('GET');
+                    HttpResponse appRes = new Http().send(appReq);
+                    if (appRes.getStatusCode() >= 200 && appRes.getStatusCode() < 300) {
+                        Map<String, Object> appParsed = (Map<String, Object>) JSON.deserializeUntyped(appRes.getBody());
+                        String tokenAppId = appParsed != null && appParsed.get('id') != null ? String.valueOf(appParsed.get('id')).trim() : null;
+                        String tokenAppName = appParsed != null && appParsed.get('name') != null ? String.valueOf(appParsed.get('name')).trim() : null;
+                        outcome.put('appId', tokenAppId);
+                        outcome.put('appName', tokenAppName);
+                        if (String.isNotBlank(tokenAppId) && tokenAppId != expectedAppId) {
+                            outcome.put('error', 'Meta App ID mismatch: this Access Token belongs to App ID ' + tokenAppId
+                                + (String.isNotBlank(tokenAppName) ? ' (' + tokenAppName + ')' : '')
+                                + ', not ' + expectedAppId + '.');
+                            return outcome;
+                        }
+                    } else {
+                        outcome.put('statusCode', appRes.getStatusCode());
+                        outcome.put('error', 'Could not verify Meta App ID ' + expectedAppId + ': ' + appRes.getBody());
+                        return outcome;
+                    }
+                }
+                outcome.put('ok', true);
             } else {
                 outcome.put('error', res.getBody());
             }

@@ -843,7 +843,11 @@ global without sharing class WhatsAppWebhook {
         Boolean hasCandLink = (s.Account__c != null && s.Detected_Type__c == IntakeController.TYPE_RESUME);
         Boolean hasOppLink = (s.Opportunity__c != null);
 
-        List<String> lines = new List<String>{ intro, '' };
+        List<String> lines = new List<String>();
+        if (isCompleted || isDuplicate) {
+            lines.add(intro);
+            lines.add('');
+        }
 
         Boolean isMultiRecord = isCompleted && String.isNotBlank(s.Status_Message__c)
             && (s.Status_Message__c.contains('. Created ')

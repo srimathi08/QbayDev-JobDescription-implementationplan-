@@ -481,7 +481,8 @@ public class WhatsAppWebhook_Test {
         queried.Status_Message__c = 'No company name found. Please upload again. Please try again.';
         String rejMsg = WhatsAppWebhook.buildFinalSummary(queried, 'https://example.my.salesforce.com');
         System.assert(!rejMsg.contains('NOT CREATED:'), rejMsg);
-        System.assert(rejMsg.contains('\nNo company name found. Please send it again. It will be checked by the team.'), rejMsg);
+        System.assert(rejMsg.startsWith('No company name found. Please send it again. It will be checked by the team.'), rejMsg);
+        System.assert(!rejMsg.contains('All set'), rejMsg);
         System.assert(!rejMsg.contains('Intake record:'), rejMsg);
 
         Opportunity opp = new Opportunity(Id = '006000000000001AAA', Name = 'Apex Developer JD');
@@ -685,13 +686,13 @@ public class WhatsAppWebhook_Test {
         System.assertEquals(authUser.Id, clientAcc.OwnerId, 'Client Account should be owned by submitting WhatsApp user');
         System.assertEquals(authUser.Id, createdOpp.OwnerId, 'Opportunity should be owned by submitting WhatsApp user');
 
-        // Verify missing-company JD is rejected cleanly
+        // WA-L-001: missing-company JD on WhatsApp asks for client name via NeedsCompanyException
         JobDescriptionCreationPrompt.mockResponse = IntakeTestData.jdJson('Temp Holding Account', 'Developer', 'Job Description');
         try {
             JobDescriptionCreationController.process(JobDescriptionCreationPrompt.mockResponse, noCoSvc.Id, true);
-            System.assert(false, 'Expected RejectException for missing company name');
-        } catch (IntakeProcessor.RejectException rej) {
-            System.assert(rej.getMessage().contains('No company name'), rej.getMessage());
+            System.assert(false, 'Expected NeedsCompanyException for missing company name');
+        } catch (IntakeProcessor.NeedsCompanyException nc) {
+            System.assert(nc.getMessage().contains('Client name needed:'), nc.getMessage());
         }
     }
 
@@ -2318,5 +2319,30 @@ public class WhatsAppWebhook_Test {
         WhatsAppVoiceService.executeVoiceAction(qSumSvc, vaQSum, null);
         System.assertEquals('Completed', [SELECT Status__c FROM Service__c WHERE Id = :qSumSvc.Id].Status__c);
         Test.stopTest();
+    }
+
+    @IsTest
+    static void test_rejectionOmitsAllSetAndPlaceholderCompanyAsksClient() {
+        ensureTestSettings();
+        Map<String, String> previews = WhatsAppWebhook.previewReplies();
+        System.assert(!previews.get('rejected').startsWith('All set'), 'Rejection reply must not say All set');
+
+        Service__c jdSvc = new Service__c(
+            Name = 'NoClientJD.pdf',
+            Status__c = 'Queued',
+            Source_Channel__c = WhatsAppWebhook.CHANNEL,
+            Requested_Type__c = IntakeController.TYPE_JD,
+            Detected_Type__c = IntakeController.TYPE_JD,
+            whatsappfrom__c = AUTH_PHONE
+        );
+        insert jdSvc;
+        String aiJson = '{"documentType":"Job Description","jobs":[{"jobDescription":{"title":"Salesforce Architect","companyName":"Not specified","location":"Chennai","skillsRequired":["Apex"],"keyResponsibilities":["Design scalable Salesforce architecture"],"qualifications":"8+ years Salesforce"}}]}';
+        Boolean threwNeedsCompany = false;
+        try {
+            JobDescriptionCreationController.process(aiJson, jdSvc.Id, true);
+        } catch (IntakeProcessor.NeedsCompanyException e) {
+            threwNeedsCompany = true;
+        }
+        System.assertEquals(true, threwNeedsCompany, 'Placeholder company name should trigger NeedsCompanyException');
     }
 }

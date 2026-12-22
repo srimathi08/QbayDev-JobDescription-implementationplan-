@@ -324,13 +324,14 @@ public with sharing class WhatsAppConfigController {
     private static void loadConnectionInfo(Config c, WhatsApp_Setting__mdt w) {
         String activePhoneId = WhatsAppUtils.resolvePhoneId();
         String activeToken = WhatsAppUtils.resolveAccessToken();
+        Boolean hasActiveToken = String.isNotBlank(activeToken) || WhatsAppUtils.hasNamedCredentialToken();
         String activeWaba = WhatsAppUtils.resolveWabaId();
         String activeAppId = WhatsAppUtils.resolveAppId();
         String activeVer = (w != null && String.isNotBlank(w.Graph_API_Version__c)) ? w.Graph_API_Version__c.trim() : null;
         String verifyToken = WhatsAppUtils.resolveVerifyToken();
         String appSecret = WhatsAppUtils.resolveAppSecret();
 
-        Boolean hasCustomAccount = String.isNotBlank(activeToken)
+        Boolean hasCustomAccount = hasActiveToken
             || String.isNotBlank(appSecret)
             || String.isNotBlank(verifyToken)
             || (w != null && (
@@ -352,12 +353,12 @@ public with sharing class WhatsAppConfigController {
         c.connectionInfo.put('displayPhoneNumber', c.displayPhoneNumber);
         c.connectionInfo.put('hasCustomAccount', hasCustomAccount);
         c.connectionInfo.put('phoneId', activePhoneId);
-        c.connectionInfo.put('tokenSource', String.isNotBlank(activeToken) ? 'Configured' : 'Not set');
+        c.connectionInfo.put('tokenSource', hasActiveToken ? 'Configured' : 'Not set');
         c.connectionInfo.put('phoneIdSource', String.isNotBlank(activePhoneId) ? 'Configured' : 'Not set');
         c.connectionInfo.put('secretSource', String.isNotBlank(appSecret) ? 'Configured' : 'Not set');
         c.connectionInfo.put('verifySource', String.isNotBlank(verifyToken) ? 'Configured' : 'Not set');
-        c.connectionInfo.put('hasToken', String.isNotBlank(activeToken));
-        c.connectionInfo.put('tokenPreview', maskSecret(activeToken));
+        c.connectionInfo.put('hasToken', hasActiveToken);
+        c.connectionInfo.put('tokenPreview', String.isNotBlank(activeToken) ? maskSecret(activeToken) : (hasActiveToken ? 'Stored in Named Credential' : '(blank)'));
         c.connectionInfo.put('hasSecret', String.isNotBlank(appSecret));
         c.connectionInfo.put('verifyToken', verifyToken);
 
@@ -991,9 +992,9 @@ public with sharing class WhatsAppConfigController {
     }
 
     @AuraEnabled
-    public static Map<String, Object> verifyDraftMetaConnection(String phoneId, String accessToken, String apiVersion) {
+    public static Map<String, Object> verifyDraftMetaConnection(String phoneId, String accessToken, String apiVersion, String appId) {
         requireEdit();
-        return WhatsAppUtils.verifyConnectionWith(phoneId, accessToken, apiVersion);
+        return WhatsAppUtils.verifyConnectionWith(phoneId, accessToken, apiVersion, appId);
     }
 
     @AuraEnabled

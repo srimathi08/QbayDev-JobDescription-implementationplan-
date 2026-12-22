@@ -23,6 +23,8 @@ private class WhatsAppConfigControllerTest {
                 res.setBody('{"success":true}');
             } else if (ep.contains('/oauth/access_token')) {
                 res.setBody('{"access_token":"LONG_LIVED_META_OAUTH_TOKEN_XYZ123","token_type":"bearer"}');
+            } else if (ep.contains('/app?')) {
+                res.setBody('{"id":"1367258445362752","name":"Salesforce-WP"}');
             } else if (req.getMethod() == 'GET' && ep.contains('phone_numbers')) {
                 res.setBody('{"id":"1363367269107003","name":"Quadrobay Sandbox WABA","phone_numbers":{"data":[{"id":"1438667399338681","display_phone_number":"+1 555-160-2331","verified_name":"Quadrobay","quality_rating":"GREEN"}]}}');
             } else if (req.getMethod() == 'GET') {
@@ -62,7 +64,8 @@ private class WhatsAppConfigControllerTest {
         System.assert(!builtIn.get('ok').contains('OK:'));
         System.assert(builtIn.get('duplicate').contains('No new records were created.\n\nCandidate: Priya Sharma - '));
         System.assert(!builtIn.get('duplicate').contains('ALREADY EXISTS:'));
-        System.assert(builtIn.get('rejected').contains('\nImages are not supported.'));
+        System.assert(builtIn.get('rejected').startsWith('Images are not supported.'));
+        System.assert(!builtIn.get('rejected').contains('All set'));
         System.assert(!builtIn.get('rejected').contains('NOT CREATED:'));
         System.assert(!builtIn.get('ok').contains('Please do not reply'));
 
@@ -217,7 +220,8 @@ private class WhatsAppConfigControllerTest {
         Test.setMock(HttpCalloutMock.class, new MetaMockCallout());
         Test.startTest();
         Map<String, Object> conn = WhatsAppConfigController.testMetaConnection();
-        Map<String, Object> draftConn = WhatsAppConfigController.verifyDraftMetaConnection('888777666555', 'DRAFT_TOKEN', 'v21.0');
+        Map<String, Object> draftConn = WhatsAppConfigController.verifyDraftMetaConnection('888777666555', 'DRAFT_TOKEN', 'v21.0', '1367258445362752');
+        Map<String, Object> draftBadApp = WhatsAppConfigController.verifyDraftMetaConnection('888777666555', 'DRAFT_TOKEN', 'v21.0', '999999999999');
         Map<String, Object> wabaRes = WhatsAppConfigController.fetchWabaAccountDetails('1363367269107003', 'DRAFT_TOKEN', 'v21.0');
         Map<String, Object> ping = WhatsAppConfigController.sendTestWhatsApp('919876512345');
         Integer restarted = WhatsAppConfigController.retryJob('runNow');
@@ -228,6 +232,9 @@ private class WhatsAppConfigControllerTest {
         System.assertEquals(true, draftConn.get('ok'));
         System.assertEquals('888777666555', draftConn.get('phoneId'));
         System.assertEquals('v21.0', draftConn.get('apiVersion'));
+        System.assertEquals('1367258445362752', draftConn.get('appId'));
+        System.assertEquals(false, draftBadApp.get('ok'));
+        System.assert(((String) draftBadApp.get('error')).contains('Meta App ID mismatch'));
         System.assertEquals(true, wabaRes.get('ok'));
         System.assertEquals('Quadrobay Sandbox WABA', wabaRes.get('wabaName'));
         System.assertEquals(1, ((List<Map<String, Object>>) wabaRes.get('phoneNumbers')).size());

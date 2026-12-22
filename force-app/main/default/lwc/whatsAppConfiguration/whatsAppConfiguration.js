@@ -922,11 +922,12 @@ export default class WhatsAppConfiguration extends NavigationMixin(LightningElem
         try {
             const phoneId = String(this.accountForm.Phone_Number_Id__c || '').trim();
             const wabaId = String(this.accountForm.WABA_Id__c || '').trim();
+            const appId = String(this.accountForm.Meta_App_Id__c || '').trim();
             const tok = String(this.accountForm.Access_Token__c || '').trim();
             const ver = String(this.accountForm.Graph_API_Version__c || '').trim();
 
             if (phoneId && tok) {
-                const res = await verifyDraftMetaConnection({ phoneId, accessToken: tok, apiVersion: ver });
+                const res = await verifyDraftMetaConnection({ phoneId, accessToken: tok, apiVersion: ver, appId });
                 this.modalVerifyResult = res;
                 if (res.ok) {
                     const updated = { ...this.accountForm };
@@ -1293,12 +1294,16 @@ export default class WhatsAppConfiguration extends NavigationMixin(LightningElem
         const draftVer = Object.prototype.hasOwnProperty.call(this.drafts, 'whatsapp|Graph_API_Version__c')
             ? this.drafts['whatsapp|Graph_API_Version__c']
             : '';
+        const draftAppId = Object.prototype.hasOwnProperty.call(this.drafts, 'whatsapp|Meta_App_Id__c')
+            ? this.drafts['whatsapp|Meta_App_Id__c']
+            : '';
         this.connectionBusy = true;
         try {
             const res = await verifyDraftMetaConnection({
                 phoneId: draftPhoneId,
                 accessToken: draftToken,
-                apiVersion: draftVer
+                apiVersion: draftVer,
+                appId: draftAppId
             });
             this.connectionTestResult = res;
             if (res.ok && res.displayPhoneNumber) {
