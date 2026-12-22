@@ -404,7 +404,7 @@ public without sharing class CandidateCreationController {
                 String fn = AiJson.str(acc, 'firstName'), ln = AiJson.str(acc, 'lastName');
                 if (fn != null || ln != null) this.name = ((fn == null ? '' : fn) + ' ' + (ln == null ? '' : ln)).trim();
             }
-            if (this.name != null) this.name = toTitleCaseIfUpper(this.name).left(255);
+            if (this.name != null) this.name = withoutRoleSuffix(toTitleCaseIfUpper(this.name)).left(255);
             this.email = AiJson.normalizeEmail(AiJson.str(acc, 'email'));
             this.phone = AiJson.str(acc, 'phone');
             this.phoneKey = AiJson.digitsOnly(this.phone);
@@ -866,6 +866,28 @@ public without sharing class CandidateCreationController {
 
     private static String left(String s, Integer n) {
         return s == null ? null : s.left(n);
+    }
+
+    /**
+     * 22-12-2026 (DEF-09): a role word after the name ("Meera Iyer QA", "Kiran - QA", "Priya Resume") is not part of
+     * the name. The AI sometimes dropped it and sometimes kept it as "Qa"; it is now always dropped, so the same
+     * person gets the same name on every channel. The first word is always kept.
+     */
+    @TestVisible
+    private static final Set<String> ROLE_SUFFIXES = new Set<String>{ 'qa', 'sdet', 'hr', 'cv', 'resume' };
+
+    @TestVisible
+    private static String withoutRoleSuffix(String name) {
+        if (String.isBlank(name)) return name;
+        List<String> words = name.normalizeSpace().split(' ');
+        while (words.size() > 1) {
+            String last = words[words.size() - 1];
+            // a role word ("QA", "(QA)", "QA,"), or a lone separator left in front of it ("Kiran - QA")
+            Boolean separator = Pattern.matches('[-–—|,.:/()]+', last);
+            if (separator || ROLE_SUFFIXES.contains(last.replaceAll('[-–—|,.:/()]', '').toLowerCase())) words.remove(words.size() - 1);
+            else break;
+        }
+        return String.join(words, ' ');
     }
 
     private static String toTitleCaseIfUpper(String s) {

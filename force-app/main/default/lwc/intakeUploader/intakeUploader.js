@@ -1,6 +1,7 @@
 import { LightningElement, api, wire } from 'lwc';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import getUploadSettings from '@salesforce/apex/IntakeController.getUploadSettings';
+import { fileIconFor } from 'c/intakeRow';
 import submitUploadedFilesWithClient from '@salesforce/apex/IntakeController.submitUploadedFilesWithClient';
 import submitPastedText from '@salesforce/apex/IntakeController.submitPastedText';
 import getUploadedFileDetails from '@salesforce/apex/IntakeController.getUploadedFileDetails';
@@ -222,7 +223,7 @@ export default class IntakeUploader extends LightningElement {
             const ext = (f.extension || '').toLowerCase();
             return {
                 ...f,
-                icon: ext === 'pdf' ? 'doctype:pdf' : ext === 'docx' || ext === 'doc' ? 'doctype:word' : 'doctype:unknown',
+                icon: fileIconFor(f.fileName || ext),
                 extLabel: ext ? ext.toUpperCase() : 'Unknown type',
                 sizeLabel: formatSize(f.sizeBytes),
                 checkLabel: problem || 'Ready',
@@ -351,9 +352,10 @@ export default class IntakeUploader extends LightningElement {
                 contentDocumentIds: files.map((f) => f.documentId),
                 requestedTypes: files.map(() => this.selectedType),
                 batchKey: newKey(),
-                clientName: null
+                clientName: this.showClientInput && this.pastedClientName ? this.pastedClientName : null
             });
             this.staged = [];
+            this.pastedClientName = '';
             this.results = [...rows, ...this.results];
             const queued = rows.filter((r) => !r.isFinal).length;
             const refused = rows.length - queued;

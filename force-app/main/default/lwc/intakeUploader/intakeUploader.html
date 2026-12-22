@@ -46,6 +46,12 @@
                     <template lwc:if={ready}>
                         <template lwc:if={isFileMode}>
                             <div class="drop-zone">
+                                <!-- 22-12-2026 (CM-UPL-002 / NEW-04): the client can be given before a JD file is read, as in Paste text -->
+                                <template lwc:if={showClientInput}>
+                                    <lightning-input label="Client name (optional for Job Description)" placeholder="e.g. Infosys"
+                                        value={pastedClientName} onchange={handleClientNameChange} disabled={isBusy} class="text-client">
+                                    </lightning-input>
+                                </template>
                                 <lightning-file-upload label={fileLabel} variant="label-hidden" name="intakeFiles" accept={acceptedFormats}
                                     record-id={userId} multiple onuploadfinished={handleUploadFinished}>
                                 </lightning-file-upload>

@@ -16,6 +16,17 @@ const LOOK = {
 };
 
 /** One intake (one file) with its result, links and the actions the recruiter can take. */
+/** 22-12-2026 (DEF-10): the icon follows the file type (Word, image, text ...), not always PDF. */
+const ICONS = { pdf: 'doctype:pdf', doc: 'doctype:word', docx: 'doctype:word', rtf: 'doctype:word', png: 'doctype:image', jpg: 'doctype:image',
+    jpeg: 'doctype:image', gif: 'doctype:image', heic: 'doctype:image', webp: 'doctype:image', txt: 'doctype:txt', csv: 'doctype:csv',
+    xls: 'doctype:excel', xlsx: 'doctype:excel', zip: 'doctype:zip', msg: 'doctype:unknown', eml: 'doctype:unknown',
+    ogg: 'doctype:audio', mp3: 'doctype:audio', m4a: 'doctype:audio' };
+export function fileIconFor(name) {
+    const n = (name || '').toLowerCase().trim();
+    const ext = n.includes('.') ? n.substring(n.lastIndexOf('.') + 1) : n;
+    return ICONS[ext] || (n ? 'doctype:unknown' : 'doctype:pdf');
+}
+
 export default class IntakeRow extends LightningElement {
     @api row;
     @api showMeta = false;
@@ -56,8 +67,7 @@ export default class IntakeRow extends LightningElement {
         return 'Waiting to be read';
     }
     get fileIcon() {
-        const n = (this.row.fileName || '').toLowerCase();
-        return n.endsWith('.docx') ? 'doctype:word' : 'doctype:pdf';
+        return fileIconFor(this.row.fileName);
     }
     get metaText() {
         if (!this.showMeta) {

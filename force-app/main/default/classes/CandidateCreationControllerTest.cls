@@ -447,4 +447,16 @@ public class CandidateCreationControllerTest {
         System.assertEquals('Agile', updated.Environment__c);
         System.assertEquals(Date.newInstance(2024, 1, 1), updated.Start_Date__c);
     }
+
+    @IsTest
+    static void roleWordAfterTheNameIsAlwaysDropped() {
+        // 22-12-2026 (DEF-09)
+        Assert.areEqual('Meera Iyer', CandidateCreationController.withoutRoleSuffix('Meera Iyer Qa'));
+        Assert.areEqual('Meera Iyer', CandidateCreationController.withoutRoleSuffix('Meera Iyer QA'));
+        Assert.areEqual('Kiran', CandidateCreationController.withoutRoleSuffix('Kiran - QA'));
+        Assert.areEqual('Priya Raman', CandidateCreationController.withoutRoleSuffix('Priya Raman (Resume)'));
+        Assert.areEqual('QA', CandidateCreationController.withoutRoleSuffix('QA'));
+        Assert.areEqual('Qadir Khan', CandidateCreationController.withoutRoleSuffix('Qadir Khan'));
+        Assert.areEqual('Kavya காவ்யா', CandidateCreationController.withoutRoleSuffix('Kavya காவ்யா'));
+    }
 }

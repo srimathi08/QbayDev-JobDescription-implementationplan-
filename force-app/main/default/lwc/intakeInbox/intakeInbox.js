@@ -5,9 +5,12 @@ import getInbox from '@salesforce/apex/IntakeController.getInbox';
 const PAGE_SIZE = 5;
 const ACTION_STATUSES = ['Needs Review', 'Duplicate', 'Failed'];
 
+const hasAction = (r) => r.canReview === true || r.canAttach === true || r.canRetry === true || r.canChooseJd === true || r.canResendAsJd === true;
+
 /** Status views shown on the left, each with its count. */
 const VIEWS = [
-    { name: 'action', label: 'Needs my action', test: (r) => ACTION_STATUSES.includes(r.status) || r.isStuck === true },
+    // 22-12-2026 (DEF-11): only rows the user can act on (email / WhatsApp rows kept for reference have no button)
+    { name: 'action', label: 'Needs my action', test: (r) => (ACTION_STATUSES.includes(r.status) && hasAction(r)) || r.isStuck === true },
     { name: 'review', label: 'Needs Review', test: (r) => r.status === 'Needs Review' },
     { name: 'duplicate', label: 'Duplicate', test: (r) => r.status === 'Duplicate' },
     { name: 'failed', label: 'Failed', test: (r) => r.status === 'Failed' },
