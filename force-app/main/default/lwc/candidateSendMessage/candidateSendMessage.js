@@ -23,6 +23,15 @@ const TOKEN_LABELS = {
     Recruiter_Email: 'Your email'
 };
 
+const MAX_EMAIL_BYTES = 10 * 1024 * 1024; // same as CandidateEmailService.MAX_TOTAL_ATTACHMENT_BYTES
+function formatMb(bytes) {
+    const b = bytes || 0;
+    return b >= 1024 * 1024 ? (b / 1024 / 1024).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
+}
+function fileLabel(f) {
+    return `${f.title}${f.extension && !String(f.title || '').toLowerCase().endsWith('.' + f.extension.toLowerCase()) ? '.' + f.extension : ''}`;
+}
+
 export default class CandidateSendMessage extends LightningElement {
     _recordId;
 
@@ -193,11 +202,30 @@ export default class CandidateSendMessage extends LightningElement {
         return (this.context?.availableFiles || []).length > 0;
     }
 
+    // 22-12-2026 (QA CM-EML-005): an email can carry 10 MB of files in all; bigger files are not offered
     get fileOptions() {
-        return (this.context?.availableFiles || []).map((f) => ({
-            label: `${f.title}${f.extension ? '.' + f.extension : ''}`,
-            value: f.documentId
-        }));
+        return (this.context?.availableFiles || [])
+            .filter((f) => !(f.sizeBytes > MAX_EMAIL_BYTES))
+            .map((f) => ({
+                label: `${fileLabel(f)} (${formatMb(f.sizeBytes)})`,
+                value: f.documentId
+            }));
+    }
+    get tooBigFiles() {
+        return (this.context?.availableFiles || []).filter((f) => f.sizeBytes > MAX_EMAIL_BYTES);
+    }
+    get tooBigText() {
+        const big = this.tooBigFiles;
+        return big.length
+            ? 'Too big to attach (over 10 MB): ' + big.map((f) => `${fileLabel(f)} (${formatMb(f.sizeBytes)})`).join(', ')
+            : '';
+    }
+    selectedBytes(ids) {
+        const byId = new Map((this.context?.availableFiles || []).map((f) => [f.documentId, f.sizeBytes || 0]));
+        return (ids || []).reduce((t, id) => t + (byId.get(id) || 0), 0);
+    }
+    get attachmentsTooBig() {
+        return this.selectedBytes(this.selectedAttachmentIds) > MAX_EMAIL_BYTES;
     }
 
     // ---------- merge fields ----------
@@ -337,13 +365,27 @@ export default class CandidateSendMessage extends LightningElement {
             this.selectedAttachmentIds = vals.slice(0, 5);
             return;
         }
+        if (this.selectedBytes(vals) > MAX_EMAIL_BYTES) {
+            this.showToast('Attachments too big', `The files you ticked are ${formatMb(this.selectedBytes(vals))} together. An email can carry at most 10 MB.`, 'error');
+            // keep the earlier choice; the checkbox group shows it again
+            this.selectedAttachmentIds = [...this.selectedAttachmentIds];
+            return;
+        }
         this.selectedAttachmentIds = vals;
     }
 
     async handleFileUploadFinished(event) {
         const uploaded = (event.detail.files || []).map((f) => f.documentId).filter(Boolean);
         await this.loadContext();
-        this.selectedAttachmentIds = Array.from(new Set([...this.selectedAttachmentIds, ...uploaded])).slice(0, 5);
+        const byId = new Map((this.context?.availableFiles || []).map((f) => [f.documentId, f]));
+        const big = uploaded.filter((id) => byId.get(id) && byId.get(id).sizeBytes > MAX_EMAIL_BYTES);
+        if (big.length) {
+            const names = big.map((id) => `${fileLabel(byId.get(id))} is ${formatMb(byId.get(id).sizeBytes)}`).join(', ');
+            this.showToast('File too big to attach', `${names}. Files over 10 MB cannot be sent by email; share a link instead.`, 'error');
+        }
+        let next = Array.from(new Set([...this.selectedAttachmentIds, ...uploaded.filter((id) => !big.includes(id))])).slice(0, 5);
+        while (next.length && this.selectedBytes(next) > MAX_EMAIL_BYTES) next = next.slice(0, -1);
+        this.selectedAttachmentIds = next;
     }
 
     get plainText() {
@@ -357,6 +399,7 @@ export default class CandidateSendMessage extends LightningElement {
             !this.isValidEmail(this.recipientEmail) ||
             !this.subject?.trim() ||
             !this.plainText ||
+            this.attachmentsTooBig ||
             this.missingTokens.length > 0
         );
     }

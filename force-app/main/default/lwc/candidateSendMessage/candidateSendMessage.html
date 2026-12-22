@@ -73,7 +73,10 @@
                                 <lightning-checkbox-group label="Attach files from this candidate (up to 5)" options={fileOptions}
                                     value={selectedAttachmentIds} onchange={handleAttachmentSelection}></lightning-checkbox-group>
                             </template>
-                            <lightning-file-upload label="Upload a new file" record-id={recordId}
+                            <template lwc:if={tooBigText}>
+                                <p class="slds-text-color_error slds-text-body_small slds-m-top_xx-small">{tooBigText}</p>
+                            </template>
+                            <lightning-file-upload label="Upload a new file (up to 10 MB in all)" record-id={recordId}
                                 onuploadfinished={handleFileUploadFinished} multiple class="slds-m-top_x-small"></lightning-file-upload>
                         </div>
 
