@@ -379,6 +379,7 @@ export default class CandidateMatching360 extends NavigationMixin(LightningEleme
 
     quickKey;
     quickSaving = false;
+    quickLoading = false; // 22-12-2026: the form fields take a few seconds to appear
 
     get missingContact() {
         const d = this.d || {};
@@ -408,12 +409,30 @@ export default class CandidateMatching360 extends NavigationMixin(LightningEleme
     }
     openQuick(event) {
         this.quickKey = event.currentTarget.dataset.quick;
+        const q = QUICK[this.quickKey];
+        this.quickLoading = !!q && !q.kind;
     }
     closeQuick() {
         this.quickKey = undefined;
         this.quickSaving = false;
+        this.quickLoading = false;
     }
-    quickSubmit() {
+    quickLoaded() {
+        this.quickLoading = false;
+    }
+    quickSubmit(event) {
+        // 22-12-2026 (CM-C360-010): a skill needs a name or a skill picked; a blank skill is not saved
+        if (this.quickKey === 'skill') {
+            const f = (event.detail && event.detail.fields) || {};
+            const blank = (v) => v === null || v === undefined || String(v).trim() === '';
+            if (blank(f.Name) && blank(f.Skill__c)) {
+                event.preventDefault();
+                this.dispatchEvent(new ShowToastEvent({ title: 'Add a skill name', message: 'Type the skill name or pick a skill, then click Save.', variant: 'error' }));
+                const box = this.template.querySelector('lightning-input-field[data-field="Name"]');
+                if (box && box.reportValidity) box.reportValidity();
+                return;
+            }
+        }
         this.quickSaving = true;
     }
     quickError() {

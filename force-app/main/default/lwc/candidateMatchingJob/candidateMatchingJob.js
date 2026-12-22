@@ -184,6 +184,25 @@ export default class CandidateMatchingJob extends NavigationMixin(LightningEleme
         if (this.isConnected) this.load();
     }
 
+    /** 22-12-2026 (CM-C360-018): "Lineup" from a candidate's 360 ticks that candidate in the lineup. */
+    @api
+    get preselectCandidate() {
+        return this._preselect;
+    }
+    set preselectCandidate(v) {
+        this._preselect = v;
+        this.applyPreselect();
+    }
+    applyPreselect() {
+        const id = this._preselect;
+        if (!id || !this.lineup) return;
+        const r = this.lineup.find((x) => x.candidateId === id);
+        if (r && r.stage === 'Matched' && !this.picked.includes(id) && this.picked.length < MAX_COMPARE) {
+            this.picked = [...this.picked, id];
+        }
+        this._preselect = undefined;
+    }
+
     @api
     get tab() {
         return this.activeTab;
@@ -224,6 +243,7 @@ export default class CandidateMatchingJob extends NavigationMixin(LightningEleme
             this.allMatches = (m || []).slice().sort((a, b) => (score(b) || 0) - (score(a) || 0));
             // the lineup keeps its earlier rule: final score 50 or more
             this.lineup = this.allMatches.filter((r) => r.finalScore !== null && r.finalScore !== undefined && r.finalScore >= ELIGIBLE);
+            this.applyPreselect();
             // Fix 9 (09-12-2026): nothing is pre-ticked; the recruiter picks who is presented (presenting emails the candidate)
         } catch (e) {
             this.toast('Could not load the job', errorText(e), 'error');

@@ -309,11 +309,12 @@
                 <div class="cm360-qbody">
                     <template lwc:if={quick.isForm}>
                         <lightning-record-edit-form key={quick.key} object-api-name={quick.object} record-id={quick.recordId}
-                            onsubmit={quickSubmit} onsuccess={quickDone} onerror={quickError}>
+                            onload={quickLoaded} onsubmit={quickSubmit} onsuccess={quickDone} onerror={quickError}>
                             <lightning-messages></lightning-messages>
+                            <template lwc:if={quickLoading}><div class="cm-muted cm360-qloading"><lightning-spinner alternative-text="Loading" size="small" variant="brand"></lightning-spinner>Loading the form...</div></template>
                             <div class="cm360-qgrid">
                                 <template for:each={quick.fields} for:item="f">
-                                    <lightning-input-field key={f.key} field-name={f.name}></lightning-input-field>
+                                    <lightning-input-field key={f.key} field-name={f.name} data-field={f.name}></lightning-input-field>
                                 </template>
                             </div>
                             <template for:each={quick.hidden} for:item="h">

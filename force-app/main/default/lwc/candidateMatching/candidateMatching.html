@@ -282,6 +282,7 @@
                                 <div class="cm-quick">
                                     <button class="cm-item cm-row-btn" onclick={goDrop}><span><b>Upload resumes or JDs</b><span class="cm-muted">Files or pasted text · a JD creates the job</span></span></button>
                                     <button class="cm-item cm-row-btn" onclick={goSearch}><span><b>Find someone</b><span class="cm-muted">Magic Search</span></span></button>
+                                    <button class="cm-item cm-row-btn" onclick={goInterviews}><span><b>Book an interview</b><span class="cm-muted">People ready to interview · pick one and book</span></span></button>
                                 </div>
                             </section>
                         </div>
@@ -329,7 +330,7 @@
                                 </template>
                                 <template lwc:if={jobMore}><div class="cm-more"><button class="cm-btn cm-btn-sm" data-list="jobs" onclick={showMore}>{jobMore}</button></div></template>
                             </template>
-                            <template lwc:else><div class="cm-empty">No job matches this filter.</div></template>
+                            <template lwc:else><div class="cm-empty">{jobEmptyText}</div></template>
                         </aside>
                         <div class="cm-jobpane">
                             <template lwc:if={jobFull}>
@@ -343,7 +344,7 @@
                                 </nav>
                             </template>
                             <template lwc:if={selectedJob}>
-                                <c-candidate-matching-job job-id={jobId} job={selectedJob} tab={jobTab} full={jobFull} onchanged={jobChanged} onopencandidate={open360} onfullview={handleFullView}></c-candidate-matching-job>
+                                <c-candidate-matching-job job-id={jobId} job={selectedJob} tab={jobTab} full={jobFull} preselect-candidate={jobPickCandidate} onchanged={jobChanged} onopencandidate={open360} onfullview={handleFullView}></c-candidate-matching-job>
                             </template>
                             <template lwc:else><div class="cm-card cm-empty">Choose a job on the left.</div></template>
                         </div>
@@ -531,7 +532,7 @@
                             </table>
                             <template lwc:if={poolMore}><div class="cm-more"><button class="cm-btn cm-btn-sm" data-list="pool" onclick={showMore}>{poolMore}</button></div></template>
                         </template>
-                        <template lwc:else><div class="cm-empty">No candidate has a 50+ match yet.</div></template>
+                        <template lwc:else><div class="cm-empty">{poolEmptyText}</div></template>
                     </section>
                 </template>
 

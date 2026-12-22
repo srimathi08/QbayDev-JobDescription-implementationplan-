@@ -321,6 +321,7 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
 
     // CM-360: full view, back stack and deep links
     jobFull = false;
+    jobPickCandidate; // 22-12-2026 (CM-C360-018): candidate to tick when the job opens on its lineup
     extraJob; // a job opened from Candidate 360 that is not in the open-jobs list (closed, or another owner's)
     backCandidate; // { id, name } - the Candidate 360 that opened the current job
     profileFromJob; // job name shown as "Back to ..." in Candidate 360 when it was opened from a job
@@ -717,7 +718,9 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
             if (tasks.length) this.lastLoaded = Date.now();
             // keep a deep-linked or 360-opened job even when it is not in the open-jobs list
             if (p === 'jobs' && this.jobs && this.jobs.length && !this.jobId) {
-                this.jobId = this.jobs[0].id;
+                // 22-12-2026 (CM-OVR-007): the first job of the list as filtered (e.g. a stage), none if it is empty
+                const list = this.jobFilter === 'stage' ? this.jobFiltered : this.jobs;
+                if (list.length) this.jobId = list[0].id;
             }
         } catch (e) {
             this.toast('Could not load', errorText(e), 'error');
@@ -995,7 +998,9 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
     openStage(event) {
         const stage = event.currentTarget.dataset.stage;
         if (!stage) return;
-        this.go('jobs', { jobFilter: 'stage', jobStage: stage, jobSearch: '' });
+        // 22-12-2026 (CM-OVR-007): show the first job of this stage, or none - never the job picked before
+        const first = (this.jobs || []).find((j) => j.stage === stage);
+        this.go('jobs', { jobFilter: 'stage', jobStage: stage, jobSearch: '', jobId: first ? first.id : undefined, jobFull: false, backCandidate: undefined });
     }
     openStageJob(event) {
         event.stopPropagation();
@@ -1099,6 +1104,8 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
     from360Job(event) {
         const { jobId, tab, jobName, candidateName } = event.detail;
         const back = this.profileId ? { id: this.profileId, name: candidateName || 'candidate' } : undefined;
+        // 22-12-2026 (CM-C360-018): the lineup opens with this candidate ticked
+        this.jobPickCandidate = tab === 'lineup' ? this.profileId : undefined;
         this.profileId = undefined;
         this.profileFromJob = undefined;
         if (jobId && !(this.jobs || []).some((j) => j.id === jobId)) this.extraJob = { id: jobId, name: jobName };
@@ -1182,6 +1189,10 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
     goSearch() {
         this.go('search');
     }
+    /** 22-12-2026 (CM-OVR-015): Quick start - the people ready to interview, with Book an interview. */
+    goInterviews() {
+        this.go('interviews');
+    }
 
     // ------------------------------------------------------------------ jobs
 
@@ -1260,6 +1271,11 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
     get hasJobItems() {
         return this.jobItems.length > 0;
     }
+    /** 22-12-2026 (CM-OVR-007): an empty stage says so; other filters keep the general text. */
+    get jobEmptyText() {
+        if (this.jobFilter === 'stage' && this.jobStage && !this.jobSearch) return 'No open job at this stage.';
+        return 'No job matches this filter.';
+    }
     get selectedJob() {
         if (!this.jobId) return undefined;
         const found = (this.jobs || []).find((j) => j.id === this.jobId);
@@ -1269,6 +1285,7 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
         return this.extraJob && this.extraJob.id === this.jobId ? this.extraJob : { id: this.jobId };
     }
     pickJob(event) {
+        this.jobPickCandidate = undefined;
         this.jobId = event.currentTarget.dataset.id;
         this.jobTab = 'matches';
         this.backCandidate = undefined;
@@ -1528,6 +1545,11 @@ export default class CandidateMatching extends NavigationMixin(LightningElement)
     }
     get hasPoolRows() {
         return this.poolRows.length > 0;
+    }
+    /** 22-12-2026 (CM-POOL-004): a search that matches nobody says so; the pool itself is not empty. */
+    get poolEmptyText() {
+        const any = (this.matchRows || []).length > 0;
+        return any ? 'No one in the talent pool matches this filter.' : 'No candidate has a 50+ match yet.';
     }
     openFetch(event) {
         if (this.phone) {

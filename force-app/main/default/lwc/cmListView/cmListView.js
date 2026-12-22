@@ -5,6 +5,7 @@ import { refreshApex } from '@salesforce/apex';
 import { getObjectInfo } from 'lightning/uiObjectInfoApi';
 import { updateRecord } from 'lightning/uiRecordApi';
 import { getListInfoByName, getListRecordsByName, getListPreferences, updateListPreferences } from 'lightning/uiListsApi';
+import { withScheme } from 'c/cmDatatable';
 
 const PAGE_SIZE = 50;
 const FIRST_PAGE = '0';
@@ -13,7 +14,7 @@ const EDIT_TYPES = {
     String: 'text',
     Email: 'email',
     Phone: 'phone',
-    Url: 'url',
+    Url: 'webUrl',
     TextArea: 'text',
     Double: 'number',
     Int: 'number',
@@ -348,11 +349,13 @@ export default class CmListView extends NavigationMixin(LightningElement) {
         this.displayColumns.forEach((c) => {
             byKey[key(c.fieldApiName)] = c.fieldApiName;
         });
+        const urlKeys = new Set(this.columns.filter((c) => c.type === 'webUrl').map((c) => c.fieldName));
         const results = await Promise.allSettled(
             drafts.map((d) => {
                 const fields = { Id: d.Id };
                 Object.keys(d).forEach((k) => {
-                    if (k !== 'Id' && byKey[k]) fields[byKey[k]] = d[k];
+                    // 22-12-2026 (CM-ACC-007): a website typed without https:// is saved like the New form does
+                    if (k !== 'Id' && byKey[k]) fields[byKey[k]] = urlKeys.has(k) ? withScheme(d[k]) : d[k];
                 });
                 return updateRecord({ fields });
             })

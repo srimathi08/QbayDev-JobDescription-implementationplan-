@@ -12,12 +12,13 @@ import getRecordTypes from '@salesforce/apex/CmWorkspaceController.getRecordType
 import getRelated from '@salesforce/apex/CmWorkspaceController.getRelated';
 
 import USER_ID from '@salesforce/user/Id';
+import { withScheme } from 'c/cmDatatable';
 
 const PAGE = 50;
 const BOARD_PAGE = 20;
 const MASTER_RT = '012000000000000AAA';
 const NEW_VIEW = '__new_list_view';
-const COL_TYPES = { String: 'text', Email: 'email', Phone: 'phone', Url: 'url', TextArea: 'text', Picklist: 'text', Double: 'number', Int: 'number', Currency: 'currency', Percent: 'percent', Date: 'date-local', DateTime: 'date', Boolean: 'boolean' };
+const COL_TYPES = { String: 'text', Email: 'email', Phone: 'phone', Url: 'webUrl', TextArea: 'text', Picklist: 'text', Double: 'number', Int: 'number', Currency: 'currency', Percent: 'percent', Date: 'date-local', DateTime: 'date', Boolean: 'boolean' };
 const NO_PICK = new Set(['Address', 'Location', 'Base64', 'EncryptedString', 'ComplexValue', 'MultiPicklist']);
 const DRAWER_TABS = [
     { key: 'details', label: 'Details' },
@@ -666,7 +667,9 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
         const k = event.currentTarget.dataset.key;
         this.filtDraft = this.filtDraft.filter((x) => x.key !== k);
     }
+    filtError = '';
     handleFiltRow(event) {
+        this.filtError = '';
         const k = event.target.dataset.key;
         const part = event.target.dataset.part;
         const v = event.detail && event.detail.value !== undefined ? event.detail.value : event.target.value;
@@ -676,8 +679,17 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
         this.filtLogicDraft = event.detail.value;
     }
     applyFilters() {
+        // 22-12-2026 (CM-LST-005): a filter with a field and an operator needs a value (except "is blank" / "is not blank")
+        const rows = this.filtDraft.filter((x) => x.field && x.op);
+        const missing = this.filtDraft.findIndex((x) => x.field && x.op && x.op !== 'blank' && x.op !== 'notblank'
+            && (x.value === undefined || x.value === null || String(x.value).trim() === ''));
+        if (missing >= 0) {
+            this.filtError = 'Pick a value for Filter ' + (missing + 1) + ', or remove that filter.';
+            return;
+        }
+        this.filtError = '';
         this.filtOpen = false;
-        this.saveFilters(this.filtDraft.filter((x) => x.field && x.op), this.filtLogicDraft);
+        this.saveFilters(rows, this.filtLogicDraft);
     }
     clearFilters() {
         this.filtOpen = false;
@@ -774,6 +786,18 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
         } catch (e) {
             this.toast('Could not open it', errorText(e), 'error');
         }
+    }
+
+    /** 22-12-2026 (CM-LST-017): the standard Data Import Wizard, for the objects it supports. */
+    get canImport() {
+        const o = this.objectApiName || '';
+        return !this.isReadOnly && this.canCreate && (['Account', 'Contact', 'Lead'].includes(o) || o.endsWith('__c'));
+    }
+    openImport() {
+        this[NavigationMixin.Navigate]({
+            type: 'standard__webPage',
+            attributes: { url: '/dataImporter/dataImporter.app?objectSelection=' + encodeURIComponent(this.objectApiName) }
+        });
     }
 
     get cmMenuItems() {
@@ -1059,7 +1083,16 @@ export default class CmRecordWorkspace extends NavigationMixin(LightningElement)
     async handleSave(event) {
         const drafts = event.detail.draftValues || [];
         try {
-            await Promise.all(drafts.map((d) => updateRecord({ fields: { ...d } })));
+            // 22-12-2026 (CM-ACC-007): a website typed without https:// is saved like the New form does
+            const urls = new Set(this.tableColumns.filter((c) => c.type === 'webUrl').map((c) => c.fieldName));
+            const fix = (d) => {
+                const f = { ...d };
+                Object.keys(f).forEach((k) => {
+                    if (urls.has(k)) f[k] = withScheme(f[k]);
+                });
+                return f;
+            };
+            await Promise.all(drafts.map((d) => updateRecord({ fields: fix(d) })));
             this.toast('Saved', drafts.length + (drafts.length === 1 ? ' record' : ' records') + ' updated.', 'success');
             this.draftValues = [];
             await this.refresh();

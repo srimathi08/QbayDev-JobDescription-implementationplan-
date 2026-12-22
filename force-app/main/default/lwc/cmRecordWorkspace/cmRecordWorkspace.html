@@ -66,6 +66,9 @@
                         </template>
                     </lightning-button-menu>
                 </template>
+                <template lwc:if={canImport}>
+                    <button class="cm-btn" onclick={openImport} title="Import records from a CSV file (Data Import Wizard)">Import</button>
+                </template>
                 <template lwc:if={canCreate}>
                     <button class="cm-btn cm-btn-main" onclick={openNew}>+ {createLabel}</button>
                 </template>
@@ -127,9 +130,9 @@
         <template lwc:else>
             <template lwc:if={hasRows}>
                 <div class="cm-ws-table">
-                    <lightning-datatable key-field="Id" data={shownRows} columns={tableColumns} hide-checkbox-column={hideCheckbox}
+                    <c-cm-datatable key-field="Id" data={shownRows} columns={tableColumns} hide-checkbox-column={hideCheckbox}
                         selected-rows={selectedIds} onrowselection={handleSelect} sorted-by={sortField} sorted-direction={sortDir} onsort={handleSort}
-                        draft-values={draftValues} onrowaction={handleRowAction} onsave={handleSave} column-widths-mode="auto" min-column-width="110"></lightning-datatable>
+                        draft-values={draftValues} onrowaction={handleRowAction} onsave={handleSave} column-widths-mode="auto" min-column-width="110"></c-cm-datatable>
                 </div>
                 <template lwc:if={moreText}>
                     <div class="cm-ws-showmore"><button class="cm-btn cm-btn-sm" onclick={showMore}>{moreText}</button></div>
@@ -164,6 +167,7 @@
                             <button class="cm-btn cm-btn-sm" data-key={r.key} onclick={removeFiltRow} title="Remove this filter">Remove</button>
                         </div>
                     </template>
+                    <template lwc:if={filtError}><div class="slds-text-color_error" role="alert">{filtError}</div></template>
                     <div><button class="cm-btn cm-btn-sm" onclick={addFiltRow}>+ Add filter</button></div>
                     <lightning-radio-group label="Show records that match" options={logicOptions} value={filtLogicDraft} onchange={handleFiltLogic}></lightning-radio-group>
                     <div class="cm-muted">Dates as YYYY-MM-DD. Filters apply to the records loaded in this list (up to 200, newest first); search first to narrow a big list. Saved for you in this browser.</div>

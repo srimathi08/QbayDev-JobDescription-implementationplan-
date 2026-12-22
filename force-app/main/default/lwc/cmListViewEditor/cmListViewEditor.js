@@ -286,6 +286,32 @@ export default class CmListViewEditor extends LightningElement {
         }
         if (this.showApi && /__/.test(this.apiName)) return 'The API name cannot contain two underscores in a row.';
         if (this.isFields && this.columns.length === 0) return 'Pick at least one field.';
+        if (this.isFilters) return this.filterProblem();
+        return '';
+    }
+    /** 22-12-2026 (CM-LST-012): say what is wrong before Salesforce answers "Something's not right with your input". */
+    filterProblem() {
+        const used = this.filters.filter((f) => f.field && f.operator);
+        const logic = (this.logic || '').trim();
+        if (!logic) return '';
+        if (!/^[0-9\s()]*((AND|OR|NOT)[0-9\s()]*)*$/i.test(logic)) {
+            return 'Filter logic can use only filter numbers, AND, OR, NOT and brackets, for example "1 AND (2 OR 3)".';
+        }
+        const n = used.length;
+        const nums = (logic.match(/\d+/g) || []).map(Number);
+        const wrong = nums.find((x) => x < 1 || x > n);
+        if (wrong !== undefined) {
+            return 'Filter logic uses filter ' + wrong + ', but there ' + (n === 1 ? 'is only 1 filter' : 'are only ' + n + ' filters') + '.';
+        }
+        const unused = [];
+        for (let i = 1; i <= n; i++) if (!nums.includes(i)) unused.push(i);
+        if (unused.length) return 'Filter logic must use every filter: add filter ' + unused.join(', ') + '.';
+        let depth = 0;
+        for (const ch of logic) {
+            depth += ch === '(' ? 1 : ch === ')' ? -1 : 0;
+            if (depth < 0) break;
+        }
+        if (depth !== 0) return 'Filter logic has a bracket that is not closed.';
         return '';
     }
     async save() {

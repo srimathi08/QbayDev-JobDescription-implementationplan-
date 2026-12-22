@@ -670,3 +670,9 @@
     outline: none;
     text-decoration: underline;
 }
+/* 22-12-2026: shown until the quick form fields have loaded */
+.cm360-qloading {
+    position: relative;
+    min-height: 3rem;
+    padding: 0.75rem 0 0.75rem 2.5rem;
+}
