@@ -348,6 +348,18 @@ public with sharing class IntakeController {
             + ' file. Please check that it opens normally on your computer, then save it again as a PDF or DOCX and upload it. Nothing was created.';
     }
 
+    /** A personal profile is linkedin.com/in/...; company, school, showcase and job pages are not a person. */
+    @TestVisible
+    static String linkedInProblem(String linkedIn) {
+        if (String.isBlank(linkedIn)) return null;
+        String v = linkedIn.trim().toLowerCase();
+        if (!v.contains('linkedin.com')) return '"' + linkedIn.trim() + '" is not a LinkedIn link. Paste the person\'s profile, for example https://www.linkedin.com/in/name.';
+        if (Pattern.matches('.*linkedin\\.com/(company|school|showcase|jobs|groups|posts|feed)(/.*)?', v)) {
+            return 'This is a LinkedIn company or page link, not a person\'s profile. Paste the candidate\'s own profile, for example https://www.linkedin.com/in/name.';
+        }
+        return null;
+    }
+
     @TestVisible
     static String lockedUploadMessage(String fileName) {
         return '"' + fileName + '" ' + IntakeFileCheck.LOCKED_MARKER + ' it cannot be read. Open it, remove the password '
@@ -685,6 +697,9 @@ public with sharing class IntakeController {
         }
         if (String.isNotBlank(email) && AiJson.normalizeEmail(email) == null) throw error('"' + email + '" is not a valid email address.');
         if (String.isNotBlank(phone) && AiJson.digitsOnly(phone) == null) throw error('"' + phone + '" is not a valid phone number.');
+        // 22-12-2026 (CM-UPL-018): say why a LinkedIn link is refused instead of the general message after the save
+        String liProblem = linkedInProblem(linkedIn);
+        if (liProblem != null) throw error(liProblem);
         if (String.isBlank(svc.AI_Response__c)) throw error('The saved AI result for this file is missing. Please upload the file again.');
         ContentVersion file = IntakeProcessor.latestFile(svc.Id);
         if (file == null) throw error('The file of this upload was not found. Please upload it again.');

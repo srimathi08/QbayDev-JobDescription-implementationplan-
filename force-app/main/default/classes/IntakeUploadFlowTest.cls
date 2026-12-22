@@ -295,6 +295,15 @@ private class IntakeUploadFlowTest {
     }
 
     @IsTest
+    static void linkedInCompanyPageGetsItsOwnMessage() {
+        // 22-12-2026 (CM-UPL-018)
+        Assert.isTrue(IntakeController.linkedInProblem('https://www.linkedin.com/company/zoho').contains('company'));
+        Assert.isTrue(IntakeController.linkedInProblem('www.example.com/priya').contains('not a LinkedIn link'));
+        Assert.isNull(IntakeController.linkedInProblem('https://in.linkedin.com/in/priya-kumar'));
+        Assert.isNull(IntakeController.linkedInProblem(''));
+    }
+
+    @IsTest
     static void reviewListShowsTypeSizeAndChecks() {
         Id a = uploadedDoc('Resume A', 'pdf', 'aaa');
         Id b = uploadedDoc('Notes', 'txt', 'bbb');
