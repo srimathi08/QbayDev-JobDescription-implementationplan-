@@ -318,7 +318,11 @@
                                             <div class="cm-rank-top">
                                                 <button class="cm-link cm-rank-name" data-id={r.candidateId} onclick={openCandidate}>{r.candidateName}</button>
                                                 <span class={r.verdictCls}>{r.verdictText}</span>
-                                                <template lwc:if={r.presented}><span class="cm-pill tone-good">{r.stage}</span></template>
+                                                <template lwc:if={r.presented}><span class={r.stageCls}>{r.stage}</span></template>
+                                                <template lwc:if={r.unavailable}><span class="cm-pill tone-bad">{r.unavailable}</span></template>
+                                                <template lwc:if={r.interviewHere}><span class="cm-pill tone-wait">{r.interviewHere}</span></template>
+                                                <template lwc:if={r.duplicateOf}><span class="cm-pill tone-wait">{r.duplicateOf}</span></template>
+                                                <template for:each={r.notes} for:item="n"><span key={n.key} class={n.cls}>{n.text}</span></template>
                                             </div>
                                             <div class="cm-muted">{r.meta}</div>
                                             <div class="cm-rank-scores">
@@ -337,7 +341,9 @@
                                             <template lwc:if={r.canPick}>
                                                 <button class="cm-btn cm-btn-sm" data-id={r.candidateId} onclick={addToLineup}>Add to lineup</button>
                                             </template>
-                                            <button class="cm-btn cm-btn-sm" data-id={r.candidateId} onclick={bookInterviewFor}>Interview</button>
+                                            <template lwc:if={r.canBook}>
+                                                <button class="cm-btn cm-btn-sm" data-id={r.candidateId} onclick={bookInterviewFor}>Interview</button>
+                                            </template>
                                         </div>
                                     </div>
                                 </template>

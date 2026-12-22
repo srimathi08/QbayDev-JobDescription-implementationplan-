@@ -193,4 +193,45 @@ private class MatchCenterControllerTest {
         System.assertNotEquals(null, MatchCenterController.rescoreJob(job().Id));
         Test.stopTest();
     }
+
+    @isTest
+    static void rankingShowsWhereThePersonStands() {
+        // 22-12-2026 (QA SM-L-001..012)
+        Account ravi = cand();
+        Account priya = [SELECT Id FROM Account WHERE Name = 'Priya Sharma' LIMIT 1];
+        ravi.Status__c = 'Blacklist';
+        ravi.Phone = '+91 98400 11201';
+        priya.Phone = '98400 11201';
+        update new List<Account>{ ravi, priya };
+        Opportunity other = new Opportunity(Name = 'Other QA Job', RecordTypeId = LinkedInFetchControllerTest.rt('Opportunity', 'Resourcing'), AccountId = client().Id, StageName = 'Discovery',
+            CloseDate = Date.today().addDays(30), Generate_Match__c = 'Ignore');
+        insert other;
+        insert new Presented_Candidate__c(Candidate_Name__c = priya.Id, Opportunity__c = other.Id, Status__c = 'Joined', Joining_Date__c = Date.today().addDays(14));
+
+        Map<Id, MatchCenterController.MatchRow> rows = new Map<Id, MatchCenterController.MatchRow>();
+        for (MatchCenterController.MatchRow r : MatchCenterController.getMatches(job().Id, null, 'all')) rows.put(r.candidateId, r);
+        Assert.areEqual('Blacklisted', rows.get(ravi.Id).unavailable);
+        Assert.isTrue(rows.get(priya.Id).takenElsewhere, 'joined on another job');
+        Assert.isTrue(rows.get(priya.Id).notes[0].startsWith('Joined · Other QA Job'), String.valueOf(rows.get(priya.Id).notes));
+        Assert.isTrue(rows.get(ravi.Id).duplicateOf.contains('Priya Sharma'), 'same phone');
+
+        Assert.areEqual('Inactive', MatchCenterController.unavailableReason('Inactive', null));
+        Assert.areEqual('Not available', MatchCenterController.unavailableReason('Active', 'Not Available'));
+        Assert.isNull(MatchCenterController.unavailableReason('Active', 'Available in 1 Week'));
+    }
+
+    @isTest
+    static void equalScoresKeepOneOrder() {
+        MatchCenterController.MatchRow a = new MatchCenterController.MatchRow();
+        a.candidateName = 'Nisha'; a.finalScore = 90; a.aiChecked = false; a.quickFit = 90;
+        MatchCenterController.MatchRow b = new MatchCenterController.MatchRow();
+        b.candidateName = 'Priya'; b.finalScore = 90; b.aiChecked = true; b.quickFit = 95;
+        MatchCenterController.MatchRow c = new MatchCenterController.MatchRow();
+        c.candidateName = 'Arun'; c.finalScore = 90; c.aiChecked = true; c.quickFit = 95;
+        List<MatchCenterController.MatchRow> l = new List<MatchCenterController.MatchRow>{ a, b, c };
+        l.sort(new MatchCenterController.RankOrder());
+        Assert.areEqual('Arun', l[0].candidateName, 'AI-checked, same quick fit: by name');
+        Assert.areEqual('Priya', l[1].candidateName);
+        Assert.areEqual('Nisha', l[2].candidateName, 'quick fit only comes after AI-checked');
+    }
 }

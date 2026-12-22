@@ -85,6 +85,23 @@ function errorText(e) {
 function score(r) {
     return r.finalScore !== null && r.finalScore !== undefined ? r.finalScore : r.resumeScore;
 }
+/** 22-12-2026 (QA SM-L-012): equal scores keep one order: AI-checked first, then higher quick fit, then name. */
+function rankCompare(a, b) {
+    const d = (score(b) || 0) - (score(a) || 0);
+    if (d) return d;
+    const ai = (b.aiChecked ? 1 : 0) - (a.aiChecked ? 1 : 0);
+    if (ai) return ai;
+    const q = (b.quickFit || 0) - (a.quickFit || 0);
+    if (q) return q;
+    return (a.candidateName || '').localeCompare(b.candidateName || '');
+}
+/**
+ * 22-12-2026 (QA SM-L-001, SM-L-008..010): still available for this job = not yet in its lineup, in the matching
+ * pool (not blacklisted / inactive / not available) and not selected or joined on another job.
+ */
+function isAvailable(r) {
+    return (!r.stage || r.stage === 'Matched') && !r.unavailable && !r.takenElsewhere;
+}
 function splitSkills(s) {
     return (s || '').split(/[,;\n]/).map((x) => x.trim()).filter((x) => x.length > 0);
 }
@@ -240,7 +257,7 @@ export default class CandidateMatchingJob extends NavigationMixin(LightningEleme
             ]);
             if (jobId !== this._jobId) return;
             this.extras = x;
-            this.allMatches = (m || []).slice().sort((a, b) => (score(b) || 0) - (score(a) || 0));
+            this.allMatches = (m || []).slice().sort(rankCompare);
             // the lineup keeps its earlier rule: final score 50 or more
             this.lineup = this.allMatches.filter((r) => r.finalScore !== null && r.finalScore !== undefined && r.finalScore >= ELIGIBLE);
             this.applyPreselect();
@@ -484,11 +501,12 @@ export default class CandidateMatchingJob extends NavigationMixin(LightningEleme
     // ------------------------------------------------------------------ score header
 
     get bestMatch() {
-        return (this.allMatches || [])[0];
+        return (this.allMatches || []).find(isAvailable);
     }
     get bestValue() {
         const b = this.bestMatch;
         if (b) return score(b);
+        if (this.allMatches && this.allMatches.length) return null;
         return this.job ? this.job.best : null;
     }
     get bestText() {
@@ -500,6 +518,7 @@ export default class CandidateMatchingJob extends NavigationMixin(LightningEleme
     }
     get bestWho() {
         const b = this.bestMatch;
+        if (!b && this.allMatches && this.allMatches.length) return 'No one available';
         return b ? b.candidateName : 'No match yet';
     }
     get bestTitle() {
@@ -511,14 +530,15 @@ export default class CandidateMatchingJob extends NavigationMixin(LightningEleme
         return b ? [b.designation, b.experience].filter(Boolean).join(' · ') : '';
     }
     get scoreStats() {
-        const all = this.allMatches || [];
+        // 22-12-2026 (QA SM-L-001): the headline counts only people still available for this job
+        const all = (this.allMatches || []).filter(isAvailable);
         const eligible = all.filter((r) => score(r) >= ELIGIBLE).length;
         const strong = all.filter((r) => score(r) >= STRONG).length;
         const checked = all.filter((r) => score(r) >= ELIGIBLE && r.linkedInScore !== null && r.linkedInScore !== undefined).length;
         const x = this.extras;
         return [
-            { key: 's', label: 'Strong 70+', value: strong, tab: 'matches', filter: 'strong' },
-            { key: 'e', label: 'Good fit 50+', value: eligible, tab: 'matches', filter: 'eligible' },
+            { key: 's', label: 'Strong 70+ available', value: strong, tab: 'matches', filter: 'strong' },
+            { key: 'e', label: 'Good fit 50+ available', value: eligible, tab: 'matches', filter: 'eligible' },
             { key: 'l', label: 'LinkedIn checked', value: checked + ' / ' + eligible, tab: 'matches', filter: 'eligible' },
             { key: 'p', label: 'Presented', value: x ? x.presented.length : '—', tab: 'lineup' },
             { key: 'i', label: 'Interviews', value: x ? x.interviews.length : '—', tab: 'interviews' }
@@ -581,7 +601,16 @@ export default class CandidateMatchingJob extends NavigationMixin(LightningEleme
                     verdictText: r.verdict || 'LinkedIn not checked',
                     presented: r.stage && r.stage !== 'Matched',
                     stage: r.stage,
-                    canPick: (!r.stage || r.stage === 'Matched') && r.finalScore >= ELIGIBLE,
+                    stageCls: ['Rejected', 'Withdrawn', 'Screening Rejected', 'Screened - Not Selected', 'Not Interested'].includes(r.stage)
+                        ? 'cm-pill tone-bad' : 'cm-pill tone-good',
+                    // 22-12-2026 (QA SM-L-003..011): where the person stands; taken or booked people are not offered again
+                    unavailable: r.unavailable,
+                    interviewHere: r.interviewHere,
+                    duplicateOf: r.duplicateOf,
+                    notes: (r.notes || []).map((t, j) => ({ key: r.candidateId + 'n' + j, text: t,
+                        cls: /^(Joined|Selected)/.test(t) ? 'cm-pill tone-bad' : 'cm-pill tone-info' })),
+                    canPick: isAvailable(r) && !r.interviewHere && r.finalScore >= ELIGIBLE,
+                    canBook: !r.unavailable && !r.interviewHere && !r.takenElsewhere,
                     tags,
                     hasTags: tags.length > 0,
                     why: why.length > 260 ? why.slice(0, 259) + '…' : why

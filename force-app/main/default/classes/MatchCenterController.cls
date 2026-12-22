@@ -78,6 +78,14 @@ public with sharing class MatchCenterController {
         @AuraEnabled public Boolean reviewed;
         @AuraEnabled public Integer stepsDone;
         @AuraEnabled public Integer stepsTotal;
+        // 22-12-2026 (QA SM-L-001..012): where the person stands, so the ranking does not offer someone who is taken
+        @AuraEnabled public String unavailable;      // Blacklisted / Inactive / Not available (null = in the pool)
+        @AuraEnabled public Boolean takenElsewhere;  // Selected or Joined on another job
+        @AuraEnabled public String interviewHere;    // open interview for this job, e.g. "Interview booked · 22 Dec"
+        @AuraEnabled public List<String> notes;      // other jobs: "Joined · Data Analyst (Nimbus QA Labs)"
+        @AuraEnabled public String duplicateOf;      // "Same phone as Vikram Sethu"
+        @AuraEnabled public Boolean aiChecked;       // AI fit is part of the score
+        @AuraEnabled public Decimal quickFit;
     }
 
     public class JobRow {
@@ -403,6 +411,8 @@ public with sharing class MatchCenterController {
                 out.add(r);
                 if (out.size() >= ROW_LIMIT) break;
             }
+            annotate(out, ms);
+            out.sort(new RankOrder());
             return out;
         } catch (AuraHandledException e) {
             throw e;
@@ -859,12 +869,116 @@ public with sharing class MatchCenterController {
             + 'Candidate_Name__r.Years_of_Experience__c, Candidate_Name__r.Current_Location__c, '
             + 'Opportunity_Name__c, Opportunity_Name__r.Name, Match_Score__c, LinkedIn_Match_Score__c, Final_Score__c, '
             + 'Score_Verdict__c, Verdict_Reasons__c, Explanation__c, Skills_Matched__c, Skills_Missing__c, Match_Status__c, '
-            + 'Error_Message__c, Reviewed_On__c, LinkedIn_Scored_On__c '
+            + 'Error_Message__c, Reviewed_On__c, LinkedIn_Scored_On__c, AI_Fit_Score__c, Quick_Fit_Score__c, '
+            + 'Candidate_Name__r.Status__c, Candidate_Name__r.Availability_for_New_Project__c, Candidate_Name__r.Phone '
             + 'FROM Job_Match__c WHERE Match_Key__c != null AND Candidate_Name__c != null'; // CM-TC-016: no blank rows for deleted candidates
         if (jobIds != null) q += ' AND Opportunity_Name__c IN :jobIds';
         if (candidateIds != null) q += ' AND Candidate_Name__c IN :candidateIds';
         q += ' ORDER BY Final_Score__c DESC NULLS LAST, Match_Score__c DESC NULLS LAST LIMIT 2000';
         return Database.query(q);
+    }
+
+    // ---------------------------------------------------------------- 22-12-2026: pipeline, pool and duplicates
+
+    /** Same list as JobMatchEngine.AVAILABLE: blank or one of these is in the matching pool. */
+    @TestVisible
+    static final Set<String> AVAILABLE_VALUES = new Set<String>{ 'Immediately Available', 'Available in 1 Week', 'Available in 2 Weeks' };
+    /** Presented statuses that mean the person is in process or taken on that job. */
+    static final Set<String> ACTIVE_ELSEWHERE = new Set<String>{ 'Presented', 'Client Interview Scheduled', 'Client Interview Completed', 'Selected', 'Joined' };
+    static final Set<String> TAKEN = new Set<String>{ 'Selected', 'Joined' };
+
+    @TestVisible
+    static String unavailableReason(String status, String availability) {
+        if (status == 'Blacklist') return 'Blacklisted';
+        if (status == 'Inactive') return 'Inactive';
+        if (String.isNotBlank(availability) && !AVAILABLE_VALUES.contains(availability)) return 'Not available';
+        return null;
+    }
+
+    static void annotate(List<MatchRow> rows, List<Job_Match__c> ms) {
+        if (rows.isEmpty()) return;
+        Map<Id, Job_Match__c> byId = new Map<Id, Job_Match__c>(ms);
+        Set<Id> cands = new Set<Id>();
+        for (MatchRow r : rows) {
+            cands.add(r.candidateId);
+            r.notes = new List<String>();
+            Job_Match__c m = byId.get(r.id);
+            if (m == null) continue;
+            r.unavailable = unavailableReason(m.Candidate_Name__r?.Status__c, m.Candidate_Name__r?.Availability_for_New_Project__c);
+            r.aiChecked = m.AI_Fit_Score__c != null;
+            r.quickFit = m.Quick_Fit_Score__c;
+            r.takenElsewhere = false;
+        }
+        // open interviews (this job and other jobs)
+        Map<Id, List<Interview__c>> ivBy = new Map<Id, List<Interview__c>>();
+        for (Interview__c iv : [SELECT Candidate_Name__c, Opportunity__c, Opportunity__r.Name, Scheduled_Date_Time__c
+                                FROM Interview__c WHERE Candidate_Name__c IN :cands AND Interview_Stage__c IN :InterviewService.OPEN_STAGES
+                                ORDER BY Scheduled_Date_Time__c ASC NULLS LAST LIMIT 2000]) {
+            if (!ivBy.containsKey(iv.Candidate_Name__c)) ivBy.put(iv.Candidate_Name__c, new List<Interview__c>());
+            ivBy.get(iv.Candidate_Name__c).add(iv);
+        }
+        // the person's place on other jobs
+        Map<Id, List<Presented_Candidate__c>> pcBy = new Map<Id, List<Presented_Candidate__c>>();
+        for (Presented_Candidate__c pc : [SELECT Candidate_Name__c, Opportunity__c, Opportunity__r.Name, Opportunity__r.Account.Name, Status__c
+                                          FROM Presented_Candidate__c WHERE Candidate_Name__c IN :cands AND Status__c IN :ACTIVE_ELSEWHERE
+                                          ORDER BY LastModifiedDate DESC LIMIT 2000]) {
+            if (!pcBy.containsKey(pc.Candidate_Name__c)) pcBy.put(pc.Candidate_Name__c, new List<Presented_Candidate__c>());
+            pcBy.get(pc.Candidate_Name__c).add(pc);
+        }
+        // same phone = possible duplicate person (last 10 digits)
+        Map<String, List<MatchRow>> byPhone = new Map<String, List<MatchRow>>();
+        Set<String> seenPair = new Set<String>();
+        for (MatchRow r : rows) {
+            Job_Match__c m = byId.get(r.id);
+            String key = phoneKey(m == null ? null : m.Candidate_Name__r?.Phone);
+            if (key == null || seenPair.contains(key + r.candidateId)) continue;
+            seenPair.add(key + r.candidateId);
+            if (!byPhone.containsKey(key)) byPhone.put(key, new List<MatchRow>());
+            byPhone.get(key).add(r);
+        }
+        Map<Id, String> dupName = new Map<Id, String>();
+        for (List<MatchRow> same : byPhone.values()) {
+            if (same.size() < 2) continue;
+            for (MatchRow a : same) for (MatchRow b : same) {
+                if (a.candidateId != b.candidateId && !dupName.containsKey(a.candidateId)) dupName.put(a.candidateId, b.candidateName);
+            }
+        }
+        for (MatchRow r : rows) {
+            if (dupName.containsKey(r.candidateId)) r.duplicateOf = 'Same phone as ' + dupName.get(r.candidateId) + ' · possible duplicate';
+            for (Interview__c iv : ivBy.containsKey(r.candidateId) ? ivBy.get(r.candidateId) : new List<Interview__c>()) {
+                String onDay = iv.Scheduled_Date_Time__c == null ? '' : ' · ' + iv.Scheduled_Date_Time__c.format('d MMM');
+                if (iv.Opportunity__c == r.jobId) { if (r.interviewHere == null) r.interviewHere = 'Interview booked' + onDay; }
+                else r.notes.add('Interview' + onDay + ' · ' + iv.Opportunity__r?.Name);
+            }
+            for (Presented_Candidate__c pc : pcBy.containsKey(r.candidateId) ? pcBy.get(r.candidateId) : new List<Presented_Candidate__c>()) {
+                if (pc.Opportunity__c == r.jobId) continue;
+                String client = pc.Opportunity__r?.Account?.Name;
+                r.notes.add(pc.Status__c + ' · ' + pc.Opportunity__r?.Name + (String.isBlank(client) ? '' : ' (' + client + ')'));
+                if (TAKEN.contains(pc.Status__c)) r.takenElsewhere = true;
+            }
+            if (r.notes.size() > 3) r.notes = new List<String>{ r.notes[0], r.notes[1], r.notes[2] };
+        }
+    }
+
+    static String phoneKey(String phone) {
+        String d = phone == null ? '' : phone.replaceAll('[^0-9]', '');
+        return d.length() < 8 ? null : d.right(10);
+    }
+
+    /** Stable order for equal scores: AI-checked first, then higher quick fit, then name (QA SM-L-012). */
+    public class RankOrder implements System.Comparator<MatchRow> {
+        public Integer compare(MatchRow a, MatchRow b) {
+            Integer c = cmp(b.finalScore != null ? b.finalScore : b.resumeScore, a.finalScore != null ? a.finalScore : a.resumeScore);
+            if (c == 0) c = (b.aiChecked == true ? 1 : 0) - (a.aiChecked == true ? 1 : 0);
+            if (c == 0) c = cmp(b.quickFit, a.quickFit);
+            if (c == 0) c = (a.candidateName == null ? '' : a.candidateName).compareTo(b.candidateName == null ? '' : b.candidateName);
+            if (c == 0) c = String.valueOf(a.id).compareTo(String.valueOf(b.id));
+            return c;
+        }
+        Integer cmp(Decimal x, Decimal y) {
+            Decimal a = x == null ? -1 : x, b = y == null ? -1 : y;
+            return a == b ? 0 : (a > b ? 1 : -1);
+        }
     }
 
     static MatchRow row(Job_Match__c m) {
