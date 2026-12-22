@@ -1132,7 +1132,7 @@ public class WhatsAppWebhook_Test {
         public HttpResponse respond(HttpRequest req) {
             HttpResponse res = new HttpResponse();
             String url = req.getEndpoint();
-            if (url.contains('lookaside.fbsbx.com')) {
+            if (url.contains('lookaside.fbsbx.com') || url.contains('Meta_WhatsApp_Media')) {
                 res.setStatusCode(200);
                 res.setBodyAsBlob(body);
             } else if (url.contains('m_locked')) {
@@ -1150,10 +1150,10 @@ public class WhatsAppWebhook_Test {
         public HttpResponse respond(HttpRequest req) {
             HttpResponse res = new HttpResponse();
             String url = req.getEndpoint();
-            if (url.contains('lookaside.fbsbx.com/fail')) {
+            if (url.contains('lookaside.fbsbx.com/fail') || url.contains('Meta_WhatsApp_Media/fail')) {
                 res.setStatusCode(500);
                 res.setBody('Download error');
-            } else if (url.contains('lookaside.fbsbx.com/empty')) {
+            } else if (url.contains('lookaside.fbsbx.com/empty') || url.contains('Meta_WhatsApp_Media/empty')) {
                 res.setStatusCode(200);
                 res.setBodyAsBlob(Blob.valueOf(''));
             } else if (url.contains('m1_fail_meta')) {
@@ -1182,7 +1182,7 @@ public class WhatsAppWebhook_Test {
         public HttpResponse respond(HttpRequest req) {
             HttpResponse res = new HttpResponse();
             res.setStatusCode(200);
-            if (req.getMethod() == 'GET' && req.getEndpoint().contains('lookaside.fbsbx.com')) {
+            if (req.getMethod() == 'GET' && (req.getEndpoint().contains('lookaside.fbsbx.com') || req.getEndpoint().contains('Meta_WhatsApp_Media'))) {
                 res.setBodyAsBlob(Blob.valueOf('Mock content'));
             } else if (req.getMethod() == 'GET') {
                 res.setBody('{"url": "https://lookaside.fbsbx.com/mock", "file_size": ' + mockFileSize + ', "mime_type": "application/pdf"}');
@@ -2117,13 +2117,19 @@ public class WhatsAppWebhook_Test {
             'skills' => new List<Object>{ new Map<String, Object>{ 'name' => 'Apex', 'proficiency' => 'Intermediate', 'Category' => 'Technical' } }
         };
         WhatsAppVoiceService.executeVoiceAction(voiceSvc, vaResume, null);
+        // Step 1: Preview saved in Needs Review awaiting confirmation
+        System.assertEquals(IntakeProcessor.STATUS_NEEDS_REVIEW, [SELECT Status__c FROM Service__c WHERE Id = :voiceSvc.Id].Status__c);
+        WhatsApp_Chat_Session__c vcSess = [SELECT Id, Phone_Digits__c, Pending_Step__c, Pending_Service_Id__c, Expires_At__c FROM WhatsApp_Chat_Session__c WHERE Phone_Digits__c = :AiJson.digitsOnly(AUTH_PHONE) LIMIT 1];
+        System.assertEquals(WhatsAppWebhook.STEP_VOICE_CONFIRM, vcSess.Pending_Step__c);
 
+        // Step 2: Confirm creates the Candidate
+        WhatsAppVoiceService.executeConfirmedVoiceAction([SELECT Id, Name, Status__c, Detected_Type__c, Requested_Type__c, AI_Response__c, whatsappfrom__c FROM Service__c WHERE Id = :voiceSvc.Id], vcSess);
         Service__c afterResume = [SELECT Status__c, Detected_Type__c, Account__c FROM Service__c WHERE Id = :voiceSvc.Id];
         System.assertEquals('Completed', afterResume.Status__c);
         System.assertEquals('Resume', afterResume.Detected_Type__c);
         System.assertNotEquals(null, afterResume.Account__c);
 
-        // 2. Voice Update Candidate LinkedIn
+        // 2. Voice Update Candidate LinkedIn (Preview -> Confirm)
         Service__c updSvc = new Service__c(Name = 'WhatsAppVoice.ogg', Status__c = 'New', Source_Channel__c = WhatsAppWebhook.CHANNEL, whatsappfrom__c = AUTH_PHONE, Request_Key__c = 'wamid.VOICE2');
         insert updSvc;
         WhatsAppVoiceService.VoiceAnalysis vaUpd = new WhatsAppVoiceService.VoiceAnalysis();
@@ -2132,10 +2138,11 @@ public class WhatsAppWebhook_Test {
         vaUpd.targetName = 'Karthik Raja';
         vaUpd.updateFields = new Map<String, Object>{ 'linkedin' => 'linkedin.com/in/karthik-raja' };
         WhatsAppVoiceService.executeVoiceAction(updSvc, vaUpd, null);
+        WhatsAppVoiceService.executeConfirmedVoiceAction([SELECT Id, Name, Status__c, Detected_Type__c, Requested_Type__c, AI_Response__c, whatsappfrom__c FROM Service__c WHERE Id = :updSvc.Id], null);
         Account accUpd = [SELECT LinkedIn__c FROM Account WHERE Id = :afterResume.Account__c];
         System.assertEquals('https://linkedin.com/in/karthik-raja', accUpd.LinkedIn__c);
 
-        // 3. Voice Create JD
+        // 3. Voice Create JD (Preview -> Confirm)
         Service__c jdSvc = new Service__c(Name = 'WhatsAppVoice.ogg', Status__c = 'New', Source_Channel__c = WhatsAppWebhook.CHANNEL, whatsappfrom__c = AUTH_PHONE, Request_Key__c = 'wamid.VOICE3');
         insert jdSvc;
         WhatsAppVoiceService.VoiceAnalysis vaJd = new WhatsAppVoiceService.VoiceAnalysis();
@@ -2151,6 +2158,7 @@ public class WhatsAppWebhook_Test {
             'skillsRequired' => 'Apex, LWC'
         };
         WhatsAppVoiceService.executeVoiceAction(jdSvc, vaJd, null);
+        WhatsAppVoiceService.executeConfirmedVoiceAction([SELECT Id, Name, Status__c, Detected_Type__c, Requested_Type__c, AI_Response__c, whatsappfrom__c FROM Service__c WHERE Id = :jdSvc.Id], null);
         Service__c afterJd = [SELECT Status__c, Detected_Type__c, Opportunity__c FROM Service__c WHERE Id = :jdSvc.Id];
         System.assertEquals('Completed', afterJd.Status__c);
         System.assertEquals('Job Description', afterJd.Detected_Type__c);
@@ -2169,7 +2177,7 @@ public class WhatsAppWebhook_Test {
         System.assertEquals('confirm_delete', sess.Pending_Step__c);
         System.assertEquals(afterResume.Account__c, [SELECT Account__c FROM Service__c WHERE Id = :sess.Pending_Service_Id__c].Account__c);
 
-        // 5. Voice Update JD & Chat
+        // 5. Voice Update JD (Preview -> Confirm) & Chat
         Service__c jdUpdSvc = new Service__c(Name = 'WhatsAppVoice.ogg', Status__c = 'New', Source_Channel__c = WhatsAppWebhook.CHANNEL, whatsappfrom__c = AUTH_PHONE, Request_Key__c = 'wamid.VOICE5');
         insert jdUpdSvc;
         WhatsAppVoiceService.VoiceAnalysis vaJdUpd = new WhatsAppVoiceService.VoiceAnalysis();
@@ -2178,6 +2186,7 @@ public class WhatsAppWebhook_Test {
         vaJdUpd.targetName = 'Senior Apex Developer';
         vaJdUpd.updateFields = new Map<String, Object>{ 'preferredLocation' => 'Chennai', 'ar' => '3' };
         WhatsAppVoiceService.executeVoiceAction(jdUpdSvc, vaJdUpd, null);
+        WhatsAppVoiceService.executeConfirmedVoiceAction([SELECT Id, Name, Status__c, Detected_Type__c, Requested_Type__c, AI_Response__c, whatsappfrom__c FROM Service__c WHERE Id = :jdUpdSvc.Id], null);
         Opportunity oppUpd = [SELECT Job_Location__c, Resource_Needed__c FROM Opportunity WHERE Id = :afterJd.Opportunity__c];
         System.assertEquals('Chennai', oppUpd.Job_Location__c);
         System.assertEquals(3, oppUpd.Resource_Needed__c);
@@ -2214,7 +2223,6 @@ public class WhatsAppWebhook_Test {
 
     @IsTest
     static void test_voiceServiceCalloutsAndEdgeBranches() {
-        upsert new Transcript_Setting__c(SetupOwnerId = UserInfo.getOrganizationId(), Api_Key__c = 'gsk_test_voice');
         Test.setMock(HttpCalloutMock.class, new VoiceGroqMock());
         Test.startTest();
         String tx = WhatsAppVoiceService.transcribeAudio(Blob.valueOf('oggdata'), 'WhatsAppVoice.ogg', 'audio/ogg');
@@ -2225,6 +2233,7 @@ public class WhatsAppWebhook_Test {
         Service__c nrSvc = new Service__c(Name = 'WhatsAppVoice.ogg', Status__c = 'New', Source_Channel__c = WhatsAppWebhook.CHANNEL, whatsappfrom__c = AUTH_PHONE, Request_Key__c = 'wamid.VNR');
         insert nrSvc;
         WhatsAppVoiceService.executeVoiceAction(nrSvc, va, null);
+        WhatsAppVoiceService.executeConfirmedVoiceAction([SELECT Id, Name, Status__c, Detected_Type__c, Requested_Type__c, AI_Response__c, whatsappfrom__c FROM Service__c WHERE Id = :nrSvc.Id], null);
         System.assertEquals(IntakeProcessor.STATUS_NEEDS_REVIEW, [SELECT Status__c FROM Service__c WHERE Id = :nrSvc.Id].Status__c);
 
         // Voice follow-up for missing contact details merges into pending candidate
@@ -2245,6 +2254,7 @@ public class WhatsAppWebhook_Test {
         vaJdNoCo.intent = 'create_jd';
         vaJdNoCo.jobData = new Map<String, Object>{ 'title' => 'Java Dev', 'opportunityName' => 'Java Dev', 'skillsRequired' => 'Java, Spring Boot', 'experience' => '3' };
         WhatsAppVoiceService.executeVoiceAction(ncSvc, vaJdNoCo, null);
+        WhatsAppVoiceService.executeConfirmedVoiceAction([SELECT Id, Name, Status__c, Detected_Type__c, Requested_Type__c, AI_Response__c, whatsappfrom__c FROM Service__c WHERE Id = :ncSvc.Id], null);
         System.assertEquals(IntakeProcessor.STATUS_NEEDS_REVIEW, [SELECT Status__c FROM Service__c WHERE Id = :ncSvc.Id].Status__c);
 
         Service__c missSvc = new Service__c(Name = 'WhatsAppVoice.ogg', Status__c = 'New', Source_Channel__c = WhatsAppWebhook.CHANNEL, whatsappfrom__c = AUTH_PHONE, Request_Key__c = 'wamid.VMISS');
@@ -2253,7 +2263,21 @@ public class WhatsAppWebhook_Test {
         vaMiss.intent = 'update_candidate';
         vaMiss.targetName = 'NoSuchCandidateXYZ';
         WhatsAppVoiceService.executeVoiceAction(missSvc, vaMiss, null);
+        WhatsAppVoiceService.executeConfirmedVoiceAction([SELECT Id, Name, Status__c, Detected_Type__c, Requested_Type__c, AI_Response__c, whatsappfrom__c FROM Service__c WHERE Id = :missSvc.Id], null);
         System.assertEquals('Rejected', [SELECT Status__c FROM Service__c WHERE Id = :missSvc.Id].Status__c);
+
+        // Voice correction & Cancel on voice_confirm
+        Service__c corrSvc = new Service__c(Name = 'WhatsAppVoice.ogg', Status__c = 'New', Source_Channel__c = WhatsAppWebhook.CHANNEL, whatsappfrom__c = AUTH_PHONE, Request_Key__c = 'wamid.VCORR');
+        insert corrSvc;
+        WhatsAppVoiceService.executeVoiceAction(corrSvc, va, null);
+        WhatsApp_Chat_Session__c corrSess = [SELECT Id, Phone_Digits__c, Pending_Service_Id__c, Pending_Step__c, Expires_At__c FROM WhatsApp_Chat_Session__c WHERE Phone_Digits__c = :AiJson.digitsOnly(AUTH_PHONE) LIMIT 1];
+        WhatsAppVoiceService.VoiceAnalysis vaCancel = new WhatsAppVoiceService.VoiceAnalysis();
+        vaCancel.transcript = 'cancel';
+        vaCancel.intent = 'chat';
+        Service__c cancelVoiceSvc = new Service__c(Name = 'WhatsAppVoice.ogg', Status__c = 'New', Source_Channel__c = WhatsAppWebhook.CHANNEL, whatsappfrom__c = AUTH_PHONE, Request_Key__c = 'wamid.VCANC');
+        insert cancelVoiceSvc;
+        WhatsAppVoiceService.executeVoiceAction(cancelVoiceSvc, vaCancel, corrSess);
+        System.assertEquals('Rejected', [SELECT Status__c FROM Service__c WHERE Id = :corrSvc.Id].Status__c);
 
         System.enqueueJob(new WhatsAppVoiceService.SendReplyQueueable(AUTH_PHONE, 'Hello from voice assistant', null));
 

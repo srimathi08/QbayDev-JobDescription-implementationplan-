@@ -1,0 +1,40 @@
+{
+  "appPageId" : "5307ad39-0fb4-41a2-b87e-abb5c2170d09",
+  "componentName" : "siteforce:sldsOneColLayout",
+  "dataProviders" : [ ],
+  "id" : "0d6a9050-6c59-42dc-85e9-fd834b91d588",
+  "label" : "Group List",
+  "regions" : [ {
+    "id" : "84d5ade2-874e-4485-8008-36f1bbb495d5",
+    "regionName" : "header",
+    "type" : "region"
+  }, {
+    "components" : [ {
+      "componentAttributes" : {
+        "richTextValue" : "             <h1 style=\"text-align: center;\">                 <b style=\"font-size: 20px; color: #1e2443;\">Group List</b>             </h1>             "
+      },
+      "componentName" : "forceCommunity:richTextInline",
+      "id" : "ac5320f5-3eb8-4fce-ab44-ce968862667d",
+      "renderPriority" : "NEUTRAL",
+      "renditionMap" : { },
+      "type" : "component"
+    }, {
+      "componentAttributes" : { },
+      "componentName" : "forceCommunity:groupObjectHome",
+      "id" : "0155b55e-54d2-49df-b7ed-a57bd0ddd761",
+      "renderPriority" : "NEUTRAL",
+      "renditionMap" : { },
+      "type" : "component"
+    } ],
+    "id" : "48701e03-465b-4cca-ba21-16bf505ce026",
+    "regionName" : "content",
+    "type" : "region"
+  }, {
+    "id" : "92ca9479-6431-4fb9-b9e6-3fe64fb64d8e",
+    "regionName" : "footer",
+    "type" : "region"
+  } ],
+  "themeLayoutType" : "Inner",
+  "type" : "view",
+  "viewType" : "list-0F9"
+}

@@ -134,11 +134,14 @@ private class ConnectServicesTest {
             p.clientSubmissionKey = 'SUB-UNAUTH-1';
 
             Boolean blocked = false;
+            // 17-12-2026: the test user gets the running admin's profile, which may grant the permission; force "no permission"
+            ConnectConversationService.testRecruiterPermOverride = false;
             try {
                 ConnectConversationService.sendCandidateConnectEmail(JSON.serialize(p));
             } catch (AuraHandledException e) {
                 blocked = true;
             }
+            ConnectConversationService.testRecruiterPermOverride = null;
             System.assertEquals(true, blocked, 'Unauthorized user must be denied');
         }
 

@@ -9,6 +9,10 @@ public without sharing class ConnectNotificationService {
 
     @TestVisible private static Integer customNotificationsSent = 0;
     @TestVisible private static Integer internalEmailsSent = 0;
+    // 18-12-2026: last bell notification text (tests) and a test switch for the email-alert setting
+    @TestVisible private static String lastTitle;
+    @TestVisible private static String lastBody;
+    @TestVisible private static Boolean testEmailAlertsDisabled;
 
     public class ReplyNotificationInput {
         public Id accountId;
@@ -18,6 +22,9 @@ public without sharing class ConnectNotificationService {
         public String replyPreview;
         public Id responsibleRecruiterId;
         public String sourceChannel;
+        // 18-12-2026: reply sent from an address other than the candidate's (needs the recruiter to verify)
+        public Boolean unverified = false;
+        public String senderEmail;
     }
 
     public static void notifyRecruiterOfReply(ReplyNotificationInput input) {
@@ -39,14 +46,51 @@ public without sharing class ConnectNotificationService {
         User recruiter = recruiters[0];
 
         String safeCandidate = String.isNotBlank(input.candidateName) ? input.candidateName : 'Candidate';
-        String refLabel = String.isNotBlank(input.conversationRef) ? '[' + input.conversationRef + '] ' : '';
-        String title = refLabel + 'New Reply from ' + safeCandidate;
-        String previewText = String.isNotBlank(input.replyPreview)
-            ? input.replyPreview.left(200)
+        // 18-12-2026: plain title without the internal [QB-] reference; quoted email history removed from the preview;
+        // unverified replies get their own title; the email alert can be switched off in Connect Setting.
+        Boolean isUnverified = input.unverified == true;
+        String title = isUnverified
+            ? 'Unverified reply for ' + safeCandidate + ' - please check'
+            : 'New reply from ' + safeCandidate;
+        String cleanReply = cleanPreview(input.replyPreview);
+        String previewText = String.isNotBlank(cleanReply)
+            ? cleanReply.left(200)
             : 'The candidate submitted a reply via ' + (String.isNotBlank(input.sourceChannel) ? input.sourceChannel : 'Portal') + '.';
+        if (isUnverified) {
+            previewText = ('From ' + (String.isNotBlank(input.senderEmail) ? input.senderEmail : 'an unknown address')
+                + ' (not the candidate\'s email): ' + previewText).left(300);
+        }
 
         sendInAppNotification(recruiter.Id, input.accountId, title, previewText);
-        sendInternalEmailNotification(recruiter, input, title, previewText);
+        if (!emailAlertsDisabled()) {
+            sendInternalEmailNotification(recruiter, input, title, previewText);
+        }
+    }
+
+    /** Reply text without the quoted earlier email ("On ... wrote:", "> ..."), on one line. */
+    @TestVisible
+    private static String cleanPreview(String reply) {
+        if (String.isBlank(reply)) return reply;
+        String s = reply;
+        try {
+            s = CandidateReplyChatterPoster.stripQuotedText(reply);
+        } catch (Exception e) {
+            s = reply;
+        }
+        return String.isBlank(s) ? s : s.normalizeSpace();
+    }
+
+    /** True when Connect Setting "Default" has Disable Reply Email Alert ticked (bell notification still sent). */
+    private static Boolean emailAlertsDisabled() {
+        if (Test.isRunningTest() && testEmailAlertsDisabled != null) return testEmailAlertsDisabled;
+        try {
+            List<Connect_Setting__mdt> s = [
+                SELECT Disable_Reply_Email_Alert__c FROM Connect_Setting__mdt WHERE DeveloperName = 'Default' LIMIT 1
+            ];
+            return !s.isEmpty() && s[0].Disable_Reply_Email_Alert__c == true;
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     private static void sendInAppNotification(Id recipientUserId, Id targetAccountId, String title, String body) {
@@ -65,6 +109,8 @@ public without sharing class ConnectNotificationService {
             notif.setBody(body.left(1000));
             notif.setNotificationTypeId(types[0].Id);
             notif.setTargetId(targetAccountId);
+            lastTitle = title.left(250);
+            lastBody = body.left(1000);
             if (!Test.isRunningTest()) {
                 notif.send(new Set<String>{ String.valueOf(recipientUserId) });
             }

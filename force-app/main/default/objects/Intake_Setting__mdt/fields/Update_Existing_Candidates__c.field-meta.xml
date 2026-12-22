@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Update_Existing_Candidates__c</fullName>
+    <defaultValue>false</defaultValue>
+    <description>11-12-2026 (Anantha). On: a resume that matches an existing candidate updates experience, designation, company, location, degree, college and languages, adds new skills, certifications, projects and past companies, and lists the changes in the summary. Name, email, phone, LinkedIn and date of birth are never changed; values a person edited and older resumes are protected. Off: only empty fields are filled.</description>
+    <fieldManageability>DeveloperControlled</fieldManageability>
+    <label>Update Existing Candidates</label>
+    <type>Checkbox</type>
+</CustomField>

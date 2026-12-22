@@ -111,10 +111,8 @@
     <textTemplates>
         <name>MatchChatterBody</name>
         <isViewedAsPlainText>true</isViewedAsPlainText>
-        <text>[Candidate Matched] #Matched
-Position: {!$Record.Opportunity_Name__r.Name}
-Match Score: {!$Record.Match_Score__c}/100 (AI Scored)
-Matched Skills: {!$Record.Skills_Matched__c}</text>
+        <text>[Matched] {!$Record.Opportunity_Name__r.Name} | Score {!$Record.Match_Score__c}/100
+Skills: {!$Record.Skills_Matched__c}</text>
     </textTemplates>
     <variables>
         <name>LastFaultMessage</name>

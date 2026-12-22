@@ -3,8 +3,16 @@
     <label>Default</label>
     <protected>false</protected>
     <values>
+        <field>Chatter_Email_Bridge__c</field>
+        <value xsi:type="xsd:boolean">false</value>
+    </values>
+    <values>
         <field>Connect_Enabled__c</field>
         <value xsi:type="xsd:boolean">true</value>
+    </values>
+    <values>
+        <field>Disable_Reply_Email_Alert__c</field>
+        <value xsi:type="xsd:boolean">false</value>
     </values>
     <values>
         <field>Max_Attachment_MB__c</field>

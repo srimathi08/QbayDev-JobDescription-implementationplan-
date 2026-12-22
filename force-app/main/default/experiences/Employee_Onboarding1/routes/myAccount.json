@@ -1,0 +1,11 @@
+{
+  "activeViewId" : "84a09ef9-9eca-47d1-94c2-c646f57198e7",
+  "appPageId" : "39fd7239-3e34-4d43-bf1a-b7fda0c54aac",
+  "configurationTags" : [ ],
+  "devName" : "My_Account",
+  "id" : "3f58ef7a-5bdf-4d79-9aeb-cc38aee4e0f8",
+  "label" : "My Account",
+  "routeType" : "my-account",
+  "type" : "route",
+  "urlPrefix" : "comm-my-account"
+}

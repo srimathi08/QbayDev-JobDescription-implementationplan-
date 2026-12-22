@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <deploymentStatus>Deployed</deploymentStatus>
+    <description>Hands a candidate reply&apos;s Chatter post to the system (Automated Process user), so replies saved by external portal users can be posted on internal Chatter (17-12-2026).</description>
+    <eventType>HighVolume</eventType>
+    <label>Candidate Reply Post</label>
+    <pluralLabel>Candidate Reply Posts</pluralLabel>
+    <publishBehavior>PublishAfterCommit</publishBehavior>
+</CustomObject>

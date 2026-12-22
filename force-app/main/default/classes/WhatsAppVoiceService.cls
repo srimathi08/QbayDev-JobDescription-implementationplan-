@@ -6,8 +6,9 @@
  */
 public without sharing class WhatsAppVoiceService {
 
-    public static final String CHAT_ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions';
-    public static final String CHAT_MODEL    = 'openai/gpt-oss-120b';
+    public static final String WHISPER_ENDPOINT = 'callout:Groq_API/openai/v1/audio/transcriptions';
+    public static final String CHAT_ENDPOINT    = 'callout:Groq_API/openai/v1/chat/completions';
+    public static final String CHAT_MODEL       = 'openai/gpt-oss-120b';
 
     @TestVisible private static String mockTranscript;
     @TestVisible private static String mockIntentJson;
@@ -41,11 +42,11 @@ public without sharing class WhatsAppVoiceService {
             throw new CalloutException('Voice note audio is empty.');
         }
         Transcript_Setting__c cfg = Transcript_Setting__c.getOrgDefaults();
-        if (cfg == null || String.isBlank(cfg.Api_Key__c)) {
-            throw new CalloutException('Groq API key is not configured in Transcript_Setting__c.');
+        String endpoint = (cfg != null && String.isNotBlank(cfg.Endpoint_Url__c)) ? cfg.Endpoint_Url__c.trim() : WHISPER_ENDPOINT;
+        if (endpoint.startsWithIgnoreCase('https://api.groq.com')) {
+            endpoint = 'callout:Groq_API' + endpoint.substring('https://api.groq.com'.length());
         }
-        String endpoint = String.isNotBlank(cfg.Endpoint_Url__c) ? cfg.Endpoint_Url__c.trim() : InterviewTranscriptService.DEFAULT_WHISPER_ENDPOINT;
-        String model = String.isNotBlank(cfg.Model_Name__c) ? cfg.Model_Name__c.trim() : InterviewTranscriptService.DEFAULT_WHISPER_MODEL;
+        String model = (cfg != null && String.isNotBlank(cfg.Model_Name__c)) ? cfg.Model_Name__c.trim() : InterviewTranscriptService.DEFAULT_WHISPER_MODEL;
 
         String safeFile = String.isBlank(fileName) ? 'voice.ogg' : fileName.replaceAll('[^A-Za-z0-9._-]', '_');
         String contentType = String.isNotBlank(mimeType) ? mimeType.substringBefore(';').trim() : 'audio/ogg';
@@ -76,7 +77,6 @@ public without sharing class WhatsAppVoiceService {
         req.setEndpoint(endpoint);
         req.setMethod('POST');
         req.setTimeout(120000);
-        req.setHeader('Authorization', 'Bearer ' + cfg.Api_Key__c.trim());
         req.setHeader('Content-Type', 'multipart/form-data; boundary=' + boundary);
         req.setBodyAsBlob(bodyBlob);
 
@@ -102,10 +102,6 @@ public without sharing class WhatsAppVoiceService {
         if (Test.isRunningTest() && mockIntentJson != null) {
             rawJson = mockIntentJson;
         } else {
-            Transcript_Setting__c cfg = Transcript_Setting__c.getOrgDefaults();
-            if (cfg == null || String.isBlank(cfg.Api_Key__c)) {
-                throw new CalloutException('Groq API key is not configured in Transcript_Setting__c.');
-            }
             String sysPrompt =
                 'You are a warm, helpful, humanoid Salesforce recruiting assistant on WhatsApp. '
                 + 'The user sent a voice message (no greeting required). Classify their intent and extract structured data.\n'
@@ -130,7 +126,6 @@ public without sharing class WhatsAppVoiceService {
             req.setEndpoint(CHAT_ENDPOINT);
             req.setMethod('POST');
             req.setTimeout(120000);
-            req.setHeader('Authorization', 'Bearer ' + cfg.Api_Key__c.trim());
             req.setHeader('Content-Type', 'application/json');
             req.setBody(JSON.serialize(new Map<String, Object>{
                 'model' => CHAT_MODEL,
@@ -231,6 +226,104 @@ public without sharing class WhatsAppVoiceService {
                 ));
                 return;
             }
+            if (hasActivePending && pendingStep == WhatsAppWebhook.STEP_VOICE_CONFIRM) {
+                if (isAffirmativeVoice(va.transcript)) {
+                    svc.Status__c = 'Completed';
+                    svc.Detected_Type__c = 'Other';
+                    svc.Status_Message__c = 'Confirmed pending voice action.';
+                    update svc;
+                    List<Service__c> pendList = [
+                        SELECT Id, Name, Status__c, Detected_Type__c, Requested_Type__c, AI_Response__c, whatsappfrom__c
+                        FROM Service__c WHERE Id = :pendingSvcId LIMIT 1
+                    ];
+                    if (!pendList.isEmpty()) {
+                        executeConfirmedVoiceAction(pendList[0], sess);
+                    }
+                    return;
+                }
+                if (isNegativeVoice(va.transcript)) {
+                    svc.Status__c = 'Completed';
+                    svc.Detected_Type__c = 'Other';
+                    svc.Status_Message__c = 'Cancelled pending voice action.';
+                    update svc;
+                    update new Service__c(Id = pendingSvcId, Status__c = 'Rejected', Acknowledged__c = true, Status_Message__c = 'Cancelled by sender on WhatsApp.');
+                    if (digits != null) clearSession(sess, digits);
+                    publishVoiceReply(svc.Id, replyTo, digits, 'Cancelled — nothing was changed in Salesforce.', null);
+                    return;
+                }
+                List<Service__c> pendList = [
+                    SELECT Id, Name, Status__c, Detected_Type__c, Requested_Type__c, AI_Response__c, whatsappfrom__c
+                    FROM Service__c WHERE Id = :pendingSvcId LIMIT 1
+                ];
+                if (!pendList.isEmpty()) {
+                    Service__c pendSvc = pendList[0];
+                    VoiceAnalysis merged = mergeDraft(parseDraft(pendSvc.AI_Response__c), va);
+                    pendSvc.AI_Response__c = JSON.serialize(merged).left(131000);
+                    update pendSvc;
+                    svc.Status__c = 'Completed';
+                    svc.Detected_Type__c = 'Other';
+                    svc.Status_Message__c = 'Updated voice confirmation preview.';
+                    update svc;
+                    if (digits != null) {
+                        upsertSession(sess, digits, null, String.valueOf(pendSvc.Id), WhatsAppWebhook.STEP_VOICE_CONFIRM, Datetime.now().addMinutes(30));
+                    }
+                    publishVoiceReply(pendSvc.Id, replyTo, digits, buildConfirmationPreview(merged), WhatsAppWebhook.voiceConfirmButtonsJson());
+                    return;
+                }
+            }
+            if (va.intent == 'create_resume' || va.intent == 'create_jd' || va.intent == 'update_candidate' || va.intent == 'update_jd') {
+                svc.Detected_Type__c = (va.intent == 'create_jd' || va.intent == 'update_jd')
+                    ? IntakeController.TYPE_JD : IntakeController.TYPE_RESUME;
+                svc.Status__c = IntakeProcessor.STATUS_NEEDS_REVIEW;
+                svc.AI_Response__c = JSON.serialize(va).left(131000);
+                svc.Status_Message__c = 'Awaiting WhatsApp voice confirmation.';
+                update svc;
+                if (digits != null) {
+                    upsertSession(sess, digits, null, String.valueOf(svc.Id), WhatsAppWebhook.STEP_VOICE_CONFIRM, Datetime.now().addMinutes(30));
+                }
+                outboundText = buildConfirmationPreview(va);
+                outboundButtons = WhatsAppWebhook.voiceConfirmButtonsJson();
+            } else if (va.intent == 'delete_record') {
+                Map<String, Object> promptRes = handleVoiceDeleteLookup(svc, va, sess, digits);
+                outboundText = (String) promptRes.get('text');
+                outboundButtons = (String) promptRes.get('buttons');
+            } else if (va.intent == 'query_org') {
+                outboundText = handleVoiceOrgQuery(svc, va, baseUrl);
+            } else {
+                svc.Status__c = 'Completed';
+                svc.Detected_Type__c = 'Other';
+                svc.Status_Message__c = 'Voice conversation handled.';
+                update svc;
+                outboundText = String.isNotBlank(va.humanReply)
+                    ? va.humanReply
+                    : 'I\'m here! Tell me anytime to create, update, or delete a Candidate resume or Job Description.';
+            }
+        } catch (Exception e) {
+            UtilityClass.createElog(e, 'WhatsAppVoiceService', 'executeVoiceAction');
+            svc.Status__c = 'Failed';
+            svc.Status_Message__c = e.getMessage().left(32000);
+            update svc;
+            outboundText = 'Sorry, I ran into an issue with that request: ' + e.getMessage();
+        }
+
+        if (String.isNotBlank(outboundText) && String.isNotBlank(replyTo)) {
+            publishVoiceReply(svc.Id, replyTo, digits, outboundText, outboundButtons);
+        }
+    }
+
+    /** Executes the confirmed Create/Update action stored in Service__c.AI_Response__c. */
+    public static void executeConfirmedVoiceAction(Service__c svc, WhatsApp_Chat_Session__c sess) {
+        if (svc == null || String.isBlank(svc.AI_Response__c)) return;
+        VoiceAnalysis va = parseDraft(svc.AI_Response__c);
+        if (va == null || String.isBlank(va.intent)) return;
+
+        String replyTo = svc.whatsappfrom__c;
+        String digits = AiJson.digitsOnly(replyTo);
+        String baseUrl = System.Url.getOrgDomainUrl().toExternalForm();
+        String outboundText = null;
+        String outboundButtons = null;
+
+        try {
             if (va.intent == 'create_resume') {
                 String resumeJson = buildResumeJson(va.candidateData);
                 try {
@@ -320,26 +413,14 @@ public without sharing class WhatsAppVoiceService {
                     }
                 }
             } else if (va.intent == 'update_candidate') {
+                if (digits != null) clearSession(sess, digits);
                 outboundText = handleVoiceUpdateCandidate(svc, va, baseUrl);
             } else if (va.intent == 'update_jd') {
+                if (digits != null) clearSession(sess, digits);
                 outboundText = handleVoiceUpdateJd(svc, va, baseUrl);
-            } else if (va.intent == 'delete_record') {
-                Map<String, Object> promptRes = handleVoiceDeleteLookup(svc, va, sess, digits);
-                outboundText = (String) promptRes.get('text');
-                outboundButtons = (String) promptRes.get('buttons');
-            } else if (va.intent == 'query_org') {
-                outboundText = handleVoiceOrgQuery(svc, va, baseUrl);
-            } else {
-                svc.Status__c = 'Completed';
-                svc.Detected_Type__c = 'Other';
-                svc.Status_Message__c = 'Voice conversation handled.';
-                update svc;
-                outboundText = String.isNotBlank(va.humanReply)
-                    ? va.humanReply
-                    : 'I\'m here! Tell me anytime to create, update, or delete a Candidate resume or Job Description.';
             }
         } catch (Exception e) {
-            UtilityClass.createElog(e, 'WhatsAppVoiceService', 'executeVoiceAction');
+            UtilityClass.createElog(e, 'WhatsAppVoiceService', 'executeConfirmedVoiceAction');
             svc.Status__c = 'Failed';
             svc.Status_Message__c = e.getMessage().left(32000);
             update svc;
@@ -347,16 +428,129 @@ public without sharing class WhatsAppVoiceService {
         }
 
         if (String.isNotBlank(outboundText) && String.isNotBlank(replyTo)) {
-            EventBus.publish(new WhatsApp_Intake_Event__e(
-                Service_Id__c = String.valueOf(svc.Id),
-                Action__c = 'VoiceReply',
-                Payload__c = JSON.serialize(new Map<String, Object>{
-                    'text' => outboundText,
-                    'buttons' => outboundButtons,
-                    'replyTo' => replyTo,
-                    'digits' => digits
-                })
-            ));
+            publishVoiceReply(svc.Id, replyTo, digits, outboundText, outboundButtons);
+        }
+    }
+
+    public static String buildConfirmationPreview(VoiceAnalysis va) {
+        if (va == null) return 'Please confirm to proceed.';
+        List<String> lines = new List<String>{ 'Here\'s what I heard — please confirm before I update Salesforce:', '' };
+        if (va.intent == 'create_resume') {
+            lines.add('• *Action:* Create / Update Candidate');
+            addMapLines(lines, va.candidateData, new List<String>{ 'name', 'email', 'phone', 'linkedin', 'experience', 'currentLocation', 'currentCompany', 'designation' });
+        } else if (va.intent == 'create_jd') {
+            lines.add('• *Action:* Create Job Description');
+            addMapLines(lines, va.jobData, new List<String>{ 'companyName', 'opportunityName', 'title', 'experience', 'preferredLocation', 'skillsRequired', 'ar' });
+        } else if (va.intent == 'update_candidate') {
+            lines.add('• *Action:* Update Candidate' + (String.isNotBlank(va.targetName) ? (' (' + va.targetName + ')') : ''));
+            addMapLines(lines, va.updateFields, new List<String>{ 'email', 'phone', 'linkedin', 'experience', 'currentLocation', 'currentCompany', 'designation' });
+        } else if (va.intent == 'update_jd') {
+            lines.add('• *Action:* Update Job Description' + (String.isNotBlank(va.targetName) ? (' (' + va.targetName + ')') : ''));
+            addMapLines(lines, va.updateFields, new List<String>{ 'preferredLocation', 'skillsRequired', 'experience', 'ar' });
+        }
+        lines.add('');
+        lines.add('Tap *Confirm* to save, *Cancel* to discard, or reply by voice/text to fix any detail.');
+        return String.join(lines, '\n');
+    }
+
+    private static void addMapLines(List<String> lines, Map<String, Object> m, List<String> keys) {
+        if (m == null) return;
+        for (String k : keys) {
+            String v = AiJson.str(m, k);
+            if (String.isNotBlank(v)) {
+                lines.add('• *' + k + ':* ' + v);
+            }
+        }
+    }
+
+    private static VoiceAnalysis parseDraft(String rawJson) {
+        Map<String, Object> m = AiJson.parse(rawJson);
+        if (m == null) return null;
+        VoiceAnalysis va = new VoiceAnalysis();
+        va.transcript = AiJson.str(m, 'transcript');
+        va.intent = AiJson.str(m, 'intent');
+        va.humanReply = AiJson.str(m, 'humanReply');
+        va.targetType = AiJson.str(m, 'targetType');
+        va.targetName = AiJson.str(m, 'targetName');
+        va.candidateData = AiJson.obj(m, 'candidateData');
+        va.jobData = AiJson.obj(m, 'jobData');
+        va.updateFields = AiJson.obj(m, 'updateFields');
+        return va;
+    }
+
+    private static VoiceAnalysis mergeDraft(VoiceAnalysis baseVa, VoiceAnalysis patchVa) {
+        if (baseVa == null) return patchVa;
+        if (patchVa == null) return baseVa;
+        if (String.isNotBlank(patchVa.targetName)) baseVa.targetName = patchVa.targetName;
+        mergeMaps(baseVa.candidateData, patchVa.candidateData);
+        mergeMaps(baseVa.candidateData, patchVa.updateFields);
+        mergeMaps(baseVa.jobData, patchVa.jobData);
+        mergeMaps(baseVa.jobData, patchVa.updateFields);
+        mergeMaps(baseVa.updateFields, patchVa.updateFields);
+        mergeMaps(baseVa.updateFields, patchVa.candidateData);
+        mergeMaps(baseVa.updateFields, patchVa.jobData);
+        return baseVa;
+    }
+
+    private static void mergeMaps(Map<String, Object> dest, Map<String, Object> src) {
+        if (dest == null || src == null) return;
+        for (String k : src.keySet()) {
+            Object v = src.get(k);
+            if (v != null && String.isNotBlank(String.valueOf(v))) {
+                dest.put(k, v);
+            }
+        }
+    }
+
+    private static Boolean isAffirmativeVoice(String txt) {
+        if (String.isBlank(txt)) return false;
+        String low = txt.toLowerCase().replaceAll('[!.?,]+$', '').normalizeSpace();
+        return low == 'confirm' || low == 'yes' || low == 'ok' || low == 'okay' || low == 'proceed' || low == 'save' || low == 'yes confirm';
+    }
+
+    private static Boolean isNegativeVoice(String txt) {
+        if (String.isBlank(txt)) return false;
+        String low = txt.toLowerCase().replaceAll('[!.?,]+$', '').normalizeSpace();
+        return low == 'cancel' || low == 'no' || low == 'nope' || low == 'stop' || low == 'discard';
+    }
+
+    private static void publishVoiceReply(Id svcId, String replyTo, String digits, String text, String buttons) {
+        if (String.isBlank(text) || String.isBlank(replyTo)) return;
+        EventBus.publish(new WhatsApp_Intake_Event__e(
+            Service_Id__c = String.valueOf(svcId),
+            Action__c = 'VoiceReply',
+            Payload__c = JSON.serialize(new Map<String, Object>{
+                'text' => text,
+                'buttons' => buttons,
+                'replyTo' => replyTo,
+                'digits' => digits
+            })
+        ));
+    }
+
+    /** Applies a text correction to a pending voice_confirm draft and sends the updated preview. */
+    public class PatchDraftQueueable implements Queueable, Database.AllowsCallouts {
+        private Id serviceId;
+        private String correctionText;
+        private String replyTo;
+        private String digits;
+
+        public PatchDraftQueueable(Id serviceId, String correctionText, String replyTo, String digits) {
+            this.serviceId = serviceId;
+            this.correctionText = correctionText;
+            this.replyTo = replyTo;
+            this.digits = digits;
+        }
+
+        public void execute(QueueableContext ctx) {
+            List<Service__c> svcs = [SELECT Id, AI_Response__c, whatsappfrom__c FROM Service__c WHERE Id = :serviceId LIMIT 1];
+            if (svcs.isEmpty()) return;
+            Service__c svc = svcs[0];
+            VoiceAnalysis patchVa = analyzeVoiceIntent(correctionText, WhatsAppWebhook.STEP_VOICE_CONFIRM);
+            VoiceAnalysis merged = mergeDraft(parseDraft(svc.AI_Response__c), patchVa);
+            svc.AI_Response__c = JSON.serialize(merged).left(131000);
+            update svc;
+            publishVoiceReply(svc.Id, replyTo, digits, buildConfirmationPreview(merged), WhatsAppWebhook.voiceConfirmButtonsJson());
         }
     }
 

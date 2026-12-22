@@ -5,7 +5,8 @@
  */
 public with sharing class InterviewTranscriptService {
 
-    public static final String DEFAULT_WHISPER_ENDPOINT = 'https://api.groq.com/openai/v1/audio/transcriptions';
+    public static final String DEFAULT_WHISPER_ENDPOINT = 'callout:Groq_API/openai/v1/audio/transcriptions';
+    public static final String CHAT_ENDPOINT = 'callout:Groq_API/openai/v1/chat/completions';
     public static final String DEFAULT_WHISPER_MODEL = 'whisper-large-v3-turbo';
     public static final String PROMPT_TEMPLATE = 'Interview_Transcript_Extractor';
 
@@ -22,23 +23,28 @@ public with sharing class InterviewTranscriptService {
         @AuraEnabled public String rawTranscript;
     }
 
-    /** Returns whether a Whisper API key is configured in Transcript_Setting__c (never exposes the key). */
+    /** Returns whether the Groq_API Named Credential is configured (never stores or exposes any key). */
     @AuraEnabled(cacheable=true)
     public static Map<String, Object> getTranscriptConfigStatus() {
         Transcript_Setting__c cfg = Transcript_Setting__c.getOrgDefaults();
+        Boolean hasNc = [SELECT COUNT() FROM NamedCredential WHERE DeveloperName = 'Groq_API'] > 0;
+        String ep = (cfg != null && String.isNotBlank(cfg.Endpoint_Url__c)) ? cfg.Endpoint_Url__c.trim() : DEFAULT_WHISPER_ENDPOINT;
+        if (ep.startsWithIgnoreCase('https://api.groq.com')) {
+            ep = 'callout:Groq_API' + ep.substring('https://api.groq.com'.length());
+        }
         return new Map<String, Object>{
-            'hasApiKey' => (cfg != null && String.isNotBlank(cfg.Api_Key__c)),
-            'endpointUrl' => (cfg != null && String.isNotBlank(cfg.Endpoint_Url__c)) ? cfg.Endpoint_Url__c.trim() : DEFAULT_WHISPER_ENDPOINT,
+            'hasApiKey' => hasNc,
+            'endpointUrl' => ep,
             'modelName' => (cfg != null && String.isNotBlank(cfg.Model_Name__c)) ? cfg.Model_Name__c.trim() : DEFAULT_WHISPER_MODEL
         };
     }
 
-    /** Saves the free/open-source Whisper API key and optional endpoint/model into Protected Custom Setting. */
+    /** Saves Whisper endpoint/model preferences into Transcript_Setting__c (API key is stored only in Named Credential Groq_API). */
     @AuraEnabled
     public static void saveTranscriptConfig(String apiKey, String endpointUrl, String modelName) {
         Transcript_Setting__c cfg = Transcript_Setting__c.getOrgDefaults();
         if (cfg == null) cfg = new Transcript_Setting__c();
-        if (String.isNotBlank(apiKey)) cfg.Api_Key__c = apiKey.trim().left(255);
+        cfg.Api_Key__c = null;
         cfg.Endpoint_Url__c = String.isNotBlank(endpointUrl) ? endpointUrl.trim().left(255) : DEFAULT_WHISPER_ENDPOINT;
         cfg.Model_Name__c = String.isNotBlank(modelName) ? modelName.trim().left(100) : DEFAULT_WHISPER_MODEL;
         upsert cfg;
@@ -54,12 +60,11 @@ public with sharing class InterviewTranscriptService {
             throw error('Audio chunk payload is empty.');
         }
         Transcript_Setting__c cfg = Transcript_Setting__c.getOrgDefaults();
-        if (cfg == null || String.isBlank(cfg.Api_Key__c)) {
-            throw error('Free Whisper API key is not configured. Click "API Setup" to add your free Groq API key (console.groq.com), or upload a .vtt / .txt transcript file.');
+        String endpoint = (cfg != null && String.isNotBlank(cfg.Endpoint_Url__c)) ? cfg.Endpoint_Url__c.trim() : DEFAULT_WHISPER_ENDPOINT;
+        if (endpoint.startsWithIgnoreCase('https://api.groq.com')) {
+            endpoint = 'callout:Groq_API' + endpoint.substring('https://api.groq.com'.length());
         }
-
-        String endpoint = String.isNotBlank(cfg.Endpoint_Url__c) ? cfg.Endpoint_Url__c.trim() : DEFAULT_WHISPER_ENDPOINT;
-        String model = String.isNotBlank(cfg.Model_Name__c) ? cfg.Model_Name__c.trim() : DEFAULT_WHISPER_MODEL;
+        String model = (cfg != null && String.isNotBlank(cfg.Model_Name__c)) ? cfg.Model_Name__c.trim() : DEFAULT_WHISPER_MODEL;
         String safeFile = String.isBlank(fileName) ? 'chunk.wav' : fileName.replaceAll('[^A-Za-z0-9._-]', '_');
         if (!safeFile.toLowerCase().endsWith('.wav')) safeFile += '.wav';
 
@@ -71,7 +76,6 @@ public with sharing class InterviewTranscriptService {
         req.setEndpoint(endpoint);
         req.setMethod('POST');
         req.setTimeout(120000);
-        req.setHeader('Authorization', 'Bearer ' + cfg.Api_Key__c.trim());
         req.setHeader('Content-Type', 'multipart/form-data; boundary=' + boundary);
         req.setBodyAsBlob(bodyBlob);
 
@@ -297,11 +301,6 @@ public with sharing class InterviewTranscriptService {
 
     @TestVisible
     private static String extractWithGroqFallback(String transcriptInput, Exception originalErr) {
-        Transcript_Setting__c cfg = Transcript_Setting__c.getOrgDefaults();
-        if (cfg == null || String.isBlank(cfg.Api_Key__c)) {
-            throw error('Prompt template is not activated yet (' + originalErr.getMessage() + '). Please activate "Interview Transcript Extractor" in Setup -> Prompt Builder.');
-        }
-
         String systemPrompt =
             'Read the ENTIRE interview transcript from start to finish and extract EVERY technical or role-specific interview question '
             + 'asked by the interviewer, along with candidateName, opportunityName, and interviewDate (YYYY-MM-DD or null). '
@@ -313,10 +312,9 @@ public with sharing class InterviewTranscriptService {
             + 'Return ONLY valid JSON: {"candidateName":"","opportunityName":"","interviewDate":null,"questions":["What is Salesforce?"]}';
 
         HttpRequest req = new HttpRequest();
-        req.setEndpoint('https://api.groq.com/openai/v1/chat/completions');
+        req.setEndpoint(CHAT_ENDPOINT);
         req.setMethod('POST');
         req.setTimeout(120000);
-        req.setHeader('Authorization', 'Bearer ' + cfg.Api_Key__c.trim());
         req.setHeader('Content-Type', 'application/json');
         req.setBody(JSON.serialize(new Map<String, Object>{
             'model' => 'openai/gpt-oss-120b',

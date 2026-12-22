@@ -1,190 +1,173 @@
 <template>
-    <div class="csm-card">
-        <div class="csm-header">
-            <div>
-                <h2 class="csm-title">SEND TO CANDIDATE (iBRAVE CONNECT)</h2>
-                <template if:true={context}>
-                    <div class="csm-sub">{context.candidateName}</div>
+    <lightning-card title="Email" icon-name="standard:email">
+        <lightning-button-icon slot="actions" icon-name="utility:refresh" alternative-text="Refresh" title="Refresh"
+            onclick={handleRefresh} disabled={isLoading}></lightning-button-icon>
+
+        <div class="slds-card__body_inner">
+            <template lwc:if={isLoading}>
+                <div class="slds-is-relative em-spinner">
+                    <lightning-spinner alternative-text="Loading" size="small"></lightning-spinner>
+                </div>
+            </template>
+
+            <template lwc:if={loadError}>
+                <div class="slds-scoped-notification slds-theme_error slds-m-bottom_small" role="status">{loadError}</div>
+            </template>
+
+            <template lwc:if={showDisabledBanner}>
+                <div class="slds-scoped-notification slds-theme_warning slds-m-bottom_small" role="status">
+                    Email sending is turned off by your administrator.
+                </div>
+            </template>
+
+            <template lwc:if={isReady}>
+                <template for:each={blockReasons} for:item="reason">
+                    <div key={reason} class="slds-scoped-notification slds-theme_warning slds-m-bottom_small" role="status">
+                        <lightning-icon icon-name="utility:warning" size="x-small" class="slds-m-right_x-small"></lightning-icon>{reason}
+                    </div>
                 </template>
-            </div>
-            <lightning-button-icon
-                icon-name="utility:refresh"
-                alternative-text="Refresh"
-                title="Refresh"
-                variant="bare-inverse"
-                onclick={handleRefresh}
-                disabled={isLoading}>
-            </lightning-button-icon>
+
+                <!-- Composer: collapsed like the standard Activity email box -->
+                <template lwc:if={composerOpen}>
+                    <div class="em-composer slds-box slds-box_x-small slds-m-bottom_medium">
+                        <div class="slds-grid slds-gutters_x-small slds-wrap">
+                            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2">
+                                <lightning-combobox label="Conversation" value={selectedConversationRef}
+                                    options={conversationOptions} onchange={handleConversationChange}></lightning-combobox>
+                            </div>
+                            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2">
+                                <lightning-combobox label="Template" value={selectedTemplateKey} options={templateOptions}
+                                    onchange={handleTemplateChange} placeholder="None"></lightning-combobox>
+                            </div>
+                            <div class="slds-col slds-size_1-of-1">
+                                <lightning-input type="email" label="To" value={recipientEmail}
+                                    onchange={handleRecipientChange} read-only={isRecipientLocked} required></lightning-input>
+                            </div>
+                            <div class="slds-col slds-size_1-of-1">
+                                <lightning-input type="text" label="Subject" value={subject}
+                                    onchange={handleSubjectChange} required></lightning-input>
+                            </div>
+                        </div>
+
+                        <template lwc:if={hasMissingFields}>
+                            <div class="em-missing slds-m-top_small">
+                                <p class="slds-text-title slds-m-bottom_xx-small">Fill in the details this template needs. The subject and message update as you type.</p>
+                                <div class="slds-grid slds-gutters_x-small slds-wrap">
+                                    <template for:each={missingFields} for:item="f">
+                                        <div key={f.token} class="slds-col slds-size_1-of-2 slds-medium-size_1-of-3">
+                                            <lightning-input label={f.label} data-token={f.token} value={f.value}
+                                                onchange={handleMissingChange} onblur={applyMissingValues}></lightning-input>
+                                        </div>
+                                    </template>
+                                </div>
+                            </div>
+                        </template>
+
+                        <div class="slds-m-top_small">
+                            <lightning-input-rich-text label="Message" label-visible value={htmlBody}
+                                onchange={handleBodyChange} disabled-categories="INSERT_CONTENT"></lightning-input-rich-text>
+                        </div>
+
+                        <div class="slds-m-top_small">
+                            <template lwc:if={hasFiles}>
+                                <lightning-checkbox-group label="Attach files from this candidate (up to 5)" options={fileOptions}
+                                    value={selectedAttachmentIds} onchange={handleAttachmentSelection}></lightning-checkbox-group>
+                            </template>
+                            <lightning-file-upload label="Upload a new file" record-id={recordId}
+                                onuploadfinished={handleFileUploadFinished} multiple class="slds-m-top_x-small"></lightning-file-upload>
+                        </div>
+
+                        <div class="slds-grid slds-grid_align-end slds-m-top_small">
+                            <lightning-button label="Cancel" onclick={closeComposer} disabled={isSending}></lightning-button>
+                            <lightning-button label="Send" variant="brand" class="slds-m-left_x-small"
+                                onclick={handleSend} disabled={isSendDisabled}></lightning-button>
+                        </div>
+                    </div>
+                </template>
+                <template lwc:else>
+                    <div class="slds-m-bottom_medium">
+                        <button class="em-write slds-input slds-text-align_left" onclick={openNewEmail} disabled={cannotSend}>
+                            <lightning-icon icon-name="utility:email" size="x-small" class="slds-m-right_x-small"></lightning-icon>
+                            Write an email…
+                        </button>
+                    </div>
+                </template>
+
+                <!-- History: standard activity timeline look -->
+                <div class="slds-grid slds-grid_vertical-align-center slds-m-bottom_x-small">
+                    <h3 class="slds-text-heading_small slds-col">Email history</h3>
+                    <div class="em-filter">
+                        <lightning-combobox label="Show" variant="label-hidden" value={historyFilter}
+                            options={historyFilterOptions} onchange={handleHistoryFilter}></lightning-combobox>
+                    </div>
+                </div>
+
+                <template lwc:if={hasHistory}>
+                    <ul class="slds-timeline">
+                        <template for:each={historyItems} for:item="m">
+                            <li key={m.id}>
+                                <div class={m.itemClass}>
+                                    <div class="slds-media">
+                                        <div class="slds-media__figure">
+                                            <button class="slds-button slds-button_icon" title="Show details"
+                                                data-id={m.id} onclick={toggleItem}>
+                                                <lightning-icon icon-name={m.chevron} size="x-small"></lightning-icon>
+                                            </button>
+                                            <div class="slds-icon_container slds-timeline__icon">
+                                                <lightning-icon icon-name="standard:email" size="small"></lightning-icon>
+                                            </div>
+                                        </div>
+                                        <div class="slds-media__body">
+                                            <div class="slds-grid slds-grid_align-spread">
+                                                <div class="slds-truncate">
+                                                    <a href="#" data-id={m.id} onclick={toggleItem} class="slds-text-link">{m.subjectShort}</a>
+                                                    <template lwc:if={m.badge}>
+                                                        <lightning-badge label={m.badge} class={m.badgeClass}></lightning-badge>
+                                                    </template>
+                                                </div>
+                                                <div class="slds-grid slds-grid_vertical-align-center slds-no-flex">
+                                                    <span class="slds-text-body_small slds-text-color_weak slds-m-right_x-small">{m.sentDateFormatted}</span>
+                                                    <template lwc:if={m.hasMenu}>
+                                                        <lightning-button-menu alternative-text="Actions" icon-size="x-small" menu-alignment="right"
+                                                            data-ref={m.conversationRef} onselect={handleItemAction}>
+                                                            <template lwc:if={m.canReply}>
+                                                                <lightning-menu-item value="reply" label="Reply"></lightning-menu-item>
+                                                            </template>
+                                                            <template lwc:if={m.canClose}>
+                                                                <lightning-menu-item value="close" label="Close conversation"></lightning-menu-item>
+                                                            </template>
+                                                        </lightning-button-menu>
+                                                    </template>
+                                                </div>
+                                            </div>
+                                            <p class="slds-text-body_small slds-m-top_xx-small">{m.summary}</p>
+                                            <template lwc:if={m.expanded}>
+                                                <div class="slds-box slds-box_x-small slds-theme_shade slds-m-top_x-small em-detail">
+                                                    <dl class="slds-list_horizontal slds-wrap slds-text-body_small">
+                                                        <dt class="slds-item_label slds-text-color_weak">From</dt><dd class="slds-item_detail">{m.senderLabel}</dd>
+                                                        <dt class="slds-item_label slds-text-color_weak">To</dt><dd class="slds-item_detail">{m.recipient}</dd>
+                                                        <dt class="slds-item_label slds-text-color_weak">Subject</dt><dd class="slds-item_detail">{m.subject}</dd>
+                                                        <template lwc:if={m.files}>
+                                                            <dt class="slds-item_label slds-text-color_weak">Attachments</dt><dd class="slds-item_detail">{m.files}</dd>
+                                                        </template>
+                                                    </dl>
+                                                    <div class="em-body slds-m-top_x-small">{m.cleanBody}</div>
+                                                    <template lwc:if={m.errorMessage}>
+                                                        <p class="slds-text-color_error slds-text-body_small slds-m-top_x-small">Not delivered: {m.errorMessage}</p>
+                                                    </template>
+                                                </div>
+                                            </template>
+                                        </div>
+                                    </div>
+                                </div>
+                            </li>
+                        </template>
+                    </ul>
+                </template>
+                <template lwc:else>
+                    <p class="slds-text-color_weak slds-p-vertical_small">No emails with this candidate yet.</p>
+                </template>
+            </template>
         </div>
-
-        <template if:true={isLoading}>
-            <div class="slds-p-around_medium slds-is-relative" style="min-height: 90px;">
-                <lightning-spinner alternative-text="Loading Composer" size="small"></lightning-spinner>
-            </div>
-        </template>
-
-        <template if:true={loadError}>
-            <div class="csm-body">
-                <div class="csm-banner csm-banner-danger">{loadError}</div>
-            </div>
-        </template>
-
-        <template if:true={showDisabledBanner}>
-            <div class="csm-body">
-                <div class="csm-banner csm-banner-warn">
-                    iBRAVE Connect is currently disabled by your administrator (Connect_Enabled = false).
-                </div>
-            </div>
-        </template>
-
-        <template if:true={isReady}>
-            <div class="csm-body">
-                <template if:false={context.canSend}>
-                    <div class="csm-banner csm-banner-danger">
-                        You do not have the Connect Recruiter permission required to send two-way candidate emails.
-                    </div>
-                </template>
-                <template if:true={context.doNotContact}>
-                    <div class="csm-banner csm-banner-danger">
-                        Do Not Contact is active on this Candidate Account. Outbound communication is blocked.
-                    </div>
-                </template>
-                <template if:true={context.emailOptedOut}>
-                    <div class="csm-banner csm-banner-danger">
-                        Candidate has opted out of email communication.
-                    </div>
-                </template>
-
-                <div class="csm-banner csm-banner-info">
-                    Recruiters manually compose and approve every external email. Internal Chatter posts are never forwarded to candidates.
-                </div>
-
-                <div class="csm-field">
-                    <lightning-combobox
-                        label="Conversation Thread"
-                        value={selectedConversationRef}
-                        options={conversationOptions}
-                        onchange={handleConversationChange}>
-                    </lightning-combobox>
-                </div>
-
-                <div class="csm-field">
-                    <lightning-input
-                        type="email"
-                        label="Candidate Email"
-                        value={recipientEmail}
-                        onchange={handleRecipientChange}
-                        read-only={isRecipientLocked}
-                        required>
-                    </lightning-input>
-                </div>
-
-                <div class="csm-field">
-                    <lightning-combobox
-                        label="Email Template"
-                        value={selectedTemplateKey}
-                        options={templateOptions}
-                        onchange={handleTemplateChange}>
-                    </lightning-combobox>
-                </div>
-
-                <div class="csm-field">
-                    <lightning-input
-                        type="text"
-                        label="Subject"
-                        value={subject}
-                        onchange={handleSubjectChange}
-                        required>
-                    </lightning-input>
-                </div>
-
-                <div class="csm-field">
-                    <label class="slds-form-element__label">Message Body</label>
-                    <lightning-input-rich-text
-                        value={htmlBody}
-                        onchange={handleBodyChange}
-                        disabled-categories="INSERT_CONTENT">
-                    </lightning-input-rich-text>
-                </div>
-
-                <template if:true={unresolvedTokensText}>
-                    <div class="csm-banner csm-banner-warn">
-                        Unresolved merge fields detected: {unresolvedTokensText}. Replace or remove them before sending.
-                    </div>
-                </template>
-
-                <div class="csm-field">
-                    <lightning-input
-                        type="checkbox"
-                        label="Include secure Reply to Qbay portal link"
-                        checked={includeReplyLink}
-                        onchange={handleReplyLinkToggle}>
-                    </lightning-input>
-                </div>
-
-                <div class="csm-field">
-                    <lightning-file-upload
-                        label="Upload Approved Attachment"
-                        record-id={recordId}
-                        onuploadfinished={handleFileUploadFinished}
-                        multiple>
-                    </lightning-file-upload>
-                    <template if:true={hasFiles}>
-                        <div class="csm-files slds-m-top_x-small">
-                            <lightning-checkbox-group
-                                label="Attach Candidate Files (Max 5 files, 10 MB)"
-                                options={fileOptions}
-                                value={selectedAttachmentIds}
-                                onchange={handleAttachmentSelection}>
-                            </lightning-checkbox-group>
-                        </div>
-                    </template>
-                </div>
-
-                <div class="csm-actions">
-                    <span class="slds-text-body_small slds-text-color_weak">
-                        {threadActionLabel}
-                    </span>
-                    <lightning-button
-                        label="Send Email"
-                        variant="brand"
-                        icon-name="utility:send"
-                        onclick={openConfirmModal}
-                        disabled={isSendDisabled}>
-                    </lightning-button>
-                </div>
-            </div>
-        </template>
-
-        <template if:true={confirmOpen}>
-            <section role="dialog" tabindex="-1" aria-modal="true" class="slds-modal slds-fade-in-open">
-                <div class="slds-modal__container">
-                    <header class="slds-modal__header">
-                        <h2 class="slds-text-heading_medium">Confirm External Candidate Email</h2>
-                    </header>
-                    <div class="slds-modal__content slds-p-around_medium">
-                        <p class="slds-m-bottom_small">
-                            Send this email to <strong>{recipientEmail}</strong>?
-                        </p>
-                        <div class="csm-preview">
-                            <div><strong>Conversation:</strong> {threadActionLabel}</div>
-                            <div><strong>Subject:</strong> {resolvedSubject}</div>
-                            <div class="slds-m-top_x-small">{plainTextPreview}</div>
-                        </div>
-                    </div>
-                    <footer class="slds-modal__footer">
-                        <lightning-button label="Cancel" onclick={closeConfirmModal} disabled={isSending}></lightning-button>
-                        <lightning-button
-                            label="Confirm & Send"
-                            variant="brand"
-                            class="slds-m-left_x-small"
-                            onclick={handleConfirmedSend}
-                            disabled={isSending}>
-                        </lightning-button>
-                    </footer>
-                </div>
-            </section>
-            <div class="slds-backdrop slds-backdrop_open"></div>
-        </template>
-    </div>
+    </lightning-card>
 </template>

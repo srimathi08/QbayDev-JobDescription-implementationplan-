@@ -45,12 +45,14 @@ global without sharing class WhatsAppWebhook {
     public static final String BTN_JD_EXISTING    = 'INTAKE_JD_EXISTING';
     public static final String BTN_JD_NEW         = 'INTAKE_JD_NEW';
     public static final String BTN_CONFIRM_DELETE = 'INTAKE_CONFIRM_DELETE';
+    public static final String BTN_VOICE_CONFIRM  = 'INTAKE_VOICE_CONFIRM';
 
     public static final String STEP_CONTACT         = 'AWAITING_CONTACT';
     public static final String STEP_COMPANY         = 'AWAITING_COMPANY';
     public static final String STEP_JD_DECISION     = 'AWAITING_JD_DECISION';
     public static final String STEP_MISSING_DETAILS = 'AWAITING_MISSING_DETAILS';
     public static final String STEP_CONFIRM_DELETE  = 'AWAITING_CONFIRM_DELETE';
+    public static final String STEP_VOICE_CONFIRM   = 'AWAITING_VOICE_CONFIRM';
 
     public static final String TPL_WELCOME_TITLE         = 'WELCOME_TITLE';
     public static final String TPL_WELCOME_BODY          = 'WELCOME_BODY';
@@ -1140,6 +1142,22 @@ global without sharing class WhatsAppWebhook {
             out.textReplies.add(new ReplyNotice(replyTo, resolveDynamicBody(TPL_CLOSING_REPLY, null, DEFAULT_CLOSING_REPLY, null)));
             return;
         }
+        if (replyId == BTN_VOICE_CONFIRM) {
+            if (pendingServiceId == null || pendingStep != STEP_VOICE_CONFIRM) {
+                out.textReplies.add(new ReplyNotice(replyTo, 'That voice confirmation has already been completed or expired — nothing was changed.'));
+                return;
+            }
+            if (digits != null) {
+                out.sessionsByDigits.put(digits, updatedSession(
+                    sess, digits, null, null, null, null, sess != null ? sess.Last_Welcomed_At__c : null
+                ));
+            }
+            out.followUpEvents.add(buildFollowUpEvent(pendingServiceId, STEP_VOICE_CONFIRM, new Map<String, Object>{
+                'replyTo' => replyTo,
+                'digits'  => digits
+            }));
+            return;
+        }
         if (replyId == BTN_CONFIRM_DELETE) {
             if (pendingServiceId == null || pendingStep != STEP_CONFIRM_DELETE) {
                 out.textReplies.add(new ReplyNotice(replyTo, 'That delete confirmation has already been completed or expired — nothing was changed. Send `delete last` or `delete Job Description : <Name>` for a new delete, or type *Hi* for the menu.'));
@@ -1260,6 +1278,21 @@ global without sharing class WhatsAppWebhook {
         WhatsApp_Chat_Session__c sess,
         CollectResult out
     ) {
+        if (pendingStep == STEP_VOICE_CONFIRM) {
+            String low = trimmedText == null ? '' : trimmedText.toLowerCase().replaceAll('[!.?,]+$', '').normalizeSpace();
+            if (low == 'confirm' || low == 'yes' || low == 'ok' || low == 'okay' || low == 'proceed' || low == 'save' || low == 'done') {
+                handleInteractiveReply(BTN_VOICE_CONFIRM, replyTo, digits, matchedUser, sess, pendingServiceId, pendingStep, null, out);
+            } else if (low == 'cancel' || low == 'no' || low == 'nope' || low == 'discard' || isClosingReply(trimmedText)) {
+                handleInteractiveReply(BTN_CANCEL, replyTo, digits, matchedUser, sess, pendingServiceId, pendingStep, null, out);
+            } else {
+                out.followUpEvents.add(buildFollowUpEvent(pendingServiceId, 'voice_patch', new Map<String, Object>{
+                    'text'    => trimmedText,
+                    'replyTo' => replyTo,
+                    'digits'  => digits
+                }));
+            }
+            return;
+        }
         if (pendingStep == STEP_CONFIRM_DELETE) {
             String low = trimmedText == null ? '' : trimmedText.toLowerCase().replaceAll('[!.?,]+$', '').normalizeSpace();
             if (low == 'confirm' || low == 'confirm delete' || low == 'yes' || low == 'delete' || low == 'ok') {
@@ -1485,6 +1518,12 @@ global without sharing class WhatsAppWebhook {
                 updateMissingCandidateFields(svc, (String) p.get('email'), (String) p.get('phone'), (String) p.get('linkedIn'), replyTo, digits, sess);
             } else if (ev.Action__c == STEP_CONFIRM_DELETE) {
                 executeConfirmDelete(svc, replyTo, digits, sess);
+            } else if (ev.Action__c == STEP_VOICE_CONFIRM) {
+                WhatsAppVoiceService.executeConfirmedVoiceAction(svc, sess);
+            } else if (ev.Action__c == 'voice_patch') {
+                if (!Test.isRunningTest() && Limits.getQueueableJobs() < Limits.getLimitQueueableJobs()) {
+                    System.enqueueJob(new WhatsAppVoiceService.PatchDraftQueueable(svc.Id, (String) p.get('text'), replyTo, digits));
+                }
             } else if (ev.Action__c == 'VoiceReply') {
                 String msgText = (String) p.get('text');
                 String btnJson = (String) p.get('buttons');
@@ -2168,6 +2207,13 @@ global without sharing class WhatsAppWebhook {
             new Map<String, String>{ 'id' => BTN_CONFIRM_DELETE, 'title' => 'Confirm Delete' },
             new Map<String, String>{ 'id' => BTN_CANCEL, 'title' => 'Cancel' }
         }));
+    }
+
+    public static String voiceConfirmButtonsJson() {
+        return JSON.serialize(new List<Map<String, String>>{
+            new Map<String, String>{ 'id' => BTN_VOICE_CONFIRM, 'title' => 'Confirm' },
+            new Map<String, String>{ 'id' => BTN_CANCEL, 'title' => 'Cancel' }
+        });
     }
 
     private static String jdDecisionButtonsJson() {

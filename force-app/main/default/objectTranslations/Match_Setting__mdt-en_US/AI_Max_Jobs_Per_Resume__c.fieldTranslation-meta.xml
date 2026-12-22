@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomFieldTranslation xmlns="http://soap.sforce.com/2006/04/metadata">
+    <help><!-- A new or updated resume gets Einstein scores for at most this many jobs. Default 3. --></help>
+    <label><!-- AI Max Jobs Per Resume --></label>
+    <name>AI_Max_Jobs_Per_Resume__c</name>
+</CustomFieldTranslation>

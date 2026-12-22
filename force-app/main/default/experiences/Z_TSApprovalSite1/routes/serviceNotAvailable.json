@@ -1,0 +1,11 @@
+{
+  "activeViewId" : "15f573b3-5bbf-42db-97d9-36f345a5a4dd",
+  "appPageId" : "5307ad39-0fb4-41a2-b87e-abb5c2170d09",
+  "configurationTags" : [ "allow-in-static-site" ],
+  "devName" : "Service_Not_Available",
+  "id" : "138c3152-e0ef-4171-8ee5-604da9d3921a",
+  "label" : "Service Not Available",
+  "routeType" : "service-not-available",
+  "type" : "route",
+  "urlPrefix" : "service-not-available"
+}

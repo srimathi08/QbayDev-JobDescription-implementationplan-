@@ -186,12 +186,21 @@ public with sharing class CandidateCommunicationController {
             throw auraError('Missing or unresolved merge fields: ' + String.join(unresolved, ', ') + '. Please fill or remove them before sending.');
         }
 
+        // Candidate email replies (17-12-2026): when the "Candidate_Replies" email service is active, tag the subject
+        // with a conversation reference and send replies there, so ConnectInboundEmailHandler can log them.
+        // Without that service nothing changes: same subject, Reply-To = the recruiter.
+        String replyAddress = candidateReplyAddress();
+        String convRef = replyAddress == null ? null : newConversationRef();
+        if (convRef != null) {
+            resolvedSubject = resolvedSubject.trim() + ' [' + convRef + ']';
+        }
+
         CandidateEmailService.EmailSendRequest emailReq = new CandidateEmailService.EmailSendRequest();
         emailReq.accountId = acc.Id;
         emailReq.recipientEmail = targetEmail;
         emailReq.subject = resolvedSubject;
         emailReq.body = resolvedBody;
-        emailReq.replyToEmail = UserInfo.getUserEmail();
+        emailReq.replyToEmail = replyAddress != null ? replyAddress : UserInfo.getUserEmail();
         emailReq.senderDisplayName = UserInfo.getName();
         emailReq.contentDocumentIds = req.attachmentIds;
 
@@ -215,6 +224,9 @@ public with sharing class CandidateCommunicationController {
             req.clientSubmissionKey,
             attachmentStr
         );
+        if (convRef != null) {
+            markConversationRoot(logRec.Id, convRef, sendRes.success == true);
+        }
 
         SendOutcome outcome = new SendOutcome();
         outcome.success = sendRes.success;
@@ -493,6 +505,57 @@ public with sharing class CandidateCommunicationController {
             WITH USER_MODE
             LIMIT 1
         ];
+    }
+
+    public static final String REPLY_SERVICE_NAME = 'Candidate_Replies';
+    @TestVisible private static String testReplyAddressOverride; // tests: 'none' = no service, any other value = that address
+
+    /** The active Candidate_Replies email service address, or null when it is missing or inactive. */
+    @TestVisible
+    private static String candidateReplyAddress() {
+        if (Test.isRunningTest() && testReplyAddressOverride != null) {
+            return testReplyAddressOverride == 'none' ? null : testReplyAddressOverride;
+        }
+        try {
+            for (EmailServicesAddress a : [
+                SELECT LocalPart, EmailDomainName FROM EmailServicesAddress
+                WHERE IsActive = true AND Function.FunctionName = :REPLY_SERVICE_NAME AND Function.IsActive = true
+                LIMIT 1
+            ]) {
+                return a.LocalPart + '@' + a.EmailDomainName;
+            }
+        } catch (Exception e) {
+            UtilityClass.createElog(e, 'CandidateCommunicationController', 'candidateReplyAddress');
+        }
+        return null;
+    }
+
+    /** A new, unused reference such as QB-482913 (the format ConnectInboundEmailHandler looks for). */
+    @TestVisible
+    private static String newConversationRef() {
+        for (Integer i = 0; i < 5; i++) {
+            String ref = 'QB-' + String.valueOf(100000 + Math.mod(Math.abs(Crypto.getRandomInteger()), 900000));
+            if ([SELECT COUNT() FROM Candidate_Communication__c WHERE Conversation_Ref__c = :ref] == 0) {
+                return ref;
+            }
+        }
+        return 'QB-' + String.valueOf(Datetime.now().getTime());
+    }
+
+    /** Marks the sent email's log row as the conversation root that candidate email replies attach to. */
+    private static void markConversationRoot(Id logId, String convRef, Boolean sent) {
+        try {
+            update new Candidate_Communication__c(
+                Id = logId,
+                Conversation_Ref__c = convRef,
+                Direction__c = 'Outbound',
+                Source__c = 'Recruiter Console',
+                Responsible_Recruiter__c = UserInfo.getUserId(),
+                Conversation_Status__c = sent ? 'Waiting for Candidate' : 'Failed'
+            );
+        } catch (Exception e) {
+            UtilityClass.createElog(e, 'CandidateCommunicationController', 'markConversationRoot');
+        }
     }
 
     private static Candidate_Communication__c insertCommunicationLog(

@@ -38,8 +38,8 @@
     <headlessRegistrationTemplate>unfiled$public/CommunityHeadlessRegistrationTemplate</headlessRegistrationTemplate>
     <networkMemberGroups>
         <permissionSet>Qbay_Candidate_Portal_Access</permissionSet>
-        <profile>admin</profile>
-        <profile>qbay candidate portal user</profile>
+        <profile>Admin</profile>
+        <profile>Qbay Candidate Portal User</profile>
     </networkMemberGroups>
     <networkPageOverrides>
         <changePasswordPageOverrideSetting>Standard</changePasswordPageOverrideSetting>

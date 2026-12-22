@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomFieldTranslation xmlns="http://soap.sforce.com/2006/04/metadata">
+    <help><!-- A job sends at most this many candidates (best quick fit first) to Einstein. Default 5. --></help>
+    <label><!-- AI Top Per Job --></label>
+    <name>AI_Top_Per_Job__c</name>
+</CustomFieldTranslation>

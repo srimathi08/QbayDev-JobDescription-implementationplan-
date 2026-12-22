@@ -8,5 +8,5 @@
     </accessMappings>
     <description>Restricts external candidates on Qbay Candidate Portal to Read-Only access on their own Account (and ControlledByParent Candidate_Communication__c records).</description>
     <name>Qbay Candidate Portal Sharing</name>
-    <profiles>qbay candidate portal user</profiles>
+    <profiles>Qbay Candidate Portal User</profiles>
 </SharingSet>

@@ -7,14 +7,6 @@
         <value xsi:type="xsd:boolean">true</value>
     </values>
     <values>
-        <field>AI_Pause_Minutes__c</field>
-        <value xsi:nil="true"/>
-    </values>
-    <values>
-        <field>AI_Wait_Hours__c</field>
-        <value xsi:nil="true"/>
-    </values>
-    <values>
         <field>Acknowledgement_Domains__c</field>
         <value xsi:type="xsd:string">quadrobay.com</value>
     </values>
@@ -52,7 +44,7 @@
     </values>
     <values>
         <field>Max_Retries__c</field>
-        <value xsi:type="xsd:double">2.0</value>
+        <value xsi:nil="true"/>
     </values>
     <values>
         <field>Max_Upload_File_MB__c</field>
@@ -99,28 +91,12 @@
         <value xsi:type="xsd:boolean">true</value>
     </values>
     <values>
-        <field>Shared_Services_Creation__c</field>
-        <value xsi:type="xsd:boolean">true</value>
-    </values>
-    <values>
-        <field>Shared_Services_Email__c</field>
-        <value xsi:type="xsd:boolean">true</value>
-    </values>
-    <values>
-        <field>Shared_Services_Matching__c</field>
-        <value xsi:type="xsd:boolean">true</value>
-    </values>
-    <values>
-        <field>Shared_Services_Search__c</field>
-        <value xsi:type="xsd:boolean">true</value>
-    </values>
-    <values>
-        <field>Shared_Services_WhatsApp__c</field>
-        <value xsi:type="xsd:boolean">true</value>
-    </values>
-    <values>
         <field>Stuck_Minutes__c</field>
         <value xsi:nil="true"/>
+    </values>
+    <values>
+        <field>Update_Existing_Candidates__c</field>
+        <value xsi:type="xsd:boolean">true</value>
     </values>
     <values>
         <field>Use_Custom_Wording__c</field>

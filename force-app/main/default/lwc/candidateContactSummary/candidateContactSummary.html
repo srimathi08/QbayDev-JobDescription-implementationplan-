@@ -1,0 +1,73 @@
+<template>
+    <lightning-card>
+        <h2 slot="title" class="slds-card__header-title">
+            <lightning-icon icon-name="standard:messaging_conversation" size="small" class="slds-m-right_x-small"></lightning-icon>
+            Candidate contact
+        </h2>
+        <div slot="actions">
+            <template lwc:if={status}>
+                <lightning-badge label={status.label} class={status.badgeClass}></lightning-badge>
+            </template>
+        </div>
+
+        <div class="cs-body">
+            <template lwc:if={isLoading}>
+                <div class="slds-is-relative cs-spinner"><lightning-spinner alternative-text="Loading" size="small"></lightning-spinner></div>
+            </template>
+            <template lwc:elseif={loadError}>
+                <p class="slds-text-color_error slds-text-body_small">{loadError}</p>
+            </template>
+            <template lwc:else>
+                <template lwc:if={needsReply}>
+                    <div class="cs-alert slds-text-body_small">
+                        <lightning-icon icon-name="utility:reply" size="xx-small" class="slds-m-right_x-small"></lightning-icon>
+                        Candidate replied - needs your reply
+                    </div>
+                </template>
+                <div class="cs-stats">
+                    <div class="cs-stat"><p class="cs-stat-label">Awaiting reply</p><p class="cs-stat-value">{awaitingCount}</p></div>
+                    <div class="cs-stat"><p class="cs-stat-label">Replied</p><p class="cs-stat-value">{repliedCount}</p></div>
+                    <div class="cs-stat"><p class="cs-stat-label">Emails sent</p><p class="cs-stat-value">{sentCount}</p></div>
+                </div>
+
+                <div class="cs-rows slds-text-body_small">
+                    <div class="cs-row">
+                        <span class="slds-text-color_weak">Last email sent</span>
+                        <span>
+                            <template lwc:if={lastSent}>
+                                <lightning-formatted-date-time value={lastSent} month="short" day="numeric" hour="2-digit" minute="2-digit"></lightning-formatted-date-time>
+                            </template>
+                            <template lwc:else>—</template>
+                        </span>
+                    </div>
+                    <div class="cs-row">
+                        <span class="slds-text-color_weak">Last reply</span>
+                        <span>
+                            <template lwc:if={lastReply}>
+                                <lightning-formatted-date-time value={lastReply} month="short" day="numeric" hour="2-digit" minute="2-digit"></lightning-formatted-date-time>
+                            </template>
+                            <template lwc:else>—</template>
+                        </span>
+                    </div>
+                    <div class="cs-row">
+                        <span class="slds-text-color_weak">Recruiter</span>
+                        <span class="slds-truncate">{recruiterName}</span>
+                    </div>
+                </div>
+
+                <template lwc:if={latestReplyText}>
+                    <div class="cs-reply">
+                        <p class="slds-text-title slds-m-bottom_xx-small">Latest reply</p>
+                        <p class="slds-text-body_small cs-reply-text">{latestReplyText}</p>
+                    </div>
+                </template>
+                <template lwc:if={noEmailsYet}>
+                    <p class="slds-text-body_small slds-text-color_weak slds-m-top_small">No emails with this candidate yet.</p>
+                </template>
+
+                <lightning-button label="Write an email" icon-name="utility:email" stretch class="slds-m-top_small slds-show"
+                    onclick={handleWrite} disabled={cannotSend}></lightning-button>
+            </template>
+        </div>
+    </lightning-card>
+</template>

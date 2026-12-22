@@ -5,7 +5,7 @@
     <label>Designation</label>
     <length>200</length>
     <required>false</required>
-    <trackFeedHistory>false</trackFeedHistory>
+    <trackFeedHistory>true</trackFeedHistory>
     <type>Text</type>
     <unique>false</unique>
 </CustomField>

@@ -208,8 +208,15 @@ public with sharing class ConnectConversationService {
             ? resolvedSubject
             : '[' + convRef + '] ' + resolvedSubject;
 
+        // 18-12-2026: a message in an existing conversation keeps the conversation's first subject and
+        // points at the candidate's last email (In-Reply-To / References), so mail apps show one thread.
+        ThreadHeaders thread = existingRoot != null ? threadHeaders(existingRoot.Id, convRef) : null;
+        if (thread != null && String.isNotBlank(thread.subject)) {
+            subjectWithRef = thread.subject;
+        }
+
         ConnectConfigService.Settings cfg = ConnectConfigService.getSettings();
-        Boolean addReplyLink = (req.includeReplyLink == null || req.includeReplyLink == true);
+        Boolean addReplyLink = false; // 17-12-2026: "Reply to Qbay" portal link turned off; candidates reply by email (was: req.includeReplyLink, default true)
         ConnectTokenService.GeneratedToken tokenInfo = addReplyLink
             ? ConnectTokenService.generateToken(cfg.tokenExpiryHours)
             : null;
@@ -221,16 +228,22 @@ public with sharing class ConnectConversationService {
 
         String finalHtml = buildOutgoingEmailHtml(acc.Name, resolvedHtml, convRef, replyUrl);
         String finalPlain = resolvedPlain
-            + (String.isNotBlank(replyUrl) ? '\n\nReply securely to QuadroBay (' + convRef + '): ' + replyUrl : '')
-            + '\n\nReference: [' + convRef + ']';
+            + (String.isNotBlank(replyUrl) ? '\n\nReply securely to QuadroBay (' + convRef + '): ' + replyUrl : '');
+        // 18-12-2026: "Reference: [QB-]" footer removed; the reference stays in the subject (and replies also match by address)
 
         Messaging.SingleEmailMessage mail = new Messaging.SingleEmailMessage();
         mail.setToAddresses(new List<String>{ targetEmail });
         mail.setSubject(subjectWithRef.left(255));
+        if (thread != null && String.isNotBlank(thread.inReplyTo)) {
+            mail.setInReplyTo(thread.inReplyTo);
+            mail.setReferences(thread.references);
+        }
         mail.setHtmlBody(finalHtml);
         mail.setPlainTextBody(finalPlain);
         mail.setUseSignature(false);
-        mail.setReplyTo(UserInfo.getUserEmail());
+        // 17-12-2026: replies go to the Candidate_Replies email service (logged on the conversation and Chatter);
+        // without that service, to the recruiter as before.
+        mail.setReplyTo(replyToAddress());
         mail.setSenderDisplayName(UserInfo.getName());
         if (!attachments.isEmpty()) {
             mail.setFileAttachments(attachments);
@@ -260,16 +273,20 @@ public with sharing class ConnectConversationService {
             }
         }
 
-        // Rotate prior active token on existing root when continuing a conversation
-        if (sentOk && existingRoot != null && tokenInfo != null) {
+        // Rotate prior active token on existing root when continuing a conversation.
+        // 18-12-2026: the status moves to 'Waiting for Candidate' on every follow-up; since the portal link was
+        // turned off (17-12-2026) there is no token, and the conversation stayed 'Waiting for Recruiter'.
+        if (sentOk && existingRoot != null) {
             Candidate_Communication__c rootUpdate = new Candidate_Communication__c(
                 Id = existingRoot.Id,
-                Reply_Token_Hash__c = tokenInfo.tokenHash,
-                Reply_Token_Expires_At__c = tokenInfo.expiresAt,
-                Reply_Token_Revoked__c = false,
                 Conversation_Status__c = 'Waiting for Candidate',
                 Responsible_Recruiter__c = UserInfo.getUserId()
             );
+            if (tokenInfo != null) {
+                rootUpdate.Reply_Token_Hash__c = tokenInfo.tokenHash;
+                rootUpdate.Reply_Token_Expires_At__c = tokenInfo.expiresAt;
+                rootUpdate.Reply_Token_Revoked__c = false;
+            }
             Database.update(rootUpdate, AccessLevel.USER_MODE);
         }
 
@@ -302,6 +319,17 @@ public with sharing class ConnectConversationService {
             Reply_Token_Revoked__c = false
         );
         Database.insert(logRec, AccessLevel.USER_MODE);
+
+        // 17-12-2026: Chatter thread. A new conversation starts an "[Email sent]" post; a follow-up is added as a
+        // comment under it. Candidate replies are then added as comments too (CandidateReplyChatterPoster).
+        if (sentOk) {
+            if (existingRoot == null) {
+                CandidateChatterThread.start(acc.Id, logRec.Id, targetEmail, subjectWithRef, resolvedPlain);
+            } else if (!CandidateChatterThread.comment(existingRoot.Id,
+                    '[Email sent] Subject: ' + subjectWithRef + '\n' + CandidateChatterThread.preview(resolvedPlain))) {
+                CandidateChatterThread.start(acc.Id, existingRoot.Id, targetEmail, subjectWithRef, resolvedPlain);
+            }
+        }
 
         SendOutcome out = new SendOutcome();
         out.success = sentOk;
@@ -605,6 +633,42 @@ public with sharing class ConnectConversationService {
         ctx.conversations.addAll(summaryByRef.values());
     }
 
+    /** 18-12-2026: subject and reply headers that keep a follow-up in the same email thread. */
+    public class ThreadHeaders {
+        public String subject;
+        public String inReplyTo;
+        public String references;
+    }
+
+    @TestVisible
+    private static ThreadHeaders threadHeaders(Id rootId, String convRef) {
+        ThreadHeaders t = new ThreadHeaders();
+        List<Candidate_Communication__c> root = [
+            SELECT Subject__c FROM Candidate_Communication__c WHERE Id = :rootId LIMIT 1
+        ];
+        if (!root.isEmpty() && String.isNotBlank(root[0].Subject__c)) {
+            String s = root[0].Subject__c.trim();
+            t.subject = s.contains('[' + convRef + ']') ? s : '[' + convRef + '] ' + s;
+        }
+        List<String> ids = new List<String>();
+        for (Candidate_Communication__c c : [
+            SELECT Email_Message_Id__c FROM Candidate_Communication__c
+            WHERE (Id = :rootId OR Parent_Communication__c = :rootId)
+              AND Direction__c = 'Inbound' AND Email_Message_Id__c != null
+            ORDER BY CreatedDate ASC, Id ASC
+        ]) {
+            String m = c.Email_Message_Id__c.trim();
+            if (!m.startsWith('<')) m = '<' + m + '>';
+            if (!ids.contains(m)) ids.add(m);
+        }
+        if (!ids.isEmpty()) {
+            t.inReplyTo = ids[ids.size() - 1];
+            while (ids.size() > 10) ids.remove(0);
+            t.references = String.join(ids, ' ');
+        }
+        return t;
+    }
+
     private static Candidate_Communication__c findConversationRoot(Id accountId, String conversationRef) {
         List<Candidate_Communication__c> roots = [
             SELECT Id, Candidate_Account__c, Conversation_Ref__c, Conversation_Status__c,
@@ -687,6 +751,23 @@ public with sharing class ConnectConversationService {
         return m;
     }
 
+    /** The active "Candidate_Replies" email service address, or the sender's own email when it is not set up. */
+    @TestVisible
+    private static String replyToAddress() {
+        try {
+            for (EmailServicesAddress a : [
+                SELECT LocalPart, EmailDomainName FROM EmailServicesAddress
+                WHERE IsActive = true AND Function.FunctionName = 'Candidate_Replies' AND Function.IsActive = true
+                LIMIT 1
+            ]) {
+                return a.LocalPart + '@' + a.EmailDomainName;
+            }
+        } catch (Exception e) {
+            UtilityClass.createElog(e, 'ConnectConversationService', 'replyToAddress');
+        }
+        return UserInfo.getUserEmail();
+    }
+
     private static String buildOutgoingEmailHtml(String candidateName, String innerHtml, String convRef, String replyUrl) {
         String portalBlock = '';
         if (String.isNotBlank(replyUrl)) {
@@ -699,7 +780,7 @@ public with sharing class ConnectConversationService {
         return '<div style="font-family: Arial, sans-serif; font-size: 14px; line-height: 1.6; color: #0f172a; max-width: 640px;">'
             + innerHtml
             + portalBlock
-            + '<p style="margin-top:20px;font-size:11px;color:#64748b;">Conversation Reference: [' + convRef.escapeHtml4() + ']</p>'
+            // 18-12-2026: "Conversation Reference: [QB-]" footer removed; the subject still carries the reference
             + '</div>';
     }
 

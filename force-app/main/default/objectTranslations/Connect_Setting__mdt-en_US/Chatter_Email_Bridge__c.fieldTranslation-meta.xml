@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomFieldTranslation xmlns="http://soap.sforce.com/2006/04/metadata">
+    <help><!-- Off (recommended): Chatter is internal only. On: posts mentioning a candidate&apos;s email are emailed to the candidate. --></help>
+    <label><!-- Chatter Email Bridge --></label>
+    <name>Chatter_Email_Bridge__c</name>
+</CustomFieldTranslation>

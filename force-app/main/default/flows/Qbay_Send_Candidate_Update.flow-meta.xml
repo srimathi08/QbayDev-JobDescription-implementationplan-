@@ -8,7 +8,7 @@
         <actionName>chatterPost</actionName>
         <actionType>chatterPost</actionType>
         <connector>
-            <targetReference>Confirmation_Screen</targetReference>
+            <targetReference>Send_Candidate_Email</targetReference>
         </connector>
         <flowTransactionModel>CurrentTransaction</flowTransactionModel>
         <inputParameters>
@@ -25,56 +25,59 @@
         </inputParameters>
         <nameSegment>chatterPost</nameSegment>
         <offset>0</offset>
+        <storeOutputAutomatically>true</storeOutputAutomatically>
     </actionCalls>
     <actionCalls>
+        <description>Sends with a [QB-] reference and Reply-To = Candidate_Replies service so the candidate&apos;s reply reaches Chatter (17-12-2026). Was the standard Send Email action.</description>
         <name>Send_Candidate_Email</name>
         <label>Send Email to Candidate</label>
         <locationX>0</locationX>
         <locationY>0</locationY>
-        <actionName>emailSimple</actionName>
-        <actionType>emailSimple</actionType>
+        <actionName>CandidateFlowEmailSender</actionName>
+        <actionType>apex</actionType>
         <connector>
-            <targetReference>Post_Update_To_Chatter</targetReference>
+            <targetReference>Confirmation_Screen</targetReference>
         </connector>
         <flowTransactionModel>CurrentTransaction</flowTransactionModel>
         <inputParameters>
-            <name>emailAddresses</name>
-            <value>
-                <elementReference>Get_Candidate_Account.Personal_Email__c</elementReference>
-            </value>
-        </inputParameters>
-        <inputParameters>
-            <name>emailBody</name>
-            <value>
-                <elementReference>Message_Body</elementReference>
-            </value>
-        </inputParameters>
-        <inputParameters>
-            <name>emailSubject</name>
-            <value>
-                <elementReference>Email_Subject</elementReference>
-            </value>
-        </inputParameters>
-        <inputParameters>
-            <name>logEmailOnSend</name>
-            <value>
-                <booleanValue>true</booleanValue>
-            </value>
-        </inputParameters>
-        <inputParameters>
-            <name>relatedRecordId</name>
+            <name>accountId</name>
             <value>
                 <elementReference>recordId</elementReference>
             </value>
         </inputParameters>
         <inputParameters>
-            <name>sendRichBody</name>
+            <name>chatterThreadId</name>
             <value>
-                <booleanValue>true</booleanValue>
+                <elementReference>Post_Update_To_Chatter.feedItemId</elementReference>
             </value>
         </inputParameters>
-        <nameSegment>emailSimple</nameSegment>
+        <inputParameters>
+            <name>htmlBody</name>
+            <value>
+                <elementReference>Message_Body</elementReference>
+            </value>
+        </inputParameters>
+        <inputParameters>
+            <name>recipientEmail</name>
+            <value>
+                <elementReference>Get_Candidate_Account.Personal_Email__c</elementReference>
+            </value>
+        </inputParameters>
+        <inputParameters>
+            <name>subject</name>
+            <value>
+                <elementReference>Email_Subject</elementReference>
+            </value>
+        </inputParameters>
+        <inputParameters>
+            <name>templateName</name>
+            <value>
+                <stringValue>Send Candidate Update</stringValue>
+            </value>
+        </inputParameters>
+        <nameSegment>CandidateFlowEmailSender</nameSegment>
         <offset>0</offset>
+        <storeOutputAutomatically>true</storeOutputAutomatically>
     </actionCalls>
     <apiVersion>65.0</apiVersion>
     <areMetricsLoggedToDataCloud>false</areMetricsLoggedToDataCloud>
@@ -157,6 +160,22 @@
     </decisions>
     <description>Screen Flow Quick Action on Candidate Account to send an email update (e.g., availability request or follow-up) and post a summary to the Account Chatter Feed.</description>
     <environments>Default</environments>
+    <formulas>
+        <description>Candidate email for the Chatter summary; ChatterEmailBridge ignores [..] #FollowUp posts (17-12-2026).</description>
+        <name>MaskedCandidateEmail</name>
+        <dataType>String</dataType>
+        <expression>{!Get_Candidate_Account.Personal_Email__c}</expression>
+    </formulas>
+    <formulas>
+        <name>MaskedEmailSubject</name>
+        <dataType>String</dataType>
+        <expression>{!Email_Subject}</expression>
+    </formulas>
+    <formulas>
+        <name>MaskedMessageBody</name>
+        <dataType>String</dataType>
+        <expression>{!Message_Body}</expression>
+    </formulas>
     <interviewLabel>Qbay Send Candidate Update {!$Flow.CurrentDateTime}</interviewLabel>
     <label>Qbay Send Candidate Update</label>
     <processMetadataValues>
@@ -232,7 +251,7 @@
         <allowFinish>true</allowFinish>
         <allowPause>false</allowPause>
         <connector>
-            <targetReference>Send_Candidate_Email</targetReference>
+            <targetReference>Post_Update_To_Chatter</targetReference>
         </connector>
         <fields>
             <name>RecipientInfo</name>
@@ -340,9 +359,9 @@
         <name>ChatterSummaryText</name>
         <isViewedAsPlainText>true</isViewedAsPlainText>
         <text>[{!Update_Category}] #FollowUp
-Sent email to {!Get_Candidate_Account.Personal_Email__c}
-Subject: {!Email_Subject}
-Message: {!Message_Body}</text>
+Sent email to {!MaskedCandidateEmail}
+Subject: {!MaskedEmailSubject}
+Message: {!MaskedMessageBody}</text>
     </textTemplates>
     <variables>
         <name>recordId</name>

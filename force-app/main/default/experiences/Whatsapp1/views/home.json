@@ -1,0 +1,67 @@
+{
+  "appPageId" : "7ec954bb-182d-43f4-8300-fec60d4dd653",
+  "componentName" : "siteforce:sldsThreeCol444Layout",
+  "dataProviders" : [ ],
+  "id" : "d4c24bbd-2854-4fe4-be9f-e42427d0c418",
+  "label" : "Home",
+  "regions" : [ {
+    "components" : [ {
+      "componentAttributes" : {
+        "maxWidth" : 100,
+        "overlayColor" : "rgba(0,0,0,0.6)",
+        "overlayHoverColor" : "",
+        "radius" : 0,
+        "showTitle" : false,
+        "textAlignment" : "center",
+        "textBgColor" : "rgba(0,0,0,0)",
+        "textBgHoverColor" : "rgba(0,0,0,0)",
+        "textColor" : "",
+        "textHoverColor" : "",
+        "textPosition" : "center center",
+        "title" : "Featured Topics"
+      },
+      "componentName" : "forceTopic:featuredTopics",
+      "id" : "2a6a0446-8aa5-4b62-ac28-ee492e3ad9f9",
+      "renderPriority" : "NEUTRAL",
+      "renditionMap" : { },
+      "type" : "component"
+    } ],
+    "id" : "99f97661-6342-4d03-a3fa-04694b71e06a",
+    "regionName" : "header",
+    "type" : "region"
+  }, {
+    "id" : "f99916ca-0309-4111-82f0-f6fe62773b9e",
+    "regionName" : "content",
+    "type" : "region"
+  }, {
+    "id" : "57ccf84d-e96d-4181-873f-a9e3769d4c65",
+    "regionName" : "sidebar",
+    "type" : "region"
+  }, {
+    "id" : "e278cdcb-7390-4bee-9128-002cf9dadc21",
+    "regionName" : "sidebarAlt",
+    "type" : "region"
+  }, {
+    "id" : "1296d9b6-534f-466c-b54b-790cf18be41a",
+    "regionName" : "footer",
+    "type" : "region"
+  }, {
+    "components" : [ {
+      "componentAttributes" : {
+        "customHeadTags" : "",
+        "description" : "",
+        "title" : "Home"
+      },
+      "componentName" : "forceCommunity:seoAssistant",
+      "id" : "106829c1-d78f-492e-bfa0-694fa4cd8b29",
+      "renditionMap" : { },
+      "type" : "component"
+    } ],
+    "id" : "da1e792a-113c-4b56-97f2-44d89e353bdd",
+    "regionName" : "sfdcHiddenRegion",
+    "type" : "region"
+  } ],
+  "themeLayoutType" : "Home",
+  "type" : "view",
+  "viewType" : "home"
+}

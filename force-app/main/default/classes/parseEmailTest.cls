@@ -731,6 +731,27 @@ private class parseEmailTest {
         System.assertEquals(1, o.queued.size());
     }
 
+    // 18-12-2026: the intake row is owned by the Salesforce user who sent the email (same as WhatsApp / Upload)
+    @isTest
+    static void intakeRowIsOwnedByTheSendingUser() {
+        IntakeRouter.Settings cfg = IntakeRouter.getSettings();
+        cfg.enabled = false;
+        cfg.restrictEmailToInternal = false;
+        User other = [SELECT Id, Email FROM User WHERE IsActive = true AND UserType = 'Standard'
+                      AND Id != :UserInfo.getUserId() AND Email != null LIMIT 1];
+        Messaging.InboundEmail e = mail(other.Email, 'CV', 'cv', '<m63@x>');
+        e.binaryAttachments.add(att('cv.pdf', 'application/pdf', 'X', false));
+        parseEmail.receive(e, env(e.fromAddress));
+        Id expected = JobDescriptionCreationController.resolveOwner(new Service__c(EmailFrom__c = other.Email));
+        System.assertEquals(expected, [SELECT OwnerId FROM Service__c WHERE Email_Message_Id__c = '<m63@x>' LIMIT 1].OwnerId);
+
+        Messaging.InboundEmail s = mail('stranger-owner@example.com', 'CV', 'cv', '<m64@x>');
+        s.binaryAttachments.add(att('cv.pdf', 'application/pdf', 'X', false));
+        parseEmail.receive(s, env(s.fromAddress));
+        System.assertEquals(UserInfo.getUserId(), [SELECT OwnerId FROM Service__c WHERE Email_Message_Id__c = '<m64@x>' LIMIT 1].OwnerId,
+            'unknown sender stays with the email service user');
+    }
+
     @isTest
     static void senderCheckCanBeSwitchedOff() {
         IntakeRouter.Settings cfg = IntakeRouter.getSettings();
@@ -1575,5 +1596,74 @@ private class parseEmailTest {
 
         System.assertEquals(true, result.success);
         System.assert(String.isBlank(result.message), 'no automatic reply text on success');
+    }
+
+    // ---------------- Chatter step 3 (17-12-2026): post on the candidate when email finishes ----------------
+
+    private static Account chatterCandidate() {
+        Id rt = Schema.SObjectType.Account.getRecordTypeInfosByDeveloperName().get('Candidates').getRecordTypeId();
+        Account a = new Account(Name = 'Chatter Test Candidate', RecordTypeId = rt);
+        insert a;
+        return a;
+    }
+
+    private static List<FeedItem> chatterPosts(Id accountId) {
+        return [SELECT Body FROM FeedItem WHERE ParentId = :accountId];
+    }
+
+    @isTest
+    static void emailResumeThatCreatesCandidatePostsOnceToChatter() {
+        Account a = chatterCandidate();
+        User me = [SELECT Name, Email FROM User WHERE Id = :UserInfo.getUserId()];
+        Service__c s = new Service__c(Name = 'Ravi_Kumar.pdf', Source_Channel__c = 'Email', Status__c = 'Queued',
+            Detected_Type__c = 'Resume', EmailFrom__c = me.Email);
+        insert s;
+        s.Status__c = 'Completed';
+        s.Status_Message__c = 'Created candidate Chatter Test Candidate.';
+        s.Account__c = a.Id;
+        update s;
+        List<FeedItem> posts = chatterPosts(a.Id);
+        System.assertEquals(1, posts.size(), 'one post');
+        String body = posts[0].Body;
+        System.assert(body.contains(parseEmail.CHATTER_TAG), body);
+        System.assert(body.contains('Created candidate Chatter Test Candidate.'), body);
+        System.assert(body.contains('Sent by: ' + me.Name), body);
+        System.assert(body.contains('File: Ravi_Kumar.pdf'), body);
+
+        s.Status_Message__c = 'Created candidate Chatter Test Candidate (edited).';
+        update s;
+        System.assertEquals(1, chatterPosts(a.Id).size(), 'no second post when the status did not change');
+    }
+
+    @isTest
+    static void noChatterPostForNoChangesOtherChannelsOrJobDescriptions() {
+        Account a = chatterCandidate();
+        List<Service__c> recs = new List<Service__c>{
+            new Service__c(Name = 'same.pdf', Source_Channel__c = 'Email', Status__c = 'Queued', Detected_Type__c = 'Resume'),
+            new Service__c(Name = 'wa.pdf', Source_Channel__c = 'WhatsApp', Status__c = 'Queued', Detected_Type__c = 'Resume'),
+            new Service__c(Name = 'jd.pdf', Source_Channel__c = 'Email', Status__c = 'Queued', Detected_Type__c = 'Job Description'),
+            new Service__c(Name = 'dup.pdf', Source_Channel__c = 'Email', Status__c = 'Queued', Detected_Type__c = 'Resume')
+        };
+        insert recs;
+        recs[0].Status__c = 'Completed';
+        recs[0].Status_Message__c = 'Updated existing candidate Chatter Test Candidate: no changes.';
+        recs[1].Status__c = 'Completed';
+        recs[1].Status_Message__c = 'Created candidate Chatter Test Candidate.';
+        recs[2].Status__c = 'Completed';
+        recs[2].Status_Message__c = 'Created opportunity X.';
+        recs[3].Status__c = 'Duplicate';
+        recs[3].Status_Message__c = 'This file was already uploaded.';
+        for (Service__c s : recs) s.Account__c = a.Id;
+        update recs;
+        System.assertEquals(0, chatterPosts(a.Id).size());
+    }
+
+    @isTest
+    static void chatterTextUsesEmailWhenSenderIsNotAUser() {
+        Service__c s = new Service__c(Name = 'cv.pdf', EmailFrom__c = 'outside@example.com',
+            Status_Message__c = 'Updated existing candidate Ravi: Experience 3 -> 4 years.');
+        String t = parseEmail.chatterText(s, new Map<String, String>());
+        System.assertEquals('[From email] Updated existing candidate Ravi: Experience 3 -> 4 years.\nSent by: outside@example.com | File: cv.pdf', t);
+        System.assert(parseEmail.chatterText(new Service__c(), new Map<String, String>()).contains('unknown sender'));
     }
 }

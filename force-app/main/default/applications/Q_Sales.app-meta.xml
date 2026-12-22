@@ -56,9 +56,11 @@
     </actionOverrides>
     <brand>
         <headerColor>#43B697</headerColor>
+        <logo>Quadrobay_Candidate_Matching_Logo_1</logo>
         <logoVersion>1</logoVersion>
         <shouldOverrideOrgTheme>true</shouldOverrideOrgTheme>
     </brand>
+    <description>Candidate matching</description>
     <formFactors>Small</formFactors>
     <formFactors>Large</formFactors>
     <isNavAutoTempTabsDisabled>false</isNavAutoTempTabsDisabled>
@@ -463,7 +465,6 @@
         <type>Flexipage</type>
         <profile>Admin</profile>
     </profileActionOverrides>
-    <tabs>Qbay_Home</tabs>
     <tabs>Candidate_Matching</tabs>
     <tabs>standard-Lead</tabs>
     <tabs>standard-Account</tabs>
@@ -480,6 +481,7 @@
     <tabs>Branch__c</tabs>
     <tabs>Holiday__c</tabs>
     <tabs>Intake_Config_Change__c</tabs>
+    <tabs>Candidate_Communication__c</tabs>
     <uiType>Lightning</uiType>
     <utilityBar>Q_Sales_UtilityBar</utilityBar>
 </CustomApplication>

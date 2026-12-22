@@ -1,0 +1,56 @@
+{
+  "appPageId" : "8e66126d-0795-4ed4-aa60-11231b3d6c00",
+  "componentName" : "siteforce:sldsOneColLayout",
+  "dataProviders" : [ ],
+  "id" : "a8061fd7-45ef-409b-a4a8-220d34be74a0",
+  "label" : "Login",
+  "regions" : [ {
+    "components" : [ {
+      "componentAttributes" : {
+        "richTextValue" : "<p style=\"text-align: center;\"><img class=\"sfdcCbImage\" alt=\"\" src=\"{!contentAsset.logo_brave.1}\" style=\"width: 346.632px; height: 342.882px;\"></p>"
+      },
+      "componentName" : "forceCommunity:richTextInline",
+      "id" : "c248d89b-0e8b-4074-8e2b-91720ae6bd06",
+      "renderPriority" : "NEUTRAL",
+      "renditionMap" : { },
+      "type" : "component"
+    }, {
+      "componentAttributes" : {
+        "forgotPasswordLabel" : "Forgot your password?",
+        "forgotPasswordUrl" : "/ForgotPassword",
+        "loginButtonLabel" : "Log in",
+        "passwordLabel" : "Password",
+        "selfRegisterLabel" : "Not a member?",
+        "selfRegisterUrl" : "/SelfRegister",
+        "startUrl" : "",
+        "usernameLabel" : "Username"
+      },
+      "componentName" : "salesforceIdentity:loginForm2",
+      "id" : "d9d1aba7-a81c-4b8e-83d1-1976274ad917",
+      "renderPriority" : "NEUTRAL",
+      "renditionMap" : { },
+      "type" : "component"
+    } ],
+    "id" : "8cd0d990-27b4-4f7a-b8b7-cdbaff8f40ac",
+    "regionName" : "content",
+    "type" : "region"
+  }, {
+    "components" : [ {
+      "componentAttributes" : {
+        "customHeadTags" : "",
+        "description" : "",
+        "title" : "Login"
+      },
+      "componentName" : "forceCommunity:seoAssistant",
+      "id" : "54f9d34f-eccb-4a3f-b236-ed682fdf7618",
+      "renditionMap" : { },
+      "type" : "component"
+    } ],
+    "id" : "f152f4da-b45d-43c4-9cc2-1745ab144caa",
+    "regionName" : "sfdcHiddenRegion",
+    "type" : "region"
+  } ],
+  "themeLayoutType" : "Login",
+  "type" : "view",
+  "viewType" : "login-home"
+}

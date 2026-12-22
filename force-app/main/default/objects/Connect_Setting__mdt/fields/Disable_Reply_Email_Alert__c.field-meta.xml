@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Disable_Reply_Email_Alert__c</fullName>
+    <defaultValue>false</defaultValue>
+    <description>18-12-2026: tick to stop the internal email sent to the recruiter when a candidate replies. The bell notification is still sent.</description>
+    <fieldManageability>DeveloperControlled</fieldManageability>
+    <inlineHelpText>Tick to stop the reply alert email to recruiters. Bell notifications continue.</inlineHelpText>
+    <label>Disable Reply Email Alert</label>
+    <type>Checkbox</type>
+</CustomField>

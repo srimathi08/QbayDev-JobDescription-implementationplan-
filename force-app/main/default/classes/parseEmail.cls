@@ -119,6 +119,13 @@ global without sharing class parseEmail implements Messaging.InboundEmailHandler
         String fromAddress = String.isNotBlank(email.fromAddress) ? email.fromAddress
             : (envelope != null ? envelope.fromAddress : null);
 
+        // Two-way Chatter <-> Candidate Email reply routing ([Ref:<FeedItemId>])
+        // Checked before internal sender gating so external Candidates can reply to Chatter posts.
+        if (ChatterEmailBridge.handleInboundReply(email, fromAddress)) {
+            out.acknowledgementReply = true;
+            return out;
+        }
+
         // Internal channel: only active Salesforce users may create records by email.
         // Anyone else is ignored quietly (no records, no reply) and logged.
         if (senderCheckApplies(cfg) && !isActiveInternalUser(fromAddress)) {
@@ -187,11 +194,15 @@ global without sharing class parseEmail implements Messaging.InboundEmailHandler
         String batch = (BATCH_PREFIX + emailKey).left(64);
         // Message-ID of the sender's email: the acknowledgement replies in the same conversation
         String messageId = String.isBlank(email.messageId) ? null : email.messageId.trim().left(255);
+        // 18-12-2026 Anantha: the intake row belongs to the sender, like WhatsApp and Upload. Same lookup as the
+        // candidate/job owner (active user with the sender's email); otherwise the email service user, as before.
+        Id ownerId = JobDescriptionCreationController.resolveOwner(new Service__c(EmailFrom__c = safeFrom));
         for (Integer i = 0; i < items.size(); i++) {
             Item it = items[i];
             Boolean rejected = it.rejectReason != null;
             services.add(new Service__c(
                 Name = it.fileName.left(80),
+                OwnerId = ownerId,
                 Source_Channel__c = CHANNEL,
                 EmailFrom__c = safeFrom,
                 Email_Subject__c = subject == null ? null : subject.left(32000),
@@ -828,6 +839,60 @@ global without sharing class parseEmail implements Messaging.InboundEmailHandler
         } catch (Exception e) {
             UtilityClass.createElog(e, 'parseEmail', 'deleteTextCopies');
         }
+        try {
+            postToCandidateChatter(newList, oldMap);
+        } catch (Exception e) {
+            UtilityClass.createElog(e, 'parseEmail', 'postToCandidateChatter');
+        }
+    }
+
+    public static final String CHATTER_TAG = '[From email]';
+
+    /**
+     * Chatter step 3 (17-12-2026): when an email resume has just finished and created or changed a candidate,
+     * one short post goes on that candidate's Chatter feed: what happened, who sent it and which file.
+     * No @mention, so nobody is notified except people following the candidate. "No changes" updates are skipped.
+     * Errors are logged and never affect the intake.
+     */
+    @TestVisible
+    private static void postToCandidateChatter(List<Service__c> newList, Map<Id, Service__c> oldMap) {
+        List<Service__c> done = new List<Service__c>();
+        Set<String> senders = new Set<String>();
+        for (Service__c s : newList) {
+            if (s.Source_Channel__c != CHANNEL || s.Status__c != 'Completed' || s.Account__c == null) continue;
+            Service__c old = oldMap == null ? null : oldMap.get(s.Id);
+            if (old != null && old.Status__c == s.Status__c) continue;
+            if (s.Detected_Type__c != null && s.Detected_Type__c != 'Resume') continue;
+            String msg = s.Status_Message__c == null ? '' : s.Status_Message__c.trim();
+            if (msg.startsWithIgnoreCase('Updated existing candidate') && msg.containsIgnoreCase('no changes')) continue;
+            done.add(s);
+            if (String.isNotBlank(s.EmailFrom__c)) senders.add(s.EmailFrom__c.toLowerCase());
+        }
+        if (done.isEmpty()) return;
+        Map<String, String> names = new Map<String, String>();
+        if (!senders.isEmpty()) {
+            for (User u : [SELECT Name, Email FROM User WHERE Email IN :senders AND IsActive = true ORDER BY CreatedDate LIMIT 200]) {
+                if (u.Email != null && !names.containsKey(u.Email.toLowerCase())) names.put(u.Email.toLowerCase(), u.Name);
+            }
+        }
+        List<FeedItem> posts = new List<FeedItem>();
+        for (Service__c s : done) {
+            posts.add(new FeedItem(ParentId = s.Account__c, Type = 'TextPost', Body = chatterText(s, names).left(10000)));
+        }
+        for (Database.SaveResult r : Database.insert(posts, false)) {
+            if (!r.isSuccess()) {
+                UtilityClass.createElog(new IntakeException('Chatter post not saved: ' + r.getErrors()[0].getMessage()),
+                    'parseEmail', 'postToCandidateChatter');
+            }
+        }
+    }
+
+    @TestVisible
+    private static String chatterText(Service__c s, Map<String, String> names) {
+        String msg = String.isBlank(s.Status_Message__c) ? 'Resume processed.' : s.Status_Message__c.trim();
+        String sender = String.isBlank(s.EmailFrom__c) ? 'unknown sender'
+            : (names.containsKey(s.EmailFrom__c.toLowerCase()) ? names.get(s.EmailFrom__c.toLowerCase()) : s.EmailFrom__c);
+        return CHATTER_TAG + ' ' + msg + '\nSent by: ' + sender + (String.isBlank(s.Name) ? '' : ' | File: ' + s.Name);
     }
 
     /**

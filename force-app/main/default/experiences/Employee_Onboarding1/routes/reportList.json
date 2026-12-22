@@ -1,0 +1,11 @@
+{
+  "activeViewId" : "bcfdd171-53e6-4ab4-9a68-be8a29be72f3",
+  "appPageId" : "39fd7239-3e34-4d43-bf1a-b7fda0c54aac",
+  "configurationTags" : [ ],
+  "devName" : "Report_List",
+  "id" : "7e6e3739-e13d-4644-821b-294bf6ddfecc",
+  "label" : "Report List",
+  "routeType" : "list-00O",
+  "type" : "route",
+  "urlPrefix" : "report"
+}

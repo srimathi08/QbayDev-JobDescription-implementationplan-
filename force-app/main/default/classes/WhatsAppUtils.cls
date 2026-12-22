@@ -147,12 +147,35 @@ public without sharing class WhatsAppUtils {
             : new WhatsApp_Credential__c(Name = buildCredentialName(key), Profile_Key__c = key);
         if (String.isBlank(cred.Name)) cred.Name = buildCredentialName(key);
         cred.Profile_Key__c = key;
-        packAccessToken(cred, accessToken);
+        if (!Test.isRunningTest() && key == CREDENTIAL_DEFAULT_KEY && String.isNotBlank(accessToken)) {
+            saveMetaAccessTokenToNamedCredential(accessToken);
+            packAccessToken(cred, null);
+        } else {
+            packAccessToken(cred, accessToken);
+        }
         cred.App_Secret__c = String.isBlank(appSecret) ? null : appSecret.trim().left(255);
         cred.Verify_Token__c = String.isBlank(verifyToken) ? null : verifyToken.trim().left(255);
         upsert cred;
         byKey.put(key, cred);
         return cred;
+    }
+
+    public static void saveMetaAccessTokenToNamedCredential(String accessToken) {
+        if (String.isBlank(accessToken) || Test.isRunningTest()) return;
+        ConnectApi.CredentialInput credInput = new ConnectApi.CredentialInput();
+        credInput.externalCredential = 'Meta_WhatsApp_API';
+        credInput.principalName = 'Meta_Principal';
+        credInput.principalType = ConnectApi.CredentialPrincipalType.NamedPrincipal;
+        credInput.credentials = new Map<String, ConnectApi.CredentialValueInput>();
+        ConnectApi.CredentialValueInput val = new ConnectApi.CredentialValueInput();
+        val.value = accessToken.trim();
+        val.encrypted = true;
+        credInput.credentials.put('AccessToken', val);
+        ConnectApi.NamedCredentials.createCredential(credInput);
+    }
+
+    public static Boolean hasNamedCredentialToken() {
+        return [SELECT COUNT() FROM NamedCredential WHERE DeveloperName = 'Meta_WhatsApp_API'] > 0;
     }
 
     /** Removes the protected WhatsApp credential row for the given key (for example on disconnect). */
@@ -364,15 +387,13 @@ public without sharing class WhatsAppUtils {
 
     private static Map<String, Object> postGraphMessage(Map<String, Object> payload, String logMethod) {
         Map<String, Object> outcome = new Map<String, Object>{ 'ok' => false, 'statusCode' => 0 };
-        String token = resolveAccessToken();
         String phoneId = resolvePhoneId();
         String apiVer = resolveApiVersion();
 
         HttpRequest httpReq = new HttpRequest();
-        httpReq.setEndpoint('https://graph.facebook.com/' + apiVer + '/' + phoneId + '/messages');
+        httpReq.setEndpoint('callout:Meta_WhatsApp_API/' + apiVer + '/' + phoneId + '/messages');
         httpReq.setMethod('POST');
         httpReq.setHeader('Content-Type', 'application/json');
-        httpReq.setHeader('Authorization', 'Bearer ' + token);
         httpReq.setBody(JSON.serialize(payload));
 
         Http http = new Http();
@@ -418,16 +439,22 @@ public without sharing class WhatsAppUtils {
         String apiVer = String.isNotBlank(rawApiVersion) ? rawApiVersion.trim() : resolveApiVersion();
         outcome.put('phoneId', phoneId);
         outcome.put('apiVersion', apiVer);
-        if (String.isBlank(token) || String.isBlank(phoneId)) {
+        Boolean hasNc = hasNamedCredentialToken();
+        if ((String.isBlank(token) && !hasNc) || String.isBlank(phoneId)) {
             outcome.put('error', 'Phone Number ID or Access Token is missing.');
             return outcome;
         }
         HttpRequest req = new HttpRequest();
-        req.setEndpoint('https://graph.facebook.com/' + EncodingUtil.urlEncode(apiVer, 'UTF-8')
+        String path = '/' + EncodingUtil.urlEncode(apiVer, 'UTF-8')
             + '/' + EncodingUtil.urlEncode(phoneId, 'UTF-8')
-            + '?fields=display_phone_number,verified_name,quality_rating');
+            + '?fields=display_phone_number,verified_name,quality_rating';
+        if (String.isNotBlank(rawToken)) {
+            req.setEndpoint('https://graph.facebook.com' + path);
+            req.setHeader('Authorization', 'Bearer ' + rawToken.trim());
+        } else {
+            req.setEndpoint('callout:Meta_WhatsApp_API' + path);
+        }
         req.setMethod('GET');
-        req.setHeader('Authorization', 'Bearer ' + token);
         try {
             HttpResponse res = new Http().send(req);
             outcome.put('statusCode', res.getStatusCode());
@@ -464,16 +491,22 @@ public without sharing class WhatsAppUtils {
         String apiVer = String.isNotBlank(rawApiVersion) ? rawApiVersion.trim() : resolveApiVersion();
         outcome.put('wabaId', wabaId);
         outcome.put('apiVersion', apiVer);
-        if (String.isBlank(wabaId) || String.isBlank(token)) {
+        Boolean hasNc = hasNamedCredentialToken();
+        if (String.isBlank(wabaId) || (String.isBlank(token) && !hasNc)) {
             outcome.put('error', 'WABA ID and Access Token are required to load numbers from Meta.');
             return outcome;
         }
         HttpRequest req = new HttpRequest();
-        req.setEndpoint('https://graph.facebook.com/' + EncodingUtil.urlEncode(apiVer, 'UTF-8')
+        String path = '/' + EncodingUtil.urlEncode(apiVer, 'UTF-8')
             + '/' + EncodingUtil.urlEncode(wabaId, 'UTF-8')
-            + '?fields=id,name,phone_numbers%7Bid,display_phone_number,verified_name,quality_rating%7D');
+            + '?fields=id,name,phone_numbers%7Bid,display_phone_number,verified_name,quality_rating%7D';
+        if (String.isNotBlank(rawToken)) {
+            req.setEndpoint('https://graph.facebook.com' + path);
+            req.setHeader('Authorization', 'Bearer ' + rawToken.trim());
+        } else {
+            req.setEndpoint('callout:Meta_WhatsApp_API' + path);
+        }
         req.setMethod('GET');
-        req.setHeader('Authorization', 'Bearer ' + token);
         try {
             HttpResponse res = new Http().send(req);
             outcome.put('statusCode', res.getStatusCode());
@@ -828,14 +861,12 @@ public without sharing class WhatsAppUtils {
         if (String.isBlank(mediaId)) {
             throw new CalloutException('WhatsApp mediaId is missing.');
         }
-        String token = resolveAccessToken();
         String apiVer = resolveApiVersion();
 
         Http httpObj = new Http();
         HttpRequest request = new HttpRequest();
-        request.setEndpoint('https://graph.facebook.com/' + apiVer + '/' + mediaId);
+        request.setEndpoint('callout:Meta_WhatsApp_API/' + apiVer + '/' + mediaId);
         request.setMethod('GET');
-        request.setHeader('Authorization', 'Bearer ' + token);
         HttpResponse response = httpObj.send(request);
         System.debug(response.getBody());
 
@@ -865,12 +896,14 @@ public without sharing class WhatsAppUtils {
         if (String.isBlank(downloadUrl)) {
             throw new CalloutException('WhatsApp media download url is missing.');
         }
-        String token = resolveAccessToken();
         Http http = new Http();
         HttpRequest requestmedia = new HttpRequest();
-        requestmedia.setEndpoint(downloadUrl);
+        if (downloadUrl.startsWithIgnoreCase('https://lookaside.fbsbx.com')) {
+            requestmedia.setEndpoint('callout:Meta_WhatsApp_Media' + downloadUrl.substring('https://lookaside.fbsbx.com'.length()));
+        } else {
+            requestmedia.setEndpoint(downloadUrl);
+        }
         requestmedia.setMethod('GET');
-        requestmedia.setHeader('Authorization', 'Bearer ' + token);
         HttpResponse responsemedia = http.send(requestmedia);
         System.debug('Download Image Response: ' + responsemedia);
         if (responsemedia.getStatusCode() < 200 || responsemedia.getStatusCode() >= 300) {

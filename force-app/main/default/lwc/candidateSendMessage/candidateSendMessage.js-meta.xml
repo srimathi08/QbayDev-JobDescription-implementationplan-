@@ -2,8 +2,8 @@
 <LightningComponentBundle xmlns="http://soap.sforce.com/2006/04/metadata">
     <apiVersion>68.0</apiVersion>
     <isExposed>true</isExposed>
-    <masterLabel>Candidate Send Message (iBRAVE Connect)</masterLabel>
-    <description>Recruiter two-way email composer with rich text, templates, attachments, and secure Reply to Qbay portal links.</description>
+    <masterLabel>Candidate Conversations</masterLabel>
+    <description>Email the candidate and see the email history (sent emails and candidate replies). Replies are captured automatically.</description>
     <targets>
         <target>lightning__RecordPage</target>
     </targets>

@@ -4,6 +4,7 @@
     <autoPopulateGoogleMeetLinks>false</autoPopulateGoogleMeetLinks>
     <dSThresholdNotification>false</dSThresholdNotification>
     <enableActivityAnalyticsPref>false</enableActivityAnalyticsPref>
+    <enableActivityCapture>false</enableActivityCapture>
     <enableEACForEveryonePref>false</enableEACForEveryonePref>
     <enableInboxActivitySharing>false</enableInboxActivitySharing>
     <enableInsightsInTimeline>false</enableInsightsInTimeline>

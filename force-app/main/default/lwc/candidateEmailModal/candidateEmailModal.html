@@ -1,0 +1,6 @@
+<template>
+    <lightning-modal-header label="Email"></lightning-modal-header>
+    <lightning-modal-body>
+        <c-candidate-send-message record-id={recordId} start-composing reply-to-ref={conversationRef} onmessagesent={handleSent}></c-candidate-send-message>
+    </lightning-modal-body>
+</template>

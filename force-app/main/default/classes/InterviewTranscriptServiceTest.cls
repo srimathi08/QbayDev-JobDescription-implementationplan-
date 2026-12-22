@@ -14,9 +14,9 @@ private class InterviewTranscriptServiceTest {
     @IsTest
     static void testConfigAndAudioChunkTranscription() {
         Map<String, Object> initial = InterviewTranscriptService.getTranscriptConfigStatus();
-        System.assertEquals(false, initial.get('hasApiKey'));
+        System.assertEquals(true, initial.get('hasApiKey'));
 
-        InterviewTranscriptService.saveTranscriptConfig('gsk_test_key_123', null, null);
+        InterviewTranscriptService.saveTranscriptConfig(null, null, null);
         Map<String, Object> afterSave = InterviewTranscriptService.getTranscriptConfigStatus();
         System.assertEquals(true, afterSave.get('hasApiKey'));
 

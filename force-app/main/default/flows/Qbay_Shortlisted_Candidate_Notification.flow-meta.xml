@@ -28,56 +28,59 @@
         </inputParameters>
         <nameSegment>chatterPost</nameSegment>
         <offset>0</offset>
+        <storeOutputAutomatically>true</storeOutputAutomatically>
     </actionCalls>
     <actionCalls>
+        <description>Sends with a [QB-] reference and Reply-To = Candidate_Replies service so the candidate&apos;s reply reaches Chatter (17-12-2026). Was the standard Send Email action.</description>
         <name>Send_Shortlist_Email</name>
         <label>Send Shortlist Email to Candidate</label>
         <locationX>0</locationX>
         <locationY>0</locationY>
-        <actionName>emailSimple</actionName>
-        <actionType>emailSimple</actionType>
+        <actionName>CandidateFlowEmailSender</actionName>
+        <actionType>apex</actionType>
         <faultConnector>
             <targetReference>Handle_Notification_Fault</targetReference>
         </faultConnector>
         <flowTransactionModel>CurrentTransaction</flowTransactionModel>
         <inputParameters>
-            <name>emailAddresses</name>
-            <value>
-                <elementReference>$Record.Candidate_Name__r.Personal_Email__c</elementReference>
-            </value>
-        </inputParameters>
-        <inputParameters>
-            <name>emailBody</name>
-            <value>
-                <elementReference>ShortlistEmailBody</elementReference>
-            </value>
-        </inputParameters>
-        <inputParameters>
-            <name>emailSubject</name>
-            <value>
-                <elementReference>ShortlistEmailSubject</elementReference>
-            </value>
-        </inputParameters>
-        <inputParameters>
-            <name>logEmailOnSend</name>
-            <value>
-                <booleanValue>true</booleanValue>
-            </value>
-        </inputParameters>
-        <inputParameters>
-            <name>relatedRecordId</name>
+            <name>accountId</name>
             <value>
                 <elementReference>$Record.Candidate_Name__c</elementReference>
             </value>
         </inputParameters>
         <inputParameters>
-            <name>sendRichBody</name>
+            <name>chatterThreadId</name>
             <value>
-                <booleanValue>true</booleanValue>
+                <elementReference>Post_Shortlist_To_Chatter.feedItemId</elementReference>
             </value>
         </inputParameters>
-        <nameSegment>emailSimple</nameSegment>
+        <inputParameters>
+            <name>htmlBody</name>
+            <value>
+                <elementReference>ShortlistEmailBody</elementReference>
+            </value>
+        </inputParameters>
+        <inputParameters>
+            <name>recipientEmail</name>
+            <value>
+                <elementReference>$Record.Candidate_Name__r.Personal_Email__c</elementReference>
+            </value>
+        </inputParameters>
+        <inputParameters>
+            <name>subject</name>
+            <value>
+                <elementReference>ShortlistEmailSubject</elementReference>
+            </value>
+        </inputParameters>
+        <inputParameters>
+            <name>templateName</name>
+            <value>
+                <stringValue>Shortlist Notification</stringValue>
+            </value>
+        </inputParameters>
+        <nameSegment>CandidateFlowEmailSender</nameSegment>
         <offset>0</offset>
+        <storeOutputAutomatically>true</storeOutputAutomatically>
     </actionCalls>
     <apiVersion>65.0</apiVersion>
     <areMetricsLoggedToDataCloud>false</areMetricsLoggedToDataCloud>
@@ -202,10 +205,7 @@
     <textTemplates>
         <name>ShortlistChatterBody</name>
         <isViewedAsPlainText>true</isViewedAsPlainText>
-        <text>[Candidate Shortlisted] #Shortlisted
-Opportunity: {!$Record.Opportunity__r.Name}
-Status: {!$Record.Status__c}
-Candidate notification workflow triggered.</text>
+        <text>[Shortlisted] Presented for {!$Record.Opportunity__r.Name}</text>
     </textTemplates>
     <textTemplates>
         <name>ShortlistEmailBody</name>

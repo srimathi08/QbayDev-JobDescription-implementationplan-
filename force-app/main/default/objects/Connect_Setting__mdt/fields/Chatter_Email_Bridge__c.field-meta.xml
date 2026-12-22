@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Chatter_Email_Bridge__c</fullName>
+    <defaultValue>false</defaultValue>
+    <description>18-12-2026: tick to let Chatter posts that contain a candidate&apos;s email address be emailed to that candidate (ChatterEmailBridge). Off = Chatter stays internal; candidate emails go through Conversations.</description>
+    <fieldManageability>DeveloperControlled</fieldManageability>
+    <inlineHelpText>Off (recommended): Chatter is internal only. On: posts mentioning a candidate&apos;s email are emailed to the candidate.</inlineHelpText>
+    <label>Chatter Email Bridge</label>
+    <type>Checkbox</type>
+</CustomField>

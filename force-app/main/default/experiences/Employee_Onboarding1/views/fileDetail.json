@@ -1,0 +1,31 @@
+{
+  "appPageId" : "39fd7239-3e34-4d43-bf1a-b7fda0c54aac",
+  "componentName" : "siteforce:sldsOneColLayout",
+  "dataProviders" : [ ],
+  "id" : "11d66903-eea5-4a77-85e3-25b082ca4d98",
+  "label" : "File Detail",
+  "regions" : [ {
+    "id" : "741fd28c-2ed5-42be-bcc1-5f97221c85da",
+    "regionName" : "header",
+    "type" : "region"
+  }, {
+    "components" : [ {
+      "componentAttributes" : { },
+      "componentName" : "forceCommunity:fileDetailPage",
+      "id" : "d357bfbf-99bf-49a6-9458-e0d450de6b13",
+      "renderPriority" : "NEUTRAL",
+      "renditionMap" : { },
+      "type" : "component"
+    } ],
+    "id" : "c7c5ba23-36cc-4a97-8474-80c614e021d9",
+    "regionName" : "content",
+    "type" : "region"
+  }, {
+    "id" : "ecc365af-b4dc-4730-8936-2ad03716b07d",
+    "regionName" : "footer",
+    "type" : "region"
+  } ],
+  "themeLayoutType" : "Inner",
+  "type" : "view",
+  "viewType" : "detail-069"
+}

@@ -1,0 +1,72 @@
+.cs-body {
+    padding: 0 1rem;
+}
+
+.cs-spinner {
+    min-height: 60px;
+}
+
+.cs-alert {
+    display: flex;
+    align-items: center;
+    background: #fef1ee;
+    color: #ba0517;
+    border-left: 3px solid #ba0517;
+    border-radius: 0.25rem;
+    padding: 0.375rem 0.5rem;
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+}
+
+.cs-alert lightning-icon {
+    --slds-c-icon-color-foreground-default: #ba0517;
+}
+
+.cs-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+}
+
+.cs-stat {
+    background: #f3f3f3;
+    border-radius: 0.25rem;
+    padding: 0.375rem 0.5rem;
+    min-width: 0;
+}
+
+.cs-stat-label {
+    font-size: 0.6875rem;
+    color: #706e6b;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.cs-stat-value {
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.cs-rows {
+    margin-top: 0.75rem;
+}
+
+.cs-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.125rem 0;
+}
+
+.cs-reply {
+    border-top: 1px solid #e5e5e5;
+    margin-top: 0.75rem;
+    padding-top: 0.5rem;
+}
+
+.cs-reply-text {
+    font-style: italic;
+    word-break: break-word;
+}

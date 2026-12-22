@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomFieldTranslation xmlns="http://soap.sforce.com/2006/04/metadata">
+    <help><!-- LinkedIn scoring gets Einstein job-fit scores for at most this many open jobs per candidate (plus one resume comparison). Default 3. 0 = no LinkedIn AI calls. --></help>
+    <label><!-- AI Max LinkedIn Jobs --></label>
+    <name>AI_Max_LinkedIn_Jobs__c</name>
+</CustomFieldTranslation>

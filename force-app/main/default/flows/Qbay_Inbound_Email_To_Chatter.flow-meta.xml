@@ -86,6 +86,17 @@
     </decisions>
     <description>Mirrors incoming EmailMessage records linked to Candidate/Employee/Contractor Accounts into the Account Chatter Feed.</description>
     <environments>Default</environments>
+    <formulas>
+        <description>Hides email addresses so the post cannot trigger an automatic email (17-12-2026).</description>
+        <name>MaskedEmailBody</name>
+        <dataType>String</dataType>
+        <expression>LEFT({!$Record.TextBody}, 3000) &amp; IF(LEN({!$Record.TextBody}) &gt; 3000, &quot; ... [truncated]&quot;, &quot;&quot;)</expression>
+    </formulas>
+    <formulas>
+        <name>MaskedEmailSubject</name>
+        <dataType>String</dataType>
+        <expression>{!$Record.Subject}</expression>
+    </formulas>
     <interviewLabel>Qbay Inbound Email To Chatter {!$Flow.CurrentDateTime}</interviewLabel>
     <label>Qbay Inbound Email To Chatter</label>
     <processMetadataValues>
@@ -160,10 +171,8 @@
     <textTemplates>
         <name>InboundEmailChatterText</name>
         <isViewedAsPlainText>true</isViewedAsPlainText>
-        <text>[Inbound Email Reply] #FollowUp
-From: {!$Record.FromAddress}
-Subject: {!$Record.Subject}
-Message: {!$Record.TextBody}</text>
+        <text>[Candidate email] From: {!Get_Account.Name} | Subject: {!MaskedEmailSubject}
+Message: {!MaskedEmailBody}</text>
     </textTemplates>
     <variables>
         <name>LastFaultMessage</name>
